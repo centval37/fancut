@@ -58,6 +58,7 @@ workflows:
             t = pr.targets.find { |x| x.name == "App" }
             t.build_configurations.each do |c|
               c.build_settings["IPHONEOS_DEPLOYMENT_TARGET"] = "15.0"
+              c.build_settings["TARGETED_DEVICE_FAMILY"] = "1"
               c.build_settings["CODE_SIGN_STYLE"] = "Manual"
               c.build_settings["DEVELOPMENT_TEAM"] = ENV["TEAM"]
               c.build_settings["CODE_SIGN_IDENTITY"] = "Apple Distribution"
