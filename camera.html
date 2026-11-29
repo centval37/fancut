@@ -221,7 +221,16 @@ async function takePhoto(){
   return frameBlob(cam,.95,mir)}
 function flashFx(){const f=$('flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');buzz(20);beep(1400,.04)}
 async function countdown(n){if(!n)return true;for(let i=n;i>0;i--){const c=$('count');c.textContent=i;c.hidden=false;beep(i===1?1100:800,.08);await new Promise(r=>setTimeout(r,1000));if(S.cancel){c.hidden=true;S.cancel=false;return false}}$('count').hidden=true;return true}
-async function addShot(type,blob,extra){const s=Object.assign({id:Date.now()+Math.floor(Math.random()*999),type:type,blob:blob,w:cam.videoWidth,h:cam.videoHeight},extra||{});await saveShot(s);streakBump();thumb(s)}
+/* ---------- save to the iPhone Photos app (inside the Umacut app only) ---------- */
+const NATIVE=!!(window.Capacitor&&Capacitor.nativePromise&&(!Capacitor.isNativePlatform||Capacitor.isNativePlatform()));
+const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=rej;r.readAsDataURL(blob)});
+async function toPhotos(s){if(!NATIVE)return false;
+  const ext=s.type==='photo'?'jpg':((s.mime||s.blob.type||'').includes('quicktime')?'mov':'mp4');
+  try{const {id}=await Capacitor.nativePromise('SaveMedia','begin',{ext});const CH=3*1024*1024;
+    for(let i=0;i<s.blob.size;i+=CH)await Capacitor.nativePromise('SaveMedia','append',{id,data:await b64(s.blob.slice(i,i+CH))});
+    await Capacitor.nativePromise('SaveMedia','finish',{id,kind:s.type==='photo'?'photo':'video'});return true}
+  catch(e){if(String(e&&e.message||e).includes('denied'))toast('Allow Photos for Umacut in Settings to save automatically');return false}}
+async function addShot(type,blob,extra){const s=Object.assign({id:Date.now()+Math.floor(Math.random()*999),type:type,blob:blob,w:cam.videoWidth,h:cam.videoHeight},extra||{});await saveShot(s);streakBump();thumb(s);if(NATIVE)toPhotos(s).then(ok=>{if(ok)toast(type==='photo'?'Saved to Photos':'Video saved to Photos')})}
 function thumb(s){const el=$('galT');el.innerHTML='';const u=URL.createObjectURL(s.blob);if(s.type==='photo'){const i=new Image();i.src=u;el.appendChild(i);i.style.cssText='width:54px;height:54px;object-fit:cover;position:absolute;inset:0'}else{const v=document.createElement('video');v.src=u+'#t=0.1';v.muted=true;v.playsInline=true;v.style.cssText='width:54px;height:54px;object-fit:cover;position:absolute;inset:0';el.appendChild(v)}}
 $('shut').onclick=async()=>{
   if(S.busy&&!S.recOn){S.cancel=true;return}
@@ -309,7 +318,7 @@ function viewer(s,u,g){
   v.innerHTML='<div class="top" style="position:static;background:none"><button class="chip" id="vX">‹ Back</button></div><div class="m">'+(s.type==='photo'?'<img src="'+u+'" alt="">':'<video src="'+u+'" controls playsinline autoplay loop></video>')+'</div><div class="acts"><button class="btn pri" id="vSave">Save / Share</button><button class="btn" id="vEdit">'+(s.type==='photo'?'Open in canvas':'Edit video')+'</button><button class="btn bad" id="vDel">Delete</button></div>';
   g.appendChild(v);
   $('vX').onclick=()=>v.remove();
-  $('vSave').onclick=async()=>{const ext=s.type==='photo'?'jpg':(s.mime||'').includes('mp4')?'mp4':'webm',f=new File([s.blob],'umacut-'+s.id+'.'+ext,{type:s.blob.type});
+  $('vSave').onclick=async()=>{if(NATIVE){if(await toPhotos(s)){toast('Saved to Photos');return}}const ext=s.type==='photo'?'jpg':(s.mime||'').includes('mp4')?'mp4':'webm',f=new File([s.blob],'umacut-'+s.id+'.'+ext,{type:s.blob.type});
     try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e.name==='AbortError')return}
     const a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove()};
   $('vEdit').onclick=async()=>{await handoff([{blob:s.blob,name:'cam-'+s.id,type:s.blob.type}]);location.href=s.type==='photo'?'/canvas.html#handoff':'/#handoff'};
