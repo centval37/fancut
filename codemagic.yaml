@@ -37,11 +37,13 @@ workflows:
           keychain initialize
           app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
           keychain add-certificates
-          xcode-project use-profiles --project ios-app/ios/App/App.xcodeproj
+          cd ios-app/ios/App
+          xcode-project use-profiles --project App.xcodeproj
+          cd ../../..
       - name: Build the app
         script: |
           xcode-project build-ipa \
-            --project ios-app/ios/App/App.xcodeproj \
+            --workspace ios-app/ios/App/App.xcworkspace \
             --scheme App
     artifacts:
       - build/ios/ipa/*.ipa
