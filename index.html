@@ -4,7 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#131110">
-<title>Fancut</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Umacut">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Umacut: make viral posts, charts, lineups and chat videos. Record with a teleprompter and edit.">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<title>Umacut</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
@@ -187,40 +195,40 @@ input[type=range]{width:100%;accent-color:var(--tally)}
 
   <!-- Home -->
   <div class="screen" id="home">
-    <h1><span class="dot" aria-hidden="true"></span>Fancut</h1>
+    <h1><span class="dot" aria-hidden="true"></span>Umacut</h1>
     <p class="sub">What are you making today?</p>
-        <style>
+    <style>
       .fc-tabs{display:flex;gap:4px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
       .fc-tabs button{flex:1;border:0;background:none;color:var(--muted);font:600 .95rem var(--body);padding:10px;border-radius:9px;cursor:pointer}
       .fc-tabs button[aria-pressed="true"]{background:var(--tally);color:var(--tally-ink)}
-      a.choice{text-decoration:none}
-      .choice.soon{opacity:.5;cursor:default}
-      .choice.soon i{font:500 .8rem var(--mono);color:var(--muted)}
+      a.choice{text-decoration:none;color:var(--fg)}
+      #home[data-tab="create"] .choices:not(#fcCreate){display:none}
+      #home[data-tab="edit"] #fcCreate{display:none}
     </style>
     <div class="fc-tabs" id="fcTabs">
-      <button type="button" data-t="create" aria-pressed="false">Create</button>
-      <button type="button" data-t="edit" aria-pressed="true">Edit</button>
+      <button type="button" data-t="create" aria-pressed="true">Create</button>
+      <button type="button" data-t="edit" aria-pressed="false">Edit</button>
     </div>
-    <div class="choices" id="fcCreate" hidden>
-      <a class="choice" href="/headline.html"><div><b>Headline</b><span>Big text over your photo</span></div><i aria-hidden="true">›</i></a>
-      <div class="choice soon"><div><b>Riddle post</b><span>A question for your comments</span></div><i>soon</i></div>
-      <div class="choice soon"><div><b>Billboard</b><span>Your message on a roadside sign</span></div><i>soon</i></div>
-      <div class="choice soon"><div><b>Fake chat</b><span>iMessage, WhatsApp and more</span></div><i>soon</i></div>
-      <div class="choice soon"><div><b>Sticker meme</b><span>Cut out a person and add big text</span></div><i>soon</i></div>
-      <div class="choice soon"><div><b>Pitch board</b><span>Move players and animate tactics</span></div><i>soon</i></div>
+    <div class="choices" id="fcCreate">
+      <a class="choice" href="/studio.html#headline"><div><b>Headline</b><span>Big text over your photo</span></div><i aria-hidden="true">›</i></a>
+      <a class="choice" href="/studio.html#sticker"><div><b>Sticker meme</b><span>Cut out a person and add big text</span></div><i aria-hidden="true">›</i></a>
+      <a class="choice" href="/studio.html#chat"><div><b>Fake chat</b><span>iMessage, WhatsApp or Instagram, with video</span></div><i aria-hidden="true">›</i></a>
+      <a class="choice" href="/studio.html#pitch"><div><b>Lineup and pitch board</b><span>Move players, draw arrows, animate tactics</span></div><i aria-hidden="true">›</i></a>
+      <a class="choice" href="/studio.html#rank"><div><b>Ranking chart</b><span>Animated top 10 bars with flags</span></div><i aria-hidden="true">›</i></a>
+      <a class="choice" href="/studio.html#map"><div><b>Map and callouts</b><span>News map labels or glowing flag callouts</span></div><i aria-hidden="true">›</i></a>
+      <a class="choice" href="/studio.html#then"><div><b>Then vs later</b><span>Silhouettes with thoughts and captions</span></div><i aria-hidden="true">›</i></a>
+      <a class="choice" href="/studio.html#shop"><div><b>Product cards</b><span>Shopping grid with prices, scrolls on video</span></div><i aria-hidden="true">›</i></a>
+      <a class="choice" href="/studio.html#riddle"><div><b>Riddle post</b><span>Handwriting on paper, notebook or chalkboard</span></div><i aria-hidden="true">›</i></a>
+      <a class="choice" href="/studio.html#billboard"><div><b>Billboard</b><span>Your message on a roadside sign</span></div><i aria-hidden="true">›</i></a>
     </div>
     <script>
     (function(){
-      var tabs=document.getElementById('fcTabs'),create=document.getElementById('fcCreate');
-      tabs.querySelectorAll('button').forEach(function(b){
-        b.onclick=function(){
-          var edit=document.querySelector('#home .choices:not(#fcCreate)');
-          var c=b.dataset.t==='create';
-          create.hidden=!c;
-          if(edit)edit.hidden=c;
-          tabs.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});
-        };
-      });
+      var home=document.getElementById('home'),tabs=document.getElementById('fcTabs');
+      var saved='create';try{saved=localStorage.getItem('umacutTab')||'create'}catch(e){}
+      function set(t){home.dataset.tab=t;tabs.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.t===t)});try{localStorage.setItem('umacutTab',t)}catch(e){}}
+      set(saved==='edit'?'edit':'create');
+      tabs.querySelectorAll('button').forEach(function(b){b.onclick=function(){set(b.dataset.t)}});
+      if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})});
     })();
     </script>
 
@@ -784,7 +792,7 @@ function wavBlob(b){const n=b.length,d=b.getChannelData(0),ab=new ArrayBuffer(44
   for(let i=0;i<n;i++){const s=clamp(d[i],-1,1);v.setInt16(44+i*2,s<0?s*0x8000:s*0x7fff,true)}return new Blob([ab],{type:'audio/wav'})}
 let pvCtx=null,pvSrc=null;
 function openSfx(){
-  const sh=$('sheet');sh.innerHTML=`<div class="hd"><b>Sound effects</b><button class="done" id="shDone">Close</button></div><p class="hint">Made by Fancut, free to use in any video. Added at the white line.</p><div class="sfx">`+
+  const sh=$('sheet');sh.innerHTML=`<div class="hd"><b>Sound effects</b><button class="done" id="shDone">Close</button></div><p class="hint">Made by Umacut, free to use in any video. Added at the white line.</p><div class="sfx">`+
     SFX.map(s=>`<div class="sfxrow"><button class="pbtn" data-p="${s.id}" aria-label="Play ${s.n}"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></button><div><b>${s.n}</b><span>${s.d<1?s.d.toFixed(1):Math.round(s.d)}s</span></div><button class="addb" data-a="${s.id}">Add</button></div>`).join('')+'</div>';
   sh.hidden=false;$('shDone').onclick=()=>{if(pvSrc)try{pvSrc.stop()}catch(e){};closeSheet()};
   sh.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{const s=SFX.find(x=>x.id===b.dataset.p);pvCtx=pvCtx||new (window.AudioContext||window.webkitAudioContext)();pvCtx.resume();
@@ -795,7 +803,7 @@ function openSfx(){
 
 /* ---------- Export ---------- */
 $('expBtn').onclick=async()=>{
-  if(!E.items.length)return;if(!window.MediaRecorder||!cv.captureStream){toast('This browser cannot export. Open Fancut in Safari or Chrome.');return}
+  if(!E.items.length)return;if(!window.MediaRecorder||!cv.captureStream){toast('This browser cannot export. Open Umacut in Safari or Chrome.');return}
   ensureAudio();if(actx)actx.resume().catch(()=>{});pause();closeSheet();
   const keepSel=E.sel;E.sel=null;E.exporting=true;setCanvasSize();$('expBox').hidden=false;$('expBar').style.width='0';
   E.t=0;syncMedia(false);draw();await new Promise(r=>setTimeout(r,300));
@@ -808,7 +816,7 @@ $('expBtn').onclick=async()=>{
   await new Promise(res=>{r.onstop=res;r.stop()});stream.getVideoTracks().forEach(t=>t.stop());
   E.exporting=false;setCanvasSize();E.sel=keepSel;$('expBox').hidden=true;draw();
   if(cancelled){toast('Export cancelled');return}
-  const type=r.mimeType||'video/mp4';const res=await deliver(new Blob(parts,{type}),`fancut-${Date.now()}.${type.includes('mp4')?'mp4':'webm'}`);
+  const type=r.mimeType||'video/mp4';const res=await deliver(new Blob(parts,{type}),`umacut-${Date.now()}.${type.includes('mp4')?'mp4':'webm'}`);
   toast(doneMsg[res]||'Done.');
 };
 
