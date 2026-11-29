@@ -218,8 +218,8 @@ input[type=range]{width:100%;accent-color:var(--tally)}
       #fcEdit .tile small{display:block;font:400 .78rem var(--body);color:var(--muted);margin-top:-6px}
     </style>
     <div class="fc-tabs" id="fcTabs">
-      <button type="button" data-t="create" aria-pressed="true">Create</button>
-      <button type="button" data-t="edit" aria-pressed="false">Edit</button>
+      <button type="button" data-t="edit" aria-pressed="true">Create</button>
+      <button type="button" data-t="create" aria-pressed="false">Edit</button>
     </div>
     <div class="choices" id="fcCreate">
       <a class="tile" href="/studio.html#headline"><span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14M12 6v13M8.5 19h7"/></svg></span><b>Headline</b></a>
@@ -240,9 +240,9 @@ input[type=range]{width:100%;accent-color:var(--tally)}
     <script>
     (function(){
       var home=document.getElementById('home'),tabs=document.getElementById('fcTabs');
-      var saved='create';try{saved=localStorage.getItem('umacutTab')||'create'}catch(e){}
-      function set(t){home.dataset.tab=t;document.documentElement.dataset.side=t==='edit'?'edit':'create';tabs.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.t===t)});try{localStorage.setItem('umacutTab',t)}catch(e){}}
-      set(saved==='edit'?'edit':'create');
+      var saved='edit';try{saved=localStorage.getItem('umacutTab2')||'edit'}catch(e){}
+      function set(t){home.dataset.tab=t;document.documentElement.dataset.side=t==='edit'?'edit':'create';tabs.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.t===t)});try{localStorage.setItem('umacutTab2',t)}catch(e){}}
+      set(saved==='create'?'create':'edit');
       tabs.querySelectorAll('button').forEach(function(b){b.onclick=function(){set(b.dataset.t)}});
       if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})});
     })();
