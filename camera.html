@@ -60,6 +60,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .prompter::after{content:'';position:absolute;left:0;right:0;top:30%;height:2px;background:rgba(52,210,123,.55)}
 .sbar{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 58px + 34% + 8px);z-index:5;display:flex;justify-content:center;gap:8px}
 #app.scr .info{display:none}
+#app.recording .top .chip:not(.back),#app.recording .info{visibility:hidden}
 .prompter div{padding:0 22px;font:700 30px/1.35 system-ui;text-align:center;text-shadow:0 2px 8px #000;white-space:pre-wrap;will-change:transform}
 .panel{position:absolute;left:0;right:0;bottom:0;z-index:8;background:#111413;border-top:1px solid var(--ln);border-radius:22px 22px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;flex-direction:column;gap:12px;max-height:75%;overflow:auto}
 .panel h3{margin:0;font-size:16px;display:flex;justify-content:space-between;align-items:center}
@@ -248,14 +249,14 @@ async function startRecFlow(){
   try{S.rec=new MediaRecorder(mixStream,Object.assign(mt?{mimeType:mt}:{},{videoBitsPerSecond:bps,audioBitsPerSecond:192000}))}catch(e){S.rec=new MediaRecorder(mixStream)}
   recChunks=[];S.rec.ondataavailable=e=>e.data&&e.data.size&&recChunks.push(e.data);
   S.rec._aud=aud;S.rec._canvas=viaCanvas;
-  S.rec.start(1000);S.recOn=true;S.busy=true;recT0=Date.now();$('shut').classList.add('rec');$('rec').hidden=false;buzz(30);beep(900,.1);
+  S.rec.start(1000);S.recOn=true;$('app').classList.add('recording');S.busy=true;recT0=Date.now();$('shut').classList.add('rec');$('rec').hidden=false;buzz(30);beep(900,.1);
   recIv=setInterval(()=>{const s=(Date.now()-recT0)/1000;$('rec').textContent='● '+Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')},250);
   if(S.mode==='script')runPrompter()}
 async function stopRec(){
   if(!S.rec)return;clearInterval(recIv);cancelAnimationFrame(drawRaf);cancelAnimationFrame(prRaf);
   const r=S.rec;await new Promise(res=>{r.onstop=res;try{r.stop()}catch(e){res()}});
   if(r._aud)r._aud.getTracks().forEach(t=>t.stop());
-  S.rec=null;S.recOn=false;S.busy=false;$('shut').classList.remove('rec');$('rec').hidden=true;buzz(30);
+  S.rec=null;S.recOn=false;$('app').classList.remove('recording');S.busy=false;$('shut').classList.remove('rec');$('rec').hidden=true;buzz(30);
   const type=r.mimeType||'video/mp4',blob=new Blob(recChunks,{type:type.split(';')[0]}),dur=(Date.now()-recT0)/1000;
   if(blob.size<500){toast('That recording was empty. Try again.');return}
   await addShot('video',blob,{dur:dur,mime:type.split(';')[0]});toast('Video saved · tap the corner to see it');
