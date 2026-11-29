@@ -1,0 +1,14 @@
+{
+  "name": "umacut-ios",
+  "version": "1.0.0",
+  "private": true,
+  "description": "iPhone wrapper for Umacut (Capacitor). Not used by the website.",
+  "scripts": {
+    "www": "node scripts/build-www.js"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/ios": "^7.0.0"
+  }
+}

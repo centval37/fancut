@@ -1,0 +1,9 @@
+{
+  "appId": "online.umacut.app",
+  "appName": "Umacut",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#131110"
+  }
+}
