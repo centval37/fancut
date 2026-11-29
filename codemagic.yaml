@@ -38,7 +38,9 @@ workflows:
           ssh-keygen -t rsa -b 2048 -m PEM -f /tmp/dist_key -q -N ""
           app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create --certificate-key @file:/tmp/dist_key
           keychain add-certificates
-          ls ~/Library/MobileDevice/Provisioning\ Profiles
+          echo "--- profiles found:"
+          find ~/Library -name "*.mobileprovision" 2>/dev/null
+          test -n "$(find ~/Library -name '*.mobileprovision' 2>/dev/null)" || { echo "NO PROFILE WAS SAVED"; exit 1; }
       - name: Build the app
         script: |
           set -x
