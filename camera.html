@@ -17,7 +17,8 @@ html,body{margin:0;height:100%;background:#000;color:#fff;font:15px system-ui,-a
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 #app{position:fixed;inset:0;display:flex;flex-direction:column}
 #view{position:absolute;inset:0;overflow:hidden;background:#0b0d0c}
-#cam,#cv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cam,#cv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#app.fillv #cam{object-fit:cover}
 #cv{display:none}
 #cam.mir{transform:scaleX(-1)}
 .grid{position:absolute;inset:0;pointer-events:none;background:
@@ -49,14 +50,17 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:7}
 .flash.on{animation:fl .22s}
 @keyframes fl{0%{opacity:.85}100%{opacity:0}}
-.recind{position:absolute;top:calc(env(safe-area-inset-top,0px) + 112px);left:50%;transform:translateX(-50%);background:rgba(255,59,48,.9);padding:4px 12px;border-radius:14px;font:700 14px ui-monospace,monospace;z-index:6}
+.recind{position:absolute;top:calc(env(safe-area-inset-top,0px) + 18px);left:50%;transform:translateX(-50%);background:rgba(255,59,48,.9);padding:4px 12px;border-radius:14px;font:700 14px ui-monospace,monospace;z-index:6}
 .info{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 62px);display:flex;gap:8px;flex-wrap:wrap;z-index:4;pointer-events:none}
 .info .chip{height:32px;font-size:12.5px;pointer-events:auto;font-weight:600}
 .zoom{position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--pn);border:1px solid var(--ln);border-radius:22px;padding:10px 4px;backdrop-filter:blur(8px)}
 .zoom input{writing-mode:vertical-lr;direction:rtl;height:150px;width:28px;accent-color:var(--g)}
 .zoom span{font-size:12px;font-weight:700}
-.prompter{position:absolute;left:0;right:0;top:24%;height:36%;overflow:hidden;z-index:4;pointer-events:none;background:linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45))}
-.prompter div{padding:0 22px;font:700 30px/1.35 system-ui;text-align:center;text-shadow:0 2px 8px #000;white-space:pre-wrap}
+.prompter{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 58px);height:34%;overflow:hidden;z-index:4;background:rgba(0,0,0,.5);-webkit-mask:linear-gradient(transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(transparent,#000 14%,#000 86%,transparent)}
+.prompter::after{content:'';position:absolute;left:0;right:0;top:30%;height:2px;background:rgba(52,210,123,.55)}
+.sbar{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 58px + 34% + 8px);z-index:5;display:flex;justify-content:center;gap:8px}
+#app.scr .info{display:none}
+.prompter div{padding:0 22px;font:700 30px/1.35 system-ui;text-align:center;text-shadow:0 2px 8px #000;white-space:pre-wrap;will-change:transform}
 .panel{position:absolute;left:0;right:0;bottom:0;z-index:8;background:#111413;border-top:1px solid var(--ln);border-radius:22px 22px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;flex-direction:column;gap:12px;max-height:75%;overflow:auto}
 .panel h3{margin:0;font-size:16px;display:flex;justify-content:space-between;align-items:center}
 .panel textarea{width:100%;min-height:140px;background:#1b1f1d;color:#fff;border:1px solid var(--ln);border-radius:12px;padding:12px;font:16px/1.5 system-ui}
@@ -87,6 +91,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
     <canvas id="cv"></canvas>
     <div class="grid" id="grid" hidden></div>
     <div class="prompter" id="pr" hidden><div id="prt"></div></div>
+    <div class="sbar" id="sbar" hidden><button class="chip" id="sEdit">✎ Script</button><button class="chip" id="sSlow" aria-label="Slower">− Slower</button><button class="chip" id="sFast" aria-label="Faster">+ Faster</button><button class="chip" id="sFill" aria-pressed="false">⤢ Fill</button></div>
     <div class="count" id="count" hidden></div>
     <div class="flash" id="flash"></div>
     <div class="recind" id="rec" hidden>● 0:00</div>
@@ -112,7 +117,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 
   <div class="bot">
     <div class="strip" id="filters"></div>
-    <div class="modes" id="modes"><button data-m="photo" aria-pressed="true">Photo</button><button data-m="video" aria-pressed="false">Video</button><button data-m="burst" aria-pressed="false">Burst</button></div>
+    <div class="modes" id="modes"><button data-m="script" aria-pressed="false">Script</button><button data-m="video" aria-pressed="false">Video</button><button data-m="photo" aria-pressed="true">Photo</button><button data-m="burst" aria-pressed="false">Burst</button></div>
     <div class="row">
       <button class="side" id="bGal" aria-label="Gallery"><span id="galT">▣</span></button>
       <button class="shut" id="shut" aria-label="Take"><i></i></button>
@@ -125,7 +130,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 const $=id=>document.getElementById(id);
 const cam=$('cam'),cv=$('cv'),cx=cv.getContext('2d');
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-const S={face:'environment',q:1,fps:30,mode:'photo',timer:0,grid:false,flt:'none',stream:null,track:null,rec:null,recOn:false,torch:false,mirror:false,busy:false,burst:8,ps:60,hq:true};
+const S={face:'environment',q:1,fps:30,mode:'photo',timer:0,grid:false,flt:'none',stream:null,track:null,rec:null,recOn:false,torch:false,mirror:false,busy:false,burst:8,ps:+(localStorage.getItem('fc-ps')||60),pz:+(localStorage.getItem('fc-pz')||30),hq:true};
 const QS=[['4K',3840,2160],['1080p',1920,1080],['720p',1280,720]];
 const FILTERS={none:['Normal',''],vivid:['Vivid','saturate(145%) contrast(108%)'],warm:['Warm','sepia(22%) saturate(125%) brightness(104%)'],cool:['Cool','saturate(90%) hue-rotate(-14deg) brightness(104%)'],cine:['Cinema','contrast(122%) saturate(70%) brightness(92%) hue-rotate(-8deg)'],mono:['Mono','grayscale(100%) contrast(112%)'],noir:['Noir','grayscale(100%) contrast(140%) brightness(88%)'],fade:['Fade','contrast(88%) brightness(112%) saturate(85%)'],sun:['Sunset','sepia(35%) saturate(160%) hue-rotate(-18deg)'],bright:['Bright','brightness(118%) contrast(104%) saturate(110%)']};
 const CH=['Film a 5-second clip of your day','Shoot your coffee or breakfast from above','Take a photo of something red','Record yourself saying one thing you learned today','Film your feet while walking, 5 seconds','Take a photo of the sky','Make a 10-second "day in my life" clip','Shoot a mirror selfie','Take a photo of something small that looks big','Film your screen: what you are working on','Capture a street at golden hour','Take a close-up of a texture','Film a 3-second reaction face','Shoot your workspace from above'];
@@ -179,7 +184,11 @@ $('bTimer').onclick=()=>{S.timer=S.timer===0?3:S.timer===3?10:0;$('bTimer').text
 /* ---------- filters + modes ---------- */
 $('filters').innerHTML=Object.keys(FILTERS).map(k=>'<button class="fl" data-f="'+k+'" aria-pressed="'+(k==='none')+'">'+FILTERS[k][0]+'</button>').join('');
 $('filters').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;S.flt=b.dataset.f;cam.style.filter=FILTERS[S.flt][1];$('filters').querySelectorAll('.fl').forEach(x=>x.setAttribute('aria-pressed',x===b));if(S.flt!=='none'&&!filterOK&&S.mode==='video')toast('Filters on video need a newer browser. Photos work.')};
-$('modes').onclick=e=>{const b=e.target.closest('[data-m]');if(!b||S.recOn)return;S.mode=b.dataset.m;$('modes').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('shut').classList.toggle('vid',S.mode==='video')};
+function setMode(m){const was=S.mode;S.mode=m;$('modes').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m));$('shut').classList.toggle('vid',m==='video'||m==='script');
+  const sc=m==='script';$('pr').hidden=!sc;$('sbar').hidden=!sc;$('app').classList.toggle('scr',sc);
+  if(sc){$('prt').textContent=store.get('fc-script')||'';$('prt').style.fontSize=S.pz+'px';resetPrompter();if(S.face!=='user'){S.face='user';start()}if(!(store.get('fc-script')||'').trim())openScript()}
+  else if(was==='script')$('app').classList.remove('fillv')}
+$('modes').onclick=e=>{const b=e.target.closest('[data-m]');if(!b||S.recOn)return;setMode(b.dataset.m)};
 
 /* ---------- capture ---------- */
 const needFilter=()=>S.flt!=='none';
@@ -216,7 +225,7 @@ function thumb(s){const el=$('galT');el.innerHTML='';const u=URL.createObjectURL
 $('shut').onclick=async()=>{
   if(S.busy&&!S.recOn){S.cancel=true;return}
   if(!S.stream)return;
-  if(S.mode==='video'){return S.recOn?stopRec():startRecFlow()}
+  if(S.mode==='video'||S.mode==='script'){return S.recOn?stopRec():startRecFlow()}
   S.busy=true;try{
     if(!await countdown(S.timer))return;
     if(S.mode==='burst'){for(let i=0;i<S.burst;i++){flashFx();const b=await frameBlob(cam,.92,S.face==='user'&&S.mirror);await addShot('photo',b);await new Promise(r=>setTimeout(r,180))}toast(S.burst+' photos saved')}
@@ -241,7 +250,7 @@ async function startRecFlow(){
   S.rec._aud=aud;S.rec._canvas=viaCanvas;
   S.rec.start(1000);S.recOn=true;S.busy=true;recT0=Date.now();$('shut').classList.add('rec');$('rec').hidden=false;buzz(30);beep(900,.1);
   recIv=setInterval(()=>{const s=(Date.now()-recT0)/1000;$('rec').textContent='● '+Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')},250);
-  if(!$('pr').hidden)runPrompter()}
+  if(S.mode==='script')runPrompter()}
 async function stopRec(){
   if(!S.rec)return;clearInterval(recIv);cancelAnimationFrame(drawRaf);cancelAnimationFrame(prRaf);
   const r=S.rec;await new Promise(res=>{r.onstop=res;try{r.stop()}catch(e){res()}});
@@ -250,17 +259,26 @@ async function stopRec(){
   const type=r.mimeType||'video/mp4',blob=new Blob(recChunks,{type:type.split(';')[0]}),dur=(Date.now()-recT0)/1000;
   if(blob.size<500){toast('That recording was empty. Try again.');return}
   await addShot('video',blob,{dur:dur,mime:type.split(';')[0]});toast('Video saved · tap the corner to see it');
-  if(!$('pr').hidden)$('prt').style.transform='translateY(0)'}
+  if(S.mode==='script')resetPrompter()}
 
-/* ---------- teleprompter overlay ---------- */
-function runPrompter(){const t=$('prt');let y=$('pr').clientHeight*.9,last=performance.now();t.style.transform='translateY('+y+'px)';
-  const step=now=>{const dt=(now-last)/1000;last=now;y-=dt*S.ps;t.style.transform='translateY('+y+'px)';if(S.recOn)prRaf=requestAnimationFrame(step)};prRaf=requestAnimationFrame(step)}
+/* ---------- script mode (teleprompter) ---------- */
+let prY=0,prPaused=false;
+function resetPrompter(){cancelAnimationFrame(prRaf);prY=$('pr').clientHeight*.3;prPaused=false;$('prt').style.transform='translateY('+prY+'px)'}
+function runPrompter(){resetPrompter();let last=performance.now();
+  const step=now=>{const dt=(now-last)/1000;last=now;if(!prPaused)prY-=dt*S.ps;$('prt').style.transform='translateY('+prY+'px)';if(S.recOn)prRaf=requestAnimationFrame(step)};prRaf=requestAnimationFrame(step)}
+$('pr').onclick=()=>{if(!S.recOn)return;prPaused=!prPaused;toast(prPaused?'Script paused · tap to carry on':'Scrolling')};
+const setPs=v=>{S.ps=Math.max(20,Math.min(200,v));store.set('fc-ps',S.ps);toast('Scroll speed '+S.ps)};
+$('sSlow').onclick=()=>setPs(S.ps-10);$('sFast').onclick=()=>setPs(S.ps+10);
+$('sFill').onclick=e=>{const on=$('app').classList.toggle('fillv');e.currentTarget.setAttribute('aria-pressed',on);toast(on?'Filling the screen (edges are cut off)':'Showing the full picture')};
+$('sEdit').onclick=()=>{if(!S.recOn)openScript()};
 function openScript(){
-  const p=openPanel('<h3>Script on screen <button class="chip" id="pX">Done</button></h3><textarea id="scr" placeholder="Paste or type your script. It scrolls over the camera while you record."></textarea><label>Scroll speed <b id="psv">'+S.ps+'</b><input type="range" id="ps" min="20" max="160" value="'+S.ps+'"></label><div class="opts"><button class="btn" id="prOn" style="flex:1">'+($('pr').hidden?'Show script':'Hide script')+'</button></div>');
-  $('scr').value=store.get('fc-script')||'';$('scr').oninput=e=>{store.set('fc-script',e.target.value);$('prt').textContent=e.target.value};
-  $('ps').oninput=e=>{S.ps=+e.target.value;$('psv').textContent=S.ps};
-  $('prOn').onclick=()=>{$('prt').textContent=$('scr').value;$('pr').hidden=!$('pr').hidden;p.remove();if(!$('pr').hidden){S.mode='video';$('modes').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m==='video'));$('shut').classList.add('vid');$('prt').style.transform='translateY(0)'}};
-  $('pX').onclick=()=>p.remove()}
+  const w=t=>t.trim().split(/\s+/).filter(Boolean).length,info=t=>{const n=w(t);return n+' words · about '+Math.max(1,Math.round(n/150*60))+'s to read'};
+  const p=openPanel('<h3>Your script <button class="chip" id="pX">Done</button></h3><textarea id="scr" placeholder="Paste or type your script. It scrolls near the top of the screen, close to the camera, so your eyes look at the lens."></textarea><small id="scInfo" style="color:#9aa5a0"></small><label>Scroll speed <b id="psv">'+S.ps+'</b><input type="range" id="ps" min="20" max="200" value="'+S.ps+'"></label><label>Text size <b id="pzv">'+S.pz+'</b><input type="range" id="pz" min="18" max="56" value="'+S.pz+'"></label><p style="margin:0;color:#9aa5a0;font-size:13px">Tap the red button to start. The words scroll while you record. Tap the words to pause them.</p>');
+  $('scr').value=store.get('fc-script')||'';$('scInfo').textContent=info($('scr').value);
+  $('scr').oninput=e=>{store.set('fc-script',e.target.value);$('prt').textContent=e.target.value;$('scInfo').textContent=info(e.target.value)};
+  $('ps').oninput=e=>{S.ps=+e.target.value;store.set('fc-ps',S.ps);$('psv').textContent=S.ps};
+  $('pz').oninput=e=>{S.pz=+e.target.value;store.set('fc-pz',S.pz);$('pzv').textContent=S.pz;$('prt').style.fontSize=S.pz+'px'};
+  $('pX').onclick=()=>{p.remove();resetPrompter()}}
 
 /* ---------- panels ---------- */
 function openPanel(html){document.querySelectorAll('.panel').forEach(x=>x.remove());const d=document.createElement('div');d.className='panel';d.innerHTML=html;$('app').appendChild(d);return d}
@@ -269,8 +287,7 @@ function openQuality(){
   p.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{S.q=+b.dataset.q;p.remove();start()});
   $('f30').onclick=()=>{S.fps=30;p.remove();start()};$('f60').onclick=()=>{S.fps=60;p.remove();start()};$('qX').onclick=()=>p.remove()}
 $('bSet').onclick=()=>{
-  const p=openPanel('<h3>More <button class="chip" id="sX">Done</button></h3><div class="opts"><button class="chip" id="sScript">📜 Script on screen</button><button class="chip" id="sMir" aria-pressed="'+S.mirror+'">Mirror selfies</button><button class="chip" id="sHq" aria-pressed="'+S.hq+'">Full-sensor photos</button></div><label>Burst photos <b id="bnv">'+S.burst+'</b><input type="range" id="bn" min="3" max="20" value="'+S.burst+'"></label>');
-  $('sScript').onclick=()=>{p.remove();openScript()};
+  const p=openPanel('<h3>More <button class="chip" id="sX">Done</button></h3><div class="opts"><button class="chip" id="sMir" aria-pressed="'+S.mirror+'">Mirror selfies</button><button class="chip" id="sHq" aria-pressed="'+S.hq+'">Full-sensor photos</button></div><label>Burst photos <b id="bnv">'+S.burst+'</b><input type="range" id="bn" min="3" max="20" value="'+S.burst+'"></label>');
   $('sMir').onclick=e=>{S.mirror=!S.mirror;e.target.setAttribute('aria-pressed',S.mirror)};
   $('sHq').onclick=e=>{S.hq=!S.hq;e.target.setAttribute('aria-pressed',S.hq)};
   $('bn').oninput=e=>{S.burst=+e.target.value;$('bnv').textContent=S.burst};$('sX').onclick=()=>p.remove()};
@@ -303,7 +320,7 @@ $('bGal').onclick=openGallery;
 /* ---------- boot ---------- */
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(S.recOn)stopRec();stop()}else start()});
 $('prt').textContent=store.get('fc-script')||'';
-thumbLast();start();
+thumbLast();if(location.hash==='#script'){S.face='user';start().then(()=>setMode('script'))}else start();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body>
