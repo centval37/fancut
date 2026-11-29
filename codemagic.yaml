@@ -67,7 +67,11 @@ workflows:
               c.build_settings["CODE_SIGN_IDENTITY"] = "Apple Distribution"
               c.build_settings["PROVISIONING_PROFILE_SPECIFIER"] = ENV["PNAME"]
             end
-            pr.save'
+            pr.save
+            po = Xcodeproj::Project.open("Pods/Pods.xcodeproj")
+            po.build_configurations.each { |c| c.build_settings["IPHONEOS_DEPLOYMENT_TARGET"] = "15.0" }
+            po.targets.each { |x| x.build_configurations.each { |c| c.build_settings["IPHONEOS_DEPLOYMENT_TARGET"] = "15.0" } }
+            po.save'
           cat > /tmp/export.plist <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
