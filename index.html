@@ -74,7 +74,7 @@ input[type=range]{width:100%;accent-color:var(--tally)}
 .stage .shade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.72),rgba(0,0,0,.5) 55%,rgba(0,0,0,.15))}
 .viewport{position:relative;flex:1;overflow:hidden}
 .scroll{position:absolute;left:max(20px,env(safe-area-inset-left,0px));right:max(20px,env(safe-area-inset-right,0px));top:0;font-family:var(--display);font-weight:600;line-height:1.35;white-space:pre-wrap;will-change:transform}
-.guide{position:absolute;left:0;right:0;top:22%;height:2px;background:#ff5a3c;opacity:.7}
+.guide{position:absolute;left:0;right:0;top:22%;height:2px;background:var(--tally);opacity:.7}
 .topbar,.stagebar{position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .topbar{padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:10px;font-family:var(--mono);font-size:.85rem}
 .stagebar{padding-top:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));background:rgba(0,0,0,.6)}
@@ -85,7 +85,7 @@ input[type=range]{width:100%;accent-color:var(--tally)}
 .count.msg{font-size:1.1rem}
 
 /* ---------- Editor workspace (always dark, like a studio) ---------- */
-.ed{--e-bg:#0d0c0b;--e-panel:#1a1816;--e-line:#2c2925;--e-fg:#f2eee8;--e-muted:#a39a8f;--e-acc:#ff5a3c;
+.ed{--e-bg:#0d0c0b;--e-panel:#1a1816;--e-line:#2c2925;--e-fg:#f2eee8;--e-muted:#a39a8f;--e-acc:#34d27b;
   position:fixed;inset:0;z-index:40;background:var(--e-bg);color:var(--e-fg);display:flex;flex-direction:column;font-family:var(--body);color-scheme:dark;
   padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);overscroll-behavior:none}
 .ed-top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px))}
@@ -204,12 +204,18 @@ input[type=range]{width:100%;accent-color:var(--tally)}
       a.choice{text-decoration:none;color:var(--fg)}
       #fcCreate{border-top:0}
       #home[data-tab="create"] #fcCreate{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-      a.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:22px 8px 18px;background:var(--panel);border:1px solid var(--line);border-radius:18px;color:var(--fg);text-decoration:none;text-align:center;-webkit-tap-highlight-color:transparent}
-      a.tile:active{transform:scale(.97)}
-      a.tile .ti{display:grid;place-items:center;width:50px;height:50px;border-radius:14px;color:var(--tally);background:color-mix(in srgb,var(--tally) 13%,transparent)}
-      a.tile b{font-family:var(--display);font-weight:600;font-size:1rem;line-height:1.2}
+      .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:22px 8px 18px;background:var(--panel);border:1px solid var(--line);border-radius:18px;color:var(--fg);text-decoration:none;text-align:center;-webkit-tap-highlight-color:transparent}
+      .tile:active{transform:scale(.97)}
+      .tile .ti{display:grid;place-items:center;width:50px;height:50px;border-radius:14px;color:var(--tally);background:color-mix(in srgb,var(--tally) 13%,transparent)}
+      .tile b{font-family:var(--display);font-weight:600;font-size:1rem;line-height:1.2}
       #home[data-tab="create"] .choices:not(#fcCreate){display:none}
       #home[data-tab="edit"] #fcCreate{display:none}
+      html[data-side="edit"]{--tally:#16a34a;--tally-ink:#ffffff;--wave-on:#16a34a}
+      @media (prefers-color-scheme: dark){html[data-side="edit"]{--tally:#34d27b;--tally-ink:#03140a;--wave-on:#34d27b}}
+      button.tile{font:inherit;cursor:pointer}
+      #home[data-tab="edit"] #fcEdit{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;border-top:0}
+      #fcEdit .tile:last-child{grid-column:1/-1}
+      #fcEdit .tile small{display:block;font:400 .78rem var(--body);color:var(--muted);margin-top:-6px}
     </style>
     <div class="fc-tabs" id="fcTabs">
       <button type="button" data-t="create" aria-pressed="true">Create</button>
@@ -235,17 +241,19 @@ input[type=range]{width:100%;accent-color:var(--tally)}
     (function(){
       var home=document.getElementById('home'),tabs=document.getElementById('fcTabs');
       var saved='create';try{saved=localStorage.getItem('umacutTab')||'create'}catch(e){}
-      function set(t){home.dataset.tab=t;tabs.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.t===t)});try{localStorage.setItem('umacutTab',t)}catch(e){}}
+      function set(t){home.dataset.tab=t;document.documentElement.dataset.side=t==='edit'?'edit':'create';tabs.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.t===t)});try{localStorage.setItem('umacutTab',t)}catch(e){}}
       set(saved==='edit'?'edit':'create');
       tabs.querySelectorAll('button').forEach(function(b){b.onclick=function(){set(b.dataset.t)}});
       if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})});
     })();
     </script>
 
-    <div class="choices">
-      <button class="choice" data-go="prompt"><div><b>Record with script</b><span>Read your words while you film</span></div><i aria-hidden="true">›</i></button>
-      <button class="choice" data-go="edit"><div><b>Edit a video</b><span>Layers for clips, text, overlays and sound</span></div><i aria-hidden="true">›</i></button>
-      <button class="choice" data-go="audio"><div><b>Get the audio</b><span>Turn a video into an MP3</span></div><i aria-hidden="true">›</i></button>
+    <div class="choices" id="fcEdit">
+      <button class="tile" data-go="prompt" type="button"><span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span><b>Record with script</b><small>Teleprompter + camera</small></button>
+      <a class="tile" href="/camera.html"><span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/></svg></span><b>Camera</b><small>Photo, video, filters</small></a>
+      <button class="tile" data-go="edit" type="button"><span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M8 5v14M16 5v14M3 9.5h5M16 9.5h5M3 14.5h5M16 14.5h5"/></svg></span><b>Edit a video</b><small>Cut, speed, effects</small></button>
+      <a class="tile" href="/canvas.html"><span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/></svg></span><b>Blank canvas</b><small>Draw, add photos, design</small></a>
+      <button class="tile" data-go="audio" type="button"><span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v0M8 8v8M12 4v16M16 8v8M20 11v2"/></svg></span><b>Get the audio</b><small>Turn a video into an MP3</small></button>
     </div>
   </div>
 
