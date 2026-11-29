@@ -10,6 +10,9 @@ workflows:
       node: 20
       xcode: latest
       cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: online.umacut.app
       vars:
         BUNDLE_ID: "online.umacut.app"
     scripts:
@@ -32,11 +35,9 @@ workflows:
           npx cap sync ios
           cd ios/App
           agvtool new-version -all $BUILD_NUMBER
-      - name: Set up signing (creates the Apple certificate and profile if missing)
+      - name: Set up signing (uses the saved Apple certificate)
         script: |
           keychain initialize
-          ssh-keygen -t rsa -b 2048 -m PEM -f /tmp/dist_key -q -N ""
-          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create --certificate-key @file:/tmp/dist_key
           keychain add-certificates
           echo "--- profiles found:"
           find ~/Library -name "*.mobileprovision" 2>/dev/null
