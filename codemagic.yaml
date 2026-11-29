@@ -43,15 +43,21 @@ workflows:
         script: |
           set -x
           cd ios-app/ios/App
-          PROFILE=$(ls ~/Library/MobileDevice/Provisioning\ Profiles/*.mobileprovision | head -1)
-          security cms -D -i "$PROFILE" > /tmp/profile.plist
+          PROFILE=$(find ~/Library/MobileDevice/Provisioning\ Profiles ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles -name "*.mobileprovision" 2>/dev/null | head -1)
+          echo "Profile file: $PROFILE"
+          openssl smime -inform der -verify -noverify -in "$PROFILE" -out /tmp/profile.plist 2>/dev/null || security cms -D -i "$PROFILE" -o /tmp/profile.plist
+          test -s /tmp/profile.plist || { echo "Could not read the profile"; exit 1; }
           export PNAME=$(/usr/libexec/PlistBuddy -c "Print :Name" /tmp/profile.plist)
           export TEAM=$(/usr/libexec/PlistBuddy -c "Print :TeamIdentifier:0" /tmp/profile.plist)
           echo "Profile: $PNAME  Team: $TEAM"
+          sed -i '' "s/platform :ios, '14.0'/platform :ios, '15.0'/" Podfile
+          pod install
+          grep -n "platform\|DEPLOYMENT" Podfile
           ruby -rxcodeproj -e '
             pr = Xcodeproj::Project.open("App.xcodeproj")
             t = pr.targets.find { |x| x.name == "App" }
             t.build_configurations.each do |c|
+              c.build_settings["IPHONEOS_DEPLOYMENT_TARGET"] = "15.0"
               c.build_settings["CODE_SIGN_STYLE"] = "Manual"
               c.build_settings["DEVELOPMENT_TEAM"] = ENV["TEAM"]
               c.build_settings["CODE_SIGN_IDENTITY"] = "Apple Distribution"
