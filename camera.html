@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>Camera · Umacut</title>
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<style>
+:root{--g:#34d27b;--gi:#03140a;--bg:#000;--pn:rgba(20,22,21,.72);--ln:rgba(255,255,255,.16)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:#fff;font:15px system-ui,-apple-system,sans-serif;overflow:hidden;overscroll-behavior:none}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+#view{position:absolute;inset:0;overflow:hidden;background:#0b0d0c}
+#cam,#cv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cv{display:none}
+#cam.mir{transform:scaleX(-1)}
+.grid{position:absolute;inset:0;pointer-events:none;background:
+ linear-gradient(to right,transparent calc(33.33% - .5px),rgba(255,255,255,.35) 33.33%,transparent calc(33.33% + .5px),transparent calc(66.66% - .5px),rgba(255,255,255,.35) 66.66%,transparent calc(66.66% + .5px)),
+ linear-gradient(to bottom,transparent calc(33.33% - .5px),rgba(255,255,255,.35) 33.33%,transparent calc(33.33% + .5px),transparent calc(66.66% - .5px),rgba(255,255,255,.35) 66.66%,transparent calc(66.66% + .5px))}
+.top{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 10px;display:flex;gap:8px;align-items:center;background:linear-gradient(rgba(0,0,0,.55),transparent);z-index:5}
+.top .sp{flex:1}
+.chip{min-width:44px;height:40px;padding:0 12px;border-radius:20px;background:var(--pn);border:1px solid var(--ln);display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:600;font-size:14px;backdrop-filter:blur(8px)}
+.chip[aria-pressed=true]{background:var(--g);color:var(--gi);border-color:var(--g)}
+.back{text-decoration:none;color:#fff}
+.bot{position:absolute;left:0;right:0;bottom:0;padding:12px 0 calc(env(safe-area-inset-bottom,0px) + 14px);background:linear-gradient(transparent,rgba(0,0,0,.7) 40%);z-index:5;display:flex;flex-direction:column;gap:10px}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:0 14px;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.fl{flex:none;padding:8px 14px;border-radius:18px;background:var(--pn);border:1px solid var(--ln);font-size:13px;font-weight:600}
+.fl[aria-pressed=true]{background:var(--g);color:var(--gi);border-color:var(--g)}
+.modes{display:flex;justify-content:center;gap:22px;font-weight:700;font-size:14px;letter-spacing:.04em;text-transform:uppercase}
+.modes button{opacity:.6;padding:4px 2px}
+.modes button[aria-pressed=true]{opacity:1;color:var(--g)}
+.row{display:flex;align-items:center;justify-content:space-between;padding:0 28px}
+.shut{width:78px;height:78px;border-radius:50%;border:5px solid #fff;display:grid;place-items:center}
+.shut i{width:58px;height:58px;border-radius:50%;background:#fff;transition:all .15s}
+.shut.vid i{background:#ff3b30}
+.shut.rec i{width:32px;height:32px;border-radius:8px;background:#ff3b30}
+.side{width:54px;height:54px;border-radius:14px;background:var(--pn);border:1px solid var(--ln);display:grid;place-items:center;overflow:hidden;position:relative}
+.side img,.side video{width:100%;height:100%;object-fit:cover}
+.side b{position:absolute;right:3px;bottom:2px;font-size:11px;background:rgba(0,0,0,.6);padding:0 5px;border-radius:8px}
+.toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translateX(-50%);background:rgba(0,0,0,.82);border:1px solid var(--ln);padding:9px 14px;border-radius:14px;z-index:9;max-width:86%;text-align:center;font-size:14px}
+.count{position:absolute;inset:0;display:grid;place-items:center;font:800 150px system-ui;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.6);z-index:6;pointer-events:none}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:7}
+.flash.on{animation:fl .22s}
+@keyframes fl{0%{opacity:.85}100%{opacity:0}}
+.recind{position:absolute;top:calc(env(safe-area-inset-top,0px) + 112px);left:50%;transform:translateX(-50%);background:rgba(255,59,48,.9);padding:4px 12px;border-radius:14px;font:700 14px ui-monospace,monospace;z-index:6}
+.info{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 62px);display:flex;gap:8px;flex-wrap:wrap;z-index:4;pointer-events:none}
+.info .chip{height:32px;font-size:12.5px;pointer-events:auto;font-weight:600}
+.zoom{position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--pn);border:1px solid var(--ln);border-radius:22px;padding:10px 4px;backdrop-filter:blur(8px)}
+.zoom input{writing-mode:vertical-lr;direction:rtl;height:150px;width:28px;accent-color:var(--g)}
+.zoom span{font-size:12px;font-weight:700}
+.prompter{position:absolute;left:0;right:0;top:24%;height:36%;overflow:hidden;z-index:4;pointer-events:none;background:linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45))}
+.prompter div{padding:0 22px;font:700 30px/1.35 system-ui;text-align:center;text-shadow:0 2px 8px #000;white-space:pre-wrap}
+.panel{position:absolute;left:0;right:0;bottom:0;z-index:8;background:#111413;border-top:1px solid var(--ln);border-radius:22px 22px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;flex-direction:column;gap:12px;max-height:75%;overflow:auto}
+.panel h3{margin:0;font-size:16px;display:flex;justify-content:space-between;align-items:center}
+.panel textarea{width:100%;min-height:140px;background:#1b1f1d;color:#fff;border:1px solid var(--ln);border-radius:12px;padding:12px;font:16px/1.5 system-ui}
+.panel input[type=range]{width:100%;accent-color:var(--g)}
+.btn{background:#1b1f1d;border:1px solid var(--ln);border-radius:12px;padding:13px;font-weight:600;text-align:center}
+.btn.pri{background:var(--g);border-color:var(--g);color:var(--gi)}
+.btn.bad{color:#ff6b61}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.gal{position:absolute;inset:0;background:#0a0c0b;z-index:9;display:flex;flex-direction:column}
+.gal header{display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 10px;font-weight:700}
+.gal .gr{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:0 3px 20px;align-content:start}
+.gal .gr button{aspect-ratio:1;position:relative;background:#1b1f1d;overflow:hidden}
+.gal .gr img,.gal .gr video{width:100%;height:100%;object-fit:cover;display:block}
+.gal .gr em{position:absolute;right:4px;bottom:3px;font:600 11px system-ui;font-style:normal;background:rgba(0,0,0,.6);padding:0 5px;border-radius:8px}
+.empty{grid-column:1/-1;text-align:center;color:#8b948f;padding:60px 20px}
+.viewer{position:absolute;inset:0;background:#000;z-index:10;display:flex;flex-direction:column}
+.viewer .m{flex:1;min-height:0;display:grid;place-items:center}
+.viewer img,.viewer video{max-width:100%;max-height:100%}
+.viewer .acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 12px calc(env(safe-area-inset-bottom,0px) + 12px)}
+.perm{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;z-index:3;background:#0b0d0c}
+.perm p{color:#9aa5a0;max-width:300px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="view">
+    <video id="cam" playsinline muted autoplay></video>
+    <canvas id="cv"></canvas>
+    <div class="grid" id="grid" hidden></div>
+    <div class="prompter" id="pr" hidden><div id="prt"></div></div>
+    <div class="count" id="count" hidden></div>
+    <div class="flash" id="flash"></div>
+    <div class="recind" id="rec" hidden>● 0:00</div>
+    <div class="perm" id="perm" hidden><div><h2>Allow the camera</h2><p id="permMsg">Umacut needs your camera to take photos and videos. Tap Allow when your phone asks.</p><button class="btn pri" id="permBtn">Try again</button></div></div>
+  </div>
+
+  <div class="top">
+    <a class="chip back" href="/" aria-label="Back">‹</a>
+    <button class="chip" id="bTorch" hidden aria-pressed="false" aria-label="Light">⚡ Light</button>
+    <button class="chip" id="bTimer" aria-label="Timer">⏱ Off</button>
+    <button class="chip" id="bGrid" aria-pressed="false" aria-label="Grid">▦ Grid</button>
+    <span class="sp"></span>
+    <button class="chip" id="bQ" aria-label="Quality">HD</button>
+    <button class="chip" id="bSet" aria-label="More">⋯</button>
+  </div>
+
+  <div class="info" id="info">
+    <span class="chip" id="cStreak">🔥 0-day streak</span>
+    <button class="chip" id="cChal">🎯 Today's shot</button>
+  </div>
+
+  <div class="zoom" id="zoomBox" hidden><span id="zv">1×</span><input type="range" id="zoom" min="1" max="4" step=".1" value="1" aria-label="Zoom"></div>
+
+  <div class="bot">
+    <div class="strip" id="filters"></div>
+    <div class="modes" id="modes"><button data-m="photo" aria-pressed="true">Photo</button><button data-m="video" aria-pressed="false">Video</button><button data-m="burst" aria-pressed="false">Burst</button></div>
+    <div class="row">
+      <button class="side" id="bGal" aria-label="Gallery"><span id="galT">▣</span></button>
+      <button class="shut" id="shut" aria-label="Take"><i></i></button>
+      <button class="side" id="bFlip" aria-label="Flip camera" style="font-size:22px">⟲</button>
+    </div>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const cam=$('cam'),cv=$('cv'),cx=cv.getContext('2d');
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const S={face:'environment',q:1,fps:30,mode:'photo',timer:0,grid:false,flt:'none',stream:null,track:null,rec:null,recOn:false,torch:false,mirror:false,busy:false,burst:8,ps:60,hq:true};
+const QS=[['4K',3840,2160],['1080p',1920,1080],['720p',1280,720]];
+const FILTERS={none:['Normal',''],vivid:['Vivid','saturate(145%) contrast(108%)'],warm:['Warm','sepia(22%) saturate(125%) brightness(104%)'],cool:['Cool','saturate(90%) hue-rotate(-14deg) brightness(104%)'],cine:['Cinema','contrast(122%) saturate(70%) brightness(92%) hue-rotate(-8deg)'],mono:['Mono','grayscale(100%) contrast(112%)'],noir:['Noir','grayscale(100%) contrast(140%) brightness(88%)'],fade:['Fade','contrast(88%) brightness(112%) saturate(85%)'],sun:['Sunset','sepia(35%) saturate(160%) hue-rotate(-18deg)'],bright:['Bright','brightness(118%) contrast(104%) saturate(110%)']};
+const CH=['Film a 5-second clip of your day','Shoot your coffee or breakfast from above','Take a photo of something red','Record yourself saying one thing you learned today','Film your feet while walking, 5 seconds','Take a photo of the sky','Make a 10-second "day in my life" clip','Shoot a mirror selfie','Take a photo of something small that looks big','Film your screen: what you are working on','Capture a street at golden hour','Take a close-up of a texture','Film a 3-second reaction face','Shoot your workspace from above'];
+let filterOK=false;try{const t=document.createElement('canvas').getContext('2d');t.filter='blur(1px)';filterOK=t.filter==='blur(1px)'}catch(e){}
+
+/* ---------- toast + beep ---------- */
+let tT=0;function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tT);tT=setTimeout(()=>t.hidden=true,2600)}
+let actx=null;function beep(f,l){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+l)}catch(e){}}
+const buzz=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
+
+/* ---------- storage ---------- */
+const DBN='umacut-cam';let db=null;
+function dbOpen(){return new Promise((res,rej)=>{if(db)return res(db);const r=indexedDB.open(DBN,1);r.onupgradeneeded=()=>r.result.createObjectStore('shots',{keyPath:'id'});r.onsuccess=()=>{db=r.result;res(db)};r.onerror=()=>rej(r.error)})}
+async function dbDo(mode,fn){await dbOpen();return new Promise((res,rej)=>{const tx=db.transaction('shots',mode),st=tx.objectStore('shots'),rq=fn(st);tx.oncomplete=()=>res(rq&&rq.result);tx.onerror=()=>rej(tx.error)})}
+const saveShot=s=>dbDo('readwrite',st=>st.put(s)),allShots=async()=>((await dbDo('readonly',st=>st.getAll()))||[]).sort((a,b)=>b.id-a.id),delShot=id=>dbDo('readwrite',st=>st.delete(id));
+
+/* ---------- streak + challenge ---------- */
+const day=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);
+function streakShow(){let s=+store.get('cam-streak')||0,l=+store.get('cam-last')||0;if(day()-l>1)s=0;$('cStreak').textContent='🔥 '+s+'-day streak'}
+function streakBump(){const d=day(),l=+store.get('cam-last')||0;let s=+store.get('cam-streak')||0;if(d===l){}else if(d-l===1)s++;else s=1;store.set('cam-streak',s);store.set('cam-last',d);streakShow();if(d!==l&&s>1)toast('🔥 '+s+'-day streak! Keep it going')}
+$('cChal').onclick=()=>toast('🎯 '+CH[day()%CH.length]);
+streakShow();
+
+/* ---------- camera ---------- */
+async function start(){
+  stop();$('perm').hidden=true;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){perm('This browser cannot open the camera. Try Safari or Chrome.');return}
+  const tries=[];for(let i=S.q;i<QS.length;i++){tries.push(i)}
+  let st=null,err=null;
+  for(const i of tries){const q=QS[i];
+    try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:S.face},width:{ideal:q[1]},height:{ideal:q[2]},frameRate:{ideal:S.fps}},audio:false});break}catch(e){err=e;if(e.name==='NotAllowedError'||e.name==='SecurityError')break}}
+  if(!st){perm(err&&err.name==='NotAllowedError'?'Camera is blocked. Allow it in your browser settings for umacut.online, then tap Try again.':'The camera could not start. Is another app using it?');return}
+  S.stream=st;S.track=st.getVideoTracks()[0];cam.srcObject=st;cam.classList.toggle('mir',S.face==='user');await cam.play().catch(()=>{});
+  cam.style.filter=FILTERS[S.flt][1]||'';
+  const caps=S.track.getCapabilities?S.track.getCapabilities():{};
+  $('bTorch').hidden=!caps.torch;S.torch=false;$('bTorch').setAttribute('aria-pressed','false');
+  if(caps.zoom){const z=$('zoom');z.min=caps.zoom.min;z.max=Math.min(caps.zoom.max,10);z.step=caps.zoom.step||.1;z.value=caps.zoom.min;$('zoomBox').hidden=false;$('zv').textContent='1×'}else $('zoomBox').hidden=true;
+  qLabel()}
+function stop(){if(S.stream)S.stream.getTracks().forEach(t=>t.stop());S.stream=null;S.track=null}
+function perm(m){$('permMsg').textContent=m;$('perm').hidden=false}
+$('permBtn').onclick=start;
+function qLabel(){const s=S.track&&S.track.getSettings?S.track.getSettings():{},w=Math.max(s.width||0,s.height||0),h=Math.min(s.width||0,s.height||0);
+  $('bQ').textContent=(w?(h>=2000?'4K':h>=1000?'1080p':h>=700?'720p':h+'p'):QS[S.q][0])+(S.fps===60?' · 60':'')}
+$('bQ').onclick=()=>{$('bQ').blur();openQuality()};
+$('bFlip').onclick=()=>{S.face=S.face==='user'?'environment':'user';start()};
+$('bTorch').onclick=async()=>{S.torch=!S.torch;try{await S.track.applyConstraints({advanced:[{torch:S.torch}]})}catch(e){S.torch=false;toast('Light not available')}$('bTorch').setAttribute('aria-pressed',S.torch)};
+$('zoom').oninput=async e=>{const v=+e.target.value;$('zv').textContent=(Math.round(v*10)/10)+'×';try{await S.track.applyConstraints({advanced:[{zoom:v}]})}catch(err){}};
+$('bGrid').onclick=()=>{S.grid=!S.grid;$('grid').hidden=!S.grid;$('bGrid').setAttribute('aria-pressed',S.grid)};
+$('bTimer').onclick=()=>{S.timer=S.timer===0?3:S.timer===3?10:0;$('bTimer').textContent='⏱ '+(S.timer?S.timer+'s':'Off');$('bTimer').setAttribute('aria-pressed',!!S.timer)};
+
+/* ---------- filters + modes ---------- */
+$('filters').innerHTML=Object.keys(FILTERS).map(k=>'<button class="fl" data-f="'+k+'" aria-pressed="'+(k==='none')+'">'+FILTERS[k][0]+'</button>').join('');
+$('filters').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;S.flt=b.dataset.f;cam.style.filter=FILTERS[S.flt][1];$('filters').querySelectorAll('.fl').forEach(x=>x.setAttribute('aria-pressed',x===b));if(S.flt!=='none'&&!filterOK&&S.mode==='video')toast('Filters on video need a newer browser. Photos work.')};
+$('modes').onclick=e=>{const b=e.target.closest('[data-m]');if(!b||S.recOn)return;S.mode=b.dataset.m;$('modes').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('shut').classList.toggle('vid',S.mode==='video')};
+
+/* ---------- capture ---------- */
+const needFilter=()=>S.flt!=='none';
+function frameBlob(video,q,mirror){return new Promise(res=>{const w=video.videoWidth,h=video.videoHeight,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
+  if(filterOK&&needFilter())x.filter=FILTERS[S.flt][1];
+  if(mirror){x.translate(w,0);x.scale(-1,1)}
+  x.drawImage(video,0,0,w,h);x.setTransform(1,0,0,1,0,0);x.filter='none';
+  if(!filterOK&&needFilter())softFilter(x,w,h,S.flt);
+  c.toBlob(b=>res(b),'image/jpeg',q)})}
+function softFilter(x,w,h,k){/* fallback for browsers without canvas filters: simple colour maths */
+  const id=x.getImageData(0,0,w,h),d=id.data;
+  for(let i=0;i<d.length;i+=4){let r=d[i],g=d[i+1],b=d[i+2];const l=.299*r+.587*g+.114*b;
+    if(k==='mono'||k==='noir'){r=g=b=(k==='noir'?(l-128)*1.4+118:(l-128)*1.12+128)}
+    else if(k==='warm'||k==='sun'){r=r*1.08+6;b=b*.9}
+    else if(k==='cool'){b=b*1.1+4;r=r*.94}
+    else if(k==='vivid'){r=l+(r-l)*1.45;g=l+(g-l)*1.45;b=l+(b-l)*1.45}
+    else if(k==='fade'){r=r*.88+26;g=g*.88+26;b=b*.88+26}
+    else if(k==='bright'){r*=1.15;g*=1.15;b*=1.15}
+    else if(k==='cine'){r=(r-128)*1.15+120;g=(g-128)*1.15+122;b=(b-128)*1.15+128}
+    d[i]=r<0?0:r>255?255:r;d[i+1]=g<0?0:g>255?255:g;d[i+2]=b<0?0:b>255?255:b}
+  x.putImageData(id,0,0)}
+async function takePhoto(){
+  const mir=S.face==='user'&&S.mirror;
+  /* best quality: the sensor's own still, when the browser offers it and no filter is on */
+  if(window.ImageCapture&&S.track&&!needFilter()&&S.hq){
+    try{const ic=new ImageCapture(S.track),pc=await ic.getPhotoCapabilities(),o={};
+      if(pc.imageWidth)o.imageWidth=pc.imageWidth.max;if(pc.imageHeight)o.imageHeight=pc.imageHeight.max;
+      const b=await ic.takePhoto(o);if(b&&b.size&&!mir)return b}catch(e){}}
+  return frameBlob(cam,.95,mir)}
+function flashFx(){const f=$('flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');buzz(20);beep(1400,.04)}
+async function countdown(n){if(!n)return true;for(let i=n;i>0;i--){const c=$('count');c.textContent=i;c.hidden=false;beep(i===1?1100:800,.08);await new Promise(r=>setTimeout(r,1000));if(S.cancel){c.hidden=true;S.cancel=false;return false}}$('count').hidden=true;return true}
+async function addShot(type,blob,extra){const s=Object.assign({id:Date.now()+Math.floor(Math.random()*999),type:type,blob:blob,w:cam.videoWidth,h:cam.videoHeight},extra||{});await saveShot(s);streakBump();thumb(s)}
+function thumb(s){const el=$('galT');el.innerHTML='';const u=URL.createObjectURL(s.blob);if(s.type==='photo'){const i=new Image();i.src=u;el.appendChild(i);i.style.cssText='width:54px;height:54px;object-fit:cover;position:absolute;inset:0'}else{const v=document.createElement('video');v.src=u+'#t=0.1';v.muted=true;v.playsInline=true;v.style.cssText='width:54px;height:54px;object-fit:cover;position:absolute;inset:0';el.appendChild(v)}}
+$('shut').onclick=async()=>{
+  if(S.busy&&!S.recOn){S.cancel=true;return}
+  if(!S.stream)return;
+  if(S.mode==='video'){return S.recOn?stopRec():startRecFlow()}
+  S.busy=true;try{
+    if(!await countdown(S.timer))return;
+    if(S.mode==='burst'){for(let i=0;i<S.burst;i++){flashFx();const b=await frameBlob(cam,.92,S.face==='user'&&S.mirror);await addShot('photo',b);await new Promise(r=>setTimeout(r,180))}toast(S.burst+' photos saved')}
+    else{flashFx();const b=await takePhoto();if(!b){toast('Could not take the photo');return}await addShot('photo',b);toast('Saved · tap the corner to see it')}
+  }finally{S.busy=false}};
+
+/* ---------- video ---------- */
+let recChunks=[],recT0=0,recIv=0,mixStream=null,drawRaf=0,prRaf=0;
+const mimeVid=()=>window.MediaRecorder?['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'':'';
+async function startRecFlow(){
+  if(!window.MediaRecorder){toast('This browser cannot record video. Use Safari or Chrome.');return}
+  S.busy=true;
+  if(!await countdown(S.timer)){S.busy=false;return}
+  let aud=null;try{aud=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){toast('Microphone is off, so this video will have no sound')}
+  let vtrack=S.track,viaCanvas=false;
+  if(needFilter()&&filterOK){viaCanvas=true;const w=cam.videoWidth,h=cam.videoHeight,k=Math.min(1,1920/Math.max(w,h));cv.width=Math.round(w*k);cv.height=Math.round(h*k);cx.filter=FILTERS[S.flt][1];
+    const loop=()=>{cx.drawImage(cam,0,0,cv.width,cv.height);drawRaf=requestAnimationFrame(loop)};loop();vtrack=cv.captureStream(S.fps).getVideoTracks()[0]}
+  mixStream=new MediaStream([vtrack].concat(aud?aud.getAudioTracks():[]));
+  const h=Math.max(cam.videoWidth,cam.videoHeight),bps=h>=3000?35e6:h>=1800?16e6:8e6,mt=mimeVid();
+  try{S.rec=new MediaRecorder(mixStream,Object.assign(mt?{mimeType:mt}:{},{videoBitsPerSecond:bps,audioBitsPerSecond:192000}))}catch(e){S.rec=new MediaRecorder(mixStream)}
+  recChunks=[];S.rec.ondataavailable=e=>e.data&&e.data.size&&recChunks.push(e.data);
+  S.rec._aud=aud;S.rec._canvas=viaCanvas;
+  S.rec.start(1000);S.recOn=true;S.busy=true;recT0=Date.now();$('shut').classList.add('rec');$('rec').hidden=false;buzz(30);beep(900,.1);
+  recIv=setInterval(()=>{const s=(Date.now()-recT0)/1000;$('rec').textContent='● '+Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')},250);
+  if(!$('pr').hidden)runPrompter()}
+async function stopRec(){
+  if(!S.rec)return;clearInterval(recIv);cancelAnimationFrame(drawRaf);cancelAnimationFrame(prRaf);
+  const r=S.rec;await new Promise(res=>{r.onstop=res;try{r.stop()}catch(e){res()}});
+  if(r._aud)r._aud.getTracks().forEach(t=>t.stop());
+  S.rec=null;S.recOn=false;S.busy=false;$('shut').classList.remove('rec');$('rec').hidden=true;buzz(30);
+  const type=r.mimeType||'video/mp4',blob=new Blob(recChunks,{type:type.split(';')[0]}),dur=(Date.now()-recT0)/1000;
+  if(blob.size<500){toast('That recording was empty. Try again.');return}
+  await addShot('video',blob,{dur:dur,mime:type.split(';')[0]});toast('Video saved · tap the corner to see it');
+  if(!$('pr').hidden)$('prt').style.transform='translateY(0)'}
+
+/* ---------- teleprompter overlay ---------- */
+function runPrompter(){const t=$('prt');let y=$('pr').clientHeight*.9,last=performance.now();t.style.transform='translateY('+y+'px)';
+  const step=now=>{const dt=(now-last)/1000;last=now;y-=dt*S.ps;t.style.transform='translateY('+y+'px)';if(S.recOn)prRaf=requestAnimationFrame(step)};prRaf=requestAnimationFrame(step)}
+function openScript(){
+  const p=openPanel('<h3>Script on screen <button class="chip" id="pX">Done</button></h3><textarea id="scr" placeholder="Paste or type your script. It scrolls over the camera while you record."></textarea><label>Scroll speed <b id="psv">'+S.ps+'</b><input type="range" id="ps" min="20" max="160" value="'+S.ps+'"></label><div class="opts"><button class="btn" id="prOn" style="flex:1">'+($('pr').hidden?'Show script':'Hide script')+'</button></div>');
+  $('scr').value=store.get('fc-script')||'';$('scr').oninput=e=>{store.set('fc-script',e.target.value);$('prt').textContent=e.target.value};
+  $('ps').oninput=e=>{S.ps=+e.target.value;$('psv').textContent=S.ps};
+  $('prOn').onclick=()=>{$('prt').textContent=$('scr').value;$('pr').hidden=!$('pr').hidden;p.remove();if(!$('pr').hidden){S.mode='video';$('modes').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m==='video'));$('shut').classList.add('vid');$('prt').style.transform='translateY(0)'}};
+  $('pX').onclick=()=>p.remove()}
+
+/* ---------- panels ---------- */
+function openPanel(html){document.querySelectorAll('.panel').forEach(x=>x.remove());const d=document.createElement('div');d.className='panel';d.innerHTML=html;$('app').appendChild(d);return d}
+function openQuality(){
+  const p=openPanel('<h3>Camera quality <button class="chip" id="qX">Done</button></h3><div class="opts" id="qo">'+QS.map((q,i)=>'<button class="chip" data-q="'+i+'" aria-pressed="'+(i===S.q)+'">'+q[0]+(i===0?' · best':'')+'</button>').join('')+'</div><div class="opts"><button class="chip" id="f30" aria-pressed="'+(S.fps===30)+'">30 fps</button><button class="chip" id="f60" aria-pressed="'+(S.fps===60)+'">60 fps (smooth)</button></div><p style="margin:0;color:#9aa5a0;font-size:13px">Your phone gives the highest quality it supports. The label at the top shows what you really get. Photos use the full sensor when your browser allows it.</p>');
+  p.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{S.q=+b.dataset.q;p.remove();start()});
+  $('f30').onclick=()=>{S.fps=30;p.remove();start()};$('f60').onclick=()=>{S.fps=60;p.remove();start()};$('qX').onclick=()=>p.remove()}
+$('bSet').onclick=()=>{
+  const p=openPanel('<h3>More <button class="chip" id="sX">Done</button></h3><div class="opts"><button class="chip" id="sScript">📜 Script on screen</button><button class="chip" id="sMir" aria-pressed="'+S.mirror+'">Mirror selfies</button><button class="chip" id="sHq" aria-pressed="'+S.hq+'">Full-sensor photos</button></div><label>Burst photos <b id="bnv">'+S.burst+'</b><input type="range" id="bn" min="3" max="20" value="'+S.burst+'"></label>');
+  $('sScript').onclick=()=>{p.remove();openScript()};
+  $('sMir').onclick=e=>{S.mirror=!S.mirror;e.target.setAttribute('aria-pressed',S.mirror)};
+  $('sHq').onclick=e=>{S.hq=!S.hq;e.target.setAttribute('aria-pressed',S.hq)};
+  $('bn').oninput=e=>{S.burst=+e.target.value;$('bnv').textContent=S.burst};$('sX').onclick=()=>p.remove()};
+
+/* ---------- gallery ---------- */
+const fmtD=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+async function openGallery(){
+  const shots=await allShots(),g=document.createElement('div');g.className='gal';
+  g.innerHTML='<header><button class="chip" id="gX">‹ Camera</button><span>'+shots.length+' saved</span><span style="width:60px"></span></header><div class="gr" id="gr"></div>';
+  $('app').appendChild(g);const gr=g.querySelector('#gr'),urls=[];
+  if(!shots.length)gr.innerHTML='<div class="empty">Nothing here yet.<br>Take a photo or video and it shows up here.</div>';
+  shots.forEach(s=>{const b=document.createElement('button'),u=URL.createObjectURL(s.blob);urls.push(u);
+    if(s.type==='photo')b.innerHTML='<img src="'+u+'" alt="">';else b.innerHTML='<video src="'+u+'#t=0.1" muted playsinline preload="metadata"></video><em>'+fmtD(s.dur||0)+'</em>';
+    b.onclick=()=>viewer(s,u,g);gr.appendChild(b)});
+  $('gX').onclick=()=>{urls.forEach(u=>URL.revokeObjectURL(u));g.remove()}}
+function viewer(s,u,g){
+  const v=document.createElement('div');v.className='viewer';
+  v.innerHTML='<div class="top" style="position:static;background:none"><button class="chip" id="vX">‹ Back</button></div><div class="m">'+(s.type==='photo'?'<img src="'+u+'" alt="">':'<video src="'+u+'" controls playsinline autoplay loop></video>')+'</div><div class="acts"><button class="btn pri" id="vSave">Save / Share</button><button class="btn" id="vEdit">'+(s.type==='photo'?'Open in canvas':'Edit video')+'</button><button class="btn bad" id="vDel">Delete</button></div>';
+  g.appendChild(v);
+  $('vX').onclick=()=>v.remove();
+  $('vSave').onclick=async()=>{const ext=s.type==='photo'?'jpg':(s.mime||'').includes('mp4')?'mp4':'webm',f=new File([s.blob],'umacut-'+s.id+'.'+ext,{type:s.blob.type});
+    try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e.name==='AbortError')return}
+    const a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove()};
+  $('vEdit').onclick=async()=>{await handoff([{blob:s.blob,name:'cam-'+s.id,type:s.blob.type}]);location.href=s.type==='photo'?'/canvas.html#handoff':'/#handoff'};
+  $('vDel').onclick=async()=>{await delShot(s.id);v.remove();g.remove();openGallery();thumbLast()}}
+function handoff(items){return new Promise((res,rej)=>{const r=indexedDB.open('umacut-handoff',1);r.onupgradeneeded=()=>r.result.createObjectStore('q');r.onsuccess=()=>{const tx=r.result.transaction('q','readwrite');tx.objectStore('q').put(items,'pending');tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)};r.onerror=()=>rej(r.error)})}
+async function thumbLast(){const a=await allShots();if(a[0])thumb(a[0]);else $('galT').textContent='▣'}
+$('bGal').onclick=openGallery;
+
+/* ---------- boot ---------- */
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(S.recOn)stopRec();stop()}else start()});
+$('prt').textContent=store.get('fc-script')||'';
+thumbLast();start();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
