@@ -9,15 +9,47 @@
   "orientation": "portrait",
   "background_color": "#131110",
   "theme_color": "#131110",
-  "categories": ["photo", "video", "productivity"],
+  "categories": [
+    "photo",
+    "video",
+    "productivity"
+  ],
   "icons": [
-    {"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "shortcuts": [
-    {"name": "Headline", "url": "/studio.html#headline"},
-    {"name": "Fake chat", "url": "/studio.html#chat"},
-    {"name": "Lineup board", "url": "/studio.html#pitch"}
+    {
+      "name": "Camera",
+      "url": "/camera.html"
+    },
+    {
+      "name": "Blank canvas",
+      "url": "/canvas.html"
+    },
+    {
+      "name": "Headline",
+      "url": "/studio.html#headline"
+    },
+    {
+      "name": "Fake chat",
+      "url": "/studio.html#chat"
+    }
   ]
 }

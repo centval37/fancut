@@ -7,3 +7,8 @@ All-in-one creator app, installable on your phone (open the site, then "Add to H
 **Edit** (`index.html`): record with a teleprompter, edit a video with layers, and turn a video into MP3.
 
 App files: `manifest.webmanifest`, `sw.js` (works offline), `icons/`.
+
+## Edit side (green)
+- `camera.html`: camera with best-quality photo/video, filters, timer, burst, grid, zoom, script on screen, gallery, daily shot and streak.
+- `canvas.html`: blank canvas with photos, drawing, text, shapes, stickers, layers and export.
+- Video editor lives in `index.html` (cut, speed 0.25x to 4x, rotate, mirror, zoom, looks, transitions, freeze frame, stickers, export quality).
