@@ -202,6 +202,12 @@ input[type=range]{width:100%;accent-color:var(--tally)}
       .fc-tabs button{flex:1;border:0;background:none;color:var(--muted);font:600 .95rem var(--body);padding:10px;border-radius:9px;cursor:pointer}
       .fc-tabs button[aria-pressed="true"]{background:var(--tally);color:var(--tally-ink)}
       a.choice{text-decoration:none;color:var(--fg)}
+      #fcCreate{border-top:0}
+      #home[data-tab="create"] #fcCreate{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+      a.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:22px 8px 18px;background:var(--panel);border:1px solid var(--line);border-radius:18px;color:var(--fg);text-decoration:none;text-align:center;-webkit-tap-highlight-color:transparent}
+      a.tile:active{transform:scale(.97)}
+      a.tile .ti{display:grid;place-items:center;width:50px;height:50px;border-radius:14px;color:var(--tally);background:color-mix(in srgb,var(--tally) 13%,transparent)}
+      a.tile b{font-family:var(--display);font-weight:600;font-size:1rem;line-height:1.2}
       #home[data-tab="create"] .choices:not(#fcCreate){display:none}
       #home[data-tab="edit"] #fcCreate{display:none}
     </style>
@@ -210,16 +216,16 @@ input[type=range]{width:100%;accent-color:var(--tally)}
       <button type="button" data-t="edit" aria-pressed="false">Edit</button>
     </div>
     <div class="choices" id="fcCreate">
-      <a class="choice" href="/studio.html#headline"><div><b>Headline</b><span>Big text over your photo</span></div><i aria-hidden="true">›</i></a>
-      <a class="choice" href="/studio.html#sticker"><div><b>Sticker meme</b><span>Cut out a person and add big text</span></div><i aria-hidden="true">›</i></a>
-      <a class="choice" href="/studio.html#chat"><div><b>Fake chat</b><span>iMessage, WhatsApp or Instagram, with video</span></div><i aria-hidden="true">›</i></a>
-      <a class="choice" href="/studio.html#pitch"><div><b>Lineup and pitch board</b><span>Move players, draw arrows, animate tactics</span></div><i aria-hidden="true">›</i></a>
-      <a class="choice" href="/studio.html#rank"><div><b>Ranking chart</b><span>Animated top 10 bars with flags</span></div><i aria-hidden="true">›</i></a>
-      <a class="choice" href="/studio.html#map"><div><b>Map and callouts</b><span>News map labels or glowing flag callouts</span></div><i aria-hidden="true">›</i></a>
-      <a class="choice" href="/studio.html#then"><div><b>Then vs later</b><span>Silhouettes with thoughts and captions</span></div><i aria-hidden="true">›</i></a>
-      <a class="choice" href="/studio.html#shop"><div><b>Product cards</b><span>Shopping grid with prices, scrolls on video</span></div><i aria-hidden="true">›</i></a>
-      <a class="choice" href="/studio.html#riddle"><div><b>Riddle post</b><span>Handwriting on paper, notebook or chalkboard</span></div><i aria-hidden="true">›</i></a>
-      <a class="choice" href="/studio.html#billboard"><div><b>Billboard</b><span>Your message on a roadside sign</span></div><i aria-hidden="true">›</i></a>
+      <a class="tile" href="/studio.html#headline"><span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14M12 6v13M8.5 19h7"/></svg></span><b>Headline</b></a>
+      <a class="tile" href="/studio.html#sticker"><span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a1 1 0 0 1 1 1v9l-6 6H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M14 20v-4a2 2 0 0 1 2-2h4"/><path d="M8.5 9.5h.01M12.5 9.5h.01M8.5 13c1 1 2.6 1 3.6 0"/></svg></span><b>Sticker meme</b></a>
+      <a class="tile" href="/studio.html#chat"><span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9.5L5 20v-4H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></svg></span><b>Fake chat</b></a>
+      <a class="tile" href="/studio.html#pitch"><span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18"/><circle cx="12" cy="12" r="2.6"/><path d="M9 4v3h6V4M9 20v-3h6v3"/></svg></span><b>Lineup board</b></a>
+      <a class="tile" href="/studio.html#rank"><span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="4" rx="1"/><rect x="4" y="10" width="11" height="4" rx="1"/><rect x="4" y="16" width="6" height="4" rx="1"/></svg></span><b>Ranking chart</b></a>
+      <a class="tile" href="/studio.html#map"><span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.6-6-10a6 6 0 0 1 12 0c0 4.4-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg></span><b>Map and callouts</b></a>
+      <a class="tile" href="/studio.html#then"><span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8.5" r="3"/><circle cx="16.5" cy="8.5" r="3"/><path d="M2.5 20c0-3.2 2.4-5.4 5.5-5.4s5.5 2.2 5.5 5.4M14 15c.8-.3 1.6-.5 2.5-.5 3 0 5 2.2 5 5.5"/></svg></span><b>Then vs later</b></a>
+      <a class="tile" href="/studio.html#shop"><span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V7a3 3 0 0 1 6 0v1"/></svg></span><b>Product cards</b></a>
+      <a class="tile" href="/studio.html#riddle"><span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1.1.9-1.1 1.7M12 17h.01"/></svg></span><b>Riddle post</b></a>
+      <a class="tile" href="/studio.html#billboard"><span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="10" rx="1.5"/><path d="M8 14v6M16 14v6M7 9h10"/></svg></span><b>Billboard</b></a>
     </div>
     <script>
     (function(){
