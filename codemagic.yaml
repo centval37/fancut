@@ -31,6 +31,14 @@ workflows:
           /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string Umacut lets you pick photos and videos to edit." $PLIST
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" $PLIST
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Umacut" $PLIST
+          /usr/libexec/PlistBuddy -c "Add :UIApplicationSceneManifest dict" $PLIST
+          /usr/libexec/PlistBuddy -c "Add :UIApplicationSceneManifest:UIApplicationSupportsMultipleScenes bool false" $PLIST
+          /usr/libexec/PlistBuddy -c "Add :UIApplicationSceneManifest:UISceneConfigurations dict" $PLIST
+          /usr/libexec/PlistBuddy -c "Add :UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication array" $PLIST
+          /usr/libexec/PlistBuddy -c "Add :UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0 dict" $PLIST
+          /usr/libexec/PlistBuddy -c "Add :UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0:UISceneConfigurationName string Default Configuration" $PLIST
+          /usr/libexec/PlistBuddy -c "Add :UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0:UISceneDelegateClassName string \$(PRODUCT_MODULE_NAME).SceneDelegate" $PLIST
+          /usr/libexec/PlistBuddy -c "Add :UIApplicationSceneManifest:UISceneConfigurations:UIWindowSceneSessionRoleApplication:0:UISceneStoryboardFile string Main" $PLIST
           cp ../icons/icon-1024.png ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
           npx cap sync ios
           cd ios/App
@@ -56,9 +64,21 @@ workflows:
           sed -i '' "s/platform :ios, '14.0'/platform :ios, '15.0'/" Podfile
           pod install
           grep -n "platform\|DEPLOYMENT" Podfile
+          cat > App/SceneDelegate.swift <<'SWIFT'
+          import UIKit
+
+          class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+              var window: UIWindow?
+
+              func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+              }
+          }
+          SWIFT
           ruby -rxcodeproj -e '
             pr = Xcodeproj::Project.open("App.xcodeproj")
             t = pr.targets.find { |x| x.name == "App" }
+            ref = pr.main_group["App"].new_reference("SceneDelegate.swift")
+            t.add_file_references([ref])
             t.build_configurations.each do |c|
               c.build_settings["IPHONEOS_DEPLOYMENT_TARGET"] = "15.0"
               c.build_settings["TARGETED_DEVICE_FAMILY"] = "1"
