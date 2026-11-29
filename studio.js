@@ -38,9 +38,32 @@ const TG=(k,l,v)=>'<label class="ctl crow"><span>'+l+'</span><input type="checkb
 const FB=(f,l)=>'<label class="btn">'+l+'<input type="file" accept="image/*" data-f="'+f+'" hidden></label>';
 const AB=(a,l,c)=>'<button type="button" class="btn '+(c||'')+'" data-a="'+a+'">'+l+'</button>';
 const hint=t=>'<p class="hint">'+t+'</p>';
+/* row-by-row list editor: spec={cols,parse,fmt,add,fixed,out(text),n,start} */
+const LES={};
+const LE=(k,spec)=>{LES[k]=spec;return '<div class="le" data-le="'+k+'"></div>'};
+function leMount(box){
+  box.querySelectorAll('.le[data-le]').forEach(el=>{
+    const k=el.dataset.le,sp=LES[k];if(!sp)return;
+    let rows=sp.start().map(r=>r.slice());
+    const push=()=>{const lines=rows.map(sp.fmt).filter((l,i)=>sp.fixed||l!=='');const txt=lines.join('\n');
+      if(sp.out)sp.out(txt);else{T.s[k]=txt;if(T.change)T.change(k,txt)}draw()};
+    const render=()=>{
+      el.innerHTML=rows.map((r,i)=>'<div class="lerow">'+(sp.fixed?'<i class="len">'+(i+1)+'</i>':'')+sp.cols.map((c,j)=>{
+        if(c.t==='tog')return '<button type="button" class="letog" data-i="'+i+'" data-j="'+j+'" aria-pressed="'+!!r[j]+'">'+(r[j]?c.on:c.off)+'</button>';
+        return '<input type="text" class="lec" style="flex:'+(c.w||1)+'" data-i="'+i+'" data-j="'+j+'" placeholder="'+c.ph+'" value="'+esc(r[j]||'')+'"'+(c.m?' inputmode="'+c.m+'"':'')+(c.max?' maxlength="'+c.max+'"':'')+' autocomplete="off">'}).join('')
+        +(sp.fixed?'':'<button type="button" class="ledel" data-i="'+i+'" aria-label="Remove row">&times;</button>')+'</div>').join('')
+        +(sp.fixed?'':'<button type="button" class="btn leadd">'+sp.add+'</button>');
+      el.querySelectorAll('input.lec').forEach(inp=>inp.addEventListener('input',()=>{rows[+inp.dataset.i][+inp.dataset.j]=inp.value;push()}));
+      el.querySelectorAll('.letog').forEach(b=>b.onclick=()=>{const r=rows[+b.dataset.i],j=+b.dataset.j;r[j]=!r[j];push();render()});
+      el.querySelectorAll('.ledel').forEach(b=>b.onclick=()=>{rows.splice(+b.dataset.i,1);push();render()});
+      const a=el.querySelector('.leadd');if(a)a.onclick=()=>{rows.push(sp.blank.slice());render();const ins=el.querySelectorAll('.lerow:last-of-type input.lec');if(ins[0])ins[0].focus()}};
+    render()})}
+const FLAG=/\s*((?:[\u{1F1E6}-\u{1F1FF}]{2})|\p{Extended_Pictographic}[\p{Extended_Pictographic}\uFE0F\u200D]*)\s*$/u;
+const splitFlag=t=>{t=t.trim();const m=t.match(FLAG);return m?[t.slice(0,m.index).trim(),m[1]]:[t,'']};
+const lines=t=>String(t).split('\n').filter(l=>l.trim()!=='');
 
 function bind(){
-  const box=$('ctrls');
+  const box=$('ctrls');leMount(box);
   box.querySelectorAll('input[data-k],select[data-k],textarea[data-k]').forEach(el=>{
     el.addEventListener('input',()=>{
       const k=el.dataset.k;let v;
@@ -202,7 +225,7 @@ draw(){const s=this.s,u=W/1080,im=this.im;
 const chk=(x,y,u,col)=>{g.strokeStyle=col;g.lineWidth=u*4;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(x,y);g.lineTo(x+u*8,y+u*8);g.lineTo(x+u*22,y-u*8);g.moveTo(x+u*12,y+u*4);g.lineTo(x+u*14,y+u*8);g.lineTo(x+u*28,y-u*8);g.stroke()};
 TPL.chat={name:'Fake chat',fmt:'1080x1920',im:{},
 s:{app:'imessage',dark:false,name:'Alex',status:'online',time:'21:02',stime:'9:41',msgs:"Hey! Are you coming tonight?\n> Not today\n> I have work\nPerfect, see you there",ticks:true,shown:null,typing:false},
-ui(){const s=this.s;return sec('Conversation',TX('name','Their name',s.name)+TX('status','Status line (online, last seen...)',s.status)+FB('avatar','Add their photo (optional)')+TX('msgs','Messages, one per line',s.msgs,7)+hint('Start a line with &gt; for messages you sent. Every other line is a message you received.'))
+ui(){const s=this.s;return sec('Conversation',TX('name','Their name',s.name)+TX('status','Status line (online, last seen...)',s.status)+FB('avatar','Add their photo (optional)')+'<div class="ctl"><span>Messages</span>'+LE('msgs',{cols:[{t:'tog',on:'Me',off:'Them'},{ph:'Type a message',w:1}],blank:[false,''],add:'+ Add a message',start:()=>lines(s.msgs).map(l=>{l=l.trim();return l[0]==='>'?[true,l.slice(1).trim()]:[false,l]}),fmt:r=>r[1].trim()?((r[0]?'> ':'')+r[1].trim()):''})+'</div>'+hint('Tap Them / Me on a row to switch who sent it.'))
  +sec('Look',PL('app','Style',{imessage:'iMessage',whatsapp:'WhatsApp',instagram:'Instagram'},s.app)+TG('dark','Dark mode',s.dark)+TG('ticks','Show read ticks',s.ticks)+TX('time','First message time',s.time)+TX('stime','Phone clock',s.stime))
  +sec('Animation',hint('Messages appear one by one, with a typing bubble before each reply.')+'<div class="row2">'+AB('play','▶ Play')+AB('video','Save video','pri')+'</div>')
  +hint('This makes a made-up conversation. Please keep it fictional.')},
@@ -326,7 +349,7 @@ pos(id){const A=this.anim;if(A){const a=this.steps[A.a].pos[id]||[.5,.5],b=this.
 ui(){const s=this.s,t=this.tk.find(x=>x.id===this.sel),n=this.steps.length,FM={'4-3-3':'4-3-3','4-4-2':'4-4-2','4-2-3-1':'4-2-3-1','3-5-2':'3-5-2','5-3-2':'5-3-2','3-4-3':'3-4-3','4-1-4-1':'4-1-4-1'},nm=this.tk.filter(x=>x.team==='a').map(x=>x.name),nt=nm.some(Boolean)?nm.join('\n'):'';
  const sel=t&&t.id!=='ball'?'<label class="ctl"><span>Name</span><input type="text" data-tk="name" value="'+esc(t.name)+'"></label><label class="ctl"><span>Shirt number</span><input type="text" data-tk="num" inputmode="numeric" value="'+esc(t.num)+'"></label>'+FB('tokimg','Add photo or badge for this player')+AB('rmimg','Remove photo'):hint('Tap a player on the pitch to change their name, number and photo.');
  return sec('Title (optional)',TX('title','Big title',s.title)+TX('sub','Smaller line under it',s.sub))
- +sec('Team',PL('form','Your formation',FM,s.form)+TG('gkTop','Goalkeeper at the top',s.gkTop)+C('colA','Your colour',s.colA)+TG('two','Show an opponent team',s.two)+(s.two?PL('formB','Opponent formation',FM,s.formB)+C('colB','Opponent colour',s.colB):'')+TG('ball','Show the ball',s.ball)+'<label class="ctl"><span>Names of your players, one per line (goalkeeper first)</span><textarea data-tk="names" rows="5">'+esc(nt)+'</textarea></label>')
+ +sec('Team',PL('form','Your formation',FM,s.form)+TG('gkTop','Goalkeeper at the top',s.gkTop)+C('colA','Your colour',s.colA)+TG('two','Show an opponent team',s.two)+(s.two?PL('formB','Opponent formation',FM,s.formB)+C('colB','Opponent colour',s.colB):'')+TG('ball','Show the ball',s.ball)+'<div class="ctl"><span>Names of your players (goalkeeper first)</span>'+LE('names',{fixed:1,cols:[{ph:'Player name',w:1}],start:()=>nm.map(x=>[x||'']),fmt:r=>r[0].trim(),out:txt=>{if(T.tokEdit)T.tokEdit('names',txt)}})+'</div>')
  +sec('Selected player',sel)
  +sec('Draw',PL('tool','Tool',{move:'Move players',arrow:'Draw arrows'},s.tool)+(s.tool==='arrow'?PL('astyle','Line',{solid:'Solid',dash:'Dashed'},s.astyle)+C('acol','Arrow colour',s.acol)+'<div class="row2">'+AB('undoA','Undo arrow')+AB('clearA','Clear arrows')+'</div>':hint('Choose "Draw arrows", then drag on the pitch to show a pass or a run.')))
  +sec('Moves (animation)','<p class="hint">Step '+(this.cur+1)+' of '+n+'. Tap "Add step", then drag the players to where they go next. Press Play to watch them move.</p><div class="row2">'+AB('prev','‹ Previous')+AB('next','Next ›')+'</div><div class="row2">'+AB('add','+ Add step','pri')+AB('del','Delete step')+'</div><div class="row2">'+AB('play','▶ Play')+AB('video','Save video','pri')+'</div>')

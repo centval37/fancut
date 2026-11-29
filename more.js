@@ -6,7 +6,7 @@ function niceStep(max){const p=Math.pow(10,Math.floor(Math.log10(max))),m=max/p;
 const numTxt=v=>String(Number(v.toFixed(6)));
 TPL.rank={name:'Ranking chart',fmt:'1080x1350',im:{},
 s:{title:'Top 10 African Countries by Foreign Resident Population (in Millions)',rows:'Egypt 🇪🇬 | 10.5\nSouth Africa 🇿🇦 | 3\nCôte d\'Ivoire 🇨🇮 | 2.56\nUganda 🇺🇬 | 1.84\nSudan 🇸🇩 | 1.38\nNigeria 🇳🇬 | 1.31\nKenya 🇰🇪 | 1.16\nEthiopia 🇪🇹 | 1.1\nDR Congo 🇨🇩 | 0.95\nSouth Sudan 🇸🇸 | 0.88',unit:' M',theme:'dark',bar:'#5b8cff',xlab:'Foreign Residents (Millions)',ylab:'Country',sort:true,shown:null},
-ui(){const s=this.s;return sec('Your chart',TX('title','Title',s.title,2)+TX('rows','One row per line:  Name | number',s.rows,8)+hint('Flags: type the flag emoji after the name. The biggest number goes on top automatically.')+TG('sort','Sort biggest to smallest',s.sort))
+ui(){const s=this.s;return sec('Your chart',TX('title','Title',s.title,2)+'<div class="ctl"><span>Rows</span>'+LE('rows',{cols:[{ph:'Name',w:3},{ph:'🏳️',w:1,max:12},{ph:'Number',w:2,m:'decimal'}],blank:['','',''],add:'+ Add a row',start:()=>lines(s.rows).map(l=>{const i=l.lastIndexOf('|'),a=splitFlag(i<0?l:l.slice(0,i));return [a[0],a[1],i<0?'':l.slice(i+1).trim()]}),fmt:r=>(r[0].trim()||r[1])?(r[0].trim()+(r[1]?' '+r[1].trim():'')+' | '+r[2].trim()):''})+'</div>'+hint('Flag: paste a flag emoji in the middle box (optional). The biggest number goes on top automatically.')+TG('sort','Sort biggest to smallest',s.sort))
  +sec('Labels',TX('unit','After each number (for example M, %, k)',s.unit)+TX('xlab','Bottom label',s.xlab)+TX('ylab','Side label',s.ylab))
  +sec('Look',PL('theme','Style',{dark:'Dark',light:'Light'},s.theme)+C('bar','Bar colour',s.bar))
  +sec('Animation',hint('Bars grow one by one and the numbers count up.')+'<div class="row2">'+AB('play','▶ Play')+AB('video','Save video','pri')+'</div>')},
@@ -47,7 +47,7 @@ sync(){const L=this.s.labels.split('\n').map(x=>x.trim()).filter(Boolean),it=thi
  for(let i=0;i<L.length;i++){if(!it[i]){const px=.3+((i*.19)%.45),py=.38+((i*.21)%.4);it[i]={px:px,py:py,bx:Math.min(.85,px+.07),by:Math.max(.2,py-.12)}}it[i].t=L[i]}
  it.length=L.length},
 ui(){const s=this.s;return sec('Your map',FB('bg','Add a map or any picture')+hint('Use any map picture: a screenshot, or one made with AI. For the glowing country flags look, add a world map image, then put a flag emoji as each label.')+R('dark','Darken the picture',0,80,s.dark))
- +sec('Labels',TX('labels','One label per line',s.labels,4)+PL('style','Style',{news:'News (yellow)',flag:'Flag card (white outline)'},s.style)+R('size','Label size',2,10,s.size,.2)+hint('Drag each box and each dot on the picture to place them.'))
+ +sec('Labels','<div class="ctl"><span>Labels</span>'+LE('labels',{cols:[{ph:'Label',w:1}],blank:[''],add:'+ Add a label',start:()=>lines(s.labels).map(l=>[l]),fmt:r=>r[0].trim()})+'</div>'+PL('style','Style',{news:'News (yellow)',flag:'Flag card (white outline)'},s.style)+R('size','Label size',2,10,s.size,.2)+hint('Drag each box and each dot on the picture to place them.'))
  +sec('Headline bar',TG('showHead','Show the headline bar',s.showHead)+TX('head','Headline',s.head))},
 draw(){this.sync();const s=this.s,u=Math.min(W,H)/1080,im=this.im.bg;
  if(im)cover(im,0,0,W,H);
@@ -123,7 +123,7 @@ TPL.shop={name:'Product cards',fmt:'1080x1920',im:{},maxImg:900,photos:[],sel:0,
 s:{store:'SPAR Market',pill:'Fast Meals',section:'Quick Foods',items:'Haldirams Special Samosa, 200G | ₦3,300.00\nCantina Mexicana 12 Tacos Kit 325G | ₦14,820.00\nBakefield Flour Moimoi Mix, 420G | ₦3,620.00\nGits Ready Meals Paneer Makhani 285G | ₦8,955.00\nGits Ready Meals Matar Paneer 285G | ₦8,955.00\nSpicy Noodles Pack, 5 x 70G | ₦4,100.00',accent:'#e9b44c',scroll:0},
 list(){const out=[];this.s.items.split('\n').forEach(l=>{if(!l.trim())return;const i=l.lastIndexOf('|');out.push(i<0?{n:l.trim(),p:''}:{n:l.slice(0,i).trim(),p:l.slice(i+1).trim()})});return out.slice(0,16)},
 ui(){const s=this.s,L=this.list(),cur=L[this.sel];return sec('Store',TX('store','Store or app name',s.store)+TX('pill','Tag at the top',s.pill)+TX('section','Section title',s.section)+C('accent','Tag colour',s.accent))
- +sec('Products',TX('items','One product per line:  Name | price',s.items,7)+hint('Tap a product on the picture to select it, then add its photo.')+(cur?'<p class="hint"><b style="color:#f2eee8">Selected:</b> '+esc(cur.n)+'</p>'+FB('itimg','Add photo for the selected product')+AB('rmimg','Remove its photo'):''))
+ +sec('Products','<div class="ctl"><span>Products</span>'+LE('items',{cols:[{ph:'Product name',w:3},{ph:'Price',w:2}],blank:['',''],add:'+ Add a product',start:()=>lines(s.items).map(l=>{const i=l.lastIndexOf('|');return i<0?[l.trim(),'']:[l.slice(0,i).trim(),l.slice(i+1).trim()]}),fmt:r=>r[0].trim()?(r[0].trim()+' | '+r[1].trim()):''})+'</div>'+hint('Tap a product on the picture to select it, then add its photo.')+(cur?'<p class="hint"><b style="color:#f2eee8">Selected:</b> '+esc(cur.n)+'</p>'+FB('itimg','Add photo for the selected product')+AB('rmimg','Remove its photo'):''))
  +sec('Scroll',R('scroll','Scroll position',0,100,s.scroll)+hint('You can also drag the picture up and down.')+'<div class="row2">'+AB('play','▶ Play scroll')+AB('video','Save video','pri')+'</div>')},
 onImg(k,c){if(k==='itimg'){this.photos[this.sel]=c;toast('Photo added')}},
 geo(){const u=W/1080,L=this.list(),m=u*45,gap=u*46,cw=(W-m*2-gap)/2,rowH=cw+u*320,y0=u*430,gy=y0+u*130,rows=Math.ceil(L.length/2),content=gy+rows*rowH,maxS=Math.max(0,content-H+u*170);return {u:u,L:L,m:m,gap:gap,cw:cw,rowH:rowH,y0:y0,gy:gy,maxS:maxS}},
@@ -162,3 +162,79 @@ async act(a){if(this.busy)return;
 const u0=G=>G.u;
 /* remember where a tap landed so up() can find the product */
 (function(){const S=TPL.shop,d=S.down;S.down=function(x,y){this.px=x;d.call(this,x,y)}})();
+
+/* ================= 11-14. MORE VIRAL TEMPLATES ================= */
+function fitText(t,maxW,maxH,fs0,key,bold,lhk){let fs=fs0,L;for(;;){g.font=fnt(fs,key,bold);L=wrap(t,maxW);if(L.length*fs*lhk<=maxH||fs<=18)break;fs-=3}return {fs:fs,L:L,lh:fs*lhk}}
+function circleImg(im,x,y,r,fb,ini){g.save();g.beginPath();g.arc(x,y,r,0,7);g.clip();if(im)cover(im,x-r,y-r,r*2,r*2);else{g.fillStyle=fb;g.fillRect(x-r,y-r,r*2,r*2);g.fillStyle='#fff';g.font=fnt(r*1.1,'Sans',true);g.textAlign='center';g.textBaseline='middle';g.fillText((ini||'?').charAt(0).toUpperCase(),x,y+r*.05)}g.restore()}
+function tick(x,y,r){g.fillStyle='#1d9bf0';g.beginPath();g.arc(x,y,r,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=r*.2;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(x-r*.42,y+r*.02);g.lineTo(x-r*.1,y+r*.36);g.lineTo(x+r*.46,y-r*.3);g.stroke()}
+
+/* ---- Post screenshot (X style) ---- */
+TPL.tweet={name:'Post screenshot',fmt:'1080x1350',im:{},
+s:{name:'Daily Facts',handle:'@dailyfacts',verified:true,text:'Nobody:\n\nAbsolutely nobody:\n\nMe at 3am researching how penguins sleep.',time:'9:41 PM · Nov 29, 2026',replies:'1.2K',reposts:'8.4K',likes:'96K',views:'2.1M',dark:true,size:6.6,bg:'#0b0b0c'},
+ui(){const s=this.s;return sec('Who posted',TX('name','Name',s.name)+TX('handle','Handle',s.handle)+TG('verified','Blue verified tick',s.verified)+FB('avatar','Add profile photo'))
+ +sec('The post',TX('text','Post text',s.text,5)+FB('pic','Add a picture to the post')+TX('time','Time and date',s.time))
+ +sec('Numbers',TX('replies','Replies',s.replies)+TX('reposts','Reposts',s.reposts)+TX('likes','Likes',s.likes)+TX('views','Views',s.views))
+ +sec('Look',TG('dark','Dark mode',s.dark)+R('size','Text size',3,8,s.size,.2)+C('bg','Background behind the post',s.bg))},
+draw(){const s=this.s,u=W/1080,dk=s.dark,bg=dk?'#000':'#fff',fg=dk?'#e7e9ea':'#0f1419',sub='#71767b',ln=dk?'#2f3336':'#eff3f4';
+ g.fillStyle=s.bg;g.fillRect(0,0,W,H);
+ const cw=W-u*120,cx=u*60,pad=u*50,fs=u*s.size*10;g.font=fnt(fs,'Sans');const L=wrap(s.text,cw-pad*2),lh=fs*1.32,im=this.im.pic;
+ const ih=im?Math.min(cw-pad*2,(cw-pad*2)*im.height/im.width,u*620):0,top=u*140,tt=L.length*lh,stat=u*70;
+ const ch=pad+u*120+u*30+tt+(im?ih+u*30:0)+u*40+u*44+u*30+stat+pad*.7,cy=Math.max(u*60,(H-ch)/2);
+ g.fillStyle=bg;rr(cx,cy,cw,ch,u*36);g.fill();
+ const ax=cx+pad+u*56,ay=cy+pad+u*56;circleImg(this.im.avatar,ax,ay,u*56,'#536471',s.name);
+ g.textAlign='left';g.textBaseline='middle';g.fillStyle=fg;g.font=fnt(u*44,'Sans',true);g.fillText(s.name,ax+u*76,ay-u*20);
+ if(s.verified){const nw=g.measureText(s.name).width;tick(ax+u*76+nw+u*28,ay-u*20,u*20)}
+ g.fillStyle=sub;g.font=fnt(u*36,'Sans');g.fillText(s.handle,ax+u*76,ay+u*28);
+ let y=cy+pad+u*120+u*30;g.fillStyle=fg;g.font=fnt(fs,'Sans');g.textBaseline='top';L.forEach((l,i)=>{g.fillText(l,cx+pad,y+i*lh)});y+=tt;
+ if(im){y+=u*30;g.save();rr(cx+pad,y,cw-pad*2,ih,u*28);g.clip();cover(im,cx+pad,y,cw-pad*2,ih);g.restore();g.strokeStyle=ln;g.lineWidth=u*3;rr(cx+pad,y,cw-pad*2,ih,u*28);g.stroke();y+=ih}
+ y+=u*40;g.fillStyle=sub;g.font=fnt(u*34,'Sans');g.fillText(s.time,cx+pad,y);y+=u*44+u*26;
+ g.fillStyle=ln;g.fillRect(cx+pad,y,cw-pad*2,u*3);y+=u*28;
+ const st=[[s.replies,'Replies'],[s.reposts,'Reposts'],[s.likes,'Likes'],[s.views,'Views']];let x=cx+pad;g.textBaseline='top';
+ st.forEach(a=>{if(!String(a[0]).trim())return;g.font=fnt(u*34,'Sans',true);g.fillStyle=fg;g.fillText(a[0],x,y);const w=g.measureText(a[0]).width;g.font=fnt(u*30,'Sans');g.fillStyle=sub;g.fillText(' '+a[1],x+w,y+u*2);x+=w+g.measureText(' '+a[1]).width+u*26})}};
+
+/* ---- Breaking news ---- */
+TPL.news={name:'Breaking news',fmt:'1080x1350',im:{},
+s:{tag:'BREAKING NEWS',head:'Man walks into a bank and asks to borrow his own money back',channel:'UMA NEWS',ticker:'LIVE  •  Reports coming in from across the country  •  More updates soon',red:'#d90429',size:5.6,live:true},
+ui(){const s=this.s;return sec('Picture',FB('photo','Add the news photo')+AB('rmphoto','Remove photo'))
+ +sec('Headline',TX('tag','Red tag',s.tag)+TX('head','Headline',s.head,3)+R('size','Headline size',3.5,9,s.size,.2)+TG('live','Show LIVE dot',s.live))
+ +sec('Bottom bar',TX('channel','Channel name',s.channel)+TX('ticker','Scrolling line',s.ticker,2)+C('red','Colour',s.red))},
+act(a){if(a==='rmphoto'){delete this.im.photo;draw()}},
+draw(){const s=this.s,u=W/1080,im=this.im.photo;
+ if(im)cover(im,0,0,W,H);else{const gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,'#1b2a41');gr.addColorStop(1,'#0c1220');g.fillStyle=gr;g.fillRect(0,0,W,H);if(!EXP){g.fillStyle='rgba(255,255,255,.3)';g.font=fnt(u*44,'Sans');g.textAlign='center';g.textBaseline='middle';g.fillText('Add your photo below',W/2,H*.33)}}
+ const bar=u*120,fs=u*s.size*10;g.font=fnt(fs,'Bricolage',true);const L=wrap(s.head.toUpperCase(),W-u*140).slice(0,5),lh=fs*1.12,hb=L.length*lh+u*60,tagH=u*84;
+ const by=H-bar-hb-u*20,gr=g.createLinearGradient(0,by-u*300,0,by);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.55)');g.fillStyle=gr;g.fillRect(0,by-u*300,W,u*300);
+ g.fillStyle='#ffffff';g.fillRect(0,by,W,hb);g.fillStyle=s.red;g.font=fnt(u*46,'Sans',true);const tw=g.measureText(s.tag).width+u*(s.live?130:80);
+ if(s.tag.trim()){g.fillRect(u*40,by-tagH,tw,tagH);g.fillStyle='#fff';g.textAlign='left';g.textBaseline='middle';let tx=u*40+u*40;if(s.live){g.beginPath();g.arc(tx+u*10,by-tagH/2,u*12,0,7);g.fill();tx+=u*50}g.fillText(s.tag,tx,by-tagH/2+u*2)}
+ g.fillStyle='#111';g.font=fnt(fs,'Bricolage',true);g.textAlign='left';g.textBaseline='middle';L.forEach((l,i)=>{g.fillText(l,u*60,by+u*30+i*lh+lh/2)});
+ const yb=H-bar;g.fillStyle='#10131a';g.fillRect(0,yb,W,bar);g.font=fnt(u*44,'Sans',true);const cw=g.measureText(s.channel).width+u*70;g.fillStyle=s.red;g.fillRect(0,yb,cw,bar);g.fillStyle='#fff';g.textAlign='left';g.fillText(s.channel,u*35,yb+bar/2+u*2);
+ g.save();g.beginPath();g.rect(cw,yb,W-cw,bar);g.clip();g.font=fnt(u*38,'Sans');g.fillStyle='#fff';const tk=s.ticker.replace(/\n/g,'   •   ');g.fillText(tk,cw+u*30,yb+bar/2+u*2);g.restore()}};
+
+/* ---- Versus ---- */
+TPL.versus={name:'Versus',fmt:'1080x1350',im:{},
+s:{title:'WHO WINS?',nl:'Messi',nr:'Ronaldo',cl:'#1d4ed8',cr:'#dc2626',stats:'Goals | 820 | 890\nAssists | 360 | 250\nTrophies | 45 | 34',vs:'VS'},
+ui(){const s=this.s;return sec('Top',TX('title','Title (optional)',s.title))
+ +sec('Left side',TX('nl','Name',s.nl)+FB('pl','Add photo')+C('cl','Colour',s.cl))
+ +sec('Right side',TX('nr','Name',s.nr)+FB('pr','Add photo')+C('cr','Colour',s.cr))
+ +sec('Compare',TX('vs','Middle badge',s.vs)+'<div class="ctl"><span>Stats</span>'+LE('stats',{cols:[{ph:'Stat',w:2},{ph:'Left',w:1},{ph:'Right',w:1}],blank:['','',''],add:'+ Add a stat',start:()=>lines(s.stats).map(l=>{const p=l.split('|').map(x=>x.trim());return [p[0]||'',p[1]||'',p[2]||'']}),fmt:r=>r[0].trim()?(r[0].trim()+' | '+r[1].trim()+' | '+r[2].trim()):''})+'</div>')},
+draw(){const s=this.s,u=W/1080,h2=W/2,rows=lines(s.stats).map(l=>l.split('|').map(x=>x.trim())).slice(0,8),rh=u*96,sb=rows.length?rows.length*rh+u*50:0,ph=H-sb;
+ [['l',0,s.cl],['r',h2,s.cr]].forEach(a=>{g.fillStyle=a[2];g.fillRect(a[1],0,h2+1,H);const im=this.im['p'+a[0]];if(im){cover(im,a[1],0,h2,ph);g.fillStyle='rgba(0,0,0,.18)';g.fillRect(a[1],0,h2,ph)}else if(!EXP){g.fillStyle='rgba(255,255,255,.35)';g.font=fnt(u*34,'Sans');g.textAlign='center';g.textBaseline='middle';g.fillText('Add photo',a[1]+h2/2,ph*.5)}});
+ const gr=g.createLinearGradient(0,ph-u*320,0,ph);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.6)');g.fillStyle=gr;g.fillRect(0,ph-u*320,W,u*320);
+ g.fillStyle='#fff';g.textBaseline='middle';g.textAlign='center';let nf=u*88;[s.nl,s.nr].forEach(n=>{g.font=fnt(nf,'Anton');while(g.measureText(n.toUpperCase()).width>h2-u*50&&nf>24){nf-=3;g.font=fnt(nf,'Anton')}});
+ g.font=fnt(nf,'Anton');g.fillText(s.nl.toUpperCase(),h2/2,ph-u*80);g.fillText(s.nr.toUpperCase(),h2+h2/2,ph-u*80);
+ if(s.title.trim()){g.font=fnt(u*74,'Anton');g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=u*12;g.fillText(s.title.toUpperCase(),W/2,u*100);g.shadowBlur=0}
+ if(s.vs.trim()){g.fillStyle='#111';g.beginPath();g.arc(W/2,ph*.5,u*86,0,7);g.fill();g.lineWidth=u*8;g.strokeStyle='#fff';g.stroke();g.fillStyle='#fff';g.font=fnt(u*68,'Anton');g.fillText(s.vs,W/2,ph*.5+u*4)}
+ rows.forEach((r,i)=>{const y=ph+u*25+i*rh;g.fillStyle=i%2?'rgba(255,255,255,.07)':'rgba(255,255,255,.14)';g.fillRect(0,y,W,rh);g.fillStyle='#fff';g.font=fnt(u*40,'Sans',true);g.textAlign='center';g.fillText(r[0],W/2,y+rh/2+u*2);g.font=fnt(u*56,'Bricolage',true);g.fillText(r[1]||'',h2/2-u*20,y+rh/2+u*2);g.fillText(r[2]||'',h2+h2/2+u*20,y+rh/2+u*2)})}};
+
+/* ---- Quote card ---- */
+TPL.quote={name:'Quote card',fmt:'1080x1350',im:{},
+s:{text:'You do not rise to the level of your goals. You fall to the level of your systems.',who:'James Clear',role:'Author',bg:'#14110f',ink:'#f5efe6',accent:'#ff5a3c',font:'Serif',round:true},
+ui(){const s=this.s;return sec('Quote',TX('text','The quote',s.text,5)+TX('who','Said by',s.who)+TX('role','Small line under the name (optional)',s.role)+FB('avatar','Add their photo (optional)'))
+ +sec('Look',PL('font','Font',{Serif:'Classic',Bricolage:'Modern',Anton:'Bold'},s.font)+C('bg','Background',s.bg)+C('ink','Text colour',s.ink)+C('accent','Accent colour',s.accent)+TG('round','Round photo',s.round))},
+draw(){const s=this.s,u=W/1080;g.fillStyle=s.bg;g.fillRect(0,0,W,H);
+ g.fillStyle=s.accent;g.globalAlpha=.9;g.font=fnt(u*420,'Serif',true);g.textAlign='left';g.textBaseline='top';g.fillText('“',u*70,u*10);g.globalAlpha=1;
+ const hasP=!!this.im.avatar,f=fitText(s.text,W-u*160,H*.46,u*84,s.font,s.font==='Anton',1.28),y0=H*.2+u*140;
+ g.fillStyle=s.ink;g.font=fnt(f.fs,s.font,s.font==='Anton');g.textAlign='left';g.textBaseline='top';f.L.forEach((l,i)=>g.fillText(l,u*80,y0+i*f.lh));
+ const y1=Math.min(H-u*260,y0+f.L.length*f.lh+u*70);g.fillStyle=s.accent;g.fillRect(u*80,y1,u*110,u*8);
+ let tx=u*80,ty=y1+u*60;if(hasP){const r=u*62;g.save();g.beginPath();if(s.round)g.arc(tx+r,ty+r,r,0,7);else{rr(tx,ty,r*2,r*2,u*14)}g.clip();cover(this.im.avatar,tx,ty,r*2,r*2);g.restore();tx+=r*2+u*28}
+ g.fillStyle=s.ink;g.font=fnt(u*48,'Bricolage',true);g.textBaseline='top';g.fillText(s.who,tx,ty+(s.role.trim()?u*8:u*34));
+ if(s.role.trim()){g.globalAlpha=.65;g.font=fnt(u*34,'Sans');g.fillText(s.role,tx,ty+u*70);g.globalAlpha=1}}};
