@@ -1088,8 +1088,38 @@ function openSfx(){
     const ok=await addAudio(new File([wavBlob(buf)],s.n+'.wav',{type:'audio/wav'}),s.n);b.disabled=false;if(ok){toast(s.n+' added');closeSheet()}});
 }
 
+/* ---------- Fast export in the iPhone app (Apple's own video engine) ---------- */
+const natFiles={};
+function natEligible(){const ms=mains();if(!ms.length)return false;
+  return E.items.every(it=>{if(it.track==='audio')return !!it.fk;if(it.track!=='main'||it.kind!=='video'||!it.fk)return false;const A=it.adj||{};
+    return !(it.mask&&it.mask!=='none')&&(it.op==null||it.op>=1)&&!it.rot&&!it.flipH&&(it.zm||100)==100&&!it.px&&!it.py&&(it.fit||'fill')==='fill'
+      &&(it.tr||'none')==='none'&&(it.to||'none')==='none'&&!(it.fi>0)&&!(it.fo>0)&&!Object.values(it.fx||{}).some(Boolean)&&!A.wm&&!A.fd&&!A.vg&&!A.gr
+      &&((it.look||'normal')==='normal'||it.lookAmt==null||it.lookAmt>=100)})}
+function natExt(t,kind){t=t||'';if(/webm|ogg/.test(t))return null;if(t.includes('quicktime'))return 'mov';if(/mpeg|mp3/.test(t))return 'mp3';if(/wav|wave/.test(t))return 'wav';
+  if(/m4a|aac|audio\/mp4/.test(t))return 'm4a';if(t.includes('video/mp4'))return 'mp4';return kind==='audio'?'m4a':'mp4'}
+async function natSend(it){if(natFiles[it.fk])return natFiles[it.fk];const blob=await DB.get('files',it.fk);if(!blob)throw new Error('missing');
+  const ext=natExt(blob.type,it.kind);if(!ext)throw new Error('format');const {id}=await Capacitor.nativePromise('SaveMedia','begin',{ext});const CH=3*1024*1024;
+  for(let i=0;i<blob.size;i+=CH)await Capacitor.nativePromise('SaveMedia','append',{id,data:await umaB64(blob.slice(i,i+CH))});natFiles[it.fk]=id;return id}
+function cssOps(it){const out=[];String(filterFor(it)||'').replace(/([a-z-]+)\(([-\d.]+)(%|deg|px)?\)/g,(m,n,v,u)=>{let x=+v;if(u==='%')x/=100;out.push([n,x])});return out}
+async function natExport(xq){
+  E.xq=xq;pause();closeSheet();const keepSel=E.sel;E.sel=null;E.exporting=true;setCanvasSize();const W=cv.width,H=cv.height;
+  let cancelled=false,result='ok';$('expBox').hidden=false;$('expBar').style.width='0';$('expMsg').textContent='Getting your clips ready…';
+  $('expCancel').onclick=()=>{cancelled=true;Capacitor.nativePromise('SaveMedia','cancelExport',{}).catch(()=>{})};
+  try{const all=[...mains(),...E.items.filter(i=>i.track==='audio')],clips=[],audio=[];
+    for(let i=0;i<all.length;i++){if(cancelled)throw new Error('cancelled');const it=all[i],id=await natSend(it);$('expBar').style.width=Math.round((i+1)/all.length*20)+'%';
+      if(it.track==='main')clips.push({file:id,in:it.in||0,dur:it.dur,speed:it.speed||1,vol:it.vol==null?1:it.vol,ops:cssOps(it)});
+      else audio.push({file:id,start:it.start,in:it.in||0,dur:it.dur,speed:it.speed||1,vol:it.vol==null?1:it.vol,fi:it.fi||0,fo:it.fo||0})}
+    if(cancelled)throw new Error('cancelled');
+    $('expMsg').textContent='Making your video with the iPhone video engine…';
+    let done=false;const job=Capacitor.nativePromise('SaveMedia','exportVideo',{w:W,h:H,fps:xq.fps,muteMain:!!E.muteMain,clips,audio});job.then(()=>done=true,()=>done=true);
+    (async()=>{while(!done){await new Promise(r=>setTimeout(r,300));try{const {p}=await Capacitor.nativePromise('SaveMedia','exportProgress',{});if(!done)$('expBar').style.width=(20+80*p)+'%'}catch(e){}}})();
+    await job;toast('Video saved to Photos')}
+  catch(e){const m=String(e&&e.message||e);if(cancelled||/cancel/.test(m)){result='cancelled';toast('Export cancelled')}else if(/denied/.test(m)){result='cancelled';toast('Allow Photos for Umacut in Settings, then export again')}else result='fallback'}
+  finally{E.exporting=false;setCanvasSize();E.sel=keepSel;$('expBox').hidden=true;$('expMsg').textContent='Keep this screen open. It takes as long as the video.';draw()}
+  return result}
 /* ---------- Export ---------- */
 async function runExport(xq){
+  if(window.UMA_NATIVE&&!xq.web&&natEligible()){const r=await natExport(xq);if(r!=='fallback')return;toast('Using the standard export for this video')}
   E.xq=xq;if(!E.items.length)return;if(!window.MediaRecorder||!cv.captureStream){toast('This browser cannot export. Open Umacut in Safari or Chrome.');return}
   ensureAudio();if(actx)actx.resume().catch(()=>{});pause();closeSheet();
   const keepSel=E.sel;E.sel=null;E.exporting=true;setCanvasSize();$('expBox').hidden=false;$('expBar').style.width='0';

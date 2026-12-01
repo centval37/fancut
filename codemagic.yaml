@@ -75,76 +75,7 @@ workflows:
               }
           }
           SWIFT
-          cat > App/MainViewController.swift <<'SWIFT'
-          import UIKit
-          import Capacitor
-          import Photos
-
-          class MainViewController: CAPBridgeViewController {
-              override open func capacitorDidLoad() {
-                  bridge?.registerPluginInstance(SaveMediaPlugin())
-              }
-          }
-
-          @objc(SaveMediaPlugin)
-          public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
-              public let identifier = "SaveMediaPlugin"
-              public let jsName = "SaveMedia"
-              public let pluginMethods: [CAPPluginMethod] = [
-                  CAPPluginMethod(name: "begin", returnType: CAPPluginReturnPromise),
-                  CAPPluginMethod(name: "append", returnType: CAPPluginReturnPromise),
-                  CAPPluginMethod(name: "finish", returnType: CAPPluginReturnPromise)
-              ]
-              private var files: [String: URL] = [:]
-
-              @objc func begin(_ call: CAPPluginCall) {
-                  let ext = call.getString("ext") ?? "mp4"
-                  let id = UUID().uuidString
-                  let url = FileManager.default.temporaryDirectory.appendingPathComponent(id + "." + ext)
-                  FileManager.default.createFile(atPath: url.path, contents: nil)
-                  files[id] = url
-                  call.resolve(["id": id])
-              }
-
-              @objc func append(_ call: CAPPluginCall) {
-                  guard let id = call.getString("id"), let url = files[id],
-                        let b64 = call.getString("data"), let data = Data(base64Encoded: b64) else {
-                      call.reject("bad chunk"); return
-                  }
-                  do {
-                      let h = try FileHandle(forWritingTo: url)
-                      h.seekToEndOfFile()
-                      h.write(data)
-                      h.closeFile()
-                      call.resolve()
-                  } catch {
-                      call.reject("write failed")
-                  }
-              }
-
-              @objc func finish(_ call: CAPPluginCall) {
-                  guard let id = call.getString("id"), let url = files[id] else { call.reject("no file"); return }
-                  files[id] = nil
-                  let isVideo = (call.getString("kind") ?? "photo") == "video"
-                  PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
-                      guard status == .authorized || status == .limited else {
-                          try? FileManager.default.removeItem(at: url)
-                          call.reject("denied"); return
-                      }
-                      PHPhotoLibrary.shared().performChanges({
-                          if isVideo {
-                              _ = PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: url)
-                          } else {
-                              _ = PHAssetChangeRequest.creationRequestForAssetFromImage(atFileURL: url)
-                          }
-                      }) { ok, err in
-                          try? FileManager.default.removeItem(at: url)
-                          if ok { call.resolve() } else { call.reject(err?.localizedDescription ?? "failed") }
-                      }
-                  }
-              }
-          }
-          SWIFT
+          cp ../../native/*.swift App/
           sed -i '' -e 's/customClass="CAPBridgeViewController"/customClass="MainViewController"/' -e 's/customModule="Capacitor"/customModule="App" customModuleProvider="target"/' App/Base.lproj/Main.storyboard
           grep -c MainViewController App/Base.lproj/Main.storyboard || { echo "Storyboard not updated"; exit 1; }
           ruby -rxcodeproj -e '
