@@ -1090,29 +1090,54 @@ function openSfx(){
 
 /* ---------- Fast export in the iPhone app (Apple's own video engine) ---------- */
 const natFiles={};
-function natEligible(){const ms=mains();if(!ms.length)return false;
-  return E.items.every(it=>{if(it.track==='audio')return !!it.fk;if(it.track!=='main'||it.kind!=='video'||!it.fk)return false;const A=it.adj||{};
-    return !(it.mask&&it.mask!=='none')&&(it.op==null||it.op>=1)&&!it.rot&&!it.flipH&&(it.zm||100)==100&&!it.px&&!it.py&&(it.fit||'fill')==='fill'
-      &&(it.tr||'none')==='none'&&(it.to||'none')==='none'&&!(it.fi>0)&&!(it.fo>0)&&!Object.values(it.fx||{}).some(Boolean)&&!A.wm&&!A.fd&&!A.vg&&!A.gr
-      &&((it.look||'normal')==='normal'||it.lookAmt==null||it.lookAmt>=100)})}
-function natExt(t,kind){t=t||'';if(/webm|ogg/.test(t))return null;if(t.includes('quicktime'))return 'mov';if(/mpeg|mp3/.test(t))return 'mp3';if(/wav|wave/.test(t))return 'wav';
+function natEligible(){return mains().length>0&&E.items.every(it=>it.track==='text'||!!it.fk)}
+function natExt(t,kind){t=t||'';if(/webm|ogg/.test(t))return null;if(kind==='image'){if(/png/.test(t))return 'png';if(/heic|heif/.test(t))return 'heic';if(/webp/.test(t))return 'webp';if(/gif/.test(t))return 'gif';return 'jpg'}
+  if(t.includes('quicktime'))return 'mov';if(/mpeg|mp3/.test(t))return 'mp3';if(/wav|wave/.test(t))return 'wav';
   if(/m4a|aac|audio\/mp4/.test(t))return 'm4a';if(t.includes('video/mp4'))return 'mp4';return kind==='audio'?'m4a':'mp4'}
+async function natBlob(blob,ext){const {id}=await Capacitor.nativePromise('SaveMedia','begin',{ext});const CH=3*1024*1024;
+  for(let i=0;i<blob.size;i+=CH)await Capacitor.nativePromise('SaveMedia','append',{id,data:await umaB64(blob.slice(i,i+CH))});return id}
 async function natSend(it){if(natFiles[it.fk])return natFiles[it.fk];const blob=await DB.get('files',it.fk);if(!blob)throw new Error('missing');
-  const ext=natExt(blob.type,it.kind);if(!ext)throw new Error('format');const {id}=await Capacitor.nativePromise('SaveMedia','begin',{ext});const CH=3*1024*1024;
-  for(let i=0;i<blob.size;i+=CH)await Capacitor.nativePromise('SaveMedia','append',{id,data:await umaB64(blob.slice(i,i+CH))});natFiles[it.fk]=id;return id}
-function cssOps(it){const out=[];String(filterFor(it)||'').replace(/([a-z-]+)\(([-\d.]+)(%|deg|px)?\)/g,(m,n,v,u)=>{let x=+v;if(u==='%')x/=100;out.push([n,x])});return out}
+  const ext=natExt(blob.type,it.kind);if(!ext)throw new Error('format');const id=await natBlob(blob,ext);natFiles[it.fk]=id;return id}
+function cssOps(it,withLook=true){const out=[];String(filterFor(it,withLook)||'').replace(/([a-z-]+)\(([-\d.]+)(%|deg|px)?\)/g,(m,n,v,u)=>{let x=+v;if(u==='%')x/=100;out.push([n,x])});return out}
+const cvPng=()=>new Promise(r=>cv.toBlob(r,'image/png'));
+const hexRgb=h=>{h=String(h||'#000').replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');const n=parseInt(h,16)||0;return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255]};
+async function natMask(it,W,H){g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.clearRect(0,0,W,H);maskPath(it.mask,W,H,it.msz||100,it.minv);g.fillStyle='#fff';g.fillRect(0,0,W,H);g.restore();return natBlob(await cvPng(),'png')}
+/* text, stickers and photo overlays: drawn by the editor itself, only as often as they change */
+const layerItems=()=>E.items.filter(i=>i.track==='text'||(i.track==='overlay'&&i.kind==='image'));
+function animWins(it){const w=[],s=it.start,e=it.start+it.dur;if(it.fi>0)w.push([s,s+it.fi]);if(it.fo>0)w.push([e-it.fo,e]);
+  if(it.track==='text'){const a=it.anim;if(a==='pop')w.push([s,s+.3]);else if(a==='fade'){w.push([s,s+.35]);w.push([e-.35,e])}else if(a==='type')w.push([s,s+Math.max(.4,(it.text||' ').length*.045)]);else if(a==='slide')w.push([s,s+.32])}return w}
+function drawLayer(t,W,H){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.filter='none';g.clearRect(0,0,W,H);let any=false;
+  for(const it of E.items){if(it.track!=='overlay'||it.kind!=='image'||!activeAt(it,t))continue;any=true;const [sw,sh]=srcSize(it);const w=it.scale*W,h=w*sh/sw;
+    g.globalAlpha=it.op*fadeAmt(it,t);try{g.drawImage(it.el,it.x*W-w/2,it.y*H-h/2,w,h)}catch(e){}g.globalAlpha=1}
+  for(const it of E.items){if(it.track!=='text'||!activeAt(it,t))continue;any=true;drawText(it,W,H,t)}return any}
+async function natLayers(W,H,tot,onp,stop){const items=layerItems();if(!items.length)return [];
+  const pts=new Set([0,tot]);items.forEach(it=>{pts.add(it.start);pts.add(it.start+it.dur);animWins(it).forEach(([x,y])=>{pts.add(x);pts.add(y)})});
+  const P=[...pts].map(x=>clamp(x,0,tot)).sort((x,y)=>x-y),wins=items.flatMap(animWins),anim=t=>wins.some(([x,y])=>t>=x&&t<y),jobs=[];
+  for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1];if(b-a<1e-4)continue;if(anim((a+b)/2)){for(let x=a;x<b-1e-6;x+=1/30)jobs.push([x,Math.min(b,x+1/30),x+1e-4])}else jobs.push([a,b,(a+b)/2])}
+  const out=[];for(let j=0;j<jobs.length;j++){if(stop())throw new Error('cancelled');const [a,b,tt]=jobs[j];if(!drawLayer(tt,W,H))continue;
+    const last=out[out.length-1];const blob=await cvPng();out.push({file:await natBlob(blob,'png'),t0:a,t1:b});if(onp)onp((j+1)/jobs.length)}
+  return out}
+function natClip(it,id,mask){const A=it.adj||{},fx=it.fx||{},look=(it.look||'normal')!=='normal',amt=it.lookAmt==null?100:it.lookAmt;
+  return {kind:it.kind,file:id,in:it.in||0,dur:it.dur,speed:it.speed||1,vol:it.vol==null?1:it.vol,fi:it.fi||0,fo:it.fo||0,
+    ops:cssOps(it),bops:look&&amt<100?cssOps(it,false):[],lookAmt:look?amt/100:1,fit:it.fit||'fill',zm:(it.zm||100)/100,px:it.px||0,py:it.py||0,rot:it.rot||0,flip:!!it.flipH,
+    op:it.op==null?1:it.op,tr:it.tr||'none',trd:it.trd||.55,to:it.to||'none',tod:it.tod||.55,fx:Object.keys(fx).filter(k=>fx[k]),wm:A.wm||0,fd:A.fd||0,vg:A.vg||0,gr:A.gr||0,mask}}
 async function natExport(xq){
-  E.xq=xq;pause();closeSheet();const keepSel=E.sel;E.sel=null;E.exporting=true;setCanvasSize();const W=cv.width,H=cv.height;
-  let cancelled=false,result='ok';$('expBox').hidden=false;$('expBar').style.width='0';$('expMsg').textContent='Getting your clips ready…';
+  E.xq=xq;pause();closeSheet();const keepSel=E.sel;E.sel=null;E.exporting=true;setCanvasSize();const W=cv.width,H=cv.height,tot=total();
+  let cancelled=false,result='ok';const bar=v=>$('expBar').style.width=Math.round(v*100)+'%';
+  $('expBox').hidden=false;bar(0);$('expMsg').textContent='Getting your clips ready…';
   $('expCancel').onclick=()=>{cancelled=true;Capacitor.nativePromise('SaveMedia','cancelExport',{}).catch(()=>{})};
-  try{const all=[...mains(),...E.items.filter(i=>i.track==='audio')],clips=[],audio=[];
-    for(let i=0;i<all.length;i++){if(cancelled)throw new Error('cancelled');const it=all[i],id=await natSend(it);$('expBar').style.width=Math.round((i+1)/all.length*20)+'%';
-      if(it.track==='main')clips.push({file:id,in:it.in||0,dur:it.dur,speed:it.speed||1,vol:it.vol==null?1:it.vol,ops:cssOps(it)});
+  try{const ms=mains(),ovs=E.items.filter(i=>i.track==='overlay'&&i.kind==='video'),aus=E.items.filter(i=>i.track==='audio'),all=[...ms,...ovs,...aus];
+    const clips=[],overlays=[],audio=[];
+    for(let i=0;i<all.length;i++){if(cancelled)throw new Error('cancelled');const it=all[i],id=await natSend(it);bar((i+1)/all.length*.15);
+      if(it.track==='main')clips.push(natClip(it,id,it.mask&&it.mask!=='none'?await natMask(it,W,H):null));
+      else if(it.track==='overlay')overlays.push({file:id,start:it.start,in:it.in||0,dur:it.dur,speed:it.speed||1,vol:it.vol==null?1:it.vol,fi:it.fi||0,fo:it.fo||0,x:it.x,y:it.y,scale:it.scale,op:it.op==null?1:it.op});
       else audio.push({file:id,start:it.start,in:it.in||0,dur:it.dur,speed:it.speed||1,vol:it.vol==null?1:it.vol,fi:it.fi||0,fo:it.fo||0})}
+    if(layerItems().length)$('expMsg').textContent='Drawing your text and stickers…';
+    const layers=await natLayers(W,H,tot,p=>bar(.15+.15*p),()=>cancelled);
     if(cancelled)throw new Error('cancelled');
     $('expMsg').textContent='Making your video with the iPhone video engine…';
-    let done=false;const job=Capacitor.nativePromise('SaveMedia','exportVideo',{w:W,h:H,fps:xq.fps,muteMain:!!E.muteMain,clips,audio});job.then(()=>done=true,()=>done=true);
-    (async()=>{while(!done){await new Promise(r=>setTimeout(r,300));try{const {p}=await Capacitor.nativePromise('SaveMedia','exportProgress',{});if(!done)$('expBar').style.width=(20+80*p)+'%'}catch(e){}}})();
+    let done=false;const job=Capacitor.nativePromise('SaveMedia','exportVideo',{w:W,h:H,fps:xq.fps,muteMain:!!E.muteMain,bg:hexRgb(E.bg),clips,overlays,audio,layers});job.then(()=>done=true,()=>done=true);
+    (async()=>{while(!done){await new Promise(r=>setTimeout(r,300));try{const {p}=await Capacitor.nativePromise('SaveMedia','exportProgress',{});if(!done)bar(.3+.7*p)}catch(e){}}})();
     await job;toast('Video saved to Photos')}
   catch(e){const m=String(e&&e.message||e);if(cancelled||/cancel/.test(m)){result='cancelled';toast('Export cancelled')}else if(/denied/.test(m)){result='cancelled';toast('Allow Photos for Umacut in Settings, then export again')}else result='fallback'}
   finally{E.exporting=false;setCanvasSize();E.sel=keepSel;$('expBox').hidden=true;$('expMsg').textContent='Keep this screen open. It takes as long as the video.';draw()}

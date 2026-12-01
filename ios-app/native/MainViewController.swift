@@ -90,6 +90,18 @@ public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
         if let n = o[k] as? Int { return Double(n) }
         return d
     }
+    private func str(_ o: JSObject, _ k: String, _ d: String) -> String { (o[k] as? String) ?? d }
+    private func bool(_ o: JSObject, _ k: String) -> Bool { (o[k] as? Bool) ?? ((o[k] as? NSNumber)?.boolValue ?? false) }
+    private func ops(_ v: JSValue?) -> ([String], [Double]) {
+        var n: [String] = [], x: [Double] = []
+        for a in (v as? JSArray ?? []) {
+            guard let arr = a as? JSArray, arr.count > 1, let name = arr[0] as? String else { continue }
+            if let d = arr[1] as? NSNumber { n.append(name); x.append(d.doubleValue) }
+            else if let d = arr[1] as? Double { n.append(name); x.append(d) }
+            else if let d = arr[1] as? Int { n.append(name); x.append(Double(d)) }
+        }
+        return (n, x)
+    }
 
     private func secs(_ s: Double) -> CMTime { CMTime(seconds: max(0, s), preferredTimescale: 600) }
 
@@ -112,7 +124,18 @@ public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
         let muteMain = call.getBool("muteMain") ?? false
         let clips = (call.getArray("clips") ?? []).compactMap { $0 as? JSObject }
         let audios = (call.getArray("audio") ?? []).compactMap { $0 as? JSObject }
+        let ovs = (call.getArray("overlays") ?? []).compactMap { $0 as? JSObject }
+        let layers = (call.getArray("layers") ?? []).compactMap { $0 as? JSObject }
+        let bgArr = (call.getArray("bg") ?? []).compactMap { ($0 as? NSNumber)?.doubleValue ?? ($0 as? Double) }
         if clips.isEmpty { call.reject("no clips"); return }
+
+        let bg = bgArr.count == 3 ? CIColor(red: CGFloat(bgArr[0]), green: CGFloat(bgArr[1]), blue: CGFloat(bgArr[2]), alpha: 1) : CIColor.black
+        let shared = UmaShared(w: CGFloat(w), h: CGFloat(h), bg: bg)
+        for l in layers {
+            if let fid = l["file"] as? String, let url = files[fid] {
+                shared.layers.append(UmaLayer(t0: num(l, "t0", 0), t1: num(l, "t1", 0), url: url))
+            }
+        }
 
         let comp = AVMutableComposition()
         guard let vTrack = comp.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid) else {
@@ -124,48 +147,82 @@ public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
             mainParams = AVMutableAudioMixInputParameters(track: ma)
             mainParams?.audioTimePitchAlgorithm = .spectral
         }
-        var instructions: [AVVideoCompositionInstructionProtocol] = []
+        var plans: [(CMTimeRange, UmaClip)] = []
         var cursor = CMTime.zero
 
         do {
             for c in clips {
                 guard let fid = c["file"] as? String, let url = files[fid] else { call.reject("missing clip"); return }
-                let asset = AVURLAsset(url: url)
-                guard let sv = asset.tracks(withMediaType: .video).first else { call.reject("no video in clip"); return }
+                var clip = UmaClip()
                 let speed = max(0.1, num(c, "speed", 1))
-                let inT = secs(num(c, "in", 0))
-                var srcDur = secs(num(c, "dur", 1) * speed)
-                let avail = CMTimeSubtract(asset.duration, inT)
-                if CMTimeCompare(srcDur, avail) > 0 { srcDur = avail }
-                if srcDur.seconds <= 0.01 { continue }
-                let range = CMTimeRange(start: inT, duration: srcDur)
-                try vTrack.insertTimeRange(range, of: sv, at: cursor)
-                if let ma = mainAudio {
-                    if let sa = asset.tracks(withMediaType: .audio).first {
-                        try ma.insertTimeRange(range, of: sa, at: cursor)
-                    } else {
-                        ma.insertEmptyTimeRange(CMTimeRange(start: cursor, duration: srcDur))
+                var outDur: CMTime
+                if str(c, "kind", "video") == "image" {
+                    guard let im = CIImage(contentsOf: url, options: [.applyOrientationProperty: true]) else { call.reject("bad image"); return }
+                    clip.isImage = true
+                    clip.image = im
+                    outDur = secs(num(c, "dur", 3))
+                    vTrack.insertEmptyTimeRange(CMTimeRange(start: cursor, duration: outDur))
+                    mainAudio?.insertEmptyTimeRange(CMTimeRange(start: cursor, duration: outDur))
+                } else {
+                    let asset = AVURLAsset(url: url)
+                    guard let sv = asset.tracks(withMediaType: .video).first else { call.reject("no video in clip"); return }
+                    let inT = secs(num(c, "in", 0))
+                    var srcDur = secs(num(c, "dur", 1) * speed)
+                    let avail = CMTimeSubtract(asset.duration, inT)
+                    if CMTimeCompare(srcDur, avail) > 0 { srcDur = avail }
+                    if srcDur.seconds <= 0.01 { continue }
+                    let range = CMTimeRange(start: inT, duration: srcDur)
+                    try vTrack.insertTimeRange(range, of: sv, at: cursor)
+                    if let ma = mainAudio {
+                        if let sa = asset.tracks(withMediaType: .audio).first {
+                            try ma.insertTimeRange(range, of: sa, at: cursor)
+                        } else {
+                            ma.insertEmptyTimeRange(CMTimeRange(start: cursor, duration: srcDur))
+                        }
+                    }
+                    outDur = secs(srcDur.seconds / speed)
+                    if abs(speed - 1) > 0.001 {
+                        let r = CMTimeRange(start: cursor, duration: srcDur)
+                        vTrack.scaleTimeRange(r, toDuration: outDur)
+                        mainAudio?.scaleTimeRange(r, toDuration: outDur)
+                    }
+                    clip.orient = UmaInstruction.orientation(sv.preferredTransform)
+                    if let mp = mainParams {
+                        addVolume(mp, vol: num(c, "vol", 1), start: cursor, dur: outDur, fi: num(c, "fi", 0), fo: num(c, "fo", 0))
                     }
                 }
-                let outDur = secs(srcDur.seconds / speed)
-                if abs(speed - 1) > 0.001 {
-                    let r = CMTimeRange(start: cursor, duration: srcDur)
-                    vTrack.scaleTimeRange(r, toDuration: outDur)
-                    mainAudio?.scaleTimeRange(r, toDuration: outDur)
+                let o1 = ops(c["ops"])
+                clip.names = o1.0
+                clip.vals = o1.1
+                let o2 = ops(c["bops"])
+                clip.bnames = o2.0
+                clip.bvals = o2.1
+                clip.lookAmt = num(c, "lookAmt", 1)
+                clip.start = cursor.seconds
+                clip.dur = outDur.seconds
+                clip.fit = str(c, "fit", "fill")
+                clip.zm = num(c, "zm", 1)
+                clip.px = num(c, "px", 0)
+                clip.py = num(c, "py", 0)
+                clip.rot = num(c, "rot", 0)
+                clip.flip = bool(c, "flip")
+                clip.op = num(c, "op", 1)
+                clip.fi = num(c, "fi", 0)
+                clip.fo = num(c, "fo", 0)
+                clip.tr = str(c, "tr", "none")
+                clip.trd = num(c, "trd", 0.55)
+                clip.to = str(c, "to", "none")
+                clip.tod = num(c, "tod", 0.55)
+                let fx = (c["fx"] as? JSArray ?? []).compactMap { $0 as? String }
+                clip.fx = Set(fx)
+                clip.wm = num(c, "wm", 0)
+                clip.fd = num(c, "fd", 0)
+                clip.vg = num(c, "vg", 0)
+                clip.gr = num(c, "gr", 0)
+                if let mid = c["mask"] as? String, let murl = files[mid] {
+                    clip.mask = CIImage(contentsOf: murl)
                 }
-                if let mp = mainParams {
-                    addVolume(mp, vol: num(c, "vol", 1), start: cursor, dur: outDur, fi: 0, fo: 0)
-                }
-                let names = (c["ops"] as? JSArray ?? []).compactMap { ($0 as? JSArray)?.first as? String }
-                let vals = (c["ops"] as? JSArray ?? []).compactMap { a -> Double? in
-                    guard let arr = a as? JSArray, arr.count > 1 else { return nil }
-                    if let n = arr[1] as? NSNumber { return n.doubleValue }
-                    if let n = arr[1] as? Double { return n }
-                    if let n = arr[1] as? Int { return Double(n) }
-                    return nil
-                }
-                instructions.append(UmaInstruction(range: CMTimeRange(start: cursor, duration: outDur), trackID: vTrack.trackID,
-                                                   transform: sv.preferredTransform, names: names, vals: vals))
+                plans.append((CMTimeRange(start: cursor, duration: outDur), clip))
                 cursor = CMTimeAdd(cursor, outDur)
             }
         } catch {
@@ -175,6 +232,42 @@ public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
 
         var mix: [AVMutableAudioMixInputParameters] = []
         if let mp = mainParams { mix.append(mp) }
+
+        // video overlays (picture in picture)
+        for o in ovs {
+            guard let fid = o["file"] as? String, let url = files[fid] else { continue }
+            let asset = AVURLAsset(url: url)
+            guard let sv = asset.tracks(withMediaType: .video).first,
+                  let t = comp.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid) else { continue }
+            let speed = max(0.1, num(o, "speed", 1))
+            let start = num(o, "start", 0)
+            if start >= cursor.seconds { continue }
+            let outD = min(num(o, "dur", 1), cursor.seconds - start)
+            var srcD = secs(outD * speed)
+            let inT = secs(num(o, "in", 0))
+            let avail = CMTimeSubtract(asset.duration, inT)
+            if CMTimeCompare(srcD, avail) > 0 { srcD = avail }
+            if srcD.seconds <= 0.01 { continue }
+            let at = secs(start)
+            do { try t.insertTimeRange(CMTimeRange(start: inT, duration: srcD), of: sv, at: at) } catch { continue }
+            let realOut = secs(srcD.seconds / speed)
+            if abs(speed - 1) > 0.001 { t.scaleTimeRange(CMTimeRange(start: at, duration: srcD), toDuration: realOut) }
+            shared.ovs.append(UmaOv(trackID: t.trackID, orient: UmaInstruction.orientation(sv.preferredTransform),
+                                    x: num(o, "x", 0.5), y: num(o, "y", 0.5), scale: num(o, "scale", 0.5), op: num(o, "op", 1),
+                                    start: start, dur: realOut.seconds, fi: num(o, "fi", 0), fo: num(o, "fo", 0)))
+            if let sa = asset.tracks(withMediaType: .audio).first, num(o, "vol", 1) > 0,
+               let at2 = comp.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) {
+                if (try? at2.insertTimeRange(CMTimeRange(start: inT, duration: srcD), of: sa, at: at)) != nil {
+                    if abs(speed - 1) > 0.001 { at2.scaleTimeRange(CMTimeRange(start: at, duration: srcD), toDuration: realOut) }
+                    let p = AVMutableAudioMixInputParameters(track: at2)
+                    p.audioTimePitchAlgorithm = .spectral
+                    addVolume(p, vol: num(o, "vol", 1), start: at, dur: realOut, fi: num(o, "fi", 0), fo: num(o, "fo", 0))
+                    mix.append(p)
+                }
+            }
+        }
+
+        // music, voiceover and sound effects
         for a in audios {
             guard let fid = a["file"] as? String, let url = files[fid] else { continue }
             let asset = AVURLAsset(url: url)
@@ -199,6 +292,15 @@ public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
             mix.append(p)
         }
 
+        let ovIDs = shared.ovs.map { NSNumber(value: $0.trackID) as NSValue }
+        let instructions: [AVVideoCompositionInstructionProtocol] = plans.map { item in
+            let range = item.0
+            let clip = item.1
+            let ids: [NSValue] = (clip.isImage ? [] : [NSNumber(value: vTrack.trackID) as NSValue]) + ovIDs
+            return UmaInstruction(range: range, trackID: clip.isImage ? kCMPersistentTrackID_Invalid : vTrack.trackID,
+                                  required: ids, clip: clip, shared: shared)
+        }
+
         let vc = AVMutableVideoComposition()
         vc.customVideoCompositorClass = UmaCompositor.self
         vc.renderSize = CGSize(width: w, height: h)
@@ -217,8 +319,10 @@ public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
         ex.audioMix = am
         ex.shouldOptimizeForNetworkUse = true
         session = ex
+        let layerURLs = shared.layers.map { $0.url }
         ex.exportAsynchronously { [weak self] in
             self?.session = nil
+            for u in layerURLs { try? FileManager.default.removeItem(at: u) }
             switch ex.status {
             case .completed:
                 self?.saveToPhotos(out, isVideo: true) { ok, err in
@@ -242,7 +346,56 @@ public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
-// One instruction per clip: which source track, how it is turned, and its colour steps.
+// Settings for one main clip, copied from the editor.
+struct UmaClip {
+    var isImage = false
+    var image: CIImage? = nil
+    var orient: CGImagePropertyOrientation = .up
+    var start = 0.0, dur = 1.0
+    var names: [String] = [], vals: [Double] = []
+    var bnames: [String] = [], bvals: [Double] = []
+    var lookAmt = 1.0
+    var fit = "fill"
+    var zm = 1.0, px = 0.0, py = 0.0, rot = 0.0, op = 1.0, fi = 0.0, fo = 0.0
+    var flip = false
+    var tr = "none", trd = 0.55, to = "none", tod = 0.55
+    var fx: Set<String> = []
+    var wm = 0.0, fd = 0.0, vg = 0.0, gr = 0.0
+    var mask: CIImage? = nil
+}
+
+struct UmaOv {
+    let trackID: CMPersistentTrackID
+    let orient: CGImagePropertyOrientation
+    let x, y, scale, op, start, dur, fi, fo: Double
+}
+
+struct UmaLayer {
+    let t0: Double
+    let t1: Double
+    let url: URL
+}
+
+// Things every frame needs: size, background colour, video overlays, and the text/sticker layers.
+final class UmaShared {
+    let w: CGFloat
+    let h: CGFloat
+    let bg: CIColor
+    var layers: [UmaLayer] = []
+    var ovs: [UmaOv] = []
+    private var cache: [URL: CIImage] = [:]
+    private let lock = NSLock()
+    init(w: CGFloat, h: CGFloat, bg: CIColor) { self.w = w; self.h = h; self.bg = bg }
+    func layer(at t: Double) -> CIImage? {
+        guard let l = layers.first(where: { t >= $0.t0 && t < $0.t1 }) else { return nil }
+        lock.lock(); defer { lock.unlock() }
+        if let c = cache[l.url] { return c }
+        let img = CIImage(contentsOf: l.url)
+        if let img = img { cache[l.url] = img }
+        return img
+    }
+}
+
 final class UmaInstruction: NSObject, AVVideoCompositionInstructionProtocol {
     let timeRange: CMTimeRange
     let enablePostProcessing: Bool = false
@@ -250,30 +403,27 @@ final class UmaInstruction: NSObject, AVVideoCompositionInstructionProtocol {
     let requiredSourceTrackIDs: [NSValue]?
     let passthroughTrackID: CMPersistentTrackID = kCMPersistentTrackID_Invalid
     let trackID: CMPersistentTrackID
-    let orient: CGImagePropertyOrientation
-    let names: [String]
-    let vals: [Double]
+    let clip: UmaClip
+    let shared: UmaShared
 
-    init(range: CMTimeRange, trackID: CMPersistentTrackID, transform t: CGAffineTransform, names: [String], vals: [Double]) {
+    init(range: CMTimeRange, trackID: CMPersistentTrackID, required: [NSValue], clip: UmaClip, shared: UmaShared) {
         self.timeRange = range
         self.trackID = trackID
-        self.requiredSourceTrackIDs = [NSNumber(value: trackID)]
-        self.names = names
-        self.vals = vals
-        if t.a == 0 && t.b == 1 && t.c == -1 && t.d == 0 {
-            self.orient = .right
-        } else if t.a == 0 && t.b == -1 && t.c == 1 && t.d == 0 {
-            self.orient = .left
-        } else if t.a == -1 && t.b == 0 && t.c == 0 && t.d == -1 {
-            self.orient = .down
-        } else {
-            self.orient = .up
-        }
+        self.requiredSourceTrackIDs = required
+        self.clip = clip
+        self.shared = shared
         super.init()
+    }
+
+    static func orientation(_ t: CGAffineTransform) -> CGImagePropertyOrientation {
+        if t.a == 0 && t.b == 1 && t.c == -1 && t.d == 0 { return .right }
+        if t.a == 0 && t.b == -1 && t.c == 1 && t.d == 0 { return .left }
+        if t.a == -1 && t.b == 0 && t.c == 0 && t.d == -1 { return .down }
+        return .up
     }
 }
 
-// Draws each frame: turn it upright, apply the colour steps, fill the frame, done on the graphics chip.
+// Draws every frame the same way the editor preview does, on the graphics chip.
 final class UmaCompositor: NSObject, AVVideoCompositing {
     var sourcePixelBufferAttributes: [String: any Sendable]? {
         [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
@@ -284,30 +434,219 @@ final class UmaCompositor: NSObject, AVVideoCompositing {
     private let ctx = CIContext(options: [.workingColorSpace: CGColorSpace(name: CGColorSpace.sRGB)!])
 
     func renderContextChanged(_ newRenderContext: AVVideoCompositionRenderContext) {}
+    func cancelAllPendingVideoCompositionRequests() {}
+
+    private static func clamp(_ v: Double) -> Double { min(1, max(0, v)) }
+    private static func easeOut(_ k: Double) -> Double { 1 - pow(1 - k, 3) }
+    private static func rnd(_ s: Double) -> Double { let x = sin(s * 12.9898) * 43758.5453; return x - floor(x) }
+    private static func fade(_ t: Double, start: Double, dur: Double, fi: Double, fo: Double) -> Double {
+        var a = 1.0
+        let l = t - start, r = start + dur - t
+        if fi > 0 { a = min(a, l / fi) }
+        if fo > 0 { a = min(a, r / fo) }
+        return clamp(a)
+    }
+    private static func alpha(_ img: CIImage, _ a: Double) -> CIImage {
+        if a >= 0.999 { return img }
+        return img.applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: CGFloat(max(0, a)))])
+    }
+    private static func color(_ r: Double, _ g: Double, _ b: Double, _ a: Double, _ rect: CGRect) -> CIImage {
+        CIImage(color: CIColor(red: CGFloat(r), green: CGFloat(g), blue: CGFloat(b), alpha: CGFloat(a))).cropped(to: rect)
+    }
+    private static func upright(_ img: CIImage) -> CIImage {
+        img.transformed(by: CGAffineTransform(translationX: -img.extent.origin.x, y: -img.extent.origin.y))
+    }
 
     func startRequest(_ req: AVAsynchronousVideoCompositionRequest) {
         guard let ins = req.videoCompositionInstruction as? UmaInstruction,
-              let src = req.sourceFrame(byTrackID: ins.trackID),
               let out = req.renderContext.newPixelBuffer() else {
             req.finish(with: NSError(domain: "Umacut", code: 1)); return
         }
         let size = req.renderContext.size
-        var img = CIImage(cvPixelBuffer: src).oriented(ins.orient)
-        img = img.transformed(by: CGAffineTransform(translationX: -img.extent.origin.x, y: -img.extent.origin.y))
-        img = UmaFilters.apply(img, ins.names, ins.vals)
-        let e = img.extent
-        let s = max(size.width / max(e.width, 1), size.height / max(e.height, 1))
-        img = img.transformed(by: CGAffineTransform(scaleX: s, y: s))
-        let e2 = img.extent
-        img = img.transformed(by: CGAffineTransform(translationX: (size.width - e2.width) / 2 - e2.origin.x,
-                                                    y: (size.height - e2.height) / 2 - e2.origin.y))
+        let W = size.width, H = size.height, Wd = Double(W), Hd = Double(H)
         let rect = CGRect(origin: .zero, size: size)
-        img = img.cropped(to: rect).composited(over: CIImage(color: CIColor.black).cropped(to: rect))
-        ctx.render(img, to: out, bounds: rect, colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
+        let t = req.compositionTime.seconds
+        let c = ins.clip, sh = ins.shared
+        let bgImg = CIImage(color: sh.bg).cropped(to: rect)
+        var base = bgImg
+
+        var src: CIImage? = nil
+        if c.isImage {
+            src = c.image
+        } else if let pb = req.sourceFrame(byTrackID: ins.trackID) {
+            src = CIImage(cvPixelBuffer: pb).oriented(c.orient)
+        }
+
+        if let s0 = src {
+            let s = Self.upright(s0)
+            let w0 = s.extent.width, h0 = s.extent.height
+            var img = UmaFilters.apply(s, c.names, c.vals)
+            if c.lookAmt < 0.999 {
+                let b = UmaFilters.apply(s, c.bnames, c.bvals)
+                img = Self.alpha(img, c.lookAmt).composited(over: b)
+            }
+            let p = Self.clamp((t - c.start) / max(0.01, c.dur))
+            let a = Self.fade(t, start: c.start, dur: c.dur, fi: c.fi, fo: c.fo) * c.op
+            if a > 0 {
+                var z = c.fx.contains("zoom") ? 1 + 0.14 * p : 1
+                if c.fx.contains("pulse") { z *= 1 + 0.04 * pow(max(0, sin(t * Double.pi * 2)), 6) }
+                var ox = 0.0, oy = 0.0
+                if c.fx.contains("shake") {
+                    ox = (sin(t * 37) + sin(t * 23) * 0.7) * Wd * 0.006
+                    oy = (cos(t * 29) + sin(t * 17) * 0.6) * Hd * 0.005
+                }
+                let rt = (c.rot.truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360)
+                let swap = Int(rt.rounded()) % 180 != 0
+                let sw = swap ? h0 : w0, shh = swap ? w0 : h0
+
+                if c.fit == "blur" {
+                    let s2 = max(W / w0, H / h0) * 1.1
+                    var bb = s.transformed(by: CGAffineTransform(scaleX: s2, y: s2))
+                    bb = bb.transformed(by: CGAffineTransform(translationX: (W - bb.extent.width) / 2 - bb.extent.origin.x,
+                                                              y: (H - bb.extent.height) / 2 - bb.extent.origin.y))
+                    bb = bb.clampedToExtent().applyingFilter("CIGaussianBlur", parameters: [kCIInputRadiusKey: Wd / 28]).cropped(to: rect)
+                    bb = UmaFilters.matrix(bb, scale: 0.7, bias: 0)
+                    base = Self.alpha(bb, a).composited(over: base)
+                }
+
+                let fitScale = (c.fit == "fit" || c.fit == "blur") ? min(W / sw, H / shh) : max(W / sw, H / shh)
+                let sc = fitScale * CGFloat(z * c.zm)
+                let tl = t - c.start
+                var tp = 1.0
+                if c.tr != "none" && tl < c.trd { tp = Self.easeOut(Self.clamp(tl / c.trd)) }
+                let tr0 = c.start + c.dur - t
+                var k = 0.0
+                if c.to != "none" && tr0 < c.tod { k = 1 - Self.easeOut(Self.clamp(tr0 / c.tod)) }
+                var al = a
+
+                // canvas-style transform: image -> centred, flipped, rotated, animated, placed
+                var m = CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: h0)
+                m = m.concatenating(CGAffineTransform(scaleX: sc, y: sc))
+                m = m.concatenating(CGAffineTransform(translationX: -w0 * sc / 2, y: -h0 * sc / 2))
+                if c.flip { m = m.concatenating(CGAffineTransform(scaleX: -1, y: 1)) }
+                m = m.concatenating(CGAffineTransform(rotationAngle: CGFloat(rt * Double.pi / 180)))
+                if k > 0 {
+                    switch c.to {
+                    case "fade": al *= 1 - k
+                    case "slide": m = m.concatenating(CGAffineTransform(translationX: CGFloat(-k) * W, y: 0))
+                    case "zoom": m = m.concatenating(CGAffineTransform(scaleX: CGFloat(1 + k * 0.6), y: CGFloat(1 + k * 0.6))); al *= 1 - k
+                    case "spin":
+                        m = m.concatenating(CGAffineTransform(scaleX: CGFloat(1 - k * 0.4), y: CGFloat(1 - k * 0.4)))
+                        m = m.concatenating(CGAffineTransform(rotationAngle: CGFloat(k * 0.9)))
+                        al *= 1 - k
+                    case "down": m = m.concatenating(CGAffineTransform(translationX: 0, y: CGFloat(k) * H))
+                    default: break
+                    }
+                }
+                if tp < 1 {
+                    switch c.tr {
+                    case "slide": m = m.concatenating(CGAffineTransform(translationX: CGFloat(1 - tp) * W, y: 0))
+                    case "fade": al *= tp
+                    case "zoom": m = m.concatenating(CGAffineTransform(scaleX: CGFloat(1 + (1 - tp) * 0.7), y: CGFloat(1 + (1 - tp) * 0.7))); al *= tp
+                    case "spin":
+                        m = m.concatenating(CGAffineTransform(scaleX: CGFloat(0.6 + 0.4 * tp), y: CGFloat(0.6 + 0.4 * tp)))
+                        m = m.concatenating(CGAffineTransform(rotationAngle: CGFloat((1 - tp) * -0.9)))
+                        al *= tp
+                    default: break
+                    }
+                }
+                m = m.concatenating(CGAffineTransform(translationX: W / 2 + CGFloat(ox + c.px / 100 * Wd), y: H / 2 + CGFloat(oy + c.py / 100 * Hd)))
+                m = m.concatenating(CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: H))
+                var placed = Self.alpha(img.transformed(by: m), al)
+                if c.tr == "wipe" && tp < 1 {
+                    placed = placed.cropped(to: CGRect(x: 0, y: 0, width: W * CGFloat(tp), height: H))
+                }
+                base = placed.composited(over: base)
+
+                // colour effects over the whole frame
+                if c.wm != 0 {
+                    let col = c.wm > 0 ? Self.color(1, 140.0 / 255, 30.0 / 255, c.wm / 50 * 0.55, rect)
+                                       : Self.color(30.0 / 255, 110.0 / 255, 1, -c.wm / 50 * 0.55, rect)
+                    base = col.applyingFilter("CISoftLightBlendMode", parameters: [kCIInputBackgroundImageKey: base])
+                }
+                if c.fd > 0 {
+                    base = Self.color(70.0 / 255, 70.0 / 255, 70.0 / 255, c.fd / 100, rect)
+                        .applyingFilter("CIScreenBlendMode", parameters: [kCIInputBackgroundImageKey: base])
+                }
+                if c.tr == "flash" && tp < 1 {
+                    base = Self.color(1, 1, 1, (1 - tp) * 0.9, rect).composited(over: base)
+                }
+                let vg = max(c.fx.contains("vignette") ? 0.72 : 0, c.vg / 100 * 0.9)
+                if vg > 0, let grad = CIFilter(name: "CIRadialGradient", parameters: [
+                    "inputCenter": CIVector(x: W / 2, y: H / 2),
+                    "inputRadius0": CGFloat(min(Wd, Hd) * 0.3),
+                    "inputRadius1": CGFloat(hypot(Wd, Hd) * 0.55),
+                    "inputColor0": CIColor(red: 0, green: 0, blue: 0, alpha: 0),
+                    "inputColor1": CIColor(red: 0, green: 0, blue: 0, alpha: CGFloat(vg))
+                ])?.outputImage {
+                    base = grad.cropped(to: rect).composited(over: base)
+                }
+                let gn = max(c.fx.contains("grain") ? 0.09 : 0, c.gr / 100 * 0.2)
+                if gn > 0, let noise = CIFilter(name: "CIRandomGenerator")?.outputImage {
+                    let f = floor(t * 24)
+                    let g2 = noise.transformed(by: CGAffineTransform(translationX: CGFloat(Self.rnd(f) * 160), y: CGFloat(Self.rnd(f + 7) * 160)))
+                        .applyingFilter("CIColorMatrix", parameters: [
+                            "inputRVector": CIVector(x: 1, y: 0, z: 0, w: 0),
+                            "inputGVector": CIVector(x: 1, y: 0, z: 0, w: 0),
+                            "inputBVector": CIVector(x: 1, y: 0, z: 0, w: 0),
+                            "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 0),
+                            "inputBiasVector": CIVector(x: 0, y: 0, z: 0, w: CGFloat(gn))
+                        ]).cropped(to: rect)
+                    base = g2.composited(over: base)
+                }
+                if c.fx.contains("glitch") {
+                    let f = Int(floor(t * 12))
+                    if f % 7 == 0 || f % 11 == 0 {
+                        let fd = Double(f)
+                        let snap = base
+                        for q in 0..<6 {
+                            let qd = Double(q)
+                            let y = Self.rnd(fd * 10 + qd) * Hd
+                            let hh = Hd * (0.02 + Self.rnd(fd + qd * 3) * 0.06)
+                            let dx = (Self.rnd(fd * 3 + qd) - 0.5) * Wd * 0.08
+                            let slice = snap.cropped(to: CGRect(x: 0, y: H - CGFloat(y + hh), width: W, height: CGFloat(hh)))
+                                .transformed(by: CGAffineTransform(translationX: CGFloat(dx), y: 0))
+                            base = slice.composited(over: base)
+                        }
+                        base = Self.color(1, 0, 60.0 / 255, 0.08, rect)
+                            .applyingFilter("CIScreenBlendMode", parameters: [kCIInputBackgroundImageKey: base])
+                    }
+                }
+                if c.fx.contains("bars") {
+                    let bh = H * 0.11
+                    base = Self.color(0, 0, 0, 1, CGRect(x: 0, y: 0, width: W, height: bh)).composited(over: base)
+                    base = Self.color(0, 0, 0, 1, CGRect(x: 0, y: H - bh, width: W, height: bh)).composited(over: base)
+                }
+                if let mk = c.mask {
+                    base = base.cropped(to: rect).applyingFilter("CIBlendWithAlphaMask", parameters: [
+                        kCIInputBackgroundImageKey: bgImg, kCIInputMaskImageKey: mk
+                    ])
+                }
+            }
+        }
+
+        // video overlays
+        for o in sh.ovs where t >= o.start && t < o.start + o.dur {
+            guard let pb = req.sourceFrame(byTrackID: o.trackID) else { continue }
+            let v = Self.upright(CIImage(cvPixelBuffer: pb).oriented(o.orient))
+            let vw = v.extent.width, vh = v.extent.height
+            let ow = CGFloat(o.scale) * W, oh = ow * vh / max(vw, 1)
+            let s = ow / max(vw, 1)
+            let cx = CGFloat(o.x) * W, cy = H - CGFloat(o.y) * H
+            let placed = v.transformed(by: CGAffineTransform(scaleX: s, y: s))
+                .transformed(by: CGAffineTransform(translationX: cx - ow / 2, y: cy - oh / 2))
+            base = Self.alpha(placed, o.op * Self.fade(t, start: o.start, dur: o.dur, fi: o.fi, fo: o.fo)).composited(over: base)
+        }
+
+        // text, stickers and photo overlays drawn by the editor
+        if let layer = sh.layer(at: t) {
+            base = layer.composited(over: base)
+        }
+
+        base = base.cropped(to: rect)
+        ctx.render(base, to: out, bounds: rect, colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
         req.finish(withComposedVideoFrame: out)
     }
-
-    func cancelAllPendingVideoCompositionRequests() {}
 }
 
 // The same colour steps the editor preview uses (brightness, contrast, saturate, hue, sepia, grayscale, blur).
