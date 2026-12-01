@@ -235,6 +235,7 @@ input[type=range]{width:100%;accent-color:var(--tally)}
 @media (prefers-reduced-motion: reduce){.recbtn i{transition:none}}
 .mediabin{position:fixed;left:-10px;top:-10px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
 </style>
+<script src="/native.js"></script>
 </head>
 <body>
 
@@ -404,12 +405,12 @@ function go(to){['home','prompt','audio'].forEach(s=>$(s).hidden=s!==to);$('app'
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
 
 /* Saving: share sheet on phones, then a download link */
-async function deliver(blob,name){
+async function deliver(blob,name){if(window.toPhotosBlob&&await toPhotosBlob(blob))return 'photos';
   const file=new File([blob],name,{type:blob.type});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return 'shared'}}catch(e){if(e.name==='AbortError')return 'cancelled'}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);return 'downloaded';
 }
-const doneMsg={shared:'Done. Choose "Save Video" or "Save to Files" to keep it.',downloaded:'Done. Check your Downloads.',cancelled:'Not saved. Tap the button to try again.'};
+const doneMsg={photos:'Saved to Photos',shared:'Done. Choose "Save Video" or "Save to Files" to keep it.',downloaded:'Done. Check your Downloads.',cancelled:'Not saved. Tap the button to try again.'};
 const bestType=()=>window.MediaRecorder?(['video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||''):'';
 
 /* ---------- Teleprompter ---------- */

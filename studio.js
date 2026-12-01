@@ -100,10 +100,11 @@ cv.addEventListener('pointerup',pend);cv.addEventListener('pointercancel',pend);
 
 /* saving */
 async function deliver(blob,name){
+  if(window.toPhotosBlob&&await toPhotosBlob(blob))return 'photos';
   const file=new File([blob],name,{type:blob.type});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return 'shared'}}catch(e){if(e.name==='AbortError')return 'cancelled'}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);return 'downloaded'}
-const MSG={shared:'Done. Choose "Save Image" or "Save Video" to keep it.',downloaded:'Saved to your Downloads.',cancelled:'Not saved. Tap Save to try again.'};
+const MSG={photos:'Saved to Photos',shared:'Done. Choose "Save Image" or "Save Video" to keep it.',downloaded:'Saved to your Downloads.',cancelled:'Not saved. Tap Save to try again.'};
 async function saveImage(){
   if(!T||T.busy)return;EXP=true;render();
   const blob=await new Promise(r=>cv.toBlob(r,'image/png'));EXP=false;draw();
