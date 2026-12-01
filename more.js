@@ -4,7 +4,7 @@
 /* ================= 7. RANKING CHART ================= */
 function niceStep(max){const p=Math.pow(10,Math.floor(Math.log10(max))),m=max/p;return (m<=1.2?.2:m<=2.5?.5:m<=5?1:2)*p}
 const numTxt=v=>String(Number(v.toFixed(6)));
-TPL.rank={name:'Ranking chart',fmt:'1080x1350',im:{},
+TPL.rank={name:'Ranking Chart',fmt:'1080x1350',im:{},
 s:{title:'Top 10 African Countries by Foreign Resident Population (in Millions)',rows:'Egypt 🇪🇬 | 10.5\nSouth Africa 🇿🇦 | 3\nCôte d\'Ivoire 🇨🇮 | 2.56\nUganda 🇺🇬 | 1.84\nSudan 🇸🇩 | 1.38\nNigeria 🇳🇬 | 1.31\nKenya 🇰🇪 | 1.16\nEthiopia 🇪🇹 | 1.1\nDR Congo 🇨🇩 | 0.95\nSouth Sudan 🇸🇸 | 0.88',unit:' M',theme:'dark',bar:'#5b8cff',xlab:'Foreign Residents (Millions)',ylab:'Country',sort:true,shown:null},
 ui(){const s=this.s;return sec('Your chart',TX('title','Title',s.title,2)+'<div class="ctl"><span>Rows</span>'+LE('rows',{cols:[{ph:'Name',w:3},{ph:'🏳️',w:1,max:12},{ph:'Number',w:2,m:'decimal'}],blank:['','',''],add:'+ Add a row',start:()=>lines(s.rows).map(l=>{const i=l.lastIndexOf('|'),a=splitFlag(i<0?l:l.slice(0,i));return [a[0],a[1],i<0?'':l.slice(i+1).trim()]}),fmt:r=>(r[0].trim()||r[1])?(r[0].trim()+(r[1]?' '+r[1].trim():'')+' | '+r[2].trim()):''})+'</div>'+hint('Flag: paste a flag emoji in the middle box (optional). The biggest number goes on top automatically.')+TG('sort','Sort biggest to smallest',s.sort))
  +sec('Labels',TX('unit','After each number (for example M, %, k)',s.unit)+TX('xlab','Bottom label',s.xlab)+TX('ylab','Side label',s.ylab))
@@ -40,7 +40,7 @@ draw(){const s=this.s,u=W/1080,rows=this.parse(),n=rows.length,dk=s.theme==='dar
 };
 
 /* ================= 8. MAP & CALLOUTS ================= */
-TPL.map={name:'Map & callouts',fmt:'1920x1080',im:{},maxImg:2600,
+TPL.map={name:'Map Callouts',fmt:'1920x1080',im:{},maxImg:2600,
 s:{head:'SEPARATE ILLINOIS',showHead:true,style:'news',labels:'Chicago\nSpringfield\nSt Louis',size:4.2,dark:0},
 items:[],dg:null,boxes:[],
 sync(){const L=this.s.labels.split('\n').map(x=>x.trim()).filter(Boolean),it=this.items;
@@ -88,7 +88,7 @@ function silPath(pts,cx,bottom,k,dir){
  g.lineTo(P[P.length-1][0],P[P.length-1][1]);g.closePath()}
 function silFromImage(im,v){const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);const id=x.getImageData(0,0,c.width,c.height),d=id.data;
  for(let i=0;i<d.length;i+=4){const bg=d[i+3]<20||(d[i]>232&&d[i+1]>232&&d[i+2]>232);d[i]=d[i+1]=d[i+2]=v;d[i+3]=bg?0:255}x.putImageData(id,0,0);return c}
-TPL.then={name:'Then vs later',fmt:'1080x1350',im:{},maxImg:900,
+TPL.then={name:'Then vs Now',fmt:'1080x1350',im:{},maxImg:900,
 s:{showHead:true,name:'MEN AFFAIRS',handle:'@men_affairs',verified:true,bg:'light',cap1l:'28 years',cap1r:'23 years',e1l:'❤️👰',e1r:'✈️💰💃',mid:'5 years later',e2l:'😂😂',e2r:'💍👰👫❤️',usePhoto:false,flipL:false,flipR:false},
 sil:{},
 ui(){const s=this.s;return sec('Top: before',TX('cap1l','Left caption',s.cap1l)+TX('e1l','Left thoughts (emojis)',s.e1l)+TX('cap1r','Right caption',s.cap1r)+TX('e1r','Right thoughts (emojis)',s.e1r))
@@ -119,7 +119,7 @@ draw(){const s=this.s,u=W/1080,v=H/1350,dk=s.bg==='dark',ink=dk?'#f3f3f3':'#0000
 };
 
 /* ================= 10. PRODUCT CARDS ================= */
-TPL.shop={name:'Product cards',fmt:'1080x1920',im:{},maxImg:900,photos:[],sel:0,
+TPL.shop={name:'Product Showcase',fmt:'1080x1920',im:{},maxImg:900,photos:[],sel:0,
 s:{store:'SPAR Market',pill:'Fast Meals',section:'Quick Foods',items:'Haldirams Special Samosa, 200G | ₦3,300.00\nCantina Mexicana 12 Tacos Kit 325G | ₦14,820.00\nBakefield Flour Moimoi Mix, 420G | ₦3,620.00\nGits Ready Meals Paneer Makhani 285G | ₦8,955.00\nGits Ready Meals Matar Paneer 285G | ₦8,955.00\nSpicy Noodles Pack, 5 x 70G | ₦4,100.00',accent:'#e9b44c',scroll:0},
 list(){const out=[];this.s.items.split('\n').forEach(l=>{if(!l.trim())return;const i=l.lastIndexOf('|');out.push(i<0?{n:l.trim(),p:''}:{n:l.slice(0,i).trim(),p:l.slice(i+1).trim()})});return out.slice(0,16)},
 ui(){const s=this.s,L=this.list(),cur=L[this.sel];return sec('Store',TX('store','Store or app name',s.store)+TX('pill','Tag at the top',s.pill)+TX('section','Section title',s.section)+C('accent','Tag colour',s.accent))
@@ -169,7 +169,7 @@ function circleImg(im,x,y,r,fb,ini){g.save();g.beginPath();g.arc(x,y,r,0,7);g.cl
 function tick(x,y,r){g.fillStyle='#1d9bf0';g.beginPath();g.arc(x,y,r,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=r*.2;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(x-r*.42,y+r*.02);g.lineTo(x-r*.1,y+r*.36);g.lineTo(x+r*.46,y-r*.3);g.stroke()}
 
 /* ---- Post screenshot (X style) ---- */
-TPL.tweet={name:'Post screenshot',fmt:'1080x1350',im:{},
+TPL.tweet={name:'Post Screenshot',fmt:'1080x1350',im:{},
 s:{name:'Daily Facts',handle:'@dailyfacts',verified:true,text:'Nobody:\n\nAbsolutely nobody:\n\nMe at 3am researching how penguins sleep.',time:'9:41 PM · Nov 29, 2026',replies:'1.2K',reposts:'8.4K',likes:'96K',views:'2.1M',dark:true,size:6.6,bg:'#0b0b0c'},
 ui(){const s=this.s;return sec('Who posted',TX('name','Name',s.name)+TX('handle','Handle',s.handle)+TG('verified','Blue verified tick',s.verified)+FB('avatar','Add profile photo'))
  +sec('The post',TX('text','Post text',s.text,5)+FB('pic','Add a picture to the post')+TX('time','Time and date',s.time))
@@ -193,7 +193,7 @@ draw(){const s=this.s,u=W/1080,dk=s.dark,bg=dk?'#000':'#fff',fg=dk?'#e7e9ea':'#0
  st.forEach(a=>{if(!String(a[0]).trim())return;g.font=fnt(u*34,'Sans',true);g.fillStyle=fg;g.fillText(a[0],x,y);const w=g.measureText(a[0]).width;g.font=fnt(u*30,'Sans');g.fillStyle=sub;g.fillText(' '+a[1],x+w,y+u*2);x+=w+g.measureText(' '+a[1]).width+u*26})}};
 
 /* ---- Breaking news ---- */
-TPL.news={name:'Breaking news',fmt:'1080x1350',im:{},
+TPL.news={name:'Breaking News',fmt:'1080x1350',im:{},
 s:{tag:'BREAKING NEWS',head:'Man walks into a bank and asks to borrow his own money back',channel:'UMA NEWS',ticker:'LIVE  •  Reports coming in from across the country  •  More updates soon',red:'#d90429',size:5.6,live:true},
 ui(){const s=this.s;return sec('Picture',FB('photo','Add the news photo')+AB('rmphoto','Remove photo'))
  +sec('Headline',TX('tag','Red tag',s.tag)+TX('head','Headline',s.head,3)+R('size','Headline size',3.5,9,s.size,.2)+TG('live','Show LIVE dot',s.live))
@@ -210,7 +210,7 @@ draw(){const s=this.s,u=W/1080,im=this.im.photo;
  g.save();g.beginPath();g.rect(cw,yb,W-cw,bar);g.clip();g.font=fnt(u*38,'Sans');g.fillStyle='#fff';const tk=s.ticker.replace(/\n/g,'   •   ');g.fillText(tk,cw+u*30,yb+bar/2+u*2);g.restore()}};
 
 /* ---- Versus ---- */
-TPL.versus={name:'Versus',fmt:'1080x1350',im:{},
+TPL.versus={name:'Head-to-Head',fmt:'1080x1350',im:{},
 s:{title:'WHO WINS?',nl:'Messi',nr:'Ronaldo',cl:'#1d4ed8',cr:'#dc2626',stats:'Goals | 820 | 890\nAssists | 360 | 250\nTrophies | 45 | 34',vs:'VS'},
 ui(){const s=this.s;return sec('Top',TX('title','Title (optional)',s.title))
  +sec('Left side',TX('nl','Name',s.nl)+FB('pl','Add photo')+C('cl','Colour',s.cl))
@@ -226,7 +226,7 @@ draw(){const s=this.s,u=W/1080,h2=W/2,rows=lines(s.stats).map(l=>l.split('|').ma
  rows.forEach((r,i)=>{const y=ph+u*25+i*rh;g.fillStyle=i%2?'rgba(255,255,255,.07)':'rgba(255,255,255,.14)';g.fillRect(0,y,W,rh);g.fillStyle='#fff';g.font=fnt(u*40,'Sans',true);g.textAlign='center';g.fillText(r[0],W/2,y+rh/2+u*2);g.font=fnt(u*56,'Bricolage',true);g.fillText(r[1]||'',h2/2-u*20,y+rh/2+u*2);g.fillText(r[2]||'',h2+h2/2+u*20,y+rh/2+u*2)})}};
 
 /* ---- Quote card ---- */
-TPL.quote={name:'Quote card',fmt:'1080x1350',im:{},
+TPL.quote={name:'Quote Card',fmt:'1080x1350',im:{},
 s:{text:'You do not rise to the level of your goals. You fall to the level of your systems.',who:'James Clear',role:'Author',bg:'#14110f',ink:'#f5efe6',accent:'#ff5a3c',font:'Serif',round:true},
 ui(){const s=this.s;return sec('Quote',TX('text','The quote',s.text,5)+TX('who','Said by',s.who)+TX('role','Small line under the name (optional)',s.role)+FB('avatar','Add their photo (optional)'))
  +sec('Look',PL('font','Font',{Serif:'Classic',Bricolage:'Modern',Anton:'Bold'},s.font)+C('bg','Background',s.bg)+C('ink','Text colour',s.ink)+C('accent','Accent colour',s.accent)+TG('round','Round photo',s.round))},

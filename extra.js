@@ -7,7 +7,7 @@ function rowsOf(t,n){return lines(t).map(l=>{const p=l.split('|').map(x=>x.trim(
 const ROWS3=(k,s,labels)=>LE(k,{cols:[{ph:labels[0],w:2},{ph:labels[1],w:2},{ph:labels[2],w:2}],blank:['','',''],add:'+ Add a row',start:()=>rowsOf(s[k],3),fmt:r=>(r[0].trim()||r[1].trim()||r[2].trim())?(r[0].trim()+' | '+r[1].trim()+' | '+r[2].trim()):''});
 
 /* ---- 15. Whiteboard compare ---- */
-TPL.board={name:'Whiteboard compare',fmt:'1080x1350',im:{},maxImg:900,
+TPL.board={name:'Whiteboard Showdown',fmt:'1080x1350',im:{},maxImg:900,
 s:{lt:'Hiring an editor',rt:'Umacut',lc:'#d62828',rc:'#16a34a',rows:'The wait: | 3 days | 3 minutes | o\n | for one video | for every video | \nPrice: | $150 | Free | ',ink:'#1b1b1b'},
 ui(){const s=this.s;return sec('Left side',TX('lt','Title',s.lt)+FB('ll','Add a logo for the card (optional)')+C('lc','Marker colour',s.lc))
  +sec('Right side',TX('rt','Title',s.rt)+FB('rl','Add a logo for the card (optional)')+C('rc','Marker colour',s.rc))
@@ -40,7 +40,7 @@ draw(){const s=this.s,u=W/1080,hw=W/2;
      y+=note?unit*.8:unit*1.4}})}};
 
 /* ---- 16. Side by side (clean split) ---- */
-TPL.split={name:'Side by side',fmt:'1080x1350',im:{},maxImg:1200,
+TPL.split={name:'Side-by-Side Compare',fmt:'1080x1350',im:{},maxImg:1200,
 s:{ln:'Umacut',ls:'Creator app',rn:'Hiring an editor',rs:'The old way',lc:'#8fdcbc',rc:'#f2b8b5',bg:'#efebe5',rows:'Price: | Free | $150\nFirst video: | 3 minutes | 3 days',card:true},
 ui(){const s=this.s;return sec('Left side',TX('ln','Name',s.ln)+TX('ls','Small line',s.ls)+FB('li','Add a picture or screenshot')+TG('card','Show it inside a card',s.card)+C('lc','Highlight colour',s.lc))
  +sec('Right side',TX('rn','Name',s.rn)+TX('rs','Small line',s.rs)+FB('ri','Add a picture or logo')+C('rc','Highlight colour',s.rc))
@@ -61,7 +61,7 @@ draw(){const s=this.s,u=W/1080,hw=W/2,sw=hw-u*80;g.fillStyle=s.bg;g.fillRect(0,0
  let y=imgTop+imgH+u*120;rows.forEach(r=>{[[r[1],hw/2,s.lc],[r[2],hw+hw/2,s.rc]].forEach(a=>{g.fillStyle='#1a1a1a';g.font=fnt(fitFont(r[0],sw,u*54,'Sans'),'Sans');g.fillText(r[0],a[1],y);if(a[0])hl(a[0],a[1],y+u*96,fitFont(a[0],sw,u*80,'Bricolage',true),a[2])});y+=u*235})}};
 
 /* ---- 17. Route map meme ---- */
-TPL.route={name:'Route map meme',fmt:'1080x1080',im:{},
+TPL.route={name:'Shortcut Map Meme',fmt:'1080x1080',im:{},
 s:{ft:'GETTING CLIENTS',fs:'fastest',st:'BUILDING ANOTHER FEATURE',ss:'+6 months',fc:'#1fa84f',sc:'#b3261e',seed:3},
 ui(){const s=this.s;return sec('Fast route (green)',TX('ft','Label',s.ft)+TX('fs','Small line',s.fs)+C('fc','Colour',s.fc))
  +sec('Slow route (red)',TX('st','Label',s.st)+TX('ss','Small line',s.ss)+C('sc','Colour',s.sc))+sec('Map',AB('shuffle','🔀 Shuffle the map'))},
@@ -93,7 +93,7 @@ draw(){const s=this.s,u=W/1080,sd=s.seed*97;let k=0;const r=()=>rnd2(sd+(k++)*1.
  g.font=fnt(u*36,'Sans',true);const sw2=g.measureText(s.st).width;callout(s.st,s.ss,Math.min(W-sw2/2-u*50,W*.8),H*.56,[W*.66,H*.62])}};
 
 /* ---- 18. Photo + post ---- */
-TPL.ppost={name:'Photo + post',fmt:'1080x1080',im:{},maxImg:2000,
+TPL.ppost={name:'Photo Caption Post',fmt:'1080x1080',im:{},maxImg:2000,
 s:{head:'COPYCAT SYNDROME',name:'Ada Okafor',handle:'@ada.builds',verified:true,text:'COPYCAT SYNDROME IS REAL! 😭😂\nOne thing I have learned in business: be careful how much you share. People see your idea doing well and suddenly they launch the same thing with a different logo. At least add your own emoji! 😂\nSo these days, when people ask how business is going: "We thank God." That is the whole update. 🙏',size:3.3,dim:30,hc:'#f6ecd9',boldFirst:true},
 ui(){const s=this.s;return sec('Background photo',FB('photo','Add the background photo')+R('dim','Darken the photo',0,80,s.dim))
  +sec('Big title',TX('head','Title',s.head)+C('hc','Title colour',s.hc))
@@ -114,7 +114,7 @@ draw(){const s=this.s,u=W/1080,im=this.im.photo;
  g.fillStyle='#3c3c3c';g.font=fnt(fs,'Sans');L.forEach(l=>{g.fillText(l,cx+pad,y);y+=lh})}};
 
 /* ---- 19. Two signs (queue meme) ---- */
-TPL.signs={name:'Two signs',fmt:'1080x1080',im:{},maxImg:2000,
+TPL.signs={name:'Two Paths Signpost',fmt:'1080x1080',im:{},maxImg:2000,
 s:{lt:'GETTING CLIENTS',ls:'NO WAIT',rt:'BUILDING ANOTHER FEATURE',rs:'WAIT FROM HERE: 6 MONTHS',lc:'#2f6b3f',rc:'#a33a2c',crowd:true},
 ui(){const s=this.s;return sec('Left sign',TX('lt','Big words',s.lt)+TX('ls','Small panel',s.ls)+C('lc','Colour',s.lc))
  +sec('Right sign',TX('rt','Big words',s.rt)+TX('rs','Small panel',s.rs)+C('rc','Colour',s.rc))

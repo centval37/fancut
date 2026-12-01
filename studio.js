@@ -35,7 +35,7 @@ const C=(k,l,v)=>'<label class="ctl crow"><span>'+l+'</span><input type="color" 
 const TX=(k,l,v,rows)=>'<label class="ctl"><span>'+l+'</span>'+(rows>1?'<textarea data-k="'+k+'" rows="'+rows+'">'+esc(v)+'</textarea>':'<input type="text" data-k="'+k+'" value="'+esc(v)+'">')+'</label>';
 const PL=(k,l,o,v)=>'<div class="ctl"><span>'+l+'</span><div class="pills" data-k="'+k+'">'+Object.keys(o).map(a=>'<button type="button" data-v="'+a+'" aria-pressed="'+(a===String(v))+'">'+o[a]+'</button>').join('')+'</div></div>';
 const TG=(k,l,v)=>'<label class="ctl crow"><span>'+l+'</span><input type="checkbox" data-k="'+k+'"'+(v?' checked':'')+'></label>';
-const FB=(f,l)=>'<label class="btn">'+l+'<input type="file" accept="image/*" data-f="'+f+'" hidden></label>';
+const FB=(f,l)=>'<label class="btn">'+l.replace(/^Add (a |the |your )?(photo|picture|screenshot)/i,m=>m+' or video')+'<input type="file" accept="image/*,video/*" data-f="'+f+'" hidden></label>';
 const AB=(a,l,c)=>'<button type="button" class="btn '+(c||'')+'" data-a="'+a+'">'+l+'</button>';
 const hint=t=>'<p class="hint">'+t+'</p>';
 /* row-by-row list editor: spec={cols,parse,fmt,add,fixed,out(text),n,start} */
@@ -77,18 +77,21 @@ function bind(){
   box.querySelectorAll('[data-tk]').forEach(el=>el.addEventListener('input',()=>{if(T.tokEdit)T.tokEdit(el.dataset.tk,el.value);draw()}));
   box.querySelectorAll('input[data-f]').forEach(inp=>{inp.onchange=async e=>{
     const f=e.target.files[0];if(!f)return;const k=inp.dataset.f;
+    if(/^video\//.test(f.type)&&window.cmVid){cmVid(f,k,true);e.target.value='';return}
+    if(T.v&&T.v[k]){T.v[k].pause();T.v[k].remove();delete T.v[k]}
     try{const c=toCanvas(await loadImg(f),T.maxImg||2000);T.im[k]=c;if(T.onImg)T.onImg(k,c);draw()}
     catch(err){toast('That photo could not be opened. Try another one.')}
     e.target.value=''}});
-  box.querySelectorAll('[data-a]').forEach(b=>{b.onclick=()=>{if(T.act)T.act(b.dataset.a)}});
+  box.querySelectorAll('[data-a]').forEach(b=>{b.onclick=()=>{if(b.dataset.a==='play'&&window.cmPlay&&!T.cm)cmPlay();else if(T.act)T.act(b.dataset.a)}});
 }
 function mount(){
-  $('ctrls').innerHTML=T.ui()+sec('Shape','<select class="sel" id="fmt">'+Object.keys(FMT).map(k=>'<option value="'+k+'"'+(k===fmt?' selected':'')+'>'+FMT[k]+'</option>').join('')+'</select>');
+  const hasV=!T.cm&&Object.keys(T.v||{}).length;
+  $('ctrls').innerHTML=(hasV?sec('Video',AB('play','▶ Play / pause')+hint('This design has a video, so Save makes a video with sound.')):'')+T.ui()+sec('Shape','<select class="sel" id="fmt">'+Object.keys(FMT).map(k=>'<option value="'+k+'"'+(k===fmt?' selected':'')+'>'+FMT[k]+'</option>').join('')+'</select>');
   $('fmt').onchange=e=>setFmt(e.target.value);bind()}
 const refresh=()=>mount();
 function fit(){const box=$('stage'),aw=box.clientWidth-16,ah=Math.min(innerHeight*.48,560),sc=Math.min(aw/W,ah/H);cv.style.width=Math.floor(W*sc)+'px';cv.style.height=Math.floor(H*sc)+'px'}
 function setFmt(f,quiet){fmt=f;T.fmtNow=f;const p=f.split('x').map(Number);W=p[0];H=p[1];cv.width=W;cv.height=H;fit();if(!quiet)draw()}
-function use(id){if(!TPL[id])id='headline';T=TPL[id];T.id=id;$('tpl').value=id;$('note').innerHTML='';try{history.replaceState(null,'','#'+id)}catch(e){}setFmt(T.fmtNow||T.fmt,true);mount();draw()}
+function use(id){if(!TPL[id])id='headline';T=TPL[id];T.id=id;T.v=T.v||{};T.im=T.im||{};$('tpl').value=id;$('note').innerHTML='';try{history.replaceState(null,'','#'+id)}catch(e){}setFmt(T.fmtNow||T.fmt,true);mount();draw()}
 
 /* pointer on the picture */
 function pt(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]}
@@ -150,7 +153,7 @@ function plainCut(b,tolPct){
   x.putImageData(id,0,0);return c}
 
 /* ================= 1. HEADLINE ================= */
-TPL.headline=Object.assign({name:'Headline',fmt:'1080x1350',im:{},
+TPL.headline=Object.assign({name:'Viral Headline',fmt:'1080x1350',im:{},
 s:{text:'SACKED',font:'Anton',color:'#ffffff',size:24,bold:0,dark:20,fade:35,caps:true,box:'none',px:.5,py:.5},
 ui(){const s=this.s;return sec('Your headline',TX('text','Headline text',s.text,2)+FB('photo','Add your photo'))
  +sec('Style',PL('font','Font',{Anton:'Anton',Impact:'Impact',Bricolage:'Modern',Serif:'Serif',Marker:'Marker'},s.font)+C('color','Colour',s.color)+R('size','Size',6,60,s.size)+R('bold','Boldness',0,20,s.bold)+PL('box','Label behind the text',{none:'None',black:'Black',red:'Red',white:'White'},s.box)+TG('caps','ALL CAPS',s.caps))
@@ -168,7 +171,7 @@ draw(){const s=this.s,im=this.im.photo;
 },DRAG);
 
 /* ================= 2. RIDDLE ================= */
-TPL.riddle=Object.assign({name:'Riddle post',fmt:'1080x1350',im:{},
+TPL.riddle=Object.assign({name:'Riddle Challenge',fmt:'1080x1350',im:{},
 s:{title:'Riddle',body:"I'm between\n4 and 6. I am\nnot 5.\nWhat am I?",bg:'paper',font:'Marker',color:'#1e1e1e',size:8,tilt:0,under:true,align:'left',px:.5,py:.45},
 ui(){const s=this.s;return sec('Your riddle',TX('title','Title (leave empty for none)',s.title)+TX('body','Riddle text',s.body,5))
  +sec('Style',PL('bg','Background',{paper:'Paper',notebook:'Notebook',chalk:'Chalkboard',photo:'My photo'},s.bg)+FB('photo','Add a photo (used by "My photo")')+PL('font','Handwriting',{Marker:'Marker',Hand:'Pen',Neat:'Neat',Bricolage:'Bold'},s.font)+C('color','Ink colour',s.color)+R('size','Text size',4,14,s.size,.5)+R('tilt','Tilt',-12,12,s.tilt)+PL('align','Align',{left:'Left',center:'Centre'},s.align)+TG('under','Underline the title',s.under))
@@ -192,7 +195,7 @@ draw(){const s=this.s,im=this.im.photo,u=W/1080;
 },DRAG);
 
 /* ================= 3. BILLBOARD ================= */
-TPL.billboard={name:'Billboard',fmt:'1080x1350',im:{},
+TPL.billboard={name:'Billboard Mockup',fmt:'1080x1350',im:{},
 s:{scene:'sky',top:'All animals want to live...',bottom:'Where do you draw the line?',url:'www.yoursite.com',board:'#ffffff',ink:'#1a1a1a',frame:'#2b2b2b',w:86,y:42,tsize:6.2,pic:true},
 ui(){const s=this.s;return sec('Your billboard',TX('top','Top text',s.top,2)+TX('bottom','Bottom text',s.bottom,2)+TX('url','Small web address (optional)',s.url)+TG('pic','Picture on the board',s.pic)+FB('pic','Add the picture for the board'))
  +sec('Scene',PL('scene','Background',{sky:'Sky and hills',photo:'My photo'},s.scene)+FB('scene','Add a background photo'))
@@ -224,7 +227,7 @@ draw(){const s=this.s,u=W/1080,im=this.im;
 
 /* ================= 4. FAKE CHAT ================= */
 const chk=(x,y,u,col)=>{g.strokeStyle=col;g.lineWidth=u*4;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(x,y);g.lineTo(x+u*8,y+u*8);g.lineTo(x+u*22,y-u*8);g.moveTo(x+u*12,y+u*4);g.lineTo(x+u*14,y+u*8);g.lineTo(x+u*28,y-u*8);g.stroke()};
-TPL.chat={name:'Fake chat',fmt:'1080x1920',im:{},
+TPL.chat={name:'Fake Chat Story',fmt:'1080x1920',im:{},
 s:{app:'imessage',dark:false,name:'Alex',status:'online',time:'21:02',stime:'9:41',msgs:"Hey! Are you coming tonight?\n> Not today\n> I have work\nPerfect, see you there",ticks:true,shown:null,typing:false},
 ui(){const s=this.s;return sec('Conversation',TX('name','Their name',s.name)+TX('status','Status line (online, last seen...)',s.status)+FB('avatar','Add their photo (optional)')+'<div class="ctl"><span>Messages</span>'+LE('msgs',{cols:[{t:'tog',on:'Me',off:'Them'},{ph:'Type a message',w:1}],blank:[false,''],add:'+ Add a message',start:()=>lines(s.msgs).map(l=>{l=l.trim();return l[0]==='>'?[true,l.slice(1).trim()]:[false,l]}),fmt:r=>r[1].trim()?((r[0]?'> ':'')+r[1].trim()):''})+'</div>'+hint('Tap Them / Me on a row to switch who sent it.'))
  +sec('Look',PL('app','Style',{imessage:'iMessage',whatsapp:'WhatsApp',instagram:'Instagram'},s.app)+TG('dark','Dark mode',s.dark)+TG('ticks','Show read ticks',s.ticks)+TX('time','First message time',s.time)+TX('stime','Phone clock',s.stime))
@@ -298,7 +301,7 @@ draw(){
 };
 
 /* ================= 5. STICKER MEME ================= */
-TPL.sticker={name:'Sticker meme',fmt:'1080x1350',im:{},maxImg:1400,cut:null,cache:null,
+TPL.sticker={name:'Sticker Meme',fmt:'1080x1350',im:{},maxImg:1400,cut:null,cache:null,
 s:{text:'I DID THAT!',font:'Anton',tcolor:'#111111',tsize:12,label:true,behind:true,bg:'red',bgc:'#c4161c',out:16,scale:80,sx:.5,sy:.62,tx:.5,ty:.2,tol:38},
 ui(){const s=this.s;return sec('Photo',FB('photo','Add your photo')+'<div class="row2">'+AB('ai','Cut out person (AI)')+AB('plain','Remove plain background')+'</div>'+R('tol','Plain background strictness',5,90,s.tol)+AB('undo','Undo cut-out')+hint('A PNG that is already cut out works straight away.'))
  +sec('Text',TX('text','Sticker text',s.text,2)+PL('font','Font',{Anton:'Anton',Impact:'Impact',Bricolage:'Modern',Marker:'Marker'},s.font)+C('tcolor','Text colour',s.tcolor)+R('tsize','Text size',5,24,s.tsize,.5)+TG('label','White label behind the text',s.label)+TG('behind','Text behind the person',s.behind))
@@ -341,7 +344,7 @@ async removeAI(){const b=this.im.photo;if(!b){toast('Add a photo first');return}
 
 /* ================= 6. LINEUP & PITCH BOARD ================= */
 function formPos(f,top,bot){const L=[1].concat(f.split('-').map(Number)),n=L.length,p=[];L.forEach((c,i)=>{const y=bot+(top-bot)*i/(n-1);for(let j=0;j<c;j++)p.push([(j+1)/(c+1),y])});return p}
-TPL.pitch={name:'Lineup & pitch board',fmt:'1080x1350',im:{},maxImg:600,
+TPL.pitch={name:'Lineup Board',fmt:'1080x1350',im:{},maxImg:600,
 s:{title:'',sub:'',form:'4-3-3',formB:'4-4-2',two:false,gkTop:false,grass:'stripes',colA:'#d4361f',colB:'#1f5fd4',tsize:5.6,names:true,nstyle:'label',nums:true,shape:'photo',disc:false,ball:false,tool:'move',astyle:'solid',acol:'#ffffff'},
 tk:[],steps:[{pos:{},arrows:[]}],cur:0,sel:null,anim:null,tmp:null,dg:null,hadTitle:false,
 vis(t){const s=this.s;return t.team==='a'||(t.team==='b'&&s.two)||(t.id==='ball'&&s.ball)},
