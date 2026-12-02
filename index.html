@@ -1370,8 +1370,8 @@ async function natExport(xq){
     const layers=await natLayers(W,H,tot,p=>bar(.15+.15*p),()=>cancelled);
     if(cancelled)throw new Error('cancelled');
     $('expMsg').textContent='Exporting…';
-    let done=false;const job=Capacitor.nativePromise('SaveMedia','exportVideo',{w:W,h:H,fps:xq.fps,muteMain:!!E.muteMain,bg:hexRgb(E.bg),clips,overlays,audio,layers});job.then(()=>done=true,()=>done=true);
-    (async()=>{while(!done){await new Promise(r=>setTimeout(r,300));try{const {p}=await Capacitor.nativePromise('SaveMedia','exportProgress',{});if(!done)bar(.3+.7*p)}catch(e){}}})();
+    let done=false;const job=Capacitor.nativePromise('SaveMedia','exportVideo',{w:W,h:H,fps:xq.fps,bps:xq.bps,muteMain:!!E.muteMain,bg:hexRgb(E.bg),clips,overlays,audio,layers});job.then(()=>done=true,()=>done=true);
+    (async()=>{while(!done){await new Promise(r=>setTimeout(r,300));try{const {p}=await Capacitor.nativePromise('SaveMedia','exportProgress',{});if(!done){bar(.3+.7*p);$('expMsg').textContent='Exporting… '+Math.round((.3+.7*p)*100)+'%'}}catch(e){}}})();
     await job;toast('Video saved to Photos')}
   catch(e){const m=String(e&&e.message||e);if(cancelled||/cancel/.test(m)){result='cancelled';toast('Export cancelled')}else if(/denied/.test(m)){result='cancelled';toast('Allow Photos for Umacut in Settings, then export again')}else result='fallback'}
   finally{E.exporting=false;setCanvasSize();E.sel=keepSel;$('expBox').hidden=true;$('expMsg').textContent='Keep this screen open. It takes as long as the video.';draw()}
@@ -1395,7 +1395,7 @@ async function runExport(xq){
   const type=r.mimeType||'video/mp4';const res=await deliver(new Blob(parts,{type}),`umacut-${Date.now()}.${type.includes('mp4')?'mp4':'webm'}`);
   toast(doneMsg[res]||'Done.');
 }
-$('expBtn').onclick=()=>{if(!E.items.length)return;pause();const sh=$('sheet');sh.innerHTML='<div class="hd"><b>Export quality</b><button class="done" id="shDone">Close</button></div><div class="pills" id="xq">'+Object.entries(EXPQ).map(([k,v])=>`<button data-v="${k}" aria-pressed="${k==='hd'}">${v.n}</button>`).join('')+'</div><p class="hint">Higher quality makes a sharper video and a bigger file. It exports in real time, so keep this screen open.</p><div class="row2"><button id="xGo" style="background:var(--e-acc);color:#03140a;border-color:var(--e-acc)">Export</button></div>';sh.className='sheet';showSheet();let cur='hd';$('shDone').onclick=closeSheet;
+$('expBtn').onclick=()=>{if(!E.items.length)return;pause();const sh=$('sheet');sh.innerHTML='<div class="hd"><b>Export quality</b><button class="done" id="shDone">Close</button></div><div class="pills" id="xq">'+Object.entries(EXPQ).map(([k,v])=>`<button data-v="${k}" aria-pressed="${k==='hd'}">${v.n}</button>`).join('')+'</div><p class="hint">Higher quality makes a sharper video and a bigger file.'+(window.UMA_NATIVE?'':' Keep this screen open while it exports.')+'</p><div class="row2"><button id="xGo" style="background:var(--e-acc);color:#03140a;border-color:var(--e-acc)">Export</button></div>';sh.className='sheet';showSheet();let cur='hd';$('shDone').onclick=closeSheet;
   $('xq').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=b.dataset.v;$('xq').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});$('xGo').onclick=()=>{closeSheet();runExport(EXPQ[cur])}};
 
 setCanvasSize();renderTools();updBtns();

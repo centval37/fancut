@@ -62,6 +62,7 @@ public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
     private var session: AVAssetExportSession?
+    private var engine: UmaWriter?
     private var speechTask: SFSpeechRecognitionTask?
 
     // ---------- dual camera: back and front at once ----------
@@ -122,7 +123,7 @@ public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
                         try? FileManager.default.removeItem(at: out)
                         let ns = err as NSError
                         // 1110 = no speech found
-                        if ns.code == 1110 { call.resolve(["words": [], "text": ""]) } else { call.reject(err.localizedDescription) }
+                        if ns.code == 1110 { call.resolve(["words": [JSValue](), "text": ""]) } else { call.reject(err.localizedDescription) }
                     }
                 }
             }
@@ -223,6 +224,7 @@ public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
         let h = Int(call.getDouble("h") ?? 1920) / 2 * 2
         let fps = max(24, min(60, Int(call.getDouble("fps") ?? 30)))
         let muteMain = call.getBool("muteMain") ?? false
+        let bps = Int(call.getDouble("bps") ?? 0)
         let clips = (call.getArray("clips") ?? []).compactMap { $0 as? JSObject }
         let audios = (call.getArray("audio") ?? []).compactMap { $0 as? JSObject }
         let ovs = (call.getArray("overlays") ?? []).compactMap { $0 as? JSObject }
@@ -412,44 +414,208 @@ public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
         vc.frameDuration = CMTime(value: 1, timescale: CMTimeScale(fps))
         vc.instructions = instructions
 
-        // 1080p preset encodes on the video chip at a steady bitrate; much quicker than "highest quality"
-        let preset = max(w, h) <= 1920 ? AVAssetExportPreset1920x1080 : AVAssetExportPresetHighestQuality
-        guard let ex = AVAssetExportSession(asset: comp, presetName: preset) else {
-            call.reject("export not available"); return
-        }
-        let out = FileManager.default.temporaryDirectory.appendingPathComponent("umacut-" + UUID().uuidString + ".mp4")
-        ex.outputURL = out
-        ex.outputFileType = .mp4
-        ex.videoComposition = vc
         let am = AVMutableAudioMix()
         am.inputParameters = mix
-        ex.audioMix = am
-        ex.shouldOptimizeForNetworkUse = false
-        session = ex
+        let out = FileManager.default.temporaryDirectory.appendingPathComponent("umacut-" + UUID().uuidString + ".mp4")
         let layerURLs = shared.layers.map { $0.url }
-        ex.exportAsynchronously { [weak self] in
+        let finish: (Bool, String?) -> Void = { [weak self] ok, err in
+            self?.engine = nil
             self?.session = nil
+            DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = false }
             for u in layerURLs { try? FileManager.default.removeItem(at: u) }
-            switch ex.status {
-            case .completed:
-                self?.saveToPhotos(out, isVideo: true) { ok, err in
-                    if ok { call.resolve(["saved": true]) } else { call.reject(err ?? "save failed") }
+            if !ok { try? FileManager.default.removeItem(at: out); call.reject(err ?? "export failed"); return }
+            self?.saveToPhotos(out, isVideo: true) { ok2, err2 in
+                if ok2 { call.resolve(["saved": true]) } else { call.reject(err2 ?? "save failed") }
+            }
+        }
+
+        // Main engine: decode → our compositor → hardware H.264 encoder, at exactly the editor's size.
+        let eng = UmaWriter(asset: comp, vc: vc, mix: am, out: out, w: w, h: h, fps: fps, duration: cursor.seconds, bps: bps)
+        DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = true }
+        engine = eng
+        eng.run { [weak self] ok, err, cancelled in
+            if ok { finish(true, nil); return }
+            if cancelled { finish(false, "cancelled"); return }
+            // Backup engine if the main one could not start on this phone.
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                self.engine = nil
+                try? FileManager.default.removeItem(at: out)
+                guard let ex = AVAssetExportSession(asset: comp, presetName: AVAssetExportPresetHighestQuality) else {
+                    finish(false, err ?? "export not available"); return
                 }
-            case .cancelled:
-                call.reject("cancelled")
-            default:
-                call.reject(ex.error?.localizedDescription ?? "export failed")
+                ex.outputURL = out
+                ex.outputFileType = .mp4
+                ex.videoComposition = vc
+                ex.audioMix = am
+                self.session = ex
+                ex.exportAsynchronously {
+                    switch ex.status {
+                    case .completed: finish(true, nil)
+                    case .cancelled: finish(false, "cancelled")
+                    default: finish(false, ex.error?.localizedDescription ?? "export failed")
+                    }
+                }
             }
         }
     }
 
     @objc func exportProgress(_ call: CAPPluginCall) {
+        if let e = engine { call.resolve(["p": e.progress]); return }
         call.resolve(["p": Double(session?.progress ?? 1)])
     }
 
     @objc func cancelExport(_ call: CAPPluginCall) {
+        engine?.cancel()
         session?.cancelExport()
         call.resolve()
+    }
+}
+
+/// Reads the edited timeline frame by frame and writes it straight into an MP4 with the phone's video chip.
+/// Faster than the stock export: exact output size, no upscaling, fixed bitrate, video and audio written in parallel.
+final class UmaWriter {
+    private let asset: AVAsset
+    private let vc: AVVideoComposition
+    private let mix: AVAudioMix
+    private let out: URL
+    private let w: Int, h: Int, fps: Int
+    private let duration: Double
+    private let bps: Int
+    private var reader: AVAssetReader?
+    private var writer: AVAssetWriter?
+    private let lock = NSLock()
+    private var _progress = 0.0
+    private var _cancelled = false
+    var progress: Double { lock.lock(); defer { lock.unlock() }; return _progress }
+    private var cancelled: Bool { lock.lock(); defer { lock.unlock() }; return _cancelled }
+
+    init(asset: AVAsset, vc: AVVideoComposition, mix: AVAudioMix, out: URL, w: Int, h: Int, fps: Int, duration: Double, bps: Int) {
+        self.bps = bps; self.asset = asset; self.vc = vc; self.mix = mix; self.out = out
+        self.w = w; self.h = h; self.fps = fps; self.duration = max(0.01, duration)
+    }
+
+    func cancel() {
+        lock.lock(); _cancelled = true; lock.unlock()
+        reader?.cancelReading()
+        writer?.cancelWriting()
+    }
+
+    /// done(ok, error, cancelled)
+    func run(_ done: @escaping (Bool, String?, Bool) -> Void) {
+        DispatchQueue.global(qos: .userInitiated).async { self.start(done) }
+    }
+
+    private func start(_ done: @escaping (Bool, String?, Bool) -> Void) {
+        do {
+            let reader = try AVAssetReader(asset: asset)
+            let writer = try AVAssetWriter(outputURL: out, fileType: .mp4)
+            self.reader = reader; self.writer = writer
+
+            let vTracks = asset.tracks(withMediaType: .video)
+            let vOut = AVAssetReaderVideoCompositionOutput(videoTracks: vTracks,
+                videoSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA])
+            vOut.videoComposition = vc
+            vOut.alwaysCopiesSampleData = false
+            guard reader.canAdd(vOut) else { done(false, "reader video", false); return }
+            reader.add(vOut)
+
+            // only audio tracks that really contain sound
+            let aTracks = asset.tracks(withMediaType: .audio).filter { t in t.segments.contains { !$0.isEmpty } }
+            var aOut: AVAssetReaderAudioMixOutput? = nil
+            if !aTracks.isEmpty {
+                let o = AVAssetReaderAudioMixOutput(audioTracks: aTracks, audioSettings: [
+                    AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 44100, AVNumberOfChannelsKey: 2,
+                    AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false,
+                    AVLinearPCMIsNonInterleaved: false])
+                o.audioMix = mix
+                o.alwaysCopiesSampleData = false
+                if reader.canAdd(o) { reader.add(o); aOut = o }
+            }
+
+            // ~0.17 bits per pixel: crisp 1080p (about 10 Mbps at 30 fps), similar to what social apps upload
+            let bitrate = max(2_000_000, min(40_000_000, bps > 0 ? bps : Int(Double(w * h * fps) * 0.17)))
+            let vIn = AVAssetWriterInput(mediaType: .video, outputSettings: [
+                AVVideoCodecKey: AVVideoCodecType.h264,
+                AVVideoWidthKey: w, AVVideoHeightKey: h,
+                AVVideoCompressionPropertiesKey: [
+                    AVVideoAverageBitRateKey: bitrate,
+                    AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
+                    AVVideoMaxKeyFrameIntervalKey: fps * 2,
+                    AVVideoAllowFrameReorderingKey: true,
+                    AVVideoExpectedSourceFrameRateKey: fps
+                ] as [String: Any]
+            ])
+            vIn.expectsMediaDataInRealTime = false
+            guard writer.canAdd(vIn) else { done(false, "writer video", false); return }
+            writer.add(vIn)
+            var aIn: AVAssetWriterInput? = nil
+            if aOut != nil {
+                let i = AVAssetWriterInput(mediaType: .audio, outputSettings: [
+                    AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 44100, AVNumberOfChannelsKey: 2, AVEncoderBitRateKey: 192_000])
+                i.expectsMediaDataInRealTime = false
+                if writer.canAdd(i) { writer.add(i); aIn = i }
+            }
+
+            guard reader.startReading() else { done(false, reader.error?.localizedDescription ?? "read failed", cancelled); return }
+            guard writer.startWriting() else { reader.cancelReading(); done(false, writer.error?.localizedDescription ?? "write failed", cancelled); return }
+            writer.startSession(atSourceTime: .zero)
+
+            let group = DispatchGroup()
+            var wroteVideo = 0
+            group.enter()
+            let vq = DispatchQueue(label: "uma.video")
+            var vDone = false
+            vIn.requestMediaDataWhenReady(on: vq) {
+                while vIn.isReadyForMoreMediaData && !vDone {
+                    if self.cancelled || reader.status != .reading {
+                        vDone = true; vIn.markAsFinished(); group.leave(); return
+                    }
+                    if let sb = vOut.copyNextSampleBuffer() {
+                        let t = CMSampleBufferGetPresentationTimeStamp(sb).seconds
+                        if !vIn.append(sb) { vDone = true; vIn.markAsFinished(); group.leave(); return }
+                        wroteVideo += 1
+                        self.lock.lock(); self._progress = min(0.99, t / self.duration); self.lock.unlock()
+                    } else {
+                        vDone = true; vIn.markAsFinished(); group.leave(); return
+                    }
+                }
+            }
+            if let aIn = aIn, let aOut = aOut {
+                group.enter()
+                let aq = DispatchQueue(label: "uma.audio")
+                var aDone = false
+                aIn.requestMediaDataWhenReady(on: aq) {
+                    while aIn.isReadyForMoreMediaData && !aDone {
+                        if self.cancelled || reader.status != .reading {
+                            aDone = true; aIn.markAsFinished(); group.leave(); return
+                        }
+                        if let sb = aOut.copyNextSampleBuffer() {
+                            if !aIn.append(sb) { aDone = true; aIn.markAsFinished(); group.leave(); return }
+                        } else {
+                            aDone = true; aIn.markAsFinished(); group.leave(); return
+                        }
+                    }
+                }
+            }
+            group.notify(queue: .global(qos: .userInitiated)) {
+                if self.cancelled { writer.cancelWriting(); done(false, "cancelled", true); return }
+                if reader.status == .failed || wroteVideo == 0 {
+                    writer.cancelWriting()
+                    done(false, reader.error?.localizedDescription ?? "no frames", false); return
+                }
+                writer.finishWriting {
+                    if writer.status == .completed {
+                        self.lock.lock(); self._progress = 1; self.lock.unlock()
+                        done(true, nil, false)
+                    } else {
+                        done(false, writer.error?.localizedDescription ?? "write failed", self.cancelled)
+                    }
+                }
+            }
+        } catch {
+            done(false, error.localizedDescription, cancelled)
+        }
     }
 }
 
@@ -580,7 +746,7 @@ final class UmaCompositor: NSObject, AVVideoCompositing {
     var requiredPixelBufferAttributesForRenderContext: [String: any Sendable] {
         [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
     }
-    private let ctx = CIContext(options: [.workingColorSpace: CGColorSpace(name: CGColorSpace.sRGB)!])
+    private let ctx = CIContext(options: [.workingColorSpace: CGColorSpace(name: CGColorSpace.sRGB)!, .cacheIntermediates: false])
 
     func renderContextChanged(_ newRenderContext: AVVideoCompositionRenderContext) {}
     func cancelAllPendingVideoCompositionRequests() {}
@@ -851,8 +1017,16 @@ final class UmaPickerDelegate: NSObject, PHPickerViewControllerDelegate {
     func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
         picker.dismiss(animated: true)
         if results.isEmpty { call.resolve(["files": [JSValue]()]); done(); return }
-        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("uma-media", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let fm = FileManager.default
+        let dir = fm.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("uma-media", isDirectory: true)
+        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        // tidy picks older than 14 days so the phone does not fill up (the editor keeps its own copy)
+        if let old = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey]) {
+            let limit = Date().addingTimeInterval(-14 * 86400)
+            for u in old where ((try? u.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? Date()) < limit {
+                try? fm.removeItem(at: u)
+            }
+        }
         var out = [JSObject?](repeating: nil, count: results.count)
         let lock = NSLock()
         func put(_ i: Int, _ o: JSObject) { lock.lock(); out[i] = o; lock.unlock() }
@@ -869,7 +1043,10 @@ final class UmaPickerDelegate: NSObject, PHPickerViewControllerDelegate {
                 if isVideo {
                     let ext = url.pathExtension.isEmpty ? "mov" : url.pathExtension.lowercased()
                     let dest = dir.appendingPathComponent(UUID().uuidString + "." + ext)
-                    do { try FileManager.default.copyItem(at: url, to: dest) } catch { return }
+                    // moving is instant; copy only if the system will not let go of the file
+                    if (try? FileManager.default.moveItem(at: url, to: dest)) == nil {
+                        do { try FileManager.default.copyItem(at: url, to: dest) } catch { return }
+                    }
                     let size = (try? FileManager.default.attributesOfItem(atPath: dest.path)[.size] as? NSNumber)?.intValue ?? 0
                     put(i, ["path": dest.path, "name": name, "type": ext == "mp4" ? "video/mp4" : "video/quicktime", "kind": "video", "size": size])
                 } else {

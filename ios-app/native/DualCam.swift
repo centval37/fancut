@@ -293,7 +293,7 @@ final class DualCamController: UIViewController, AVCaptureVideoDataOutputSampleB
             DualCamController.compose(back: self.urlBack, front: self.urlFront) { out in
                 guard let out = out else { self.fail("The video could not be joined."); return }
                 PHPhotoLibrary.shared().performChanges({
-                    PHAssetCreationRequest.creationRequestForAssetFromVideo(atFileURL: out)
+                    _ = PHAssetCreationRequest.creationRequestForAssetFromVideo(atFileURL: out)
                 }) { _, _ in
                     DispatchQueue.main.async {
                         self.busy.stopAnimating()
