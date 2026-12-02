@@ -3,6 +3,7 @@ import Capacitor
 import Photos
 import AVFoundation
 import CoreImage
+import Speech
 
 // Umacut's native add-ons, registered when the app starts:
 // - saving pictures and videos to the Photos app
@@ -23,10 +24,55 @@ public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "finish", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "exportVideo", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "exportProgress", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "cancelExport", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "cancelExport", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "transcribe", returnType: CAPPluginReturnPromise)
     ]
     private var files: [String: URL] = [:]
     private var session: AVAssetExportSession?
+    private var speechTask: SFSpeechRecognitionTask?
+
+    // ---------- auto captions: turn speech in a clip into timed words ----------
+    @objc func transcribe(_ call: CAPPluginCall) {
+        guard let id = call.getString("id"), let src = files[id] else { call.reject("no file"); return }
+        let lang = call.getString("lang") ?? Locale.current.identifier
+        SFSpeechRecognizer.requestAuthorization { status in
+            guard status == .authorized else { call.reject("denied"); return }
+            let rec = SFSpeechRecognizer(locale: Locale(identifier: lang)) ?? SFSpeechRecognizer()
+            guard let rec = rec, rec.isAvailable else { call.reject("unavailable"); return }
+            // pull the sound out into an .m4a file first; speech recognition reads audio files best
+            let asset = AVURLAsset(url: src)
+            let out = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".m4a")
+            guard let ex = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetAppleM4A) else { call.reject("no audio"); return }
+            ex.outputURL = out
+            ex.outputFileType = .m4a
+            ex.exportAsynchronously {
+                guard ex.status == .completed else { call.reject("no audio"); return }
+                let req = SFSpeechURLRecognitionRequest(url: out)
+                req.shouldReportPartialResults = false
+                if rec.supportsOnDeviceRecognition { req.requiresOnDeviceRecognition = true }
+                if #available(iOS 16, *) { req.addsPunctuation = true }
+                var done = false
+                self.speechTask = rec.recognitionTask(with: req) { res, err in
+                    if done { return }
+                    if let res = res, res.isFinal {
+                        done = true
+                        var words: [JSObject] = []
+                        for s in res.bestTranscription.segments {
+                            words.append(["s": s.substring, "t": s.timestamp, "d": s.duration])
+                        }
+                        try? FileManager.default.removeItem(at: out)
+                        call.resolve(["words": words, "text": res.bestTranscription.formattedString])
+                    } else if let err = err {
+                        done = true
+                        try? FileManager.default.removeItem(at: out)
+                        let ns = err as NSError
+                        // 1110 = no speech found
+                        if ns.code == 1110 { call.resolve(["words": [], "text": ""]) } else { call.reject(err.localizedDescription) }
+                    }
+                }
+            }
+        }
+    }
 
     // ---------- receiving a file from the web side, in pieces ----------
     @objc func begin(_ call: CAPPluginCall) {

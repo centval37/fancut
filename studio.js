@@ -105,12 +105,14 @@ function blk(k,label,x,y,w,h,fn,o){o=o||{};const st=(T.s._b||{})[k]||{};
   g.save();g.translate(cx+dx,cy+dy);if(rot)g.rotate(rot);if(sc!==1)g.scale(sc,sc);g.translate(-cx,-cy);
   if(st.op!=null&&st.op<1)g.globalAlpha*=st.op;
   const of=g.fillText,os=g.strokeText,prev=STY;STY=st;
-  const wf=f=>f.replace(/^((?:italic|oblique)\s+)?(?:normal|bold|bolder|lighter|\d{3})?\s*/,'$1'+st.wt+' ');
-  if(st.col||st.wt||st.ol>0)g.fillText=function(t,x2,y2,...r){const pf=this.font,pfs=this.fillStyle;if(st.wt)this.font=wf(pf);
+  const FF=st.ff&&TK.FONTS[st.ff];const wf=f=>{if(st.wt)f=f.replace(/^((?:italic|oblique)\s+)?(?:normal|bold|bolder|lighter|\d{3})?\s*/,'$1'+st.wt+' ');if(FF)f=f.replace(/(\d+(?:\.\d+)?px)\s+.*$/,'$1 "'+FF[0]+'", system-ui, sans-serif');return f};
+  if(st.col||st.wt||st.ff||st.tex||st.fx||st.ol>0)g.fillText=function(t,x2,y2,...r){const pf=this.font,pfs=this.fillStyle,psc=this.shadowColor,psb=this.shadowBlur,psy=this.shadowOffsetY;this.font=wf(pf);
     if(st.ol>0){const lw=this.lineWidth,ss=this.strokeStyle,lj=this.lineJoin,px=+((this.font.match(/(\d+(?:\.\d+)?)px/)||[0,40])[1]);
       this.lineWidth=px*st.ol*.035;this.strokeStyle=st.oc||'#000000';this.lineJoin='round';os.call(this,t,x2,y2,...r);this.lineWidth=lw;this.strokeStyle=ss;this.lineJoin=lj}
-    if(st.col)this.fillStyle=st.col;of.call(this,t,x2,y2,...r);this.font=pf;this.fillStyle=pfs};
-  if(st.wt)g.strokeText=function(t,x2,y2,...r){const pf=this.font;this.font=wf(pf);os.call(this,t,x2,y2,...r);this.font=pf};
+    if(st.col)this.fillStyle=st.col;if(st.tex&&st.tex!=='none')this.fillStyle=TK.fill(this,st.tex,st.col||'#ffffff',x,y,w,h);
+    if(st.fx==='shadow'){this.shadowColor='rgba(0,0,0,.6)';this.shadowBlur=h*.06+8;this.shadowOffsetY=h*.02+3}else if(st.fx==='glow'){this.shadowColor=st.gc||st.col||'#5b8cff';this.shadowBlur=Math.max(14,(+((this.font.match(/(\d+(?:\.\d+)?)px/)||[0,40])[1]))*.5);of.call(this,t,x2,y2,...r)}
+    of.call(this,t,x2,y2,...r);this.font=pf;this.fillStyle=pfs;this.shadowColor=psc;this.shadowBlur=psb;this.shadowOffsetY=psy};
+  if(st.wt||st.ff)g.strokeText=function(t,x2,y2,...r){const pf=this.font;this.font=wf(pf);os.call(this,t,x2,y2,...r);this.font=pf};
   try{fn()}finally{g.fillText=of;g.strokeText=os;STY=prev;g.restore()}}
 function blkLocal(b,px,py){let x=px-(b.cx+b.dx),y=py-(b.cy+b.dy);const c=Math.cos(-b.rot),s2=Math.sin(-b.rot);[x,y]=[x*c-y*s2,x*s2+y*c];return [x/b.sc+b.cx,y/b.sc+b.cy]}
 function blkHit(px,py){const pad=W*.015;for(let i=BL.length-1;i>=0;i--){const b=BL[i];if(b.hide)continue;const [x,y]=blkLocal(b,px,py);if(x>=b.x-pad&&x<=b.x+b.w+pad&&y>=b.y-pad&&y<=b.y+b.h+pad)return b}return null}
@@ -125,14 +127,22 @@ function selectEl(k){SEL=k;arrUI();draw()}
 function arrUI(){const a=$('arr');if(!a)return;const b=BL.find(x=>x.k===SEL);if(!SEL||!b){a.hidden=true;return}const st=bst(SEL);a.hidden=false;
   $('arName').textContent=b.label;$('arS').value=Math.round((st.s||1)*100);$('arSv').textContent=Math.round((st.s||1)*100)+'%';$('arR').value=Math.round(st.r||0);$('arRv').textContent=Math.round(st.r||0)+'°';
   $('arO').value=Math.round((st.op==null?1:st.op)*100);$('arOv').textContent=Math.round((st.op==null?1:st.op)*100)+'%';
-  $('arTxt').hidden=!b.text;$('arC').value=st.col||'#ffffff';$('arCon').checked=!!st.col;$('arL').value=st.ol||0;$('arLv').textContent=st.ol||0;$('arLc').value=st.oc||'#000000';
+  $('arTxt').hidden=!b.text;swUI('arCs',st.col);swUI('arOs',st.oc);plUI('arF',st.ff||'');plUI('arX',st.tex||'none');plUI('arE',st.fx||'');$('arL').value=st.ol||0;$('arLv').textContent=st.ol||0;
   $('arW').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(st.wt||'')===x.dataset.v));$('arHide').textContent=st.hide?'Show it again':'Hide';}
+function swUI(id,v){const el=$(id);if(!el)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String((x.dataset.c||'')===(v||'')))) }
+function plUI(id,v){const el=$(id);if(!el)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String((x.dataset.v||'')===(v||''))))}
 function arrBind(){const a=$('arr');if(!a||a._b)return;a._b=1;const up=()=>{draw();arrUI()};
   $('arDone').onclick=()=>{SEL=null;arrUI();draw()};
   $('arS').oninput=e=>{bst(SEL).s=+e.target.value/100;up()};$('arR').oninput=e=>{let v=+e.target.value;if(Math.abs(v)<4)v=0;bst(SEL).r=v;up()};
   $('arO').oninput=e=>{bst(SEL).op=+e.target.value/100;up()};
-  $('arC').oninput=e=>{bst(SEL).col=e.target.value;$('arCon').checked=true;up()};$('arCon').onchange=e=>{const st=bst(SEL);st.col=e.target.checked?$('arC').value:null;up()};
-  $('arL').oninput=e=>{bst(SEL).ol=+e.target.value;up()};$('arLc').oninput=e=>{bst(SEL).oc=e.target.value;if(!bst(SEL).ol)bst(SEL).ol=3;up()};
+  const swB=(id,k,auto)=>{$(id).innerHTML='<button type="button" class="auto" data-c="">'+auto+'</button>'+TK.SWATCH.map(c=>'<button type="button" data-c="'+c+'" style="background:'+c+'" aria-label="'+c+'"></button>').join('')+'<label class="any" aria-label="Any colour" style="flex:none;width:34px;height:34px;border-radius:10px;position:relative;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)"><input type="color" style="position:absolute;inset:0;opacity:0;width:100%;height:100%"></label>';
+    $(id).querySelectorAll('button').forEach(x=>x.onclick=()=>{const st=bst(SEL);st[k]=x.dataset.c||null;if(k==='oc'&&x.dataset.c&&!st.ol)st.ol=3;up()});$(id).querySelector('input').oninput=e=>{const st=bst(SEL);st[k]=e.target.value;if(k==='oc'&&!st.ol)st.ol=3;up()}};
+  swB('arCs','col','Original');swB('arOs','oc','Black');
+  const plB=(id,opts,k)=>{$(id).innerHTML=opts.map(([v,l,css])=>'<button type="button" data-v="'+v+'"'+(css?' style="'+css+'"':'')+'>'+l+'</button>').join('');$(id).querySelectorAll('button').forEach(x=>x.onclick=()=>{if(k==='ff')TK.loadFonts();bst(SEL)[k]=x.dataset.v||null;up()})};
+  plB('arF',[['','Original']].concat(Object.entries(TK.FONTS).map(([k,f])=>[k,f[3],"font-family:'"+f[0]+"',system-ui"])),'ff');
+  plB('arX',Object.entries(TK.TEX).map(([k,t])=>[k,'<i style="'+TK.texCss(k)+'"></i>'+t[0]]),'tex');
+  plB('arE',[['','None'],['shadow','Shadow'],['glow','Glow']],'fx');
+  $('arL').oninput=e=>{bst(SEL).ol=+e.target.value;up()};
   $('arW').querySelectorAll('button').forEach(x=>x.onclick=()=>{bst(SEL).wt=x.dataset.v||null;up()});
   $('arRe').onclick=()=>{const B=T.s._b||{};delete B[SEL];up()};$('arHide').onclick=()=>{const st=bst(SEL);st.hide=!st.hide;up()};
   $('arCtr').onclick=()=>{const b=BL.find(x=>x.k===SEL);if(!b)return;const st=bst(SEL);st.dx=(W/2-b.cx)/W;up()}}
