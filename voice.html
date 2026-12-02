@@ -72,7 +72,6 @@ video.pv{width:100%;max-height:260px;border-radius:14px;background:#000}
     <div class="rlab">Result</div>
     <div class="row"><button class="pbtn" id="playN" aria-label="Play new voice" style="background:var(--acc)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><canvas class="wave" id="wv2"></canvas></div>
     <div class="acts"><button class="pri" id="save" disabled>Save</button><button id="toEd" disabled>Open in editor</button></div>
-    <div class="tabs" id="tabs"><button data-g="m" aria-pressed="true">Male</button><button data-g="f" aria-pressed="false">Female</button><button data-g="c" aria-pressed="false">Cartoon</button></div>
     <div class="voices" id="voices"></div>
     <div class="ctl"><span>Pitch <b id="fineV">0</b></span><input type="range" id="fine" min="-4" max="4" step="0.5" value="0"></div>
     <div class="ctl"><span>Original mix <b id="mixV">0%</b></span><input type="range" id="mix" min="0" max="60" value="0"></div>
@@ -89,20 +88,13 @@ function busy(m){$('busyT').textContent=m||'Working…';$('busy').hidden=!m}
 /* ---------- the voices ---------- */
 /* f0 = the voice's natural pitch in Hz. fm = extra formant (throat size) change. fx = sound treatment */
 const VOICES=[
- {id:'narrator',g:'m',n:'Deep Narrator',d:'Rich, low documentary voice',e:'🎙️',f0:88,fm:.97,fx:{low:4,air:1,room:.12}},
- {id:'trailer',g:'m',n:'Movie Trailer',d:'Huge, dramatic, cinematic',e:'🎬',f0:72,fm:.9,fx:{low:6,comp:1,room:.22}},
- {id:'radio',g:'m',n:'Radio Host',d:'Smooth late-night FM sound',e:'📻',f0:112,fm:1,fx:{low:3,pres:4,comp:1}},
- {id:'story',g:'m',n:'Calm Storyteller',d:'Warm, close, easy to trust',e:'📖',f0:102,fm:.98,fx:{low:2,warm:1,room:.08}},
- {id:'young',g:'m',n:'Young Guy',d:'Bright, casual, 20s energy',e:'🧢',f0:132,fm:1.03,fx:{pres:2}},
- {id:'elder',g:'m',n:'Old Man',d:'Weathered with a gentle shake',e:'🧓',f0:108,fm:.98,fx:{vib:[5.2,.35],warm:1,room:.06}},
- {id:'officer',g:'m',n:'Bodycam Officer',d:'Police radio, gritty and real',e:'🚓',f0:118,fm:1,fx:{phone:1,drive:2.5,comp:1}},
- {id:'warm',g:'f',n:'Warm Female',d:'Friendly, natural, clear',e:'☀️',f0:198,fm:1,fx:{pres:2,room:.06}},
- {id:'bright',g:'f',n:'Bright Young',d:'Upbeat, lively, social-ready',e:'✨',f0:242,fm:1.04,fx:{pres:3,air:2}},
- {id:'soft',g:'f',n:'Soft Narrator',d:'Gentle, calm, close to the mic',e:'🌙',f0:186,fm:.99,fx:{warm:1,low:1,room:.1}},
- {id:'anchor',g:'f',n:'News Anchor',d:'Crisp, confident, polished',e:'📰',f0:212,fm:1.01,fx:{pres:4,comp:1}},
- {id:'chip',g:'c',n:'Chipmunk',d:'Tiny, fast, squeaky',e:'🐿️',f0:420,fm:1.45,fx:{air:2}},
- {id:'robot',g:'c',n:'Robot',d:'Flat, metallic, sci-fi',e:'🤖',robot:1,f0:118,fm:1,fx:{ring:1,comp:1}},
- {id:'monster',g:'c',n:'Monster',d:'Deep, growling, scary',e:'👹',f0:50,fm:.72,fx:{low:6,drive:3,room:.25}}];
+ {id:'clear',n:'Clear',d:'Natural, crisp, easy to understand',e:'☀️',f0:196,fm:1.02,fx:{clear:2,pres:2}},
+ {id:'bright',n:'Bright',d:'Upbeat, lively, social-ready',e:'✨',f0:236,fm:1.05,fx:{clear:2,pres:3,air:1}},
+ {id:'soft',n:'Soft',d:'Gentle and calm, still clear',e:'🌙',f0:184,fm:1,fx:{clear:1,pres:1,low:1}},
+ {id:'anchor',n:'News',d:'Crisp, confident, polished',e:'📰',f0:208,fm:1.02,fx:{clear:2,pres:4,comp:1}},
+ {id:'chip',n:'Chipmunk',d:'Tiny, fast, squeaky',e:'🐿️',f0:420,fm:1.45,fx:{air:2}},
+ {id:'robot',n:'Robot',d:'Flat, metallic, sci-fi',e:'🤖',robot:1,f0:118,fm:1,fx:{ring:1,comp:1}},
+ {id:'monster',n:'Monster',d:'Deep, growling, scary',e:'👹',f0:50,fm:.72,fx:{low:6,drive:3,room:.25}}];
 
 /* ---------- audio maths: FFT + pitch/formant shifting (phase vocoder) ---------- */
 function fft(re,im,inv){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
@@ -158,8 +150,9 @@ async function psola(x,sr,o,prog){const hop=Math.round(sr*.005),f0=f0Track(x,sr,
 /* sound treatment, done with the phone's audio engine */
 async function treat(y,sr,fx,dry,mixAmt){const ctx=new OfflineAudioContext(1,y.length+Math.round(sr*((fx.room||0)>0?1.2:.05)),sr),b=ctx.createBuffer(1,y.length,sr);b.getChannelData(0).set(y);
   const s=ctx.createBufferSource();s.buffer=b;let n=s;const add=x=>{n.connect(x);n=x};
-  const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=fx.phone?320:60;add(hp);
+  const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=fx.phone?320:(fx.clear?110:60);add(hp);
   if(fx.phone){const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;add(lp);const pk=ctx.createBiquadFilter();pk.type='peaking';pk.frequency.value=1500;pk.gain.value=6;add(pk)}
+  if(fx.clear){const m=ctx.createBiquadFilter();m.type='peaking';m.frequency.value=300;m.Q.value=1;m.gain.value=-2.5*fx.clear;add(m);const b=ctx.createBiquadFilter();b.type='peaking';b.frequency.value=2600;b.Q.value=.9;b.gain.value=1.8*fx.clear;add(b);const t=ctx.createBiquadFilter();t.type='peaking';t.frequency.value=7200;t.Q.value=2.5;t.gain.value=-2;add(t);const ar=ctx.createBiquadFilter();ar.type='highshelf';ar.frequency.value=9500;ar.gain.value=1.5*fx.clear;add(ar)}
   if(fx.low){const f=ctx.createBiquadFilter();f.type='lowshelf';f.frequency.value=170;f.gain.value=fx.low;add(f)}
   if(fx.warm){const f=ctx.createBiquadFilter();f.type='highshelf';f.frequency.value=6500;f.gain.value=-4;add(f)}
   if(fx.pres){const f=ctx.createBiquadFilter();f.type='peaking';f.frequency.value=3200;f.Q.value=.8;f.gain.value=fx.pres;add(f)}
@@ -181,9 +174,8 @@ function playBuf(b){stopPlay();const s=AC().createBufferSource();s.buffer=b;s.co
   if(S.isVideo){const v=$('pv');v.muted=true;v.currentTime=0;v.play().catch(()=>{})}}
 function drawWave(id,data){const c=$(id),r=c.getBoundingClientRect(),dpr=devicePixelRatio||1;c.width=r.width*dpr;c.height=r.height*dpr;const g=c.getContext('2d'),w=c.width,h=c.height,n=Math.floor(w/(3*dpr));g.clearRect(0,0,w,h);
   g.fillStyle=id==='wv2'?'#34d27b':'#98a0b3';const step=Math.floor(data.length/n);for(let i=0;i<n;i++){let m=0;for(let j=0;j<step;j+=8)m=Math.max(m,Math.abs(data[i*step+j]||0));const bh=Math.max(2*dpr,m*h*.95);g.fillRect(i*3*dpr,(h-bh)/2,2*dpr,bh)}}
-function renderVoices(){$('voices').innerHTML=VOICES.filter(v=>v.g===S.group).map(v=>`<button class="vc" data-v="${v.id}" aria-pressed="${S.voice===v.id}"><em>${v.e}</em><b>${v.n}</b><span>${v.d}</span></button>`).join('');
+function renderVoices(){$('voices').innerHTML=VOICES.map(v=>`<button class="vc" data-v="${v.id}" aria-pressed="${S.voice===v.id}"><em>${v.e}</em><b>${v.n}</b><span>${v.d}</span></button>`).join('');
   $('voices').querySelectorAll('.vc').forEach(b=>b.onclick=()=>apply(b.dataset.v,b))}
-$('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.group=b.dataset.g;$('tabs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderVoices()});
 
 async function load(file){busy('Loading…');stopPlay();try{S.file=file;S.isVideo=/^video/.test(file.type)||/\.(mp4|mov|m4v)$/i.test(file.name);
   const ab=await file.arrayBuffer();const b=await AC().decodeAudioData(ab.slice(0));S.buf=b;S.sr=b.sampleRate;

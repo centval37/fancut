@@ -33,7 +33,13 @@ function person(k,x,y,w,h,col,shape,rad){const m=media(k);g.save();
   const cx=x+w/2,s=Math.min(w,h*.8);g.fillStyle=col||'#9aa3b8';g.globalAlpha=.85;g.beginPath();g.arc(cx,y+h*.4,s*.2,0,7);g.fill();g.beginPath();g.ellipse(cx,y+h*.4+s*.62,s*.42,s*.36,0,Math.PI,0);g.fill()}
  g.restore()}
 /* ---------- looks ---------- */
-const THEMES={night:{a:'#0b1020',b:'#1b2546',tx:'#ffffff',sub:'#a9b3c9',card:'rgba(255,255,255,.07)',line:'rgba(255,255,255,.14)',acc:'#34d27b'},
+const THEMES={cloud:{a:'#f8f7f3',b:'#ebe9e3',tx:'#17150f',sub:'#6a6458',card:'rgba(0,0,0,.05)',line:'rgba(0,0,0,.12)',acc:'#16a34a'},
+ mist:{a:'#f3f6fa',b:'#e1e8f1',tx:'#101828',sub:'#5b6678',card:'rgba(16,24,40,.05)',line:'rgba(16,24,40,.12)',acc:'#2563eb'},
+ sand:{a:'#f8f1e5',b:'#eadfc9',tx:'#2a2114',sub:'#7a6b52',card:'rgba(60,40,10,.06)',line:'rgba(60,40,10,.14)',acc:'#d97706'},
+ sage:{a:'#f0f5ef',b:'#dce8da',tx:'#13231a',sub:'#566b5d',card:'rgba(10,40,20,.06)',line:'rgba(10,40,20,.13)',acc:'#15803d'},
+ blush:{a:'#fbf1f1',b:'#f1dede',tx:'#2a1416',sub:'#82605f',card:'rgba(80,10,20,.05)',line:'rgba(80,10,20,.12)',acc:'#e11d48'},
+ sky:{a:'#f0f6fd',b:'#d9e8f8',tx:'#0f1f3a',sub:'#566a8a',card:'rgba(15,40,90,.06)',line:'rgba(15,40,90,.12)',acc:'#0ea5e9'},
+ night:{a:'#0b1020',b:'#1b2546',tx:'#ffffff',sub:'#a9b3c9',card:'rgba(255,255,255,.07)',line:'rgba(255,255,255,.14)',acc:'#34d27b'},
  royal:{a:'#0b1f6b',b:'#2347d6',tx:'#ffffff',sub:'#c3d0ff',card:'rgba(255,255,255,.10)',line:'rgba(255,255,255,.2)',acc:'#ffd23f'},
  crimson:{a:'#3a0612',b:'#9b1230',tx:'#ffffff',sub:'#f3c3cc',card:'rgba(255,255,255,.09)',line:'rgba(255,255,255,.18)',acc:'#ffd23f'},
  pitch:{a:'#06210f',b:'#0f5a2a',tx:'#ffffff',sub:'#b8e7c6',card:'rgba(0,0,0,.25)',line:'rgba(255,255,255,.25)',acc:'#d9ff3f'},
@@ -41,9 +47,9 @@ const THEMES={night:{a:'#0b1020',b:'#1b2546',tx:'#ffffff',sub:'#a9b3c9',card:'rg
  neon:{a:'#050505',b:'#141414',tx:'#ffffff',sub:'#b5b5b5',card:'rgba(255,255,255,.06)',line:'rgba(203,255,61,.35)',acc:'#cbff3d'},
  paper:{a:'#f1ece2',b:'#e4ddd0',tx:'#16130f',sub:'#6f655a',card:'rgba(0,0,0,.05)',line:'rgba(0,0,0,.14)',acc:'#16a34a'},
  sunrise:{a:'#ff5a1f',b:'#ffb020',tx:'#ffffff',sub:'#fff1d6',card:'rgba(0,0,0,.16)',line:'rgba(255,255,255,.3)',acc:'#1b1b1b'}};
-const THN={night:'Night',royal:'Royal',crimson:'Crimson',pitch:'Pitch',gold:'Gold',neon:'Neon',paper:'Paper',sunrise:'Sunrise'};
+const THN={cloud:'Cloud',mist:'Mist',sand:'Sand',sage:'Sage',blush:'Blush',sky:'Sky',night:'Night',royal:'Royal',crimson:'Crimson',pitch:'Pitch',gold:'Gold',neon:'Neon',paper:'Paper',sunrise:'Sunrise'};
 const PAT={none:'None',stripes:'Stripes',lights:'Lights',dots:'Dots',rays:'Rays',grid:'Grid'};
-function th(s){const t=Object.assign({},THEMES[s.theme]||THEMES.night);if(s.acc)t.acc=s.acc;return t}
+function th(s){const t=Object.assign({},THEMES[s.theme]||THEMES.cloud);if(s.acc)t.acc=s.acc;return t}
 let BGC=null,BGK='';
 function bg(s,t){const p0=media('bg');if(!p0||!p0.videoWidth){const k=[W,H,s.theme,s.pat,s.grainOn,s.dim,s.acc,t.a,t.b,p0?(p0._id||(p0._id=Math.random())):0].join('|');if(k===BGK&&BGC){g.drawImage(BGC,0,0);return}
   const real=g;BGC=BGC||document.createElement('canvas');BGC.width=W;BGC.height=H;BGK=k;const c2=BGC.getContext('2d');bgPaint(c2,s,t);g.drawImage(BGC,0,0);return}bgPaint(g,s,t)}
@@ -96,7 +102,7 @@ const SMART=(ph)=>sec('Auto-fill','<label class="ctl"><span>Paste text from anyw
 function teamsUI(names){names=[...new Set(names.filter(Boolean).map(x=>x.trim()))].slice(0,24);if(!names.length)return '';
  return sec('Badges','<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+names.map(n=>'<label class="btn" style="padding:10px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(BADGE[bkey(n)]?'✓ ':'+ ')+esc(n)+'<input type="file" accept="image/*" data-f="'+esc(bkey(n))+'" hidden></label>').join('')+'</div>')}
 function photosUI(list){if(!list.length)return '';return sec('Photos','<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+list.map(([k,l])=>'<label class="btn" style="padding:10px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(media(k)?'✓ ':'+ ')+esc(l)+'<input type="file" accept="image/*,video/*" data-f="'+k+'" hidden></label>').join('')+'</div>')}
-const base=o=>Object.assign({theme:'night',pat:'lights',acc:'',caps:true,grainOn:false,dim:55,brand:'umacut.online'},o);
+const base=o=>Object.assign({theme:'cloud',pat:'none',acc:'',caps:true,grainOn:false,dim:55,brand:'umacut.online'},o);
 function mk(id,def){const t=Object.assign({fmt:'1080x1350',im:{},v:{},maxImg:1800,
  onImg(k,c){if(k.indexOf('crest:')===0){BADGE[k]=c;setTimeout(mount,0)}else setTimeout(mount,0)},
  act(a){if(a==='rmbg'){delete this.im.bg;if(this.v.bg){this.v.bg.pause();delete this.v.bg}draw()}
@@ -105,7 +111,7 @@ function mk(id,def){const t=Object.assign({fmt:'1080x1350',im:{},v:{},maxImg:180
   if(a.indexOf('live:')===0){const kind=a.slice(5);liveLoad(kind).then(d=>{if(!d)return;if(this.live&&this.live(d,kind)!==false){mount();draw();toast('Updated with live data')}});return}
   if(this.act2)this.act2(a)}},def);t.s=base(def.s);TPL[id]=t;return t}
 /* =============== 1. MATCHDAY =============== */
-mk('fx_fixtures',{name:'Fixtures',s:{title:"Tonight's Fixtures",sub:'Matchday 14',lay:'grid',matches:'Barcelona vs Atletico Madrid | 21:00\nReal Sociedad vs Real Madrid | 19:00\nNewcastle vs Man United | 21:15\nMan City vs Leeds | 20:30\nLiverpool vs Sunderland | 20:30\nChelsea vs Crystal Palace | 20:30',pat:'lights'},
+mk('fx_fixtures',{name:'Fixtures',s:{title:"Tonight's Fixtures",sub:'Matchday 14',lay:'grid',matches:'Barcelona vs Atletico Madrid | 21:00\nReal Sociedad vs Real Madrid | 19:00\nNewcastle vs Man United | 21:15\nMan City vs Leeds | 20:30\nLiverpool vs Sunderland | 20:30\nChelsea vs Crystal Palace | 20:30',pat:'none'},
  ms(){return P.lines(this.s.matches).map(P.match).filter(Boolean)},
  smart(t){const m=P.lines(t).map(P.match).filter(Boolean);if(!m.length)return false;this.s.matches=m.map(x=>x.h+' vs '+x.a+(x.time||x.info?' | '+[x.time,x.info].filter(Boolean).join(' · '):'')).join('\n')},
  live(d){this.s.matches=d.matches.map(m=>m.h+' vs '+m.a+' | '+hhmm(m.utc)).join('\n');this.s.sub=(COMPN[LIVE_COMP]||'')+(d.matches[0]?' · '+dday(d.matches[0].utc):'')},
@@ -141,7 +147,7 @@ mk('fx_preview',{name:'Match Preview',s:{home:'Liverpool',away:'Arsenal',comp:'P
   const iy=by+bh+u*24;if(lay!=='poster'||true)blk('info','Date and venue',u*60,iy,W-u*120,u*60,()=>{g.fillStyle=t.tx;g.font=fnt(u*34,'Sans',true);g.textAlign='center';g.textBaseline='top';g.fillText([s.when,s.venue].filter(Boolean).join('  ·  '),W/2,iy)});
   if(lay==='poster'){blk('names','Team names',u*40,H*.82,W-u*80,u*150,()=>{g.fillStyle=t.tx;g.font=fnt(u*96,'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText((s.home+' v '+s.away).toUpperCase(),W/2,H*.87,W-u*80)})}
   wm(s,t)}});
-mk('fx_predict',{name:'Predictions',s:{title:'Midweek Predictions',sub:'Premier League',matches:'Chelsea 2-1 Crystal Palace | Stamford Bridge\nBrentford 1-3 Arsenal | Gtech Stadium\nLiverpool 2-1 Sunderland | Anfield\nMan City 2-2 Leeds | Etihad Stadium\nNewcastle 2-2 Man United | St James Park',footer:'Football never stops',pat:'lights',kitRows:true},
+mk('fx_predict',{name:'Predictions',s:{title:'Midweek Predictions',sub:'Premier League',matches:'Chelsea 2-1 Crystal Palace | Stamford Bridge\nBrentford 1-3 Arsenal | Gtech Stadium\nLiverpool 2-1 Sunderland | Anfield\nMan City 2-2 Leeds | Etihad Stadium\nNewcastle 2-2 Man United | St James Park',footer:'Football never stops',pat:'none',kitRows:true},
  ms(){return P.lines(this.s.matches).map(P.match).filter(Boolean)},
  smart(t){const m=P.lines(t).map(P.match).filter(Boolean);if(!m.length)return false;this.s.matches=m.map(x=>x.h+' '+(x.hs||'?')+'-'+(x.as||'?')+' '+x.a+(x.info?' | '+x.info:'')).join('\n')},
  live(d){this.s.matches=d.matches.slice(0,6).map(m=>m.h+' ?-? '+m.a+(m.venue?' | '+m.venue:'')).join('\n');this.s.sub=COMPN[LIVE_COMP]||''},
@@ -166,7 +172,7 @@ mk('fx_gameday',{name:'Gameday Poster',s:{big:'GAMEDAY',home:'Arsenal',away:'Che
   const cy=H*.83;blk('crests','Badges',W*.2,cy-u*70,W*.6,u*140,()=>{crest(s.home,W*.33,cy,u*62);crest(s.away,W*.67,cy,u*62);g.fillStyle=t.tx;g.font=fnt(u*54,'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText('VS',W/2,cy)});
   blk('det','Details',u*40,H*.9,W-u*80,u*60,()=>{g.fillStyle=t.tx;g.font=fnt(u*32,'Sans',true);g.textAlign='center';g.textBaseline='top';g.fillText(s.details.toUpperCase(),W/2,H*.905,W-u*80)});wm(s,t)}});
 /* =============== 2. RESULTS =============== */
-mk('fx_fulltime',{name:'Full-Time Result',s:{home:'Coventry',away:'Ipswich',hs:'2',as:'0',label:'FULL-TIME',comp:'Premier League',hsc:"Thomas-Asante 42', 88'",asc:'',quote:'',lay:'bar',pat:'none',dim:40,theme:'night'},
+mk('fx_fulltime',{name:'Full-Time Result',s:{home:'Coventry',away:'Ipswich',hs:'2',as:'0',label:'FULL-TIME',comp:'Premier League',hsc:"Thomas-Asante 42', 88'",asc:'',quote:'',lay:'bar',pat:'none',dim:40},
  smart(t){const ls=P.lines(t),m=P.match(ls[0]||'');if(!m)return false;Object.assign(this.s,{home:m.h,away:m.a,hs:m.hs||this.s.hs,as:m.as||this.s.as});const sc=P.scorers(ls.slice(1).join(','));if(sc.length){this.s.hsc=sc.join('\n');this.s.asc=''}},
  live(d){const m=d.matches[0];Object.assign(this.s,{home:m.h,away:m.a,hs:String(m.hs),as:String(m.as),comp:COMPN[LIVE_COMP]||'',hsc:'',asc:''})},
  ui(){const s=this.s;return sec('Layout',PL('lay','Style',{bar:'Score bar',tiles:'Tiles',stack:'Big stack',quote:'Score + quote'},s.lay))+LIVE('results')+SMART("Bayern 6-1 Hertha\nOlise 2', Kimmich 12'")
@@ -211,7 +217,7 @@ mk('fx_form',{name:'Form Guide',s:{label:'Form since 1st March',form:'LWLLLLLDWL
   if(s.team&&BADGE[bkey(s.team)])blk('crest','Badge',W*.06,H*.06,u*150,u*150,()=>crest(s.team,W*.06+u*75,H*.06+u*75,u*70));wm(s,t)}});
 /* =============== 3. LINE-UPS =============== */
 const FORMS={'4-3-3':[4,3,3],'4-4-2':[4,4,2],'4-2-3-1':[4,2,3,1],'3-5-2':[3,5,2],'3-4-3':[3,4,3],'5-3-2':[5,3,2],'4-1-4-1':[4,1,4,1],'4-3-2-1':[4,3,2,1]};
-mk('fx_lineup',{name:'Starting XI',s:{title:'Starting XI',sub:'Expected XI vs Atletico',team:'Barcelona',form:'4-3-3',style:'card',theme:'night',pitch:'dark',rat:true,
+mk('fx_lineup',{name:'Starting XI',s:{title:'Starting XI',sub:'Expected XI vs Atletico',team:'Barcelona',form:'4-3-3',style:'card',pitch:'dark',rat:true,
  players:'1 Garcia 8.0\n2 Cancelo 7.0\n5 Cubarsi 6.2\n18 Martin 7.6\n24 Eric 7.2\n8 Pedri 8.8\n20 Olmo 7.7\n16 Rodri 7.4\n17 Gordon 8.2\n11 Raphinha 7.9\n10 Lamine 9.5',subs:'',coach:'',pat:'none'},
  pl(){return P.lines(this.s.players).map(P.player)},
  smart(t){const ls=P.lines(t.replace(/\b[3-5](?:-[1-6]){2,4}\b\s*:?/g,'').replace(/,/g,'\n'));if(ls.length<3)return false;this.s.players=ls.slice(0,11).join('\n');if(ls.length>11)this.s.subs=ls.slice(11).join(', ')},
@@ -240,7 +246,7 @@ function drawP(s,t,p,idx,cx,cy,sz){const u=U(),k='p'+idx,col=kit(s.team)[0];cons
    g.fillStyle=c2;g.font=fnt(h*.42,'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText(p.num||String(idx+1),cx,y+h*.58);ny=y+h+u*8;g.fillStyle=t.tx;g.font=fnt(Math.min(u*26,sz*.2),'Sans',true);g.textBaseline='top';g.fillText(label,cx,ny)}
   else{g.fillStyle=t.tx;g.font=fnt(Math.min(u*30,sz*.24),'Sans',true);g.textAlign='center';g.textBaseline='middle';g.fillText((p.num?p.num+' ':'')+label,cx,cy)}
   if(s.rat&&p.rt){const bw=sz*.42,bh=sz*.2,bx=s.style==='circle'?cx+sz*.12:cx+sz*.1,by=s.style==='card'?cy-sz*.75:cy-sz*.62;g.fillStyle=rcol(p.rt);rr(bx,by,bw,bh,bh/2.5);g.fill();g.fillStyle='#fff';g.font=fnt(bh*.66,'Sans',true);g.textAlign='center';g.textBaseline='middle';g.fillText(p.rt,bx+bw/2,by+bh/2+u*1)}})}
-mk('fx_squad',{name:'Squad List',s:{title:'Squad',sub:'Matchday squad',script:true,gk:'Courtois, Lunin, Mestre',def:'Militao, Huijsen, Trent, Carreras, Rudiger, Mendy',mid:'Bellingham, Camavinga, Valverde, Tchouameni, Guler',fwd:'Vini Jr., Mbappe, Brahim',coach:'Your Coach',theme:'gold',pat:'none',dim:40},
+mk('fx_squad',{name:'Squad List',s:{title:'Squad',sub:'Matchday squad',script:true,gk:'Courtois, Lunin, Mestre',def:'Militao, Huijsen, Trent, Carreras, Rudiger, Mendy',mid:'Bellingham, Camavinga, Valverde, Tchouameni, Guler',fwd:'Vini Jr., Mbappe, Brahim',coach:'Your Coach',pat:'none',dim:40},
  smart(t){const m={gk:/goalkeep|gk|keeper/i,def:/defen|def\b/i,mid:/midfield|mid\b/i,fwd:/forward|attack|fwd|striker/i,coach:/coach|manager/i};let cur=null,ok=false;P.lines(t).forEach(l=>{const k=Object.keys(m).find(k=>m[k].test(l));const rest=l.replace(/^[^:]*:/,'');if(k){cur=k;if(/:/.test(l)&&rest.trim()){this.s[k]=rest.trim();ok=true}else this.s[k]=''}else if(cur){this.s[cur]=(this.s[cur]?this.s[cur]+', ':'')+l;ok=true}});return ok},
  ui(){const s=this.s;return sec('Layout',TG('script','Fancy script title',s.script))+SMART('Goalkeepers: Courtois, Lunin\nDefenders: ...')+sec('Words',TX('title','Title',s.title)+TX('sub','Small line',s.sub)+TX('gk','Goalkeepers',s.gk,2)+TX('def','Defenders',s.def,2)+TX('mid','Midfielders',s.mid,2)+TX('fwd','Forwards',s.fwd,2)+TX('coach','Coach',s.coach)+TX('brand','Brand',s.brand))+photosUI([['bg','Player photo or video']])+LOOK(s)},
  draw(){const s=this.s,t=th(s),u=U();bg(s,t);const sh=g.createLinearGradient(W*.3,0,W,0);sh.addColorStop(0,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(0,0,0,.75)');g.fillStyle=sh;g.fillRect(0,0,W,H);
@@ -258,7 +264,7 @@ mk('fx_table',{name:'League Table',s:{title:'Premier League',sub:'Top 6 after 12
  ui(){const s=this.s;return sec('Layout',PL('lay','Style',{card:'Glass card',full:'Full page',bars:'Coloured bars'},s.lay)+TG('zones','Coloured position lines',s.zones))+LIVE('table')+SMART('1 Arsenal 12 9 2 1 +10 29')+sec('Table',TX('title','Title',s.title)+TX('sub','Small line',s.sub)+TX('cols','Column names',s.cols)+TX('rows','Rows (pos team numbers…)',s.rows,8)+TX('hl','Highlight position',s.hl)+TX('brand','Brand',s.brand))+teamsUI(this.rs().map(r=>r.name))+LOOK(s)+BGS(s)},
  draw(){const s=this.s,t=th(s),u=U();bg(s,t);const rs=this.rs().slice(0,20),cols=s.cols.trim().split(/\s+/).filter(Boolean),full=s.lay!=='card';let y=full?title(s,t,u*60,u*110)+u*20:H*.42;if(!full)title(s,t,u*70,u*100);
   const x=u*40,w=W-u*80,hh=u*60,rh=Math.min(u*92,(H-y-hh-u*90)/Math.max(1,rs.length)),h=hh+rs.length*rh+u*16;
-  blk('table','Table',x,y,w,h,()=>{g.fillStyle=s.lay==='card'?'rgba(12,16,32,.88)':t.card;rr(x,y,w,h,u*24);g.fill();g.strokeStyle=t.line;g.lineWidth=u*2;g.stroke();const cw=Math.min(u*95,w*.5/Math.max(1,cols.length)),cx0=x+w-u*20-cw*cols.length;
+  blk('table','Table',x,y,w,h,()=>{g.fillStyle=s.lay==='card'?'rgba(255,255,255,.92)':t.card;rr(x,y,w,h,u*24);g.fill();g.strokeStyle=t.line;g.lineWidth=u*2;g.stroke();const cw=Math.min(u*95,w*.5/Math.max(1,cols.length)),cx0=x+w-u*20-cw*cols.length;
    g.fillStyle=t.sub;g.font=fnt(u*26,'Sans',true);g.textBaseline='middle';g.textAlign='center';cols.forEach((c,j)=>g.fillText(c,cx0+cw*(j+.5),y+hh/2+u*6));
    rs.forEach((r,i)=>{const yy=y+hh+i*rh,on=String(r.pos||i+1)===String(s.hl).trim();if(on){g.fillStyle=t.acc;g.globalAlpha=.28;g.fillRect(x+u*4,yy,w-u*8,rh);g.globalAlpha=1}
     if(s.zones){const zc=i<4?'#22c55e':i<5?'#3b82f6':i>=rs.length-3&&rs.length>=15?'#ef4444':null;if(zc){g.fillStyle=zc;g.fillRect(x+u*6,yy+u*6,u*6,rh-u*12)}}
@@ -266,7 +272,7 @@ mk('fx_table',{name:'League Table',s:{title:'Premier League',sub:'Top 6 after 12
     const cy=yy+rh/2;g.fillStyle=t.tx;g.textAlign='center';g.font=fnt(Math.min(u*34,rh*.4),'Sans',true);g.fillText(r.pos||i+1,x+u*50,cy);crest(r.name,x+u*112,cy,rh*.32);g.textAlign='left';g.font=fnt(Math.min(u*34,rh*.4),'Sans',true);g.fillText(r.name,x+u*160,cy,cx0-x-u*170);
     g.textAlign='center';r.nums.slice(-cols.length).forEach((v,j,a)=>{const last=j===a.length-1;g.font=fnt(Math.min(u*32,rh*.38),'Sans',last);g.fillStyle=last?t.tx:t.sub;g.fillText(v,cx0+cw*(j+.5+(cols.length-a.length)),cy)});
     g.strokeStyle=t.line;g.lineWidth=u*1;g.beginPath();g.moveTo(x+u*20,yy+rh);g.lineTo(x+w-u*20,yy+rh);g.stroke()})});wm(s,t)}});
-mk('fx_ranked',{name:'Top List',s:{title:'Most assists',sub:'In club history',rows:'1. Messi 303\n2. Xavi 186\n3. Iniesta 136\n4. Suarez 113\n5. Dani Alves 105\n6. Jordi Alba 99\n7. Figo 91\n8. Neymar 76\n9. Ronaldinho 71\n10. Yamal 65',hl:'10',lay:'bars',side:'right',showP:false,pat:'lights',theme:'royal'},
+mk('fx_ranked',{name:'Top List',s:{title:'Most assists',sub:'In club history',rows:'1. Messi 303\n2. Xavi 186\n3. Iniesta 136\n4. Suarez 113\n5. Dani Alves 105\n6. Jordi Alba 99\n7. Figo 91\n8. Neymar 76\n9. Ronaldinho 71\n10. Yamal 65',hl:'10',lay:'bars',side:'right',showP:false,pat:'none'},
  rs(){return P.lines(this.s.rows).map(P.rank)},smart(t){const ls=P.lines(t);if(!ls.length)return false;this.s.rows=ls.map((l,i)=>{const r=P.rank(l);return (r.n||i+1)+'. '+r.name+(r.v?' '+r.v:'')}).join('\n')},
  live(d){this.s.rows=d.rows.map(r=>r.n+'. '+r.name+' | '+r.team+' '+r.goals).join('\n');this.s.title='Top scorers';this.s.sub=COMPN[LIVE_COMP]||''},
  ui(){const s=this.s;return sec('Layout',PL('lay','Style',{bars:'Bars',pills:'Photo rows',clean:'Clean list',value:'Value tags'},s.lay)+PL('side','Photo side',{right:'Right',left:'Left',none:'No photo'},s.side)+TG('showP','Photo in each row',s.showP))+LIVE('scorers')+SMART('1. Messi 303\n2. Xavi 186')
@@ -285,7 +291,7 @@ mk('fx_ranked',{name:'Top List',s:{title:'Most assists',sub:'In club history',ro
    const cy=yy+h/2,dark=L==='value';g.fillStyle=dark?'#111':t.tx;g.textBaseline='middle';g.font=fnt(Math.min(u*40,h*.48),'Sans',true);g.textAlign='left';g.fillText((r.n||i+1)+(L==='bars'?'.':''),x+u*22,cy);bx=x+lw*.14;
    if(s.showP||L==='pills'){person('r'+i,bx,yy+u*4,h-u*8,h-u*8,kit(team||nm)[0],'circle');bx+=h+u*6}if(team){crest(team,bx+h*.32,cy,h*.32);bx+=h*.75}
    g.font=fnt(Math.min(u*38,h*.46),'Sans',true);g.fillText(L==='bars'?nm.toUpperCase():nm,bx,cy,lw*.6);g.textAlign='right';g.fillStyle=L==='value'?'#fff':t.tx;g.font=fnt(Math.min(u*42,h*.5),'Sans',true);g.fillText(r.v,x+lw-u*22,cy)})});wm(s,t)}});
-mk('fx_stats',{name:'Player Stats',s:{lay:'rows',labels:'Games, Goals, Assists',rows:'Player One | 186, 40, 42\nPlayer Two | 169, 63, 60\nPlayer Three | 186, 105, 59',title:'',theme:'night',pat:'none',hl:'Goals'},
+mk('fx_stats',{name:'Player Stats',s:{lay:'rows',labels:'Games, Goals, Assists',rows:'Player One | 186, 40, 42\nPlayer Two | 169, 63, 60\nPlayer Three | 186, 105, 59',title:'',pat:'none',hl:'Goals'},
  rs(){return P.lines(this.s.rows).map(l=>{const [n,v]=l.split('|');return {name:(n||'').trim(),vals:(v||n||'').split(/,|\s{2,}/).map(x=>x.trim()).filter(x=>/\d/.test(x))}})},
  smart(t){const ls=P.lines(t);const rows=ls.filter(l=>/\d/.test(l));if(!rows.length)return false;this.s.rows=rows.map(l=>{const nums=l.match(/\d+(?:\.\d+)?/g)||[];const name=l.replace(/[\d.,|:]+/g,' ').replace(/\b(games|goals|assists|apps)\b/gi,'').trim();return name+' | '+nums.join(', ')}).join('\n')},
  ui(){const s=this.s;return sec('Layout',PL('lay','Style',{rows:'Player rows',big:'One big player',tiles:'Stat tiles'},s.lay))+SMART('Messi 1187 apps 937 goals 428 assists')+sec('Stats',TX('labels','Stat names',s.labels)+TX('rows','Players (Name | 186, 40, 42)',s.rows,4)+TX('title','Title (optional)',s.title)+TX('brand','Brand',s.brand))+photosUI(this.rs().slice(0,4).map((r,i)=>['p'+i,r.name]))+LOOK(s)},
@@ -299,7 +305,7 @@ mk('fx_stats',{name:'Player Stats',s:{lay:'rows',labels:'Games, Goals, Assists',
   const n=rs.length||1,rh=(H-top)/n;rs.forEach((r,i)=>{const y=top+i*rh;blk('row'+i,r.name||('Player '+(i+1)),0,y,W,rh,()=>{person('p'+i,W*.25,y,W*.5,rh,'rgba(255,255,255,.22)');const sh=g.createLinearGradient(0,y,0,y+rh);sh.addColorStop(.45,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(0,0,0,.85)');g.fillStyle=sh;g.fillRect(0,y,W,rh);
    const k=Math.min(labs.length,r.vals.length),cw=W/Math.max(1,k);r.vals.slice(0,k).forEach((v,j)=>{const cx=cw*(j+.5);g.fillStyle='#fff';g.font=fnt(Math.min(u*120,rh*.36),'Sans',true);g.textAlign='center';g.textBaseline='bottom';g.fillText(v,cx,y+rh-u*58);g.font=fnt(u*30,'Sans',true);g.fillStyle=labs[j]===s.hl?t.acc:'#fff';g.fillText(labs[j].toUpperCase(),cx,y+rh-u*20);
     if(j)g.fillStyle='rgba(255,255,255,.4)',g.fillRect(cw*j,y+rh-u*150,u*2,u*110)})})});wm(s,t)}});
-mk('fx_compare',{name:'Head-to-Head',s:{title:'Who is the best chance creator?',sub:'Top 5 leagues',cols:'Raphinha | 97 | Goals for Barcelona\nBale | 106 | Goals for Real Madrid',lay:'split',pat:'none',theme:'night'},
+mk('fx_compare',{name:'Head-to-Head',s:{title:'Who is the best chance creator?',sub:'Top 5 leagues',cols:'Raphinha | 97 | Goals for Barcelona\nBale | 106 | Goals for Real Madrid',lay:'split',pat:'none'},
  rs(){return P.lines(this.s.cols).map(l=>{const p=l.split('|').map(x=>x.trim());return {name:p[0]||'',v:p[1]||'',lab:p[2]||''}})},
  smart(t){const ls=P.lines(t).filter(Boolean);if(ls.length<2)return false;this.s.cols=ls.map(l=>{const m=l.match(/^(.+?)\s+([\d.,]+[a-zA-Z%]*)\s*(.*)$/);return m?m[1]+' | '+m[2]+' | '+m[3]:l}).join('\n')},
  ui(){const s=this.s;return sec('Layout',PL('lay','Style',{split:'Big numbers',columns:'Colour columns',plain:'Photo columns'},s.lay))+SMART('Haaland 10 goals\nSalah 8 goals')+sec('Words',TX('title','Title',s.title)+TX('sub','Small line',s.sub)+TX('cols','Columns (Name | number | label)',s.cols,5)+TX('brand','Brand',s.brand))+photosUI(this.rs().slice(0,5).map((r,i)=>['p'+i,r.name]))+teamsUI(this.rs().map(r=>r.name))+LOOK(s)},
@@ -311,7 +317,7 @@ mk('fx_compare',{name:'Head-to-Head',s:{title:'Who is the best chance creator?',
     g.font=fnt(Math.min(u*30,cw*.12),'Sans',true);g.fillStyle='#fff';g.fillText(r.name,x+cw/2,y+h*.58+u*30,cw-u*10);if(i&&s.lay==='split'){g.fillStyle='rgba(255,255,255,.6)';g.fillRect(x-u*1,y+h*.55,u*3,h*.4)}})});
   if(s.lay==='split'&&s.title)blk('title','Title',u*40,u*30,W-u*80,u*70,()=>{g.fillStyle='rgba(0,0,0,.55)';g.font=fnt(u*38,'Sans',true);const w=Math.min(W-u*80,g.measureText(s.title.toUpperCase()).width+u*50);rr(W/2-w/2,u*30,w,u*70,u*35);g.fill();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(s.title.toUpperCase(),W/2,u*66,W-u*110)});if(s.lay!=='split')wm(s,t)}});
 /* =============== 5. TRANSFERS & RANKINGS =============== */
-mk('fx_transfer',{name:'Transfer Poster',s:{big:'HERE WE GO',name:'Player Name',from:'Chelsea',to:'Real Madrid',fee:'€85m + add-ons',pct:'92',lay:'poster',theme:'royal',pat:'rays'},
+mk('fx_transfer',{name:'Transfer Poster',s:{big:'HERE WE GO',name:'Player Name',from:'Chelsea',to:'Real Madrid',fee:'€85m + add-ons',pct:'92',lay:'poster',pat:'rays'},
  smart(t){const m=String(t).match(/(.+?)\s+(?:to|→|->|joins)\s+(.+?)(?:\s+(?:from)\s+(.+?))?(?:\s+for\s+(.+))?$/i);if(!m)return false;this.s.name=m[1].trim();this.s.to=m[2].trim();if(m[3])this.s.from=m[3].trim();if(m[4])this.s.fee=m[4].trim()},
  ui(){const s=this.s;return sec('Layout',PL('lay','Style',{poster:'Here we go',prob:'Probability',done:'Done deal'},s.lay)+PL('big','Big words',{'HERE WE GO':'Here we go','DONE DEAL':'Done deal','OFFICIAL':'Official','RUMOUR':'Rumour'},s.big))+SMART('Player Name to Real Madrid from Chelsea for €85m')
   +sec('Transfer',TX('name','Player',s.name)+TX('from','From club',s.from)+TX('to','To club',s.to)+TX('fee','Fee',s.fee)+R('pct','Probability %',0,100,+s.pct)+TX('brand','Brand',s.brand))+photosUI([['p0','Player photo']])+teamsUI([s.from,s.to])+LOOK(s)},
@@ -324,7 +330,7 @@ mk('fx_transfer',{name:'Transfer Poster',s:{big:'HERE WE GO',name:'Player Name',
    else{g.fillStyle=t.acc;g.font=fnt(u*90,'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText('→',W/2,y+u*70)}});
   if(s.fee)blk('fee','Fee',W*.25,H-u*90,W*.5,u*70,()=>tagRaw(s.fee,W/2,H-u*90,t,u*32));wm(s,t)}});
 const TIERC=['#ff4d6d','#ff8c42','#ffd23f','#7bd389','#4cc9f0','#4361ee','#9b5de5','#64748b'];
-mk('fx_tier',{name:'Tier List',s:{title:'Best strikers right now',tiers:'S: Haaland, Mbappe\nA: Kane, Osimhen, Isak\nB: Lautaro, Gyokeres, Watkins\nC: Nunez, Jackson\nD: Werner',lay:'chips',theme:'night',pat:'none'},
+mk('fx_tier',{name:'Tier List',s:{title:'Best strikers right now',tiers:'S: Haaland, Mbappe\nA: Kane, Osimhen, Isak\nB: Lautaro, Gyokeres, Watkins\nC: Nunez, Jackson\nD: Werner',lay:'chips',pat:'none'},
  rs(){return P.lines(this.s.tiers).map(l=>{const m=l.match(/^([^:]+):(.*)$/);return m?{k:m[1].trim(),items:m[2].split(',').map(x=>x.trim()).filter(Boolean)}:{k:'?',items:l.split(',').map(x=>x.trim())}})},
  smart(t){const ls=P.lines(t).filter(l=>/:/.test(l));if(!ls.length)return false;this.s.tiers=ls.join('\n')},
  ui(){const s=this.s;return sec('Layout',PL('lay','Items as',{chips:'Name chips',badges:'Badges',photos:'Photos'},s.lay))+SMART('S: Haaland, Mbappe\nA: Kane')+sec('Tiers',TX('title','Title',s.title)+TX('tiers','Tiers (Label: item, item)',s.tiers,7)+TX('brand','Brand',s.brand))
@@ -334,7 +340,7 @@ mk('fx_tier',{name:'Tier List',s:{title:'Best strikers right now',tiers:'S: Haal
    g.fillStyle='#fff';g.font=fnt(Math.min(u*80,h*.55),'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText(r.k,u*105,yy+h/2);let x=u*200;const maxX=W-u*45;
    r.items.forEach(it=>{const myIdx=idx++;if(s.lay==='chips'){g.font=fnt(Math.min(u*30,h*.24),'Sans',true);const w=g.measureText(it).width+u*36;if(x+w>maxX)return;g.fillStyle='rgba(255,255,255,.12)';rr(x,yy+h/2-h*.22,w,h*.44,h*.22);g.fill();g.fillStyle=t.tx;g.fillText(it,x+w/2,yy+h/2);x+=w+u*12}
     else{const sz=h*.78;if(x+sz>maxX)return;if(s.lay==='badges')crest(it,x+sz/2,yy+h*.42,sz*.36);else person('ti'+myIdx,x,yy+h*.08,sz,sz*.8,TIERC[i%TIERC.length],null,u*10);g.fillStyle=t.tx;g.font=fnt(Math.min(u*20,h*.14),'Sans',true);g.fillText(it,x+sz/2,yy+h*.9,sz);x+=sz+u*12}})})});wm(s,t)}});
-mk('fx_bracket',{name:'Knockout Bracket',s:{title:'Round of 16',sub:'Knockout stage',teams:'Barcelona, Inter, PSG, Bayern, Arsenal, Real Madrid, Liverpool, Dortmund, Atletico Madrid, Juventus, Man City, Napoli, Chelsea, Milan, Benfica, Porto',size:'16',winners:'',lay:'split',theme:'night',pat:'lights'},
+mk('fx_bracket',{name:'Knockout Bracket',s:{title:'Round of 16',sub:'Knockout stage',teams:'Barcelona, Inter, PSG, Bayern, Arsenal, Real Madrid, Liverpool, Dortmund, Atletico Madrid, Juventus, Man City, Napoli, Chelsea, Milan, Benfica, Porto',size:'16',winners:'',lay:'split',pat:'none'},
  tm(){return this.s.teams.split(/,|\n/).map(x=>x.trim()).filter(Boolean)},smart(t){const ls=t.split(/,|\n|\bvs?\b/i).map(x=>x.trim()).filter(x=>x&&!/^\d+$/.test(x));if(ls.length<2)return false;this.s.teams=ls.join(', ');this.s.size=String(ls.length>8?16:ls.length>4?8:4)},
  ui(){const s=this.s;return sec('Layout',PL('size','Teams',{'4':'4','8':'8','16':'16'},s.size)+PL('lay','Style',{split:'Both sides',flags:'Badge grid'},s.lay))+SMART('Barcelona, Inter, PSG, Bayern')+sec('Words',TX('title','Title',s.title)+TX('sub','Small line',s.sub)+TX('teams','Teams in order (comma separated)',s.teams,4)+TX('winners','Winners so far (comma separated, optional)',s.winners,2)+TX('brand','Brand',s.brand))+teamsUI(this.tm())+LOOK(s)},
  draw(){const s=this.s,t=th(s),u=U();bg(s,t);let top=title(s,t,u*50,u*110)+u*20;const N=+s.size,tm=this.tm().slice(0,N);while(tm.length<N)tm.push('TBD');
@@ -347,5 +353,6 @@ mk('fx_bracket',{name:'Knockout Bracket',s:{title:'Round of 16',sub:'Knockout st
   drawSide(-1);drawSide(1);const cx=W/2,cy=top+bh/2;blk('trophy','Trophy',cx-colW/2,cy-u*120,colW,u*240,()=>{g.fillStyle=t.acc;g.beginPath();g.moveTo(cx-u*50,cy-u*90);g.lineTo(cx+u*50,cy-u*90);g.quadraticCurveTo(cx+u*48,cy+u*10,cx,cy+u*20);g.quadraticCurveTo(cx-u*48,cy+u*10,cx-u*50,cy-u*90);g.fill();g.fillRect(cx-u*8,cy+u*18,u*16,u*40);g.fillRect(cx-u*36,cy+u*58,u*72,u*16);
    g.strokeStyle=t.acc;g.lineWidth=u*8;g.beginPath();g.arc(cx-u*52,cy-u*60,u*22,Math.PI*.5,Math.PI*1.5);g.stroke();g.beginPath();g.arc(cx+u*52,cy-u*60,u*22,-Math.PI*.5,Math.PI*.5);g.stroke()});wm(s,t)}});
 /* menu groups for the Templates page */
-window.FX_GROUPS=[['Matchday',['fx_fixtures','fx_preview','fx_predict','fx_gameday']],['Results',['fx_fulltime','fx_results','fx_form']],['Line-ups',['fx_lineup','fx_squad']],['Stats & Tables',['fx_table','fx_ranked','fx_stats','fx_compare']],['Transfers & Rankings',['fx_transfer','fx_tier','fx_bracket']]];
+window.UMA_FX={mk,th,bg,crest,wm,tag,P,LOOK,BGS,COMPN,hhmm,dday,lum,media,U,THN,THEMES,person,teamsUI,BADGE,bkey,ini};
+window.FX_GROUPS=[['Matchday',['fx_live','fx_fixtures','fx_preview','fx_predict','fx_gameday']],['Results',['fx_fulltime','fx_results','fx_form']],['Line-ups',['fx_lineup','fx_squad']],['Stats & Tables',['fx_table','fx_ranked','fx_stats','fx_compare']],['Transfers & Rankings',['fx_transfer','fx_tier','fx_bracket']]];
 })();
