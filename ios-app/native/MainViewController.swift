@@ -25,11 +25,35 @@ public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "exportVideo", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "exportProgress", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "cancelExport", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "transcribe", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "transcribe", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "dualSupported", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "dualRecord", returnType: CAPPluginReturnPromise)
     ]
     private var files: [String: URL] = [:]
     private var session: AVAssetExportSession?
     private var speechTask: SFSpeechRecognitionTask?
+
+    // ---------- dual camera: back and front at once ----------
+    @objc func dualSupported(_ call: CAPPluginCall) {
+        call.resolve(["ok": AVCaptureMultiCamSession.isMultiCamSupported])
+    }
+
+    @objc func dualRecord(_ call: CAPPluginCall) {
+        AVCaptureDevice.requestAccess(for: .video) { okV in
+            AVCaptureDevice.requestAccess(for: .audio) { _ in
+                guard okV else { call.reject("denied"); return }
+                DispatchQueue.main.async {
+                    let vc = DualCamController()
+                    vc.modalPresentationStyle = .fullScreen
+                    vc.onDone = { url, err in
+                        if let url = url { call.resolve(["path": url.path]) }
+                        else { call.reject(err ?? "failed") }
+                    }
+                    self.bridge?.viewController?.present(vc, animated: true)
+                }
+            }
+        }
+    }
 
     // ---------- auto captions: turn speech in a clip into timed words ----------
     @objc func transcribe(_ call: CAPPluginCall) {

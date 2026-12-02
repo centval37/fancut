@@ -49,7 +49,7 @@ async function cmExport(){
   await new Promise(res=>{const t0=performance.now();const f=()=>{render();if(main.ended||main.currentTime>=dur-.05||(performance.now()-t0)/1000>dur+2)res();else requestAnimationFrame(f)};requestAnimationFrame(f)});
   vs.forEach(v=>{v.pause();v.loop=true;if(v._node&&dest)try{v._node.disconnect(dest)}catch(e){}});
   await new Promise(res=>{r.onstop=res;r.stop()});st.getVideoTracks().forEach(t=>t.stop());
-  T.busy=false;EXP=false;draw();showVideo(new Blob(parts,{type:r.mimeType||mt||'video/mp4'}));return true}
+  T.busy=false;EXP=false;draw();const vb=new Blob(parts,{type:r.mimeType||mt||'video/mp4'});if(window.__cmGrab){const f=window.__cmGrab;window.__cmGrab=null;f(vb)}else showVideo(vb);return true}
 addEventListener('click',e=>{if(e.target&&e.target.id==='save'&&T&&Object.keys(T.v||{}).length){e.stopImmediatePropagation();e.preventDefault();if(!T.busy)cmExport()}},true);
 function cmAct(a){if(a==='play')cmPlay();else if(a==='rmtop'){delete this.im.top;delete this.im.src;if(this.v.src){this.v.src.pause();delete this.v.src}draw()}else if(a==='rmvid'){Object.values(this.v).forEach(v=>v.pause());this.v={};draw()}}
 const VIDS=(me,src)=>sec('Videos',VB('me',me)+(src?VB('src',src):'')+AB('rmvid','Remove videos'));

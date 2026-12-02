@@ -88,6 +88,7 @@ workflows:
             ref = pr.main_group["App"].new_reference("SceneDelegate.swift")
             t.add_file_references([ref])
             t.add_file_references([pr.main_group["App"].new_reference("MainViewController.swift")])
+            t.add_file_references([pr.main_group["App"].new_reference("DualCam.swift")])
             t.build_configurations.each do |c|
               c.build_settings["IPHONEOS_DEPLOYMENT_TARGET"] = "15.0"
               c.build_settings["TARGETED_DEVICE_FAMILY"] = "1"
@@ -127,3 +128,42 @@ workflows:
       app_store_connect:
         auth: integration
         submit_to_testflight: false
+
+  android-build:
+    name: Umacut Android build
+    instance_type: linux_x2
+    max_build_duration: 45
+    environment:
+      node: 20
+      java: 17
+    scripts:
+      - name: Install and add Android project
+        script: |
+          cd ios-app
+          npm install
+          npm install @capacitor/android@^7 @capacitor/assets@^3
+          npm run www
+          npx cap add android
+      - name: Permissions, icon, gallery saving, version
+        script: |
+          cd ios-app
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />\n    <application#' $M
+          cp native-android/*.java android/app/src/main/java/online/umacut/app/
+          mkdir -p assets
+          cp ../icons/icon-1024.png assets/icon-only.png
+          cp ../icons/icon-1024.png assets/icon-foreground.png
+          cp ../icons/icon-1024.png assets/icon-background.png
+          npx @capacitor/assets generate --android || echo "icon step skipped"
+          sed -i 's/versionName "[^"]*"/versionName "1.1"/' android/app/build.gradle
+          sed -i "s/versionCode [0-9]*/versionCode ${BUILD_NUMBER:-1}/" android/app/build.gradle
+          npx cap sync android
+      - name: Build the Android app (APK)
+        script: |
+          cd ios-app/android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          mkdir -p "$CM_BUILD_DIR/build/android"
+          cp app/build/outputs/apk/debug/app-debug.apk "$CM_BUILD_DIR/build/android/Umacut.apk"
+    artifacts:
+      - build/android/*.apk

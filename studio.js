@@ -527,13 +527,20 @@ const STORY={db:null,
  async add(b){const db=await this.open();return new Promise(res=>{const tx=db.transaction('s','readwrite');tx.objectStore('s').add(b);tx.oncomplete=res})},
  async clear(){const db=await this.open();return new Promise(res=>{const tx=db.transaction('s','readwrite');tx.objectStore('s').clear();tx.oncomplete=res})}};
 async function storyUI(){try{const n=(await STORY.all()).length;$('storyBar').hidden=!n;$('stN').textContent='Story · '+n+(n===1?' slide':' slides')}catch(e){}}
-$('addStory').onclick=async()=>{if(!T)return;SEL=null;EXP=true;render();const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92));EXP=false;draw();if(!b)return;await STORY.add(b);storyUI();toast('Added to story')};
+$('addStory').onclick=async()=>{if(!T||T.busy)return;SEL=null;
+ if(Object.keys(T.v||{}).length&&window.cmExport){window.__cmGrab=async b=>{await STORY.add(b);storyUI();toast('Video added to story')};const ok=await cmExport();if(!ok)window.__cmGrab=null;return}
+ EXP=true;render();const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92));EXP=false;draw();if(!b)return;await STORY.add(b);storyUI();toast('Added to story')};
 $('stClear').onclick=async()=>{await STORY.clear();storyUI();toast('Story cleared')};
-$('stPlay').onclick=async()=>{const list=await STORY.all();if(!list.length)return;const v=$('stView'),c=$('stCv'),x=c.getContext('2d');v.hidden=false;let stop=false;$('stClose').onclick=()=>{stop=true;v.hidden=true};
- const ims=await Promise.all(list.map(b=>loadImg(b)));c.width=ims[0].naturalWidth;c.height=ims[0].naturalHeight;const per=3;const t0=performance.now();
- const f=now=>{if(stop)return;const t=(now-t0)/1000,i=Math.floor(t/per);if(i>=ims.length){v.hidden=true;return}const k=(t%per)/per,im=ims[i],nx=ims[i+1];x.globalAlpha=1;const z=1+k*.06;x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);
-  x.drawImage(im,-(c.width*(z-1))/2,-(c.height*(z-1))/2,c.width*z,c.height*z);if(nx&&k>.85){x.globalAlpha=(k-.85)/.15;x.drawImage(nx,0,0,c.width,c.height)}requestAnimationFrame(f)};requestAnimationFrame(f)};
-$('stMake').onclick=async()=>{const list=await STORY.all();if(!list.length)return;const items=list.map((b,i)=>({blob:b,name:'slide-'+(i+1)+'.jpg',type:'image/jpeg'}));items.voice=true;
+$('stPlay').onclick=async()=>{const list=await STORY.all();if(!list.length)return;const v=$('stView'),c=$('stCv'),x=c.getContext('2d');v.hidden=false;let stop=false,cur=null;$('stClose').onclick=()=>{stop=true;v.hidden=true;if(cur&&cur.pause)cur.pause()};
+ c.width=1080;c.height=1350;
+ for(const b of list){if(stop)break;const isV=/^video/.test(b.type);const el=isV?document.createElement('video'):await loadImg(b);
+  if(isV){el.src=URL.createObjectURL(b);el.playsInline=true;await new Promise(r=>{el.onloadeddata=r;el.onerror=r});cur=el;el.play().catch(()=>{})}
+  const w=el.videoWidth||el.naturalWidth,h=el.videoHeight||el.naturalHeight;if(w&&h&&b===list[0]){c.width=w;c.height=h}
+  const t0=performance.now(),dur=isV?(isFinite(el.duration)?el.duration:5):3;
+  await new Promise(res=>{const f=now=>{if(stop)return res();const t=(now-t0)/1000;if(t>=dur||(isV&&el.ended))return res();const z=isV?1:1+t/dur*.06;x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);const s=Math.min(c.width/w,c.height/h)*z;x.drawImage(el,(c.width-w*s)/2,(c.height-h*s)/2,w*s,h*s);requestAnimationFrame(f)};requestAnimationFrame(f)});
+  if(isV)el.pause()}
+ v.hidden=true};
+$('stMake').onclick=async()=>{const list=await STORY.all();if(!list.length)return;const items=list.map((b,i)=>({blob:b,name:'slide-'+(i+1)+(/^video/.test(b.type)?(/mp4/.test(b.type)?'.mp4':'.webm'):'.jpg'),type:b.type||'image/jpeg'}));items.voice=true;
  await new Promise((res,rej)=>{const r=indexedDB.open('umacut-handoff',1);r.onupgradeneeded=()=>r.result.createObjectStore('q');r.onsuccess=()=>{const tx=r.result.transaction('q','readwrite');tx.objectStore('q').put({items,voice:true},'pending');tx.oncomplete=res;tx.onerror=rej};r.onerror=rej});
  await STORY.clear();location.href='/#handoff'};
 storyUI();

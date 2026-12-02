@@ -223,7 +223,7 @@ async function takePhoto(){
 function flashFx(){const f=$('flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');buzz(20);beep(1400,.04)}
 async function countdown(n){if(!n)return true;for(let i=n;i>0;i--){const c=$('count');c.textContent=i;c.hidden=false;beep(i===1?1100:800,.08);await new Promise(r=>setTimeout(r,1000));if(S.cancel){c.hidden=true;S.cancel=false;return false}}$('count').hidden=true;return true}
 /* ---------- save to the iPhone Photos app (inside the Umacut app only) ---------- */
-const NATIVE=!!(window.Capacitor&&Capacitor.nativePromise&&(!Capacitor.isNativePlatform||Capacitor.isNativePlatform()));
+const NATIVE=!!(window.UMA_NATIVE||window.UMA_ANDROID);
 const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=rej;r.readAsDataURL(blob)});
 async function toPhotos(s){if(!NATIVE)return false;
   const ext=s.type==='photo'?'jpg':((s.mime||s.blob.type||'').includes('quicktime')?'mov':'mp4');
@@ -231,7 +231,7 @@ async function toPhotos(s){if(!NATIVE)return false;
     for(let i=0;i<s.blob.size;i+=CH)await Capacitor.nativePromise('SaveMedia','append',{id,data:await b64(s.blob.slice(i,i+CH))});
     await Capacitor.nativePromise('SaveMedia','finish',{id,kind:s.type==='photo'?'photo':'video'});return true}
   catch(e){if(String(e&&e.message||e).includes('denied'))toast('Allow Photos for Umacut in Settings to save automatically');return false}}
-async function addShot(type,blob,extra){const s=Object.assign({id:Date.now()+Math.floor(Math.random()*999),type:type,blob:blob,w:cam.videoWidth,h:cam.videoHeight},extra||{});await saveShot(s);streakBump();thumb(s);if(NATIVE)toPhotos(s).then(ok=>{if(ok)toast(type==='photo'?'Saved to Photos':'Video saved to Photos')})}
+async function addShot(type,blob,extra){const s=Object.assign({id:Date.now()+Math.floor(Math.random()*999),type:type,blob:blob,w:cam.videoWidth,h:cam.videoHeight},extra||{});await saveShot(s);streakBump();thumb(s);if(NATIVE&&!s.saved)toPhotos(s).then(ok=>{if(ok)toast(type==='photo'?'Saved to Photos':'Video saved to Photos')})}
 function thumb(s){const el=$('galT');el.innerHTML='';const u=URL.createObjectURL(s.blob);if(s.type==='photo'){const i=new Image();i.src=u;el.appendChild(i);i.style.cssText='width:54px;height:54px;object-fit:cover;position:absolute;inset:0'}else{const v=document.createElement('video');v.src=u+'#t=0.1';v.muted=true;v.playsInline=true;v.style.cssText='width:54px;height:54px;object-fit:cover;position:absolute;inset:0';el.appendChild(v)}}
 $('shut').onclick=async()=>{
   if(S.busy&&!S.recOn){S.cancel=true;return}
@@ -363,7 +363,9 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
   return orig.call(this,e)};
  /* ---------- Dual camera: front and back at the same time, split screen ---------- */
  let dual=null;
- async function dualOn(){if(S.face!=='environment'){S.face='environment';await start()}
+ async function dualNative(){try{const r=await Capacitor.nativePromise('SaveMedia','dualRecord',{});if(r&&r.path){const res=await fetch(Capacitor.convertFileSrc('file://'+r.path));const b=await res.blob();await addShot('video',new Blob([b],{type:'video/mp4'}),{saved:true});toast('Dual video saved to Photos')}}
+  catch(e){const m=String(e&&e.message||e);if(m!=='cancel')toast(m==='denied'?'Allow the camera for Umacut in Settings':m)}setTimeout(()=>{if(S.mode==='dual')setMode('video')},300)}
+ async function dualOn(){if(window.UMA_NATIVE){dualNative();return}if(S.face!=='environment'){S.face='environment';await start()}
   try{const st2=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:720},height:{ideal:1280}},audio:false});c2.srcObject=st2;await c2.play();await new Promise(r=>setTimeout(r,700));
    const live=S.track&&S.track.readyState==='live'&&!S.track.muted&&st2.getVideoTracks()[0].readyState==='live';
    if(!live)throw new Error('one');dual=st2;c2.hidden=false;cam.style.height='50%';toast('Dual camera on')}
@@ -371,7 +373,7 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
    toast('This phone can only run one camera at a time here, so Dual is not available.');setTimeout(()=>{if(S.mode==='dual')setMode('video')},1200)}}
  function dualOff(){if(dual){dual.getTracks().forEach(t=>t.stop());dual=null}c2.hidden=true;cam.style.height=''}
  let dRec=null;
- async function dualRec(){if(!dual){await dualOn();return}if(dRec){dRec.stop();return}
+ async function dualRec(){if(window.UMA_NATIVE){dualNative();return}if(!dual){await dualOn();return}if(dRec){dRec.stop();return}
   const c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d');let raf;const drawF=()=>{const half=960;[[cam,0,false],[c2,half,true]].forEach(([v,y,m])=>{const vw=v.videoWidth||1,vh=v.videoHeight||1,s=Math.max(1080/vw,half/vh);x.save();x.beginPath();x.rect(0,y,1080,half);x.clip();if(m){x.translate(1080,0);x.scale(-1,1)}x.drawImage(v,(1080-vw*s)/2,y+(half-vh*s)/2,vw*s,vh*s);x.restore()});x.fillStyle='#fff';x.fillRect(0,958,1080,4);raf=requestAnimationFrame(drawF)};drawF();
   let aud=null;try{aud=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){}
   const ms=new MediaStream([...c.captureStream(30).getVideoTracks(),...(aud?aud.getAudioTracks():[])]);const mt=mimeVid();const r=new MediaRecorder(ms,mt?{mimeType:mt,videoBitsPerSecond:8e6}:undefined),parts=[];r.ondataavailable=e=>e.data.size&&parts.push(e.data);

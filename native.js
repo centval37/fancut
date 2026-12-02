@@ -1,8 +1,8 @@
 /* In the iPhone app: save pictures and videos straight to the Photos app (uses the app's SaveMedia add-on). */
-window.UMA_NATIVE=!!(window.Capacitor&&Capacitor.nativePromise&&(!Capacitor.isNativePlatform||Capacitor.isNativePlatform()));
+window.UMA_NATIVE=!!(window.Capacitor&&Capacitor.nativePromise&&(!Capacitor.getPlatform||Capacitor.getPlatform()==='ios')&&(!Capacitor.isNativePlatform||Capacitor.isNativePlatform()));window.UMA_ANDROID=!!(window.Capacitor&&Capacitor.getPlatform&&Capacitor.getPlatform()==='android');
 window.umaB64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=rej;r.readAsDataURL(b)});
 window.toPhotosBlob=async function(blob){
-  if(!UMA_NATIVE||!blob||!/^(image|video)\//.test(blob.type||''))return false;
+  if(!(UMA_NATIVE||UMA_ANDROID)||!blob||!/^(image|video)\//.test(blob.type||''))return false;
   const kind=blob.type.startsWith('image')?'photo':'video',ext=kind==='photo'?(blob.type.includes('png')?'png':'jpg'):(blob.type.includes('quicktime')?'mov':'mp4');
   const b64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=rej;r.readAsDataURL(b)});
   try{const {id}=await Capacitor.nativePromise('SaveMedia','begin',{ext});const CH=3*1024*1024;
