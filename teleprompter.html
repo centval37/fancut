@@ -38,6 +38,7 @@ button{font:inherit;color:inherit}
 /* prompter */
 #pr{position:fixed;inset:0;background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#cam.pip{inset:auto;right:14px;bottom:150px;width:34%;height:auto;aspect-ratio:9/16;border-radius:16px;z-index:4;box-shadow:0 10px 30px rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.6)}
 #shade{position:absolute;inset:0;background:#000;pointer-events:none}
 #view{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden}
 #flow{position:absolute;left:0;right:0;margin:0 auto;white-space:pre-wrap;word-wrap:break-word;will-change:transform}
@@ -85,7 +86,7 @@ button{font:inherit;color:inherit}
 <body>
 <!-- Library and editor -->
 <div id="lib">
-  <div class="top"><a href="/">‹ Umacut</a><h1>Teleprompter</h1><button class="pri" id="go">Start</button></div>
+  <div class="top"><a href="/">‹ Back</a><h1>Teleprompter</h1><button class="pri" id="go">Start</button></div>
   <p class="sub">Write or paste your script, then read it word-perfect, on camera or for any other camera.</p>
   <div class="card">
     <input id="title" placeholder="Script title" autocomplete="off">
@@ -109,6 +110,8 @@ button{font:inherit;color:inherit}
     <div class="t" id="time">0:00 / 0:00</div>
     <button class="ic" id="voice" aria-label="Voice scroll" aria-pressed="false">🎙</button>
     <button class="ic" id="camBtn" aria-label="Camera" aria-pressed="false">◉</button>
+    <button class="ic hide" id="flipBtn" aria-label="Switch camera">⟲</button>
+    <button class="ic hide" id="pipBtn" aria-label="Camera view" aria-pressed="false">▣</button>
     <button class="ic" id="set" aria-label="Settings">⚙</button>
   </div>
   <div id="dock">
@@ -156,7 +159,7 @@ let pos=0,playing=false,raf=0,last=0,vel=0,elapsed=0,uiT=0,stream=null,rec=null,
 function themeColors(){return {dark:['#000','#fff'],light:['#fff','#111'],amber:['#000','#ffd23f'],green:['#000','#4cff9a']}[P.theme]||['#000','#fff']}
 function fmtText(t){return t.split(/\n{2,}|\n/).map(l=>{const x=l.trim();if(!x)return '';const e=x.replace(/&/g,'&amp;').replace(/</g,'&lt;');
   if(/^\[[^\]]+\]$/.test(x))return '<p class="cue">'+e.slice(1,-1)+'</p>';return '<p>'+e.replace(/\*([^*]+)\*/g,'<em>$1</em>')+'</p>'}).join('')}
-function layout(){const f=$('flow'),[bg,fg]=themeColors(),camOn=!$('cam').classList.contains('hide');
+function layout(){const f=$('flow'),[bg,fg]=themeColors(),camOn=!$('cam').classList.contains('hide')&&!$('cam').classList.contains('pip');
   $('pr').style.background=bg;$('shade').style.background=bg;$('shade').style.opacity=camOn?P.camOpacity/100:1;$('fadeT').style.background=camOn?'none':'linear-gradient('+bg+',transparent)';$('fadeB').style.background=camOn?'none':'linear-gradient(transparent,'+bg+')';
   f.style.color=fg;f.style.fontSize=P.size+'px';f.style.lineHeight=P.lh;f.style.width=P.width+'%';f.style.textAlign=P.align;f.style.fontWeight=P.size<36?600:700;
   $('view').style.transform=(P.mirror?'scaleX(-1) ':'')+(P.flipV?'scaleY(-1)':'');$('mir').setAttribute('aria-pressed',P.mirror);
@@ -201,11 +204,14 @@ $('voice').onclick=async()=>{if(voiceOn){voiceOn=false;$('voice').setAttribute('
     const src=actx.createMediaStreamSource(s);ana=actx.createAnalyser();ana.fftSize=1024;src.connect(ana);if(!stream)stream=s;voiceOn=true;$('voice').setAttribute('aria-pressed',true);toast('Voice scroll on: it moves while you speak')}
   catch(e){toast('Allow the microphone to use voice scroll')}};
 /* camera + recording */
-async function camOn(){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1920},height:{ideal:1080}},audio:{echoCancellation:true,noiseSuppression:true}});
-    const v=$('cam');v.srcObject=stream;await v.play().catch(()=>{});v.classList.remove('hide');$('rec').classList.remove('hide');$('camBtn').setAttribute('aria-pressed',true);layout()}
+let face='user';try{face=localStorage.getItem('tp-face')||'user'}catch(e){}
+async function camOn(){try{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:face,width:{ideal:1920},height:{ideal:1080}},audio:{echoCancellation:true,noiseSuppression:true}});
+    const v=$('cam');v.srcObject=stream;await v.play().catch(()=>{});v.classList.remove('hide');v.style.transform=face==='user'?'scaleX(-1)':'none';$('rec').classList.remove('hide');$('flipBtn').classList.remove('hide');$('pipBtn').classList.remove('hide');$('camBtn').setAttribute('aria-pressed',true);try{localStorage.setItem('tp-cam','1')}catch(e){}layout()}
   catch(e){toast('Allow the camera and microphone to record')}}
-function camOff(){if(rec)stopRec();if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;ana=null;voiceOn=false;$('voice').setAttribute('aria-pressed',false);$('cam').classList.add('hide');$('rec').classList.add('hide');$('camBtn').setAttribute('aria-pressed',false);layout()}
-$('camBtn').onclick=()=>stream&&!$('cam').classList.contains('hide')?camOff():camOn();
+function camOff(){if(rec)stopRec();if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;ana=null;voiceOn=false;$('voice').setAttribute('aria-pressed',false);$('cam').classList.add('hide');$('rec').classList.add('hide');$('flipBtn').classList.add('hide');$('pipBtn').classList.add('hide');$('camBtn').setAttribute('aria-pressed',false);layout()}
+$('camBtn').onclick=()=>{if(stream&&!$('cam').classList.contains('hide')){camOff();try{localStorage.setItem('tp-cam','0')}catch(e){}}else camOn()};
+$('flipBtn').onclick=()=>{if(rec){toast('Stop recording first');return}face=face==='user'?'environment':'user';try{localStorage.setItem('tp-face',face)}catch(e){}camOn()};
+$('pipBtn').onclick=()=>{const v=$('cam'),on=v.classList.toggle('pip');$('pipBtn').setAttribute('aria-pressed',on);layout()};
 const bestType=()=>['video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
 let recTick=0;
 $('rec').onclick=async()=>{if(rec){stopRec();return}if(!stream)return;await countdown();const mt=bestType();
@@ -238,7 +244,7 @@ $('set').onclick=()=>{if($('pr').querySelector('.sheet'))return;setPlay(false);c
   $('shX').onclick=()=>sh.remove()};
 async function openPr(){const s=S();if(!words(s.text)){toast('Write or paste a script first');$('text').focus();return}
   $('flow').innerHTML=fmtText(s.text)+'<p class="sp" style="height:60vh"></p>';$('lib').classList.add('hide');$('pr').classList.remove('hide');pos=0;vel=0;elapsed=0;layout();
-  try{if(navigator.wakeLock)wake=await navigator.wakeLock.request('screen')}catch(e){}last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);showUI()}
+  try{if(navigator.wakeLock)wake=await navigator.wakeLock.request('screen')}catch(e){}let wantCam='1';try{wantCam=localStorage.getItem('tp-cam')||'1'}catch(e){}if(wantCam==='1')camOn();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);showUI()}
 function closePr(){setPlay(false);camOff();cancelAnimationFrame(raf);try{wake&&wake.release()}catch(e){}$('pr').classList.add('hide');$('lib').classList.remove('hide');const sh=$('pr').querySelector('.sheet');if(sh)sh.remove()}
 $('go').onclick=openPr;$('close').onclick=closePr;
 addEventListener('resize',()=>{if(!$('pr').classList.contains('hide'))layout()});

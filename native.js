@@ -46,3 +46,8 @@ window.toPhotosBlob=async function(blob){
   if('serviceWorker' in navigator&&!UMA_NATIVE){const hadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(window.__umaReloading||!hadCtl)return;note('Umacut has been updated',['Refresh to get the newest version.'],'Refresh',()=>{window.__umaReloading=1;location.reload()},'uma-sw-'+Date.now())})}
   if(document.readyState==='complete')run();else addEventListener('load',run);
 })();
+
+/* swipe from the left edge to go back, like a native app */
+(function(){if(/^\/(index\.html)?$/.test(location.pathname))return;let sx=0,sy=0,on=false;
+ addEventListener('touchstart',e=>{const t=e.touches[0];on=t.clientX<24;sx=t.clientX;sy=t.clientY},{passive:true});
+ addEventListener('touchend',e=>{if(!on)return;on=false;const t=e.changedTouches[0];if(t.clientX-sx>90&&Math.abs(t.clientY-sy)<70){const a=document.querySelector('a[href="/"]');if(a)a.click();else history.back()}},{passive:true})})();

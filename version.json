@@ -2,13 +2,14 @@
   "version": "1.1",
   "title": "Umacut 1.1",
   "notes": [
-    "New Create home and Canva-style template gallery",
-    "Voice changer with 14 voices",
-    "Free music library",
-    "Auto captions",
-    "Pro text styles, fonts, colours and textures",
-    "Charts: bars, columns, line, area, pie, donut, rings and more",
-    "Faster video export"
+    "Football Contents: fixtures, results, line-ups, tables, transfers and more",
+    "Auto-fill: paste text and designs fill themselves",
+    "Natural-sounding voice changer",
+    "Background remover that works offline",
+    "Collage with 13 layouts and 5 new product designs",
+    "Story: turn designs into a video with voice-over",
+    "Camera: panorama and dual camera",
+    "Teleprompter with front or back camera"
   ],
   "ios": "https://apps.apple.com/app/umacut/id6840595849"
 }

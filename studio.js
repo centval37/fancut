@@ -86,12 +86,17 @@ function bind(){
 }
 function mount(){
   const hasV=!T.cm&&Object.keys(T.v||{}).length;
-  $('ctrls').innerHTML=(hasV?sec('Video',AB('play','▶ Play / pause')+hint('This design has a video, so Save makes a video with sound.')):'')+T.ui()+sec('Shape','<select class="sel" id="fmt">'+Object.keys(FMT).map(k=>'<option value="'+k+'"'+(k===fmt?' selected':'')+'>'+FMT[k]+'</option>').join('')+'</select>');
+  $('ctrls').innerHTML=(hasV?sec('Video',AB('play','▶ Play / pause')+hint('This design has a video, so Save makes a video with sound.')):'')+T.ui()+sec('Shape','<select class="sel" id="fmt">'+Object.keys(FMT).map(k=>'<option value="'+k+'"'+(k===fmt?' selected':'')+'>'+FMT[k]+'</option>').join('')+'</select>')+sec('My brand (fills every design)','<label class="ctl"><span>Name</span><input type="text" id="brN" value="'+esc(BRAND.name||'')+'" placeholder="Umacut"></label><label class="ctl"><span>@handle or website</span><input type="text" id="brH" value="'+esc(BRAND.handle||'')+'" placeholder="@umacut"></label>');
   $('fmt').onchange=e=>setFmt(e.target.value);bind()}
 const refresh=()=>mount();
 function fit(){const box=$('stage'),aw=box.clientWidth-16,ah=Math.min(innerHeight*.48,560),sc=Math.min(aw/W,ah/H);cv.style.width=Math.floor(W*sc)+'px';cv.style.height=Math.floor(H*sc)+'px'}
 function setFmt(f,quiet){fmt=f;T.fmtNow=f;const p=f.split('x').map(Number);W=p[0];H=p[1];cv.width=W;cv.height=H;fit();if(!quiet)draw()}
-function use(id){if(!TPL[id])id='headline';T=TPL[id];SEL=null;elKey='';T.id=id;T.v=T.v||{};T.im=T.im||{};$('tpl').value=id;$('note').innerHTML='';try{history.replaceState(null,'','#'+id)}catch(e){}setFmt(T.fmtNow||T.fmt,true);mount();draw()}
+let BRAND={};try{BRAND=JSON.parse(localStorage.getItem('uma-brand')||'{}')}catch(e){}
+/* puts the user's brand into any design field that still holds the Umacut placeholder */
+function applyBrand(t){if(!t||!t.s)return;const D={name:/^umacut$/i,handle:/^@umacut$|^umacut\.online$|^u\/umacut$/i};t._bo=t._bo||{};
+ Object.keys(t.s).forEach(k=>{const v=t.s[k];if(typeof v!=='string')return;const o=t._bo[k]!==undefined?t._bo[k]:v;
+  if(D.name.test(o)){t._bo[k]=o;t.s[k]=BRAND.name||o}else if(D.handle.test(o)){t._bo[k]=o;const h=BRAND.handle||'';t.s[k]=h?(o.startsWith('u/')?'u/'+h.replace(/^@/,''):(o.startsWith('@')&&!h.startsWith('@')&&!/\./.test(h)?'@'+h:h)):o}})}
+function use(id){if(!TPL[id])id='headline';T=TPL[id];applyBrand(T);SEL=null;elKey='';T.id=id;T.v=T.v||{};T.im=T.im||{};$('tpl').value=id;$('note').innerHTML='';try{history.replaceState(null,'','#'+id)}catch(e){}setFmt(T.fmtNow||T.fmt,true);mount();draw()}
 
 /* pointer on the picture */
 function pt(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]}
@@ -201,6 +206,31 @@ const DRAG={
   act(a){if(a==='centre'){this.s.px=.5;this.s.py=.5;draw()}}
 };
 /* shared remove-plain-background (returns a cut-out canvas or null) */
+/* Background remover that runs fully on the phone: learns the background colours from the edges,
+   the subject colours from the middle, refines the split a few times, fills holes and feathers the edge. */
+function autoCut(src,strength){const S=360,sc=Math.min(1,S/Math.max(src.width,src.height)),w=Math.max(8,Math.round(src.width*sc)),h=Math.max(8,Math.round(src.height*sc));
+ const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,w,h);const d=x.getImageData(0,0,w,h).data,N=w*h;
+ const bin=new Uint16Array(N);for(let i=0;i<N;i++)bin[i]=((d[i*4]>>4)<<8)|((d[i*4+1]>>4)<<4)|(d[i*4+2]>>4);
+ const band=Math.max(2,Math.round(Math.min(w,h)*.04));let fgH=new Float32Array(4096),bgH=new Float32Array(4096),mask=new Uint8Array(N);
+ const blurH=H0=>{const o=new Float32Array(4096);for(let r=0;r<16;r++)for(let g2=0;g2<16;g2++)for(let b=0;b<16;b++){let s2=0;for(let dr=-1;dr<=1;dr++)for(let dg=-1;dg<=1;dg++)for(let db=-1;db<=1;db++){const R2=r+dr,G=g2+dg,B=b+db;if(R2<0||G<0||B<0||R2>15||G>15||B>15)continue;s2+=H0[(R2<<8)|(G<<4)|B]*(dr||dg||db?.35:1)}o[(r<<8)|(g2<<4)|b]=s2}return o};
+ for(let y=0;y<h;y++)for(let x2=0;x2<w;x2++){const i=y*w+x2,edge=x2<band||y<band||x2>=w-band||y>=h-band;const dx=(x2/w-.5)/.5,dy=(y/h-.52)/.55;if(edge)bgH[bin[i]]++;else if(dx*dx+dy*dy<.45)fgH[bin[i]]++}
+ const k=(strength||50)/50;let score=new Float32Array(N);
+ for(let it=0;it<5;it++){const F=blurH(fgH),B=blurH(bgH);let nf=0,nb=0;for(let i=0;i<4096;i++){nf+=F[i];nb+=B[i]}
+  for(let y=0;y<h;y++)for(let x2=0;x2<w;x2++){const i=y*w+x2,dx=(x2/w-.5)/.5,dy=(y/h-.52)/.6,r=Math.sqrt(dx*dx+dy*dy);
+   score[i]=Math.log((F[bin[i]]+.5)/nf)-Math.log((B[bin[i]]+.5)/nb)*k+1.1*(1-1.6*r)}
+  for(let p=0;p<2;p++){const t=new Float32Array(N);for(let y=0;y<h;y++)for(let x2=0;x2<w;x2++){let s2=0,n=0;for(let yy=Math.max(0,y-1);yy<=Math.min(h-1,y+1);yy++)for(let xx=Math.max(0,x2-1);xx<=Math.min(w-1,x2+1);xx++){s2+=score[yy*w+xx];n++}t[y*w+x2]=s2/n}score=t}
+  fgH=new Float32Array(4096);bgH=new Float32Array(4096);for(let i=0;i<N;i++){mask[i]=score[i]>0?1:0;(mask[i]?fgH:bgH)[bin[i]]++}
+  for(let y=0;y<h;y++)for(let x2=0;x2<w;x2++)if(x2<band||y<band||x2>=w-band||y>=h-band)bgH[bin[y*w+x2]]+=2}
+ /* background = what is connected to the edges; everything enclosed by the subject stays */
+ const seen=new Uint8Array(N),st=[];for(let x2=0;x2<w;x2++){st.push(x2,(h-1)*w+x2)}for(let y=0;y<h;y++){st.push(y*w,y*w+w-1)}
+ while(st.length){const i=st.pop();if(seen[i]||mask[i])continue;seen[i]=1;const x2=i%w,y=(i/w)|0;if(x2>0)st.push(i-1);if(x2<w-1)st.push(i+1);if(y>0)st.push(i-w);if(y<h-1)st.push(i+w)}
+ for(let i=0;i<N;i++)mask[i]=seen[i]?0:1;
+ /* keep the main subject (and anything at least a tenth of its size) */
+ const lab=new Int32Array(N),sizes=[0];let L=0;for(let i=0;i<N;i++){if(!mask[i]||lab[i])continue;L++;let n=0;const q=[i];lab[i]=L;while(q.length){const j=q.pop();n++;const x2=j%w,y=(j/w)|0;[[x2>0,j-1],[x2<w-1,j+1],[y>0,j-w],[y<h-1,j+w]].forEach(([ok,m])=>{if(ok&&mask[m]&&!lab[m]){lab[m]=L;q.push(m)}})}sizes.push(n)}
+ const big=Math.max(...sizes);let total=0;for(let i=0;i<N;i++){if(mask[i]&&sizes[lab[i]]<big*.1)mask[i]=0;total+=mask[i]}if(total<N*.02||total>N*.97)return null;
+ const m=document.createElement('canvas');m.width=w;m.height=h;const mx=m.getContext('2d'),md=mx.createImageData(w,h);for(let i=0;i<N;i++){md.data[i*4+3]=mask[i]*255}mx.putImageData(md,0,0);
+ const out=document.createElement('canvas');out.width=src.width;out.height=src.height;const o=out.getContext('2d');o.imageSmoothingEnabled=true;o.imageSmoothingQuality='high';
+ try{o.filter='blur('+Math.max(.6,src.width/w*.6)+'px)'}catch(e){}o.drawImage(m,0,0,out.width,out.height);o.filter='none';o.globalCompositeOperation='source-in';o.drawImage(src,0,0);return out}
 function plainCut(b,tolPct){
   const w=b.width,h=b.height,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(b,0,0);
   const id=x.getImageData(0,0,w,h),d=id.data,cs=[[0,0],[w-1,0],[0,h-1],[w-1,h-1]].map(p=>{const i=(p[1]*w+p[0])*4;return [d[i],d[i+1],d[i+2]]});
@@ -365,8 +395,8 @@ draw(){
 
 /* ================= 5. STICKER MEME ================= */
 TPL.sticker={name:'Sticker Meme',fmt:'1080x1350',im:{},maxImg:1400,cut:null,cache:null,
-s:{text:'I DID THAT!',font:'Anton',tcolor:'#111111',tsize:12,label:true,behind:true,bg:'red',bgc:'#c4161c',out:16,scale:80,sx:.5,sy:.62,tx:.5,ty:.2,tol:38},
-ui(){const s=this.s;return sec('Photo',FB('photo','Add your photo')+'<div class="row2">'+AB('ai','Cut out person (AI)')+AB('plain','Remove plain background')+'</div>'+R('tol','Plain background strictness',5,90,s.tol)+AB('undo','Undo cut-out')+hint('A PNG that is already cut out works straight away.'))
+s:{text:'I DID THAT!',font:'Anton',tcolor:'#111111',tsize:12,label:true,behind:true,bg:'red',bgc:'#c4161c',out:16,scale:80,sx:.5,sy:.62,tx:.5,ty:.2,tol:50,brush:'off',bsize:40},
+ui(){const s=this.s;return sec('Remove background',FB('photo','Add your photo')+AB('ai','✨ Remove background','go')+'<div class="row2">'+AB('plain','Plain colour only')+AB('undo','Undo')+'</div>'+R('tol','Strength',5,95,s.tol)+PL('brush','Touch-up brush',{off:'Off',erase:'Erase',keep:'Restore'},s.brush||'off')+R('bsize','Brush size',10,120,s.bsize||40)+AB('savepng','Save cut-out as PNG'))
  +sec('Text',TX('text','Sticker text',s.text,2)+PL('font','Font',{Anton:'Anton',Impact:'Impact',Bricolage:'Modern',Marker:'Marker'},s.font)+C('tcolor','Text colour',s.tcolor)+R('tsize','Text size',5,24,s.tsize,.5)+TG('label','White label behind the text',s.label)+TG('behind','Text behind the person',s.behind))
  +sec('Sticker look',R('out','White outline',0,40,s.out)+R('scale','Person size',30,140,s.scale)+PL('bg','Background',{red:'Red paper',colour:'Colour',none:'Transparent'},s.bg)+C('bgc','Background colour',s.bgc))
  +hint('Drag the person or the text on the picture to move them. Choose Transparent and save to get a sticker you can use as an overlay in Edit.')},
@@ -385,24 +415,23 @@ draw(){const s=this.s,u=W/1080;
   const cx=s.tx*W,cy=s.ty*H,pad=fs*.28,bw=mw+pad*2,bh=lines.length*lh+pad*.9;this.tb=[cx-bw/2,cy-bh/2,bw,bh];blk('label','Caption',cx-bw/2,cy-bh/2,bw,bh,()=>{g.textAlign='center';g.textBaseline='middle';
   if(s.label){g.save();g.shadowColor='rgba(0,0,0,.25)';g.shadowBlur=u*12;g.fillStyle='#ffffff';rr(cx-bw/2-u*10,cy-bh/2-u*10,bw+u*20,bh+u*20,fs*.35);g.fill();g.restore();g.fillStyle=s.tcolor;lines.forEach((l,i)=>{g.fillText(l,cx,cy-(lines.length-1)*lh/2+i*lh)})}
   else{g.lineJoin='round';g.lineWidth=fs*.22;g.strokeStyle='#ffffff';g.fillStyle=s.tcolor;lines.forEach((l,i)=>{const yy=cy-(lines.length-1)*lh/2+i*lh;g.strokeText(l,cx,yy);g.fillText(l,cx,yy)})}})};
- const subj=()=>{const sub=this.cut||this.im.photo;if(!sub)return;const s0=Math.min(W*.92/sub.width,H*.82/sub.height)*s.scale/100,st=this.sticker(s0),dw=st.c.width*s0,dh=st.c.height*s0;
+ const subj=()=>{const sub=this.cut||this.im.photo;if(!sub)return;const s0=Math.min(W*.92/sub.width,H*.82/sub.height)*s.scale/100,st=this.sticker(s0);st.s0=s0;const dw=st.c.width*s0,dh=st.c.height*s0;
   blk('subj','Cut-out photo',s.sx*W-dw/2,s.sy*H-dh/2,dw,dh,()=>{g.save();g.shadowColor='rgba(0,0,0,.3)';g.shadowBlur=u*18;g.shadowOffsetY=u*8;g.drawImage(st.c,s.sx*W-dw/2,s.sy*H-dh/2,dw,dh);g.restore()},{text:false})};
  if(s.behind){label();subj()}else{subj();label()}
  if(!this.im.photo&&!EXP){g.fillStyle='rgba(255,255,255,.6)';g.font=fnt(W*.045,'Sans',true);g.textAlign='center';g.textBaseline='middle';g.fillText('Add photo',W/2,H*.55)}},
-down(x,y){const b=this.tb;if(b&&x>=b[0]&&x<=b[0]+b[2]&&y>=b[1]&&y<=b[1]+b[3]){this.dg='t';this.o=[this.s.tx*W-x,this.s.ty*H-y]}else if(this.im.photo){this.dg='s';this.o=[this.s.sx*W-x,this.s.sy*H-y]}else this.dg=null},
-move(x,y){const s=this.s;if(this.dg==='t'){s.tx=snap(clamp((x+this.o[0])/W,0,1));s.ty=clamp((y+this.o[1])/H,0,1)}else if(this.dg==='s'){s.sx=snap(clamp((x+this.o[0])/W,-.2,1.2));s.sy=clamp((y+this.o[1])/H,-.2,1.2)}},
+down(x,y){if(this.s.brush&&this.s.brush!=='off'&&this.im.photo){this.dg='b';this.brushAt(x,y);return}const b=this.tb;if(b&&x>=b[0]&&x<=b[0]+b[2]&&y>=b[1]&&y<=b[1]+b[3]){this.dg='t';this.o=[this.s.tx*W-x,this.s.ty*H-y]}else if(this.im.photo){this.dg='s';this.o=[this.s.sx*W-x,this.s.sy*H-y]}else this.dg=null},
+move(x,y){const s=this.s;if(this.dg==='b'){this.brushAt(x,y);return}if(this.dg==='t'){s.tx=snap(clamp((x+this.o[0])/W,0,1));s.ty=clamp((y+this.o[1])/H,0,1)}else if(this.dg==='s'){s.sx=snap(clamp((x+this.o[0])/W,-.2,1.2));s.sy=clamp((y+this.o[1])/H,-.2,1.2)}},
 up(){this.dg=null},
-act(a){if(a==='ai')return this.removeAI();if(a==='plain')return this.removePlain();if(a==='undo'){this.cut=null;this.cache=null;draw()}},
+act(a){if(a==='ai')return this.removeAI();if(a==='savepng')return this.savePNG();if(a==='plain')return this.removePlain();if(a==='undo'){this.cut=null;this.cache=null;draw()}},
 removePlain(){const b=this.im.photo;if(!b){toast('Add a photo first');return}toast('Removing the background...');
- setTimeout(()=>{const c=plainCut(b,this.s.tol);if(!c){toast('The background is not one plain colour. Try the AI cut-out instead.');return}
+ setTimeout(()=>{const c=plainCut(b,this.s.tol);if(!c){toast('The background is not one plain colour. Use ✨ Remove background.');return}
   this.cut=c;this.cache=null;draw();toast('Background removed. Use Undo if it looks wrong.')},30)},
-async removeAI(){const b=this.im.photo;if(!b){toast('Add a photo first');return}
- toast('Loading the cut-out tool. The first time can take a minute, so use Wi-Fi if you can.');
- try{const base='https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.0.0/dist/',mod=await import(base+'index.mjs'),rb=mod.removeBackground||mod.default;
-  const blob=await new Promise(r=>b.toBlob(r,'image/png'));let out=await rb(blob,{publicPath:base});
-  if(out&&out.convertToBlob)out=await out.convertToBlob('image/png');
-  const im=await loadImg(out);this.cut=toCanvas(im,1400);this.cache=null;draw();toast('Cut out. Use Undo if it looks wrong.')}
- catch(e){toast('The AI cut-out could not run here. Use "Remove plain background", or add a PNG that is already cut out.')}}
+removeAI(){const b=this.im.photo;if(!b){toast('Add a photo first');return}toast('Processing…');
+ setTimeout(()=>{let c=null;try{c=autoCut(b,this.s.tol)}catch(e){}if(!c)c=plainCut(b,this.s.tol);if(!c){toast('Could not find the subject. Try the touch-up brush.');return}this.cut=c;this.cache=null;draw();toast('Background removed')},40)},
+savePNG(){const c=this.cut;if(!c){toast('Remove the background first');return}c.toBlob(async bl=>{if(window.toPhotosBlob&&await toPhotosBlob(bl)){toast('Saved to Photos');return}const f=new File([bl],'cutout.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){}}const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='cutout.png';a.click()},'image/png')},
+brushAt(x,y){const s=this.s,b=this.im.photo;if(!b)return;if(!this.cut){this.cut=document.createElement('canvas');this.cut.width=b.width;this.cut.height=b.height;this.cut.getContext('2d').drawImage(b,0,0)}
+ const st=this.cache;if(!st)return;const s0=st.s0,dw=st.c.width*s0,dh=st.c.height*s0,ox=s.sx*W-dw/2,oy=s.sy*H-dh/2,px=(x-ox)/s0-st.pad,py=(y-oy)/s0-st.pad,sc=this.cut.width/(st.c.width-st.pad*2),r=s.bsize/s0*sc*.5;
+ const cx=this.cut.getContext('2d');cx.save();cx.beginPath();cx.arc(px*sc,py*sc,r,0,7);if(s.brush==='erase'){cx.globalCompositeOperation='destination-out';cx.fill()}else{cx.clip();cx.globalCompositeOperation='source-over';cx.drawImage(b,0,0)}cx.restore();this.cache=null;draw()}
 };
 
 /* ================= 6. LINEUP & PITCH BOARD ================= */
@@ -490,3 +519,21 @@ async act(a){const st=this.steps;
   else{const b=await recordVideo(total,fn);if(b)showVideo(b)}}}
 };
 (function(){const P=TPL.pitch;['a','b'].forEach(t=>{for(let i=0;i<11;i++)P.tk.push({id:t+i,team:t,name:'',num:i+1,img:null})});P.tk.push({id:'ball',team:'x',name:'',num:0,img:null});P.applyForm('a');P.applyForm('b');P.steps[0].pos.ball=[.5,.5]})();
+
+/* ---------- Story: collect designs, play them like a video, then add a voice-over in the editor ---------- */
+const STORY={db:null,
+ open(){return this.db||(this.db=new Promise((res,rej)=>{const r=indexedDB.open('umacut-story',1);r.onupgradeneeded=()=>r.result.createObjectStore('s',{autoIncrement:true});r.onsuccess=()=>res(r.result);r.onerror=rej}))},
+ async all(){const db=await this.open();return new Promise(res=>{const out=[];const c=db.transaction('s').objectStore('s').openCursor();c.onsuccess=e=>{const k=e.target.result;if(k){out.push(k.value);k.continue()}else res(out)}})},
+ async add(b){const db=await this.open();return new Promise(res=>{const tx=db.transaction('s','readwrite');tx.objectStore('s').add(b);tx.oncomplete=res})},
+ async clear(){const db=await this.open();return new Promise(res=>{const tx=db.transaction('s','readwrite');tx.objectStore('s').clear();tx.oncomplete=res})}};
+async function storyUI(){try{const n=(await STORY.all()).length;$('storyBar').hidden=!n;$('stN').textContent='Story · '+n+(n===1?' slide':' slides')}catch(e){}}
+$('addStory').onclick=async()=>{if(!T)return;SEL=null;EXP=true;render();const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92));EXP=false;draw();if(!b)return;await STORY.add(b);storyUI();toast('Added to story')};
+$('stClear').onclick=async()=>{await STORY.clear();storyUI();toast('Story cleared')};
+$('stPlay').onclick=async()=>{const list=await STORY.all();if(!list.length)return;const v=$('stView'),c=$('stCv'),x=c.getContext('2d');v.hidden=false;let stop=false;$('stClose').onclick=()=>{stop=true;v.hidden=true};
+ const ims=await Promise.all(list.map(b=>loadImg(b)));c.width=ims[0].naturalWidth;c.height=ims[0].naturalHeight;const per=3;const t0=performance.now();
+ const f=now=>{if(stop)return;const t=(now-t0)/1000,i=Math.floor(t/per);if(i>=ims.length){v.hidden=true;return}const k=(t%per)/per,im=ims[i],nx=ims[i+1];x.globalAlpha=1;const z=1+k*.06;x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);
+  x.drawImage(im,-(c.width*(z-1))/2,-(c.height*(z-1))/2,c.width*z,c.height*z);if(nx&&k>.85){x.globalAlpha=(k-.85)/.15;x.drawImage(nx,0,0,c.width,c.height)}requestAnimationFrame(f)};requestAnimationFrame(f)};
+$('stMake').onclick=async()=>{const list=await STORY.all();if(!list.length)return;const items=list.map((b,i)=>({blob:b,name:'slide-'+(i+1)+'.jpg',type:'image/jpeg'}));items.voice=true;
+ await new Promise((res,rej)=>{const r=indexedDB.open('umacut-handoff',1);r.onupgradeneeded=()=>r.result.createObjectStore('q');r.onsuccess=()=>{const tx=r.result.transaction('q','readwrite');tx.objectStore('q').put({items,voice:true},'pending');tx.oncomplete=res;tx.onerror=rej};r.onerror=rej});
+ await STORY.clear();location.href='/#handoff'};
+storyUI();
