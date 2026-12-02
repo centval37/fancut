@@ -286,5 +286,11 @@ async function boot(){fit();render();ub();
 boot();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
+<script>
+if(location.hash==='#photo'){const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:rgba(8,10,14,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)';
+ o.innerHTML='<div style="display:flex;flex-direction:column;align-items:center;gap:14px;color:#fff;font:15px system-ui;text-align:center;padding:24px"><b style="font:700 22px system-ui">Edit a photo</b><span style="opacity:.75;max-width:260px">Pick a photo, then add text, stickers, drawings and more on top.</span><button type="button" id="phGo" style="border:0;background:#fff;color:#0b0d12;font:700 16px system-ui;border-radius:999px;padding:14px 26px;margin-top:6px">Choose a photo</button><button type="button" id="phX" style="border:0;background:none;color:#fff;opacity:.7;font:600 14px system-ui">Start blank instead</button></div>';
+ document.body.appendChild(o);const done=()=>{o.remove();try{history.replaceState(null,'',location.pathname)}catch(e){}};
+ o.querySelector('#phGo').onclick=()=>{document.getElementById('fBg').click();done()};o.querySelector('#phX').onclick=done}
+</script>
 </body>
 </html>

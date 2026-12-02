@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<title>Voice changer · Umacut</title>
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<style>
+:root{--bg:#0f1115;--panel:#181b22;--line:#262b36;--fg:#f2f4f8;--muted:#98a0b3;--acc:#34d27b;--acc2:#5b8cff;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Helvetica Neue",sans-serif}
+[hidden]{display:none!important}
+.wrap{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(40px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:18px}
+.top{display:flex;align-items:center;justify-content:space-between}
+.top a{color:var(--muted);text-decoration:none;font-weight:600}
+h1{margin:0;font-size:1.6rem;letter-spacing:-.02em}
+.sub{margin:-10px 0 0;color:var(--muted)}
+.src{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.src button,.src label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:128px;border-radius:22px;border:1px solid var(--line);background:linear-gradient(180deg,#1c2029,#161920);color:var(--fg);font:600 15px system-ui;cursor:pointer;text-align:center;padding:12px}
+.src i{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:#f2f4f8;color:#0f1115}
+.src small{color:var(--muted);font-weight:500;font-size:12px}
+.rec.on i{background:#ef4444;color:#fff;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(.92)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;align-items:center;gap:12px}
+.pbtn{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:var(--fg);color:#0f1115;display:grid;place-items:center;cursor:pointer}
+canvas.wave{flex:1;height:46px;width:100%}
+.meta{color:var(--muted);font-size:13px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#13161c;padding:4px;border-radius:14px;border:1px solid var(--line)}
+.tabs button{border:0;background:none;color:var(--muted);font:600 14px system-ui;padding:10px;border-radius:10px;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--fg);color:#0f1115}
+.voices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vc{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border:2px solid transparent;background:#1b1f27;color:var(--fg);border-radius:18px;padding:14px 40px 14px 14px;cursor:pointer;font:inherit;min-height:96px}
+.vc b{font-size:15px}.vc span{color:var(--muted);font-size:12.5px;line-height:1.3}
+.vc em{position:absolute;right:8px;top:10px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:16px}
+.vc[aria-pressed="true"]{border-color:var(--acc);background:#18241e}
+.vc.busy::after{content:"";position:absolute;right:14px;bottom:14px;width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ctl{display:flex;flex-direction:column;gap:4px}.ctl span{display:flex;justify-content:space-between;color:var(--muted);font-size:13px}.ctl b{color:var(--fg)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.acts button{border:0;border-radius:14px;padding:14px;font:700 15px system-ui;cursor:pointer;background:#232836;color:var(--fg)}
+.acts button.pri{background:var(--acc);color:#04150b}
+.acts button:disabled{opacity:.4}
+.toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:#f2f4f8;color:#0f1115;font:600 13px system-ui;padding:9px 16px;border-radius:999px;z-index:50;max-width:90%;text-align:center}
+.busyx{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:40;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.busyx div{display:flex;flex-direction:column;align-items:center;gap:12px;font-weight:600}
+.busyx i{width:38px;height:38px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;animation:spin .8s linear infinite}
+video.pv{width:100%;max-height:260px;border-radius:14px;background:#000}
+</style>
+<script src="/native.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="/">‹ Umacut</a><span class="meta">Works offline</span></div>
+  <h1>Voice changer</h1>
+  <p class="sub">Record your voice or pick a video, then choose a new voice. Your words and timing stay the same.</p>
+
+  <div class="src">
+    <button type="button" class="rec" id="recBtn"><i><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></i><span id="recLbl">Record voice</span><small id="recT">Tap to start</small></button>
+    <label><i><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></i><span>Pick a video or audio</span><small>From your phone</small><input type="file" id="fIn" accept="video/*,audio/*" hidden></label>
+  </div>
+
+  <div class="card" id="srcCard" hidden>
+    <video class="pv" id="pv" playsinline hidden></video>
+    <div class="row"><button class="pbtn" id="playO" aria-label="Play original"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><canvas class="wave" id="wv"></canvas></div>
+    <div class="meta" id="srcMeta"></div>
+  </div>
+
+  <div class="card" id="vCard" hidden>
+    <div class="tabs" id="tabs"><button data-g="m" aria-pressed="true">Male</button><button data-g="f" aria-pressed="false">Female</button><button data-g="c" aria-pressed="false">Cartoon</button></div>
+    <div class="voices" id="voices"></div>
+    <div class="ctl"><span>Fine-tune pitch <b id="fineV">0</b></span><input type="range" id="fine" min="-4" max="4" step="0.5" value="0"></div>
+    <div class="ctl"><span>Keep some of my voice <b id="mixV">0%</b></span><input type="range" id="mix" min="0" max="60" value="0"></div>
+    <div class="row"><button class="pbtn" id="playN" aria-label="Play new voice" style="background:var(--acc)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><canvas class="wave" id="wv2"></canvas></div>
+    <div class="acts"><button class="pri" id="save" disabled>Save</button><button id="toEd" disabled>Edit in editor</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<div class="busyx" id="busy" hidden><div><i></i><span id="busyT">Working…</span></div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)}
+function busy(m){$('busyT').textContent=m||'Working…';$('busy').hidden=!m}
+
+/* ---------- the voices ---------- */
+/* f0 = the voice's natural pitch in Hz. fm = extra formant (throat size) change. fx = sound treatment */
+const VOICES=[
+ {id:'narrator',g:'m',n:'Deep Narrator',d:'Rich, low documentary voice',e:'🎙️',f0:88,fm:.97,fx:{low:4,air:1,room:.12}},
+ {id:'trailer',g:'m',n:'Movie Trailer',d:'Huge, dramatic, cinematic',e:'🎬',f0:72,fm:.9,fx:{low:6,comp:1,room:.22}},
+ {id:'radio',g:'m',n:'Radio Host',d:'Smooth late-night FM sound',e:'📻',f0:112,fm:1,fx:{low:3,pres:4,comp:1}},
+ {id:'story',g:'m',n:'Calm Storyteller',d:'Warm, close, easy to trust',e:'📖',f0:102,fm:.98,fx:{low:2,warm:1,room:.08}},
+ {id:'young',g:'m',n:'Young Guy',d:'Bright, casual, 20s energy',e:'🧢',f0:132,fm:1.03,fx:{pres:2}},
+ {id:'elder',g:'m',n:'Old Man',d:'Weathered with a gentle shake',e:'🧓',f0:108,fm:.98,fx:{vib:[5.2,.35],warm:1,room:.06}},
+ {id:'officer',g:'m',n:'Bodycam Officer',d:'Police radio, gritty and real',e:'🚓',f0:118,fm:1,fx:{phone:1,drive:2.5,comp:1}},
+ {id:'warm',g:'f',n:'Warm Female',d:'Friendly, natural, clear',e:'☀️',f0:198,fm:1,fx:{pres:2,room:.06}},
+ {id:'bright',g:'f',n:'Bright Young',d:'Upbeat, lively, social-ready',e:'✨',f0:242,fm:1.04,fx:{pres:3,air:2}},
+ {id:'soft',g:'f',n:'Soft Narrator',d:'Gentle, calm, close to the mic',e:'🌙',f0:186,fm:.99,fx:{warm:1,low:1,room:.1}},
+ {id:'anchor',g:'f',n:'News Anchor',d:'Crisp, confident, polished',e:'📰',f0:212,fm:1.01,fx:{pres:4,comp:1}},
+ {id:'chip',g:'c',n:'Chipmunk',d:'Tiny, fast, squeaky',e:'🐿️',f0:420,fm:1.45,fx:{air:2}},
+ {id:'robot',g:'c',n:'Robot',d:'Flat, metallic, sci-fi',e:'🤖',robot:1,f0:118,fm:1,fx:{ring:1,comp:1}},
+ {id:'monster',g:'c',n:'Monster',d:'Deep, growling, scary',e:'👹',f0:50,fm:.72,fx:{low:6,drive:3,room:.25}}];
+
+/* ---------- audio maths: FFT + pitch/formant shifting (phase vocoder) ---------- */
+function fft(re,im,inv){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+  for(let len=2;len<=n;len<<=1){const a=(inv?2:-2)*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<len/2;k++){const p=i+k,q=p+len/2,tr=re[q]*cr-im[q]*ci,ti=re[q]*ci+im[q]*cr;re[q]=re[p]-tr;im[q]=im[p]-ti;re[p]+=tr;im[p]+=ti;const nr=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=nr}}}
+  if(inv)for(let i=0;i<n;i++){re[i]/=n;im[i]/=n}}
+function detectF0(x,sr){const N=2048,out=[];for(let s=0;s+N<x.length;s+=N){let e=0;for(let i=0;i<N;i++)e+=x[s+i]*x[s+i];if(Math.sqrt(e/N)<.02)continue;
+  const lo=Math.floor(sr/420),hi=Math.floor(sr/60);let best=0,bl=0;for(let l=lo;l<=hi;l++){let c=0,n1=0,n2=0;for(let i=0;i<N-l;i+=2){c+=x[s+i]*x[s+i+l];n1+=x[s+i]*x[s+i];n2+=x[s+i+l]*x[s+i+l]}c/=Math.sqrt(n1*n2)+1e-9;if(c>best){best=c;bl=l}}
+  if(best>.55)out.push(sr/bl)}if(!out.length)return 0;out.sort((a,b)=>a-b);return out[Math.floor(out.length/2)]}
+async function shift(x,sr,ratio,form,vib,prog){const N=2048,H=512,K=N/2,win=new Float32Array(N);for(let i=0;i<N;i++)win[i]=.5-.5*Math.cos(2*Math.PI*i/N);
+  const out=new Float32Array(x.length+N),lastP=new Float32Array(K+1),sumP=new Float32Array(K+1),re=new Float32Array(N),im=new Float32Array(N),mag=new Float32Array(K+1),frq=new Float32Array(K+1),
+    env=new Float32Array(K+1),pre=new Float64Array(K+2),om=new Float32Array(K+1),of=new Float32Array(K+1),exp=2*Math.PI*H/N,bw=Math.max(4,Math.round(320/(sr/N)));
+  const frames=Math.ceil(x.length/H);
+  for(let f=0;f<frames;f++){const s=f*H-N/2;for(let i=0;i<N;i++){const j=s+i;re[i]=(j>=0&&j<x.length?x[j]:0)*win[i];im[i]=0}fft(re,im,false);
+    let p=ratio;if(vib)p*=Math.pow(2,vib[1]/12*Math.sin(2*Math.PI*vib[0]*f*H/sr));
+    for(let k=0;k<=K;k++){const m=Math.hypot(re[k],im[k]),ph=Math.atan2(im[k],re[k]);let d=ph-lastP[k]-k*exp;lastP[k]=ph;d-=2*Math.PI*Math.round(d/(2*Math.PI));mag[k]=m;frq[k]=k+d/exp;pre[k+1]=pre[k]+Math.log(m+1e-7)}
+    for(let k=0;k<=K;k++){const a=Math.max(0,k-bw),b=Math.min(K,k+bw);env[k]=Math.exp((pre[b+1]-pre[a])/(b-a+1))}
+    om.fill(0);of.fill(0);
+    for(let k=0;k<=K;k++){const j=Math.round(k*p);if(j>K)break;const fl=mag[k]/(env[k]+1e-7);if(fl>om[j]){om[j]=fl;of[j]=frq[k]*p}}
+    for(let j=0;j<=K;j++){const src=j/form,k0=Math.floor(src),t=src-k0,e=k0+1<=K?env[k0]*(1-t)+env[k0+1]*t:(k0<=K?env[k0]:0);const m=om[j]*e;sumP[j]+=exp*of[j];
+      re[j]=m*Math.cos(sumP[j]);im[j]=m*Math.sin(sumP[j]);if(j>0&&j<K){re[N-j]=re[j];im[N-j]=-im[j]}}
+    fft(re,im,true);for(let i=0;i<N;i++){const j=s+i;if(j>=0&&j<out.length)out[j]+=re[i]*win[i]/1.5}
+    if(f%400===0){prog&&prog(f/frames);await new Promise(r=>setTimeout(r,0))}}
+  return out.subarray(0,x.length)}
+async function robotize(x,sr,f0,prog){const N=1024,H=Math.round(sr/f0),win=new Float32Array(N);for(let i=0;i<N;i++)win[i]=.5-.5*Math.cos(2*Math.PI*i/N);
+  const out=new Float32Array(x.length+N),re=new Float32Array(N),im=new Float32Array(N),frames=Math.ceil(x.length/H);
+  for(let f=0;f<frames;f++){const s=f*H;for(let i=0;i<N;i++){const j=s+i;re[i]=(j<x.length?x[j]:0)*win[i];im[i]=0}fft(re,im,false);for(let k=0;k<N;k++){re[k]=Math.hypot(re[k],im[k]);im[k]=0}fft(re,im,true);
+    for(let i=0;i<N;i++){const j=s+(i+N/2)%N;if(j<out.length)out[j]+=re[i]*win[i]*H/N*1.4}if(f%600===0){prog&&prog(f/frames);await new Promise(r=>setTimeout(r,0))}}
+  return out.subarray(0,x.length)}
+/* sound treatment, done with the phone's audio engine */
+async function treat(y,sr,fx,dry,mixAmt){const ctx=new OfflineAudioContext(1,y.length+Math.round(sr*((fx.room||0)>0?1.2:.05)),sr),b=ctx.createBuffer(1,y.length,sr);b.getChannelData(0).set(y);
+  const s=ctx.createBufferSource();s.buffer=b;let n=s;const add=x=>{n.connect(x);n=x};
+  const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=fx.phone?320:60;add(hp);
+  if(fx.phone){const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;add(lp);const pk=ctx.createBiquadFilter();pk.type='peaking';pk.frequency.value=1500;pk.gain.value=6;add(pk)}
+  if(fx.low){const f=ctx.createBiquadFilter();f.type='lowshelf';f.frequency.value=170;f.gain.value=fx.low;add(f)}
+  if(fx.warm){const f=ctx.createBiquadFilter();f.type='highshelf';f.frequency.value=6500;f.gain.value=-4;add(f)}
+  if(fx.pres){const f=ctx.createBiquadFilter();f.type='peaking';f.frequency.value=3200;f.Q.value=.8;f.gain.value=fx.pres;add(f)}
+  if(fx.air){const f=ctx.createBiquadFilter();f.type='highshelf';f.frequency.value=9000;f.gain.value=fx.air*2;add(f)}
+  if(fx.drive){const w=ctx.createWaveShaper(),c=new Float32Array(1024);for(let i=0;i<1024;i++){const v=i/512-1;c[i]=Math.tanh(v*fx.drive)/Math.tanh(fx.drive)}w.curve=c;add(w)}
+  if(fx.ring){const g=ctx.createGain();g.gain.value=0;const o=ctx.createOscillator();o.frequency.value=55;const og=ctx.createGain();og.gain.value=.55;o.connect(og);og.connect(g.gain);const base=ctx.createConstantSource?ctx.createConstantSource():null;if(base){base.offset.value=.6;base.connect(g.gain);base.start()}o.start();add(g)}
+  const cp=ctx.createDynamicsCompressor();cp.threshold.value=fx.comp?-26:-18;cp.ratio.value=fx.comp?5:2.5;cp.attack.value=.005;cp.release.value=.15;add(cp);
+  const gO=ctx.createGain();gO.gain.value=fx.comp?1.5:1.15;add(gO);gO.connect(ctx.destination);
+  if(fx.room){const il=Math.floor(sr*1.1),ib=ctx.createBuffer(2,il,sr);for(let c=0;c<2;c++){const d=ib.getChannelData(c);for(let i=0;i<il;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/il,4)}
+    const cv=ctx.createConvolver();cv.buffer=ib;const wg=ctx.createGain();wg.gain.value=fx.room;gO.connect(cv);cv.connect(wg);wg.connect(ctx.destination)}
+  if(mixAmt>0){const db=ctx.createBuffer(1,dry.length,sr);db.getChannelData(0).set(dry);const ds=ctx.createBufferSource();ds.buffer=db;const dg=ctx.createGain();dg.gain.value=mixAmt;ds.connect(dg);dg.connect(ctx.destination);ds.start()}
+  s.start();const r=await ctx.startRendering();const d=r.getChannelData(0);let pk=0;for(let i=0;i<d.length;i++)pk=Math.max(pk,Math.abs(d[i]));if(pk>.97)for(let i=0;i<d.length;i++)d[i]*=.97/pk;return r}
+
+/* ---------- state ---------- */
+const S={file:null,isVideo:false,buf:null,mono:null,sr:44100,f0:0,voice:null,out:null,outBuf:null,group:'m'};
+let actx=null;const AC=()=>actx||(actx=new (window.AudioContext||window.webkitAudioContext)());
+let player=null;function stopPlay(){if(player){try{player.stop()}catch(e){}player=null}if(!$('pv').paused)$('pv').pause()}
+function playBuf(b){stopPlay();const s=AC().createBufferSource();s.buffer=b;s.connect(AC().destination);s.start();player=s;
+  if(S.isVideo){const v=$('pv');v.muted=true;v.currentTime=0;v.play().catch(()=>{})}}
+function drawWave(id,data){const c=$(id),r=c.getBoundingClientRect(),dpr=devicePixelRatio||1;c.width=r.width*dpr;c.height=r.height*dpr;const g=c.getContext('2d'),w=c.width,h=c.height,n=Math.floor(w/(3*dpr));g.clearRect(0,0,w,h);
+  g.fillStyle=id==='wv2'?'#34d27b':'#98a0b3';const step=Math.floor(data.length/n);for(let i=0;i<n;i++){let m=0;for(let j=0;j<step;j+=8)m=Math.max(m,Math.abs(data[i*step+j]||0));const bh=Math.max(2*dpr,m*h*.95);g.fillRect(i*3*dpr,(h-bh)/2,2*dpr,bh)}}
+function renderVoices(){$('voices').innerHTML=VOICES.filter(v=>v.g===S.group).map(v=>`<button class="vc" data-v="${v.id}" aria-pressed="${S.voice===v.id}"><em>${v.e}</em><b>${v.n}</b><span>${v.d}</span></button>`).join('');
+  $('voices').querySelectorAll('.vc').forEach(b=>b.onclick=()=>apply(b.dataset.v,b))}
+$('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.group=b.dataset.g;$('tabs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderVoices()});
+
+async function load(file){busy('Opening…');stopPlay();try{S.file=file;S.isVideo=/^video/.test(file.type)||/\.(mp4|mov|m4v)$/i.test(file.name);
+  const ab=await file.arrayBuffer();const b=await AC().decodeAudioData(ab.slice(0));S.buf=b;S.sr=b.sampleRate;
+  const m=new Float32Array(b.length);for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++)m[i]+=d[i]/b.numberOfChannels}S.mono=m;
+  S.f0=detectF0(m,S.sr)||130;S.out=null;S.outBuf=null;S.voice=null;
+  const v=$('pv');v.hidden=!S.isVideo;if(S.isVideo){v.src=URL.createObjectURL(file);v.muted=true}
+  $('srcCard').hidden=false;$('vCard').hidden=false;drawWave('wv',m);$('wv2').getContext('2d').clearRect(0,0,9999,999);
+  $('srcMeta').textContent=(S.isVideo?'Video':'Audio')+' · '+fmtT(b.duration);
+  $('save').disabled=$('toEd').disabled=true;renderVoices();if(b.duration>600)toast('Long file: changing the voice may take a minute')}
+  catch(e){toast('That file has no sound we can read')}finally{busy('')}}
+const fmtT=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+$('fIn').onchange=e=>{const f=e.target.files[0];if(f)load(f);e.target.value=''};
+
+let rec=null,recParts=[],recStream=null,recT0=0,recTick=0;
+$('recBtn').onclick=async()=>{if(rec){rec.stop();return}
+  try{recStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){toast('Allow the microphone for Umacut to record');return}
+  const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
+  rec=new MediaRecorder(recStream,mt?{mimeType:mt}:undefined);recParts=[];rec.ondataavailable=e=>e.data.size&&recParts.push(e.data);
+  rec.onstop=()=>{recStream.getTracks().forEach(t=>t.stop());clearInterval(recTick);$('recBtn').classList.remove('on');$('recLbl').textContent='Record voice';$('recT').textContent='Tap to record again';
+    const type=rec.mimeType||'audio/mp4';rec=null;const f=new File(recParts,'voice.'+(type.includes('mp4')?'m4a':'webm'),{type});if(f.size>1500)load(f);else toast('Nothing was recorded')};
+  rec.start(250);recT0=Date.now();$('recBtn').classList.add('on');$('recLbl').textContent='Stop';recTick=setInterval(()=>$('recT').textContent=fmtT((Date.now()-recT0)/1000),250)};
+
+async function apply(id,btn){const V=VOICES.find(v=>v.id===id);if(!S.mono||!V)return;stopPlay();S.voice=id;renderVoices();const b=$('voices').querySelector('[data-v="'+id+'"]');if(b)b.classList.add('busy');
+  busy('Changing your voice…');try{
+  const fine=+$('fine').value,target=V.f0*Math.pow(2,fine/12),ratio=target/S.f0,form=Math.pow(ratio,.42)*V.fm;
+  let y=V.robot?await robotize(S.mono,S.sr,target,p=>$('busyT').textContent='Changing your voice… '+Math.round(p*100)+'%'):await shift(S.mono,S.sr,ratio,form,V.fx.vib,p=>$('busyT').textContent='Changing your voice… '+Math.round(p*100)+'%');
+  if(V.robot)y=await shift(y,S.sr,1,1.04,null);
+  {let a=0,b=0;for(let i=0;i<S.mono.length;i+=3)a+=S.mono[i]*S.mono[i];for(let i=0;i<y.length;i+=3)b+=y[i]*y[i];const k=Math.min(6,Math.sqrt(a/(b||1)));for(let i=0;i<y.length;i++)y[i]*=k}
+  S.outBuf=await treat(y,S.sr,V.fx,S.mono,+$('mix').value/100);S.out=S.outBuf.getChannelData(0);drawWave('wv2',S.out);$('save').disabled=$('toEd').disabled=false;
+  $('save').textContent=S.isVideo?'Save video':'Save audio';playBuf(S.outBuf)}
+  catch(e){console.error(e);toast('Something went wrong. Try a shorter clip.')}finally{busy('');if(b)b.classList.remove('busy')}}
+$('fine').oninput=e=>$('fineV').textContent=(e.target.value>0?'+':'')+e.target.value;
+$('mix').oninput=e=>$('mixV').textContent=e.target.value+'%';
+['fine','mix'].forEach(k=>$(k).onchange=()=>{if(S.voice)apply(S.voice)});
+$('playO').onclick=()=>S.buf&&playBuf(S.buf);$('playN').onclick=()=>S.outBuf&&playBuf(S.outBuf);
+
+function wav(buf){const n=buf.length,sr=buf.sampleRate,ab=new ArrayBuffer(44+n*2),v=new DataView(ab);let o=0;const w=s=>{for(const c of s)v.setUint8(o++,c.charCodeAt(0))};
+  w('RIFF');v.setUint32(o,36+n*2,true);o+=4;w('WAVEfmt ');v.setUint32(o,16,true);o+=4;v.setUint16(o,1,true);o+=2;v.setUint16(o,1,true);o+=2;v.setUint32(o,sr,true);o+=4;v.setUint32(o,sr*2,true);o+=4;v.setUint16(o,2,true);o+=2;v.setUint16(o,16,true);o+=2;w('data');v.setUint32(o,n*2,true);o+=4;
+  const d=buf.getChannelData(0);for(let i=0;i<n;i++){const x=Math.max(-1,Math.min(1,d[i]));v.setInt16(o,x<0?x*32768:x*32767,true);o+=2}return new Blob([ab],{type:'audio/wav'})}
+async function share(blob,name){const f=new File([blob],name,{type:blob.type});
+  if(/^video/.test(blob.type)&&window.toPhotosBlob){try{if(await window.toPhotosBlob(blob)){toast('Saved to Photos');return}}catch(e){}}
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();toast('Saved')}
+async function videoWithVoice(){const v=document.createElement('video');v.src=URL.createObjectURL(S.file);v.muted=true;v.playsInline=true;await new Promise((r,j)=>{v.onloadeddata=r;v.onerror=j});
+  const w=v.videoWidth,h=v.videoHeight,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),ac=AC(),dst=ac.createMediaStreamDestination(),src=ac.createBufferSource();src.buffer=S.outBuf;src.connect(dst);
+  const st=new MediaStream([...c.captureStream(30).getVideoTracks(),...dst.stream.getAudioTracks()]);const mt=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+  const r=new MediaRecorder(st,{mimeType:mt,videoBitsPerSecond:Math.min(16e6,w*h*30*.12)}),parts=[];r.ondataavailable=e=>e.data.size&&parts.push(e.data);
+  const end=new Promise(res=>r.onstop=res);r.start(500);v.currentTime=0;await v.play();src.start();let raf;const draw=()=>{g.drawImage(v,0,0,w,h);$('busyT').textContent='Making your video… '+Math.round(v.currentTime/v.duration*100)+'%';if(!v.ended)raf=requestAnimationFrame(draw)};draw();
+  await new Promise(res=>v.onended=res);cancelAnimationFrame(raf);r.stop();await end;return new Blob(parts,{type:(r.mimeType||'video/mp4').split(';')[0]})}
+$('save').onclick=async()=>{if(!S.outBuf)return;stopPlay();const nm=(VOICES.find(v=>v.id===S.voice)||{}).n||'voice';
+  if(!S.isVideo){await share(wav(S.outBuf),'umacut-'+S.voice+'.wav');return}
+  busy('Making your video… keep the app open');try{const b=await videoWithVoice();busy('');await share(b,'umacut-'+S.voice+(b.type.includes('mp4')?'.mp4':'.webm'))}catch(e){toast('Could not make the video. Try Edit in editor.')}finally{busy('')}};
+$('toEd').onclick=async()=>{if(!S.outBuf)return;stopPlay();const items=[];const nm='Voice: '+((VOICES.find(v=>v.id===S.voice)||{}).n||'');
+  if(S.isVideo)items.push({blob:S.file,name:S.file.name||'video.mp4',type:S.file.type||'video/mp4'});items.push({blob:wav(S.outBuf),name:nm,type:'audio/wav',as:'audio',mute:S.isVideo});
+  await new Promise((res,rej)=>{const r=indexedDB.open('umacut-handoff',1);r.onupgradeneeded=()=>r.result.createObjectStore('q');r.onsuccess=()=>{const tx=r.result.transaction('q','readwrite');tx.objectStore('q').put(items,'pending');tx.oncomplete=res;tx.onerror=rej};r.onerror=rej});
+  location.href='/#handoff'};
+renderVoices();
+</script>
+</body>
+</html>

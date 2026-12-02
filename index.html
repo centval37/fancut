@@ -251,10 +251,17 @@ input[type=range]{width:100%;accent-color:var(--tally)}
 .pbtn{width:40px;height:40px;border-radius:20px;border:1px solid var(--e-line);background:#121110;color:var(--e-fg);display:grid;place-items:center;cursor:pointer}
 .addb{border:0;background:var(--e-fg);color:var(--e-bg);font:600 13px var(--body);border-radius:999px;padding:8px 14px;cursor:pointer}
 @media (prefers-reduced-motion: reduce){.recbtn i{transition:none}}
+.mlist{display:flex;flex-direction:column}
+.mrow{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--e-line)}
+.mrow div{flex:1;display:flex;flex-direction:column;min-width:0}.mrow b{font-size:14px}.mrow div span{font:500 12px var(--body);color:var(--e-muted)}
+.mart{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:#fff}
+.pbtn .spin,i.spin{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;animation:spinX .8s linear infinite;display:block}
+@keyframes spinX{to{transform:rotate(360deg)}}
 .mediabin{position:fixed;left:-10px;top:-10px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
 </style>
 <script src="/native.js"></script>
 <script src="/textkit.js"></script>
+<script src="/music.js"></script>
 </head>
 <body>
 
@@ -282,7 +289,24 @@ input[type=range]{width:100%;accent-color:var(--tally)}
       html[data-side="edit"]{--tally:#16a34a;--tally-ink:#ffffff;--wave-on:#16a34a}
       @media (prefers-color-scheme: dark){html[data-side="edit"]{--tally:#34d27b;--tally-ink:#03140a;--wave-on:#34d27b}}
       button.tile{font:inherit;cursor:pointer}
-      #home[data-tab="edit"] #fcEdit{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;border-top:0}
+      #home[data-tab="edit"] #fcEdit{display:flex;flex-direction:column;gap:22px;border-top:0;margin:0 -16px;padding:22px 16px 30px;border-radius:28px;
+        background:linear-gradient(180deg,#9cc3ec 0%,#c4dcf3 38%,#e7f1fb 75%,#f6f9fd 100%)}
+      .hero2{display:grid;grid-template-columns:1.55fr 1fr;gap:12px}
+      .bigc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:178px;border:1px solid rgba(255,255,255,.75);border-radius:26px;
+        background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.88));box-shadow:0 10px 30px rgba(40,80,140,.14),inset 0 1px 0 #fff;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+        color:#0b0d12;text-decoration:none;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}
+      .bigc:active,.ct:active .ci{transform:scale(.96)}
+      .bigc .bi{display:grid;place-items:center;width:58px;height:58px;border-radius:16px;background:#0b0d12;color:#fff;box-shadow:0 6px 14px rgba(0,0,0,.18)}
+      .bigc b{font-family:var(--display);font-weight:600;font-size:1.45rem;letter-spacing:-.01em}
+      .tools4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 10px}
+      .ct{display:flex;flex-direction:column;align-items:center;gap:8px;border:0;background:none;padding:0;color:#141820;text-decoration:none;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+      .ct .ci{display:grid;place-items:center;width:100%;aspect-ratio:1.18;border-radius:20px;background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.8);box-shadow:0 4px 14px rgba(40,80,140,.08);color:#2b313d;transition:transform .15s}
+      .ct b{font-weight:500;font-size:.82rem;line-height:1.2;text-align:center}
+      @media (prefers-color-scheme: dark){
+        #home[data-tab="edit"] #fcEdit{background:linear-gradient(180deg,#1d3452 0%,#16243a 45%,#121826 80%,#131110 100%)}
+        .bigc{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.06));border-color:rgba(255,255,255,.12);color:#f2f5fb;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+        .bigc .bi{background:#f2f5fb;color:#0b0d12}
+        .ct{color:#e8ecf4}.ct .ci{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.1);color:#dfe6f2;box-shadow:none}}
             #fcEdit .cat{margin-top:14px}
             #fcEdit .tile small{display:block;font:400 .78rem var(--body);color:var(--muted);margin-top:-6px}
     </style>
@@ -303,11 +327,12 @@ input[type=range]{width:100%;accent-color:var(--tally)}
     </script>
 
     <div class="choices" id="fcEdit">
-      <a class="tile" href="/camera.html"><span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/></svg></span><b>Camera</b><small>Video, script, photo</small></a>
-      <a class="tile" href="/teleprompter.html"><span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="13" rx="2"/><path d="M7 7h10M7 10h7M9 20h6M12 16v4"/></svg></span><b>Teleprompter</b><small>Pro script reader</small></a><button class="tile" data-go="edit" type="button"><span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M8 5v14M16 5v14M3 9.5h5M16 9.5h5M3 14.5h5M16 14.5h5"/></svg></span><b>Edit a video</b><small>Cut, speed, effects</small></button>
-      <a class="tile" href="/canvas.html"><span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/></svg></span><b>Blank canvas</b><small>Draw, add photos, design</small></a>
-      <button class="tile" data-go="audio" type="button"><span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v0M8 8v8M12 4v16M16 8v8M20 11v2"/></svg></span><b>Get the audio</b><small>Turn a video into an MP3</small></button>
-    <h3 class="cat">Story makers</h3><a class="tile" href="/studio.html#board"><span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M12 6v9M8 21l2-4M16 21l-2-4"/><ellipse cx="7.5" cy="11" rx="2.5" ry="1.6"/></svg></span><b>Whiteboard Showdown</b></a><a class="tile" href="/studio.html#chat"><span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9.5L5 20v-4H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></svg></span><b>Fake Chat Story</b></a><a class="tile" href="/studio.html#c_collage"><span class="ti"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="8" rx="1"/><rect x="5" y="12" width="9" height="6" rx="1"/><path d="M3 21h18"/></svg></span><b>News Collage</b></a></div>
+      <div class="hero2">
+        <button class="bigc" type="button" data-go="edit"><span class="bi"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></span><b>New video</b></button>
+        <a class="bigc" href="/canvas.html#photo"><span class="bi"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm11.5 3a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM5 17.5h14l-4.5-6-3.5 4.5-2.5-3z"/></svg></span><b>Edit photo</b></a>
+      </div>
+      <div class="tools4"><a class="ct" href="/camera.html"><span class="ci"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/></svg></span><b>Camera</b></a><a class="ct" href="/teleprompter.html"><span class="ci"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="13" rx="2"/><path d="M7 7h10M7 10h7M9 20h6M12 16v4"/></svg></span><b>Teleprompter</b></a><button class="ct" type="button" onclick="homeAct('capt')"><span class="ci"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5.5A1.5 1.5 0 0 1 5.5 4H7M17 4h1.5A1.5 1.5 0 0 1 20 5.5V7M20 17v1.5a1.5 1.5 0 0 1-1.5 1.5H17M7 20H5.5A1.5 1.5 0 0 1 4 18.5V17"/><path d="M10.5 10.3a2.2 2.2 0 1 0 0 3.4M15.5 10.3a2.2 2.2 0 1 0 0 3.4"/><path d="M19 2.5l.5 1.5 1.5.5-1.5.5-.5 1.5-.5-1.5L17 4.5l1.5-.5z" fill="currentColor"/></svg></span><b>Auto captions</b></button><a class="ct" href="/voice.html"><span class="ci"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/><path d="M20 3.5l.4 1.1 1.1.4-1.1.4-.4 1.1-.4-1.1-1.1-.4 1.1-.4z" fill="currentColor"/></svg></span><b>Voice changer</b></a><button class="ct" type="button" onclick="homeAct('music')"><span class="ci"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></span><b>Free music</b></button><button class="ct" type="button" data-go="audio"><span class="ci"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v0M8 8v8M12 4v16M16 8v8M20 11v2"/></svg></span><b>Get the audio</b></button><a class="ct" href="/canvas.html"><span class="ci"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/></svg></span><b>Blank canvas</b></a><a class="ct" href="/studio.html#shot"><span class="ci"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 5h4"/><rect x="8.5" y="9" width="7" height="5" rx="1"/></svg></span><b>Screenshot studio</b></a><a class="ct" href="/studio.html#board"><span class="ci"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M12 6v9M8 21l2-4M16 21l-2-4"/></svg></span><b>Whiteboard showdown</b></a><a class="ct" href="/studio.html#chat"><span class="ci"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></span><b>Fake chat story</b></a><a class="ct" href="/studio.html#c_collage"><span class="ci"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg></span><b>News collage</b></a><button class="ct" type="button" onclick="document.querySelector('#fcTabs [data-t=create]').click()"><span class="ci"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="7.5" r="3"/><circle cx="16.5" cy="7.5" r="3"/><circle cx="7.5" cy="16.5" r="3"/><circle cx="16.5" cy="16.5" r="3"/></svg></span><b>All templates</b></button></div>
+    </div>
   </div>
 
   <!-- Teleprompter -->
@@ -533,6 +558,7 @@ function afterChange(){E.t=clamp(E.t,0,total());renderTimeline();renderTools();s
 
 function showBusy(m){let b=$('busyX');if(!b){b=document.createElement('div');b.id='busyX';b.style.cssText='position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)';b.innerHTML='<div style="display:flex;flex-direction:column;align-items:center;gap:14px;color:#fff;font:600 15px system-ui"><i style="width:38px;height:38px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;animation:spinX 0.8s linear infinite"></i><span></span></div><style>@keyframes spinX{to{transform:rotate(360deg)}}</style>';document.body.appendChild(b)}b.querySelector('span').textContent=m;b.hidden=false}
 function hideBusy(){const b=$('busyX');if(b)b.hidden=true}
+window.homeAct=function(a){go('edit');setTimeout(()=>{if(a==='music')openMusic();else if(a==='capt'){if(E.items.some(i=>i.kind==='video'||i.track==='audio'))autoCaptions();else toast('Add your video, then tap Auto captions')}},350)};
 let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2400)}
 
 /* ---------- Media ---------- */
@@ -1084,8 +1110,25 @@ function openAudioMenu(){
   const sh=$('sheet');sh.innerHTML=`<div class="hd"><b>Add audio</b><button class="done" id="shDone">Close</button></div>
   <div class="big"><button id="amFile"><b>Music or sound from your phone</b><span>Any audio file, or the sound from a video</span></button>
   <button id="amVoice"><b>Record a voiceover</b><span>Narrate while your video plays</span></button>
+  <button id="amMus"><b>Free music library</b><span>${UMusic.tracks.length} copyright-free tracks, made to fit your video</span></button>
+  <button id="amVc"><b>Change a voice</b><span>Make your voice deep, female, robot and more</span></button>
   <button id="amSfx"><b>Sound effects</b><span>Suspense hits, whooshes, heartbeats and more</span></button></div>`;
-  sh.className='sheet';showSheet();$('shDone').onclick=closeSheet;$('amFile').onclick=()=>$('fAu').click();$('amVoice').onclick=openVoice;$('amSfx').onclick=openSfx}
+  sh.className='sheet';showSheet();$('shDone').onclick=closeSheet;$('amFile').onclick=()=>$('fAu').click();$('amVoice').onclick=openVoice;$('amMus').onclick=openMusic;$('amVc').onclick=()=>location.href='/voice.html';$('amSfx').onclick=openSfx}
+/* ---------- Free music library ---------- */
+let musPrev=null,musPlaying=null,musCache={},musMood='All';
+function stopMusPrev(){if(musPrev){try{musPrev.stop()}catch(e){}musPrev=null}musPlaying=null;document.querySelectorAll('.mrow .pbtn').forEach(b=>b.innerHTML=svg(IC.playS||'<path d="M7 4l13 8-13 8z" fill="currentColor"/>',16))}
+function projEnd(){return E.items.reduce((m,i)=>Math.max(m,i.track==='text'?0:i.start+i.dur),0)}
+function openMusic(){const sh=$('sheet'),moods=['All',...new Set(UMusic.tracks.map(t=>t.mood))];const len=Math.max(15,Math.min(300,projEnd()||30));
+  sh.innerHTML=`<div class="hd"><b>Free music</b><button class="done" id="shDone">Close</button></div><p class="hint">Made by Umacut, free to use anywhere, no copyright claims. Each track is built to fit your video (${Math.round(len)}s) and ends smoothly.</p>
+  <div class="pills" id="musMood" style="flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;flex:none">`+moods.map(m=>`<button data-v="${m}" aria-pressed="${m===musMood}">${m}</button>`).join('')+`</div><div class="mlist">`+UMusic.tracks.filter(t=>musMood==='All'||t.mood===musMood).map(t=>`<div class="mrow"><span class="mart" style="background:linear-gradient(135deg,${t.col},#0d0c0b)">${svg('<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',18)}</span><div><b>${t.name}</b><span>${t.mood} · ${t.bpm} BPM</span></div><button class="pbtn" data-p="${t.id}" aria-label="Preview">${svg('<path d="M7 4l13 8-13 8z" fill="currentColor"/>',16)}</button><button class="addb" data-a="${t.id}">Add</button></div>`).join('')+`</div>`;
+  sh.className='sheet';showSheet();$('shDone').onclick=()=>{stopMusPrev();closeSheet()};
+  $('musMood').querySelectorAll('button').forEach(b=>b.onclick=()=>{musMood=b.dataset.v;stopMusPrev();openMusic()});
+  sh.querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{const id=b.dataset.p;if(musPlaying===id){stopMusPrev();return}stopMusPrev();musPlaying=id;b.innerHTML='<i class="spin"></i>';
+    try{const buf=musCache[id]||(musCache[id]=await UMusic.render(id,14,44100));if(musPlaying!==id)return;const ac=new (window.AudioContext||window.webkitAudioContext)();const s=ac.createBufferSource();s.buffer=buf;s.connect(ac.destination);s.start();s.onended=()=>{if(musPrev===s)stopMusPrev()};musPrev=s;
+      b.innerHTML=svg('<rect x="6" y="5" width="4" height="14" fill="currentColor"/><rect x="14" y="5" width="4" height="14" fill="currentColor"/>',16)}catch(e){toast('Could not play this track');stopMusPrev()}});
+  sh.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{stopMusPrev();const t=UMusic.tracks.find(x=>x.id===b.dataset.a);showBusy('Making “'+t.name+'” for your video…');
+    try{const buf=await UMusic.render(t.id,len,44100);const f=new File([UMusic.toWav(buf)],t.name+'.wav',{type:'audio/wav'});hideBusy();const ok=await addAudio(f,t.name,0);
+      if(ok){const it=E.items[E.items.length-1];if(it&&it.track==='audio'&&mains().length)it.vol=.35;closeSheet();renderTimeline();draw();scheduleSave();toast('Music added. Volume set low so voices stay clear.')}}catch(e){hideBusy();toast('Could not make the track')}})}
 let vr=null,vrParts=[],vrStream=null,vrStart=0;
 function openVoice(){
   const sh=$('sheet');sh.innerHTML=`<div class="hd"><b>Voiceover</b><button class="done" id="shDone">Close</button></div>
@@ -1268,7 +1311,10 @@ $('export').onclick=async()=>{
     const items=await new Promise(res=>{const q=db.transaction('q').objectStore('q').get('pending');q.onsuccess=()=>res(q.result)});
     history.replaceState(null,'','/');if(!items||!items.length)return;
     go('edit');await new Promise(r=>setTimeout(r,500));
-    await addMainFiles(items.map(i=>new File([i.blob],i.name,{type:i.type})));
+    const mv=items.filter(i=>i.as!=='audio'),au=items.filter(i=>i.as==='audio');
+    if(mv.length)await addMainFiles(mv.map(i=>new File([i.blob],i.name,{type:i.type})));
+    for(const a of au){await addAudio(new File([a.blob],a.name+'.wav',{type:a.type}),a.name,0);if(a.mute){E.muteMain=true;try{renderTimeline();draw()}catch(e){}}}
+    if(au.length)toast(mv.length?'New voice added. The original sound is muted.':'New voice added');
     db.transaction('q','readwrite').objectStore('q').delete('pending')}catch(e){}})();
 </script>
 </body>
