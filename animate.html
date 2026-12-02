@@ -64,6 +64,9 @@ input[type=text],textarea{width:100%;background:var(--soft);color:var(--ink);bor
 .lt u{position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;text-decoration:none;display:grid;place-items:center;font-size:13px}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#1d1b18;color:#f4f2ee;font:600 14px system-ui;padding:10px 16px;border-radius:999px;z-index:90;max-width:90%;text-align:center}
 #busy{position:fixed;inset:0;z-index:80;background:rgba(244,242,238,.9);display:grid;place-items:center;text-align:center;font:600 16px system-ui}
+.addi{display:grid;grid-template-columns:1fr 1fr;gap:8px}.addi button{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:12px;padding:12px 8px;font:600 14px system-ui}
+.ied{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+.icg{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;max-height:190px;overflow:auto}.icg button{aspect-ratio:1;border:1px solid transparent;background:var(--soft);border-radius:10px;font-size:22px;padding:0}.icg button[aria-pressed=true]{border-color:var(--acc);background:#eef2ff}
 </style>
 <script src="/native.js"></script>
 <script src="/lib.js"></script>
