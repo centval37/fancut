@@ -4,6 +4,8 @@ import Photos
 import AVFoundation
 import CoreImage
 import Speech
+import PhotosUI
+import UniformTypeIdentifiers
 
 // Umacut's native add-ons, registered when the app starts:
 // - saving pictures and videos to the Photos app
@@ -27,9 +29,38 @@ public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "cancelExport", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "transcribe", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "dualSupported", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "dualRecord", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "dualRecord", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "pickMedia", returnType: CAPPluginReturnPromise)
     ]
     private var files: [String: URL] = [:]
+    private var pickerDelegate: UmaPickerDelegate?
+
+    /// A clip is either a file handed over earlier ("id") or a file already on the phone ("path:/…").
+    private func res(_ fid: String) -> URL? {
+        if fid.hasPrefix("path:") {
+            let u = URL(fileURLWithPath: String(fid.dropFirst(5)))
+            return FileManager.default.fileExists(atPath: u.path) ? u : nil
+        }
+        return files[fid]
+    }
+
+    // ---------- native photo/video picker: the original file goes straight to the engine, nothing is copied through the web view ----------
+    @objc func pickMedia(_ call: CAPPluginCall) {
+        let kind = call.getString("kind") ?? "any"
+        let limit = call.getInt("limit") ?? 0
+        DispatchQueue.main.async {
+            var cfg = PHPickerConfiguration(photoLibrary: PHPhotoLibrary.shared())
+            cfg.filter = kind == "video" ? .videos : kind == "image" ? .images : .any(of: [.videos, .images])
+            cfg.selectionLimit = limit
+            cfg.preferredAssetRepresentationMode = .current
+            if #available(iOS 15, *) { cfg.selection = .ordered }
+            let d = UmaPickerDelegate(call: call) { [weak self] in self?.pickerDelegate = nil }
+            self.pickerDelegate = d
+            let pk = PHPickerViewController(configuration: cfg)
+            pk.delegate = d
+            self.bridge?.viewController?.present(pk, animated: true)
+        }
+    }
     private var session: AVAssetExportSession?
     private var speechTask: SFSpeechRecognitionTask?
 
@@ -202,8 +233,12 @@ public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
         let bg = bgArr.count == 3 ? CIColor(red: CGFloat(bgArr[0]), green: CGFloat(bgArr[1]), blue: CGFloat(bgArr[2]), alpha: 1) : CIColor.black
         let shared = UmaShared(w: CGFloat(w), h: CGFloat(h), bg: bg)
         for l in layers {
-            if let fid = l["file"] as? String, let url = files[fid] {
-                shared.layers.append(UmaLayer(t0: num(l, "t0", 0), t1: num(l, "t1", 0), url: url))
+            if let fid = l["file"] as? String, let url = res(fid) {
+                var ly = UmaLayer(t0: num(l, "t0", 0), t1: num(l, "t1", 0), url: url)
+                ly.anim = str(l, "anim", "none")
+                ly.start = num(l, "s", 0); ly.dur = num(l, "d", 0); ly.fi = num(l, "fi", 0); ly.fo = num(l, "fo", 0)
+                ly.cx = num(l, "cx", 0); ly.cy = num(l, "cy", 0)
+                shared.layers.append(ly)
             }
         }
 
@@ -222,7 +257,7 @@ public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
 
         do {
             for c in clips {
-                guard let fid = c["file"] as? String, let url = files[fid] else { call.reject("missing clip"); return }
+                guard let fid = c["file"] as? String, let url = res(fid) else { call.reject("missing clip"); return }
                 var clip = UmaClip()
                 let speed = max(0.1, num(c, "speed", 1))
                 var outDur: CMTime
@@ -289,7 +324,7 @@ public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
                 clip.fd = num(c, "fd", 0)
                 clip.vg = num(c, "vg", 0)
                 clip.gr = num(c, "gr", 0)
-                if let mid = c["mask"] as? String, let murl = files[mid] {
+                if let mid = c["mask"] as? String, let murl = res(mid) {
                     clip.mask = CIImage(contentsOf: murl)
                 }
                 plans.append((CMTimeRange(start: cursor, duration: outDur), clip))
@@ -305,7 +340,7 @@ public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
 
         // video overlays (picture in picture)
         for o in ovs {
-            guard let fid = o["file"] as? String, let url = files[fid] else { continue }
+            guard let fid = o["file"] as? String, let url = res(fid) else { continue }
             let asset = AVURLAsset(url: url)
             guard let sv = asset.tracks(withMediaType: .video).first,
                   let t = comp.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid) else { continue }
@@ -339,7 +374,7 @@ public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
 
         // music, voiceover and sound effects
         for a in audios {
-            guard let fid = a["file"] as? String, let url = files[fid] else { continue }
+            guard let fid = a["file"] as? String, let url = res(fid) else { continue }
             let asset = AVURLAsset(url: url)
             guard let sa = asset.tracks(withMediaType: .audio).first,
                   let t = comp.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) else { continue }
@@ -377,7 +412,9 @@ public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
         vc.frameDuration = CMTime(value: 1, timescale: CMTimeScale(fps))
         vc.instructions = instructions
 
-        guard let ex = AVAssetExportSession(asset: comp, presetName: AVAssetExportPresetHighestQuality) else {
+        // 1080p preset encodes on the video chip at a steady bitrate; much quicker than "highest quality"
+        let preset = max(w, h) <= 1920 ? AVAssetExportPreset1920x1080 : AVAssetExportPresetHighestQuality
+        guard let ex = AVAssetExportSession(asset: comp, presetName: preset) else {
             call.reject("export not available"); return
         }
         let out = FileManager.default.temporaryDirectory.appendingPathComponent("umacut-" + UUID().uuidString + ".mp4")
@@ -387,7 +424,7 @@ public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
         let am = AVMutableAudioMix()
         am.inputParameters = mix
         ex.audioMix = am
-        ex.shouldOptimizeForNetworkUse = true
+        ex.shouldOptimizeForNetworkUse = false
         session = ex
         let layerURLs = shared.layers.map { $0.url }
         ex.exportAsynchronously { [weak self] in
@@ -444,6 +481,9 @@ struct UmaLayer {
     let t0: Double
     let t1: Double
     let url: URL
+    // movement done by the engine (so text is drawn once, not 30 times a second)
+    var anim = "none"
+    var start = 0.0, dur = 0.0, fi = 0.0, fo = 0.0, cx = 0.0, cy = 0.0
 }
 
 // Things every frame needs: size, background colour, video overlays, and the text/sticker layers.
@@ -456,13 +496,52 @@ final class UmaShared {
     private var cache: [URL: CIImage] = [:]
     private let lock = NSLock()
     init(w: CGFloat, h: CGFloat, bg: CIColor) { self.w = w; self.h = h; self.bg = bg }
-    func layer(at t: Double) -> CIImage? {
-        guard let l = layers.first(where: { t >= $0.t0 && t < $0.t1 }) else { return nil }
+    private func image(_ u: URL) -> CIImage? {
         lock.lock(); defer { lock.unlock() }
-        if let c = cache[l.url] { return c }
-        let img = CIImage(contentsOf: l.url)
-        if let img = img { cache[l.url] = img }
+        if let c = cache[u] { return c }
+        let img = CIImage(contentsOf: u)
+        if let img = img { cache[u] = img }
         return img
+    }
+    private static func clamp(_ v: Double) -> Double { min(1, max(0, v)) }
+    /// All text/sticker layers showing at time t, already moved, scaled and faded.
+    func layers(at t: Double) -> [CIImage] {
+        var out: [CIImage] = []
+        for l in layers where t >= l.t0 && t < l.t1 {
+            guard var img = image(l.url) else { continue }
+            if l.anim == "none" && l.fi <= 0 && l.fo <= 0 { out.append(img); continue }
+            let a0 = t - l.start, r0 = l.start + l.dur - t
+            var alpha = 1.0, sc = 1.0, dy = 0.0
+            switch l.anim {
+            case "pop":
+                let k = Self.clamp(a0 / 0.3), c = 1.7
+                sc = 0.55 + 0.45 * (1 + (c + 1) * pow(k - 1, 3) + c * pow(k - 1, 2))
+                alpha = Self.clamp(a0 / 0.08)
+            case "fade": alpha = Self.clamp(min(a0, r0) / 0.35)
+            case "slide":
+                let k = Self.clamp(a0 / 0.32)
+                dy = (1 - (1 - pow(1 - k, 3))) * Double(h) * 0.05
+                alpha = k
+            default: break
+            }
+            var f = 1.0
+            if l.fi > 0 { f = min(f, a0 / l.fi) }
+            if l.fo > 0 { f = min(f, r0 / l.fo) }
+            alpha *= Self.clamp(f)
+            if alpha <= 0.001 { continue }
+            let px = CGFloat(l.cx), py = h - CGFloat(l.cy)
+            if abs(sc - 1) > 0.0005 || dy != 0 {
+                let m = CGAffineTransform(translationX: -px, y: -py)
+                    .concatenating(CGAffineTransform(scaleX: CGFloat(sc), y: CGFloat(sc)))
+                    .concatenating(CGAffineTransform(translationX: px, y: py - CGFloat(dy)))
+                img = img.transformed(by: m)
+            }
+            if alpha < 0.999 {
+                img = img.applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: CGFloat(alpha))])
+            }
+            out.append(img)
+        }
+        return out
     }
 }
 
@@ -709,7 +788,7 @@ final class UmaCompositor: NSObject, AVVideoCompositing {
         }
 
         // text, stickers and photo overlays drawn by the editor
-        if let layer = sh.layer(at: t) {
+        for layer in sh.layers(at: t) {
             base = layer.composited(over: base)
         }
 
@@ -759,5 +838,53 @@ enum UmaFilters {
             "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 1),
             "inputBiasVector": CIVector(x: b, y: b, z: b, w: 0)
         ])
+    }
+}
+
+
+/// Receives the picked photos and videos, keeps the original files (no re-encoding) and tells the web side where they are.
+final class UmaPickerDelegate: NSObject, PHPickerViewControllerDelegate {
+    private let call: CAPPluginCall
+    private let done: () -> Void
+    init(call: CAPPluginCall, done: @escaping () -> Void) { self.call = call; self.done = done }
+
+    func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+        picker.dismiss(animated: true)
+        if results.isEmpty { call.resolve(["files": [JSValue]()]); done(); return }
+        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("uma-media", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        var out = [JSObject?](repeating: nil, count: results.count)
+        let lock = NSLock()
+        func put(_ i: Int, _ o: JSObject) { lock.lock(); out[i] = o; lock.unlock() }
+        let group = DispatchGroup()
+        for (i, r) in results.enumerated() {
+            let p = r.itemProvider
+            let isVideo = p.hasItemConformingToTypeIdentifier(UTType.movie.identifier)
+            let type = isVideo ? UTType.movie.identifier : UTType.image.identifier
+            group.enter()
+            p.loadFileRepresentation(forTypeIdentifier: type) { url, _ in
+                defer { group.leave() }
+                guard let url = url else { return }
+                let name = p.suggestedName ?? (isVideo ? "video" : "photo")
+                if isVideo {
+                    let ext = url.pathExtension.isEmpty ? "mov" : url.pathExtension.lowercased()
+                    let dest = dir.appendingPathComponent(UUID().uuidString + "." + ext)
+                    do { try FileManager.default.copyItem(at: url, to: dest) } catch { return }
+                    let size = (try? FileManager.default.attributesOfItem(atPath: dest.path)[.size] as? NSNumber)?.intValue ?? 0
+                    put(i, ["path": dest.path, "name": name, "type": ext == "mp4" ? "video/mp4" : "video/quicktime", "kind": "video", "size": size])
+                } else {
+                    // photos become JPEG so every part of the app can show them
+                    let dest = dir.appendingPathComponent(UUID().uuidString + ".jpg")
+                    guard let img = UIImage(contentsOfFile: url.path), let data = img.jpegData(compressionQuality: 0.92) else { return }
+                    do { try data.write(to: dest) } catch { return }
+                    put(i, ["path": dest.path, "name": name, "type": "image/jpeg", "kind": "image", "size": data.count])
+                }
+            }
+        }
+        group.notify(queue: .main) {
+            let list: [JSValue] = out.compactMap { $0 }.map { $0 as JSValue }
+            self.call.resolve(["files": list])
+            self.done()
+        }
     }
 }

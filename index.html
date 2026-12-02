@@ -635,7 +635,17 @@ let saveT=0,restoring=false;
 function scheduleSave(){if(restoring)return;clearTimeout(saveT);saveT=setTimeout(saveProject,700)}
 function saveProject(){if(E.exporting)return;const items=E.items.map(i=>{const o={};for(const k in i){if(k==='el'||k[0]==='_')continue;o[k]=i[k]}return o});
   DB.put('meta','project',{shape:E.shape,bg:E.bg,muteMain:E.muteMain,uid,items})}
-function storeFile(blob){const fk='f'+Date.now()+'_'+(uid++);DB.put('files',fk,blob);return fk}
+function storeFile(blob){const fk='f'+Date.now()+'_'+(uid++);DB.put('files',fk,blob);if(blob&&blob.npath)natPathSet(fk,blob.npath);return fk}
+/* files picked with the phone's own picker stay as the original file; export reads them directly */
+function natPaths(){try{return JSON.parse(localStorage.getItem('uma-np')||'{}')}catch(e){return {}}}
+function natPathSet(fk,p){const m=natPaths();m[fk]=p;try{localStorage.setItem('uma-np',JSON.stringify(m))}catch(e){}}
+async function natPick(kind,limit){const r=await Capacitor.nativePromise('SaveMedia','pickMedia',{kind,limit});const out=[];
+  for(const f of (r&&r.files)||[]){try{const b=await (await fetch(Capacitor.convertFileSrc('file://'+f.path))).blob();
+    const file=new File([b],f.name||'media',{type:f.type||b.type});file.npath=f.path;out.push(file)}catch(e){}}
+  return out}
+function natPickOr(inputId,kind,limit,use){const el=$(inputId),orig=el.click.bind(el);
+  el.click=()=>{if(!window.UMA_NATIVE){orig();return}showBusy('Opening…');
+    natPick(kind,limit).then(fs=>{hideBusy();if(fs.length)use(fs)}).catch(()=>{hideBusy();orig()})}}
 async function restoreProject(){
   await DB.open();const p=await DB.get('meta','project');if(!p||!p.items||!p.items.length)return;
   restoring=true;toast('Opening your last project…');const cache={};const kept=[];
@@ -725,6 +735,8 @@ function addText(){pushHist();E.items.push({...base(),id:uid++,track:'text',kind
   E.sel=E.items[E.items.length-1].id;afterChange();openTextSheet(E.items[E.items.length-1],'edit');setTimeout(()=>{const t=$('sTxt');if(t){t.focus();t.select()}},80)}
 
 $('fMain').onchange=e=>{addMainFiles(e.target.files);e.target.value=''};
+natPickOr('fMain','any',0,fs=>addMainFiles(fs));
+setTimeout(()=>natPickOr('fRep','any',1,fs=>{const el=$('fRep');el.onchange({target:{files:fs,set value(v){}}})}),0);natPickOr('fOv','any',1,fs=>addOverlay(fs[0]));
 $('fOv').onchange=e=>{if(e.target.files[0])addOverlay(e.target.files[0]);e.target.value=''};
 $('fAu').onchange=e=>{if(e.target.files[0]){addAudio(e.target.files[0]);closeSheet()}e.target.value=''};
 $('firstAdd').onclick=()=>$('fMain').click();
@@ -807,7 +819,7 @@ function wrapLines(text,max){const out=[];String(text).split('\n').forEach(p=>{l
 const easeOut=k=>1-Math.pow(1-k,3),easeBack=k=>{const c=1.7;return 1+(c+1)*Math.pow(k-1,3)+c*Math.pow(k-1,2)};
 function drawText(it,W,H,t){
   const l=t-it.start,r=it.start+it.dur-t;let alpha=1,sc=1,dy=0,text=it.text||' ';
-  const still=!E.playing&&!E.exporting&&it.id===E.sel;
+  const still=E.noAnim||(!E.playing&&!E.exporting&&it.id===E.sel);
   if(still){}else if(it.anim==='pop'){const k=clamp(l/0.3,0,1);sc=0.55+0.45*easeBack(k);alpha=clamp(l/0.08,0,1)}
   else if(it.anim==='fade'){alpha=clamp(Math.min(l,r)/0.35,0,1)}
   else if(it.anim==='type'){const k=clamp(l/Math.max(0.4,text.length*0.045),0,1);text=text.slice(0,Math.max(1,Math.ceil(text.length*k)))}
@@ -1306,7 +1318,7 @@ function natExt(t,kind){t=t||'';if(/webm|ogg/.test(t))return null;if(kind==='ima
   if(/m4a|aac|audio\/mp4/.test(t))return 'm4a';if(t.includes('video/mp4'))return 'mp4';return kind==='audio'?'m4a':'mp4'}
 async function natBlob(blob,ext){const {id}=await Capacitor.nativePromise('SaveMedia','begin',{ext});const CH=3*1024*1024;
   for(let i=0;i<blob.size;i+=CH)await Capacitor.nativePromise('SaveMedia','append',{id,data:await umaB64(blob.slice(i,i+CH))});return id}
-async function natSend(it){if(natFiles[it.fk])return natFiles[it.fk];const blob=await DB.get('files',it.fk);if(!blob)throw new Error('missing');
+async function natSend(it){if(natFiles[it.fk])return natFiles[it.fk];const np=natPaths()[it.fk];if(np)return natFiles[it.fk]='path:'+np;const blob=await DB.get('files',it.fk);if(!blob)throw new Error('missing');
   const ext=natExt(blob.type,it.kind);if(!ext)throw new Error('format');const id=await natBlob(blob,ext);natFiles[it.fk]=id;return id}
 function cssOps(it,withLook=true){const out=[];String(filterFor(it,withLook)||'').replace(/([a-z-]+)\(([-\d.]+)(%|deg|px)?\)/g,(m,n,v,u)=>{let x=+v;if(u==='%')x/=100;out.push([n,x])});return out}
 const cvPng=()=>new Promise(r=>cv.toBlob(r,'image/png'));
@@ -1317,16 +1329,28 @@ const layerItems=()=>E.items.filter(i=>i.track==='text'||(i.track==='overlay'&&i
 function animWins(it){const w=[],s=it.start,e=it.start+it.dur;if(it.fi>0)w.push([s,s+it.fi]);if(it.fo>0)w.push([e-it.fo,e]);
   if(it.track==='text'){const a=it.anim;if(a==='pop')w.push([s,s+.3]);else if(a==='fade'){w.push([s,s+.35]);w.push([e-.35,e])}else if(a==='type')w.push([s,s+Math.max(.4,(it.text||' ').length*.045)]);else if(a==='slide')w.push([s,s+.32])}return w}
 function drawLayer(t,W,H){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.filter='none';g.clearRect(0,0,W,H);let any=false;
-  for(const it of E.items){if(it.track!=='overlay'||it.kind!=='image'||!activeAt(it,t))continue;any=true;const [sw,sh]=srcSize(it);const w=it.scale*W,h=w*sh/sw;
+  for(const it of E.items){if(it.track!=='overlay'||it.kind!=='image'||!activeAt(it,t)||(E.skipIds&&E.skipIds.has(it.id)))continue;any=true;const [sw,sh]=srcSize(it);const w=it.scale*W,h=w*sh/sw;
     g.globalAlpha=it.op*fadeAmt(it,t);try{g.drawImage(it.el,it.x*W-w/2,it.y*H-h/2,w,h)}catch(e){}g.globalAlpha=1}
-  for(const it of E.items){if(it.track!=='text'||!activeAt(it,t))continue;any=true;drawText(it,W,H,t)}return any}
-async function natLayers(W,H,tot,onp,stop){const items=layerItems();if(!items.length)return [];
+  for(const it of E.items){if(it.track!=='text'||!activeAt(it,t)||(E.skipIds&&E.skipIds.has(it.id)))continue;any=true;drawText(it,W,H,t)}return any}
+/* items whose movement the engine can do itself: drawn once, moved natively */
+const natMoves=it=>it.track==='text'?it.anim!=='type':true;
+async function natSolo(it,W,H){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.filter='none';g.clearRect(0,0,W,H);
+  if(it.track==='text'){E.noAnim=true;try{drawText(it,W,H,it.start+it.dur/2)}finally{E.noAnim=false}}
+  else{const [sw,sh]=srcSize(it);const w=it.scale*W,h=w*sh/sw;g.globalAlpha=it.op;try{g.drawImage(it.el,it.x*W-w/2,it.y*H-h/2,w,h)}catch(e){}g.globalAlpha=1}
+  return {file:await natBlob(await cvPng(),'png'),t0:it.start,t1:it.start+it.dur,anim:it.track==='text'?(it.anim||'none'):'none',
+    s:it.start,d:it.dur,fi:it.fi||0,fo:it.fo||0,cx:it.x*W,cy:it.y*H}}
+async function natLayers(W,H,tot,onp,stop){const all=layerItems();if(!all.length)return [];
+  const solo=all.filter(it=>animWins(it).length&&natMoves(it)),soloIds=new Set(solo.map(i=>i.id));
+  const out=await natLayersFlat(W,H,tot,all.filter(i=>!soloIds.has(i.id)),soloIds,p=>onp&&onp(p*.7),stop);
+  for(let j=0;j<solo.length;j++){if(stop())throw new Error('cancelled');out.push(await natSolo(solo[j],W,H));if(onp)onp(.7+.3*(j+1)/solo.length)}
+  return out}
+async function natLayersFlat(W,H,tot,items,skip,onp,stop){if(!items.length)return [];E.skipIds=skip;try{
   const pts=new Set([0,tot]);items.forEach(it=>{pts.add(it.start);pts.add(it.start+it.dur);animWins(it).forEach(([x,y])=>{pts.add(x);pts.add(y)})});
   const P=[...pts].map(x=>clamp(x,0,tot)).sort((x,y)=>x-y),wins=items.flatMap(animWins),anim=t=>wins.some(([x,y])=>t>=x&&t<y),jobs=[];
   for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1];if(b-a<1e-4)continue;if(anim((a+b)/2)){for(let x=a;x<b-1e-6;x+=1/30)jobs.push([x,Math.min(b,x+1/30),x+1e-4])}else jobs.push([a,b,(a+b)/2])}
   const out=[];for(let j=0;j<jobs.length;j++){if(stop())throw new Error('cancelled');const [a,b,tt]=jobs[j];if(!drawLayer(tt,W,H))continue;
-    const last=out[out.length-1];const blob=await cvPng();out.push({file:await natBlob(blob,'png'),t0:a,t1:b});if(onp)onp((j+1)/jobs.length)}
-  return out}
+    const blob=await cvPng();out.push({file:await natBlob(blob,'png'),t0:a,t1:b});if(onp)onp((j+1)/jobs.length)}
+  return out}finally{E.skipIds=null}}
 function natClip(it,id,mask){const A=it.adj||{},fx=it.fx||{},look=(it.look||'normal')!=='normal',amt=it.lookAmt==null?100:it.lookAmt;
   return {kind:it.kind,file:id,in:it.in||0,dur:it.dur,speed:it.speed||1,vol:it.vol==null?1:it.vol,fi:it.fi||0,fo:it.fo||0,
     ops:cssOps(it),bops:look&&amt<100?cssOps(it,false):[],lookAmt:look?amt/100:1,fit:it.fit||'fill',zm:(it.zm||100)/100,px:it.px||0,py:it.py||0,rot:it.rot||0,flip:!!it.flipH,
