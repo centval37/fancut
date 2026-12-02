@@ -1,15 +1,12 @@
 {
-  "version": "1.1",
-  "title": "Umacut 1.1",
+  "version": "1.2",
+  "title": "Umacut 1.2",
   "notes": [
-    "Football Contents: fixtures, results, line-ups, tables, transfers and more",
-    "Auto-fill: paste text and designs fill themselves",
-    "Natural-sounding voice changer",
-    "Background remover that works offline",
-    "Collage with 13 layouts and 5 new product designs",
-    "Story: turn designs into a video with voice-over",
-    "Camera: panorama and dual camera",
-    "Teleprompter with front or back camera"
+    "Animate: turn your saved designs into videos with football analysis, economics, documentary, faceless and viral story styles",
+    "Video grids: your design sits top-left, add your camera or other clips next to it",
+    "Live Match Commentary: pick league fixtures or results, tap the games you want, record your take",
+    "New viral designs: This or That, Guess the Player, Big Number, Timeline",
+    "Softer white backgrounds, a simpler editor and clearer voices"
   ],
   "ios": "https://apps.apple.com/app/umacut/id6840595849"
 }

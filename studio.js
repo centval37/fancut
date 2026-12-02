@@ -30,7 +30,7 @@ let noiseC=null;
 function grain(a){if(!noiseC){noiseC=document.createElement('canvas');noiseC.width=noiseC.height=128;const n=noiseC.getContext('2d'),d=n.createImageData(128,128);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255|0;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}n.putImageData(d,0,0)}g.save();g.globalAlpha=a;g.fillStyle=g.createPattern(noiseC,'repeat');g.fillRect(0,0,W,H);g.restore()}
 
 /* control builders */
-const sec=(t,h)=>'<section class="sec"><h3>'+t+'</h3>'+h+'</section>';
+const sec=(t,h)=>'<section class="sec" data-t="'+esc(t)+'"><h3>'+t+'</h3><div class="secb">'+h+'</div></section>';
 const R=(k,l,mn,mx,v,st)=>'<label class="ctl"><span>'+l+'<b data-o="'+k+'">'+v+'</b></span><input type="range" data-k="'+k+'" min="'+mn+'" max="'+mx+'" step="'+(st||1)+'" value="'+v+'"></label>';
 const C=(k,l,v)=>'<label class="ctl crow"><span>'+l+'</span><input type="color" data-k="'+k+'" value="'+v+'"></label>';
 const TX=(k,l,v,rows)=>'<label class="ctl"><span>'+l+'</span>'+(rows>1?'<textarea data-k="'+k+'" rows="'+rows+'">'+esc(v)+'</textarea>':'<input type="text" data-k="'+k+'" value="'+esc(v)+'">')+'</label>';
@@ -88,7 +88,11 @@ function bind(){
 function mount(){
   const hasV=!T.cm&&Object.keys(T.v||{}).length;
   $('ctrls').innerHTML=(hasV?sec('Video',AB('play','▶ Play / pause')+hint('This design has a video, so Save makes a video with sound.')):'')+T.ui()+sec('Shape','<select class="sel" id="fmt">'+Object.keys(FMT).map(k=>'<option value="'+k+'"'+(k===fmt?' selected':'')+'>'+FMT[k]+'</option>').join('')+'</select>')+sec('My brand (fills every design)','<label class="ctl"><span>Name</span><input type="text" id="brN" value="'+esc(BRAND.name||'')+'" placeholder="Umacut"></label><label class="ctl"><span>@handle or website</span><input type="text" id="brH" value="'+esc(BRAND.handle||'')+'" placeholder="@umacut"></label>');
-  $('fmt').onchange=e=>setFmt(e.target.value);bind()}
+  $('fmt').onchange=e=>setFmt(e.target.value);bind();accBind()}
+const ACC={};
+function accBind(){const key=T.id,set=ACC[key]||(ACC[key]=new Set()),secs=[...document.querySelectorAll('#ctrls .sec')];
+  if(!set.size)secs.slice(0,T.openN||1).forEach(x=>set.add(x.dataset.t));
+  secs.forEach(x=>{x.classList.toggle('open',set.has(x.dataset.t));x.querySelector('h3').onclick=()=>{const o=x.classList.toggle('open');if(o)set.add(x.dataset.t);else set.delete(x.dataset.t)}})}
 const refresh=()=>mount();
 function fit(){const box=$('stage'),aw=box.clientWidth-16,ah=Math.min(innerHeight*.48,560),sc=Math.min(aw/W,ah/H);cv.style.width=Math.floor(W*sc)+'px';cv.style.height=Math.floor(H*sc)+'px'}
 function setFmt(f,quiet){fmt=f;T.fmtNow=f;const p=f.split('x').map(Number);W=p[0];H=p[1];cv.width=W;cv.height=H;fit();if(!quiet)draw()}
@@ -178,6 +182,7 @@ cv.addEventListener('pointerup',pend);cv.addEventListener('pointercancel',pend);
 
 /* saving */
 async function deliver(blob,name){
+  try{if(window.UMALIB)UMALIB.add(blob,(T&&T.name)||'Design',T&&T.id)}catch(e){}
   if(window.toPhotosBlob&&await toPhotosBlob(blob))return 'photos';
   const file=new File([blob],name,{type:blob.type});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return 'shared'}}catch(e){if(e.name==='AbortError')return 'cancelled'}
@@ -253,20 +258,20 @@ function plainCut(b,tolPct){
   x.putImageData(id,0,0);return c}
 
 /* ================= 1. HEADLINE ================= */
-TPL.headline=Object.assign({name:'Viral Headline',fmt:'1080x1350',im:{},
-s:{text:'SACKED',font:'Anton',color:'#ffffff',size:24,bold:0,dark:20,fade:35,caps:true,box:'none',px:.5,py:.5},
+TPL.headline=Object.assign({name:'Meme Maker',fmt:'1080x1350',im:{},
+s:{text:'SACKED',font:'Anton',color:'#111111',size:24,bold:0,dark:20,fade:35,caps:true,box:'none',px:.5,py:.5},
 ui(){const s=this.s;return sec('Your headline',TX('text','Headline text',s.text,2)+FB('photo','Add your photo'))
  +sec('Style',PL('font','Font',{Anton:'Anton',Impact:'Impact',Bricolage:'Modern',Serif:'Serif',Marker:'Marker'},s.font)+C('color','Colour',s.color)+R('size','Size',6,60,s.size)+R('bold','Boldness',0,20,s.bold)+PL('box','Label behind the text',{none:'None',black:'Black',red:'Red',white:'White'},s.box)+TG('caps','ALL CAPS',s.caps))
  +sec('Photo',R('dark','Darken the photo',0,80,s.dark)+R('fade','Dark fade at the bottom',0,100,s.fade))
  +AB('centre','Centre the text')+hint('Drag the text on the picture to move it.')},
 draw(){const s=this.s,im=this.im.photo;
- if(im)cover(im,0,0,W,H);else{g.fillStyle='#2a2724';g.fillRect(0,0,W,H);if(!EXP){g.fillStyle='rgba(255,255,255,.28)';g.font=fnt(W*.045,'Sans');g.textAlign='center';g.textBaseline='middle';g.fillText('Add photo',W/2,H*.12)}}
- if(s.dark){g.fillStyle='rgba(0,0,0,'+s.dark/100+')';g.fillRect(0,0,W,H)}
- if(s.fade){const gr=g.createLinearGradient(0,H*.5,0,H);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,'+(s.fade/100*.95)+')');g.fillStyle=gr;g.fillRect(0,H*.5,W,H*.5)}
+ if(im)cover(im,0,0,W,H);else{const bgG=g.createLinearGradient(0,0,W*.4,H);bgG.addColorStop(0,'#f8f7f3');bgG.addColorStop(1,'#e6e3db');g.fillStyle=bgG;g.fillRect(0,0,W,H);if(!EXP){g.fillStyle='rgba(0,0,0,.28)';g.font=fnt(W*.045,'Sans');g.textAlign='center';g.textBaseline='middle';g.fillText('Add photo',W/2,H*.12)}}
+ if(im&&s.dark){g.fillStyle='rgba(0,0,0,'+s.dark/100+')';g.fillRect(0,0,W,H)}
+ if(im&&s.fade){const gr=g.createLinearGradient(0,H*.5,0,H);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,'+(s.fade/100*.95)+')');g.fillStyle=gr;g.fillRect(0,H*.5,W,H*.5)}
  const t=s.caps?s.text.toUpperCase():s.text,fs=W*s.size/100;g.font=fnt(fs,s.font);g.textAlign='center';g.textBaseline='middle';
  const lines=wrap(t,W*.92),lh=fs*1.08,cx=s.px*W,cy=s.py*H,top=cy-(lines.length-1)*lh/2;let mw=0;lines.forEach(l=>{mw=Math.max(mw,g.measureText(l).width)});
  blk('text','Headline',cx-mw/2-fs*.3,top-lh/2-fs*.1,mw+fs*.6,lines.length*lh+fs*.2,()=>{if(s.box!=='none'){const pad=fs*.18;g.fillStyle={black:'rgba(0,0,0,.82)',red:'#d4281c',white:'#ffffff'}[s.box];rr(cx-mw/2-pad*1.5,cy-lines.length*lh/2-pad*.4,mw+pad*3,lines.length*lh+pad*.8,fs*.12);g.fill()}
- g.lineJoin='round';const col=s.box==='white'?'#111111':s.color;
+ g.lineJoin='round';const col=s.box==='white'?'#111111':(im&&s.color==='#111111'?'#ffffff':s.color);
  lines.forEach((l,i)=>{const y=top+i*lh;if(s.bold>0){g.lineWidth=s.bold*W/1080*2;g.strokeStyle=col;g.strokeText(l,cx,y)}g.fillStyle=col;g.fillText(l,cx,y)})})}
 },DRAG);
 
@@ -327,10 +332,12 @@ draw(){const s=this.s,u=W/1080,im=this.im;
 
 /* ================= 4. FAKE CHAT ================= */
 const chk=(x,y,u,col)=>{g.strokeStyle=col;g.lineWidth=u*4;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(x,y);g.lineTo(x+u*8,y+u*8);g.lineTo(x+u*22,y-u*8);g.moveTo(x+u*12,y+u*4);g.lineTo(x+u*14,y+u*8);g.lineTo(x+u*28,y-u*8);g.stroke()};
-TPL.chat={name:'Fake Chat Story',fmt:'1080x1920',im:{},
+TPL.chat={name:'Fake Chat Story',fmt:'1080x1920',im:{},openN:2,
 s:{app:'imessage',dark:false,name:'Umacut',status:'online',time:'21:02',stime:'9:41',msgs:"Hey! Are you coming tonight?\n> Not today\n> I have work\nPerfect, see you there",ticks:true,shown:null,typing:false},
-ui(){const s=this.s;return sec('Conversation',TX('name','Their name',s.name)+TX('status','Status line (online, last seen...)',s.status)+FB('avatar','Add their photo (optional)')+'<div class="ctl"><span>Messages</span>'+LE('msgs',{cols:[{t:'tog',on:'Me',off:'Them'},{ph:'Type a message',w:1}],blank:[false,''],add:'+ Add a message',start:()=>lines(s.msgs).map(l=>{l=l.trim();return l[0]==='>'?[true,l.slice(1).trim()]:[false,l]}),fmt:r=>r[1].trim()?((r[0]?'> ':'')+r[1].trim()):''})+'</div>'+hint('Tap Them / Me on a row to switch who sent it.'))
- +sec('Look',PL('app','Style',{imessage:'iMessage',whatsapp:'WhatsApp',instagram:'Instagram'},s.app)+TG('dark','Dark mode',s.dark)+TG('ticks','Show read ticks',s.ticks)+TX('time','First message time',s.time)+TX('stime','Phone clock',s.stime))
+ui(){const s=this.s;return sec('Chat app',PL('app','Choose the app',{imessage:'iMessage',whatsapp:'WhatsApp',instagram:'Instagram'},s.app)+TG('dark','Dark mode',s.dark))
+ +sec('Conversation',TX('name','Their name',s.name)+TX('status','Status line (online, last seen...)',s.status)+FB('avatar','Add their photo (optional)')+'<div class="ctl"><span>Messages</span>'+LE('msgs',{cols:[{t:'tog',on:'Me',off:'Them'},{ph:'Type a message',w:1}],blank:[false,''],add:'+ Add a message',start:()=>lines(s.msgs).map(l=>{l=l.trim();return l[0]==='>'?[true,l.slice(1).trim()]:[false,l]}),fmt:r=>r[1].trim()?((r[0]?'> ':'')+r[1].trim()):''})+'</div>'+hint('Tap Them / Me on a row to switch who sent it.'))
+ 
+ +sec('Details',TG('ticks','Show read ticks',s.ticks)+TX('time','First message time',s.time)+TX('stime','Phone clock',s.stime))
  +sec('Animation',hint('Messages appear one by one, with a typing bubble before each reply.')+'<div class="row2">'+AB('play','▶ Play')+AB('video','Save video','pri')+'</div>')
  +hint('This makes a made-up conversation. Please keep it fictional.')},
 msgs(){const s=this.s;let p=String(s.time).split(':').map(Number),h=p[0],m=p[1];if(isNaN(h)||isNaN(m)){h=21;m=2}
@@ -527,27 +534,6 @@ async act(a){const st=this.steps;
 };
 (function(){const P=TPL.pitch;['a','b'].forEach(t=>{for(let i=0;i<11;i++)P.tk.push({id:t+i,team:t,name:'',num:i+1,img:null})});P.tk.push({id:'ball',team:'x',name:'',num:0,img:null});P.applyForm('a');P.applyForm('b');P.steps[0].pos.ball=[.5,.5]})();
 
-/* ---------- Story: collect designs, play them like a video, then add a voice-over in the editor ---------- */
-const STORY={db:null,
- open(){return this.db||(this.db=new Promise((res,rej)=>{const r=indexedDB.open('umacut-story',1);r.onupgradeneeded=()=>r.result.createObjectStore('s',{autoIncrement:true});r.onsuccess=()=>res(r.result);r.onerror=rej}))},
- async all(){const db=await this.open();return new Promise(res=>{const out=[];const c=db.transaction('s').objectStore('s').openCursor();c.onsuccess=e=>{const k=e.target.result;if(k){out.push(k.value);k.continue()}else res(out)}})},
- async add(b){const db=await this.open();return new Promise(res=>{const tx=db.transaction('s','readwrite');tx.objectStore('s').add(b);tx.oncomplete=res})},
- async clear(){const db=await this.open();return new Promise(res=>{const tx=db.transaction('s','readwrite');tx.objectStore('s').clear();tx.oncomplete=res})}};
-async function storyUI(){try{const n=(await STORY.all()).length;$('storyBar').hidden=!n;$('stN').textContent='Story · '+n+(n===1?' slide':' slides')}catch(e){}}
-$('addStory').onclick=async()=>{if(!T||T.busy)return;SEL=null;
- if(Object.keys(T.v||{}).length&&window.cmExport){window.__cmGrab=async b=>{await STORY.add(b);storyUI();toast('Video added to story')};const ok=await cmExport();if(!ok)window.__cmGrab=null;return}
- EXP=true;render();const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92));EXP=false;draw();if(!b)return;await STORY.add(b);storyUI();toast('Added to story')};
-$('stClear').onclick=async()=>{await STORY.clear();storyUI();toast('Story cleared')};
-$('stPlay').onclick=async()=>{const list=await STORY.all();if(!list.length)return;const v=$('stView'),c=$('stCv'),x=c.getContext('2d');v.hidden=false;let stop=false,cur=null;$('stClose').onclick=()=>{stop=true;v.hidden=true;if(cur&&cur.pause)cur.pause()};
- c.width=1080;c.height=1350;
- for(const b of list){if(stop)break;const isV=/^video/.test(b.type);const el=isV?document.createElement('video'):await loadImg(b);
-  if(isV){el.src=URL.createObjectURL(b);el.playsInline=true;await new Promise(r=>{el.onloadeddata=r;el.onerror=r});cur=el;el.play().catch(()=>{})}
-  const w=el.videoWidth||el.naturalWidth,h=el.videoHeight||el.naturalHeight;if(w&&h&&b===list[0]){c.width=w;c.height=h}
-  const t0=performance.now(),dur=isV?(isFinite(el.duration)?el.duration:5):3;
-  await new Promise(res=>{const f=now=>{if(stop)return res();const t=(now-t0)/1000;if(t>=dur||(isV&&el.ended))return res();const z=isV?1:1+t/dur*.06;x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);const s=Math.min(c.width/w,c.height/h)*z;x.drawImage(el,(c.width-w*s)/2,(c.height-h*s)/2,w*s,h*s);requestAnimationFrame(f)};requestAnimationFrame(f)});
-  if(isV)el.pause()}
- v.hidden=true};
-$('stMake').onclick=async()=>{const list=await STORY.all();if(!list.length)return;const items=list.map((b,i)=>({blob:b,name:'slide-'+(i+1)+(/^video/.test(b.type)?(/mp4/.test(b.type)?'.mp4':'.webm'):'.jpg'),type:b.type||'image/jpeg'}));items.voice=true;
- await new Promise((res,rej)=>{const r=indexedDB.open('umacut-handoff',1);r.onupgradeneeded=()=>r.result.createObjectStore('q');r.onsuccess=()=>{const tx=r.result.transaction('q','readwrite');tx.objectStore('q').put({items,voice:true},'pending');tx.oncomplete=res;tx.onerror=rej};r.onerror=rej});
- await STORY.clear();location.href='/#handoff'};
-storyUI();
+/* ---------- Video: send this design to Animate (it is also kept in your library when you Save) ---------- */
+async function designBlob(){if(!T||T.busy)return null;SEL=null;arrUI();EXP=true;render();const b=await new Promise(r=>cv.toBlob(r,'image/png'));EXP=false;draw();return b}
+$('toVid').onclick=async()=>{const b=await designBlob();if(!b){toast('Could not make the design');return}await UMALIB.add(b,T.name,T.id);location.href='/animate.html#new'};
