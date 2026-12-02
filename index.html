@@ -1334,7 +1334,7 @@ function natClip(it,id,mask){const A=it.adj||{},fx=it.fx||{},look=(it.look||'nor
 async function natExport(xq){
   E.xq=xq;pause();closeSheet();const keepSel=E.sel;E.sel=null;E.exporting=true;setCanvasSize();const W=cv.width,H=cv.height,tot=total();
   let cancelled=false,result='ok';const bar=v=>$('expBar').style.width=Math.round(v*100)+'%';
-  $('expBox').hidden=false;bar(0);$('expMsg').textContent='Getting your clips ready…';
+  $('expBox').hidden=false;bar(0);$('expMsg').textContent='Preparing media…';
   $('expCancel').onclick=()=>{cancelled=true;Capacitor.nativePromise('SaveMedia','cancelExport',{}).catch(()=>{})};
   try{const ms=mains(),ovs=E.items.filter(i=>i.track==='overlay'&&i.kind==='video'),aus=E.items.filter(i=>i.track==='audio'),all=[...ms,...ovs,...aus];
     const clips=[],overlays=[],audio=[];
@@ -1342,10 +1342,10 @@ async function natExport(xq){
       if(it.track==='main')clips.push(natClip(it,id,it.mask&&it.mask!=='none'?await natMask(it,W,H):null));
       else if(it.track==='overlay')overlays.push({file:id,start:it.start,in:it.in||0,dur:it.dur,speed:it.speed||1,vol:it.vol==null?1:it.vol,fi:it.fi||0,fo:it.fo||0,x:it.x,y:it.y,scale:it.scale,op:it.op==null?1:it.op});
       else audio.push({file:id,start:it.start,in:it.in||0,dur:it.dur,speed:it.speed||1,vol:it.vol==null?1:it.vol,fi:it.fi||0,fo:it.fo||0})}
-    if(layerItems().length)$('expMsg').textContent='Drawing your text and stickers…';
+    if(layerItems().length)$('expMsg').textContent='Rendering text…';
     const layers=await natLayers(W,H,tot,p=>bar(.15+.15*p),()=>cancelled);
     if(cancelled)throw new Error('cancelled');
-    $('expMsg').textContent='Making your video with the iPhone video engine…';
+    $('expMsg').textContent='Exporting…';
     let done=false;const job=Capacitor.nativePromise('SaveMedia','exportVideo',{w:W,h:H,fps:xq.fps,muteMain:!!E.muteMain,bg:hexRgb(E.bg),clips,overlays,audio,layers});job.then(()=>done=true,()=>done=true);
     (async()=>{while(!done){await new Promise(r=>setTimeout(r,300));try{const {p}=await Capacitor.nativePromise('SaveMedia','exportProgress',{});if(!done)bar(.3+.7*p)}catch(e){}}})();
     await job;toast('Video saved to Photos')}
