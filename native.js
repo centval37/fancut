@@ -37,7 +37,7 @@ window.toPhotosBlob=async function(blob){
   const seen=(k)=>{try{return localStorage.getItem(k)==='1'}catch(_){return true}};
   const run=async()=>{let info=null;
     try{const r=await fetch((UMA_NATIVE?'https://umacut.online':'')+'/version.json',{cache:'no-store'});if(r.ok)info=await r.json()}catch(_){}
-    if(UMA_NATIVE&&info&&newer(info.version,APP_VER)&&!seen('uma-upd-'+info.version)){note('Update available · '+(info.title||'Umacut '+info.version),info.notes,'Update',()=>location.href=info.ios||'https://apps.apple.com/search?term=umacut','uma-upd-'+info.version);return}
+    if(UMA_NATIVE&&info&&newer(info.version,APP_VER)&&!seen('uma-upd-'+info.version)){note('Update available · '+(info.title||'Umacut '+info.version),info.notes,'Update',()=>location.href=info.ios||'https://apps.apple.com/app/umacut/id6840595849','uma-upd-'+info.version);return}
     // after an update: show what is new once
     let last=null;try{last=localStorage.getItem('uma-ver')}catch(_){}
     try{localStorage.setItem('uma-ver',APP_VER)}catch(_){}
