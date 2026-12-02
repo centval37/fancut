@@ -88,7 +88,7 @@ window.UMA_PARSE=P;
 /* ---------- live data (fixtures, results, tables, top scorers) ---------- */
 const COMPN={PL:'Premier League',PD:'La Liga',SA:'Serie A',BL1:'Bundesliga',FL1:'Ligue 1',CL:'Champions League',ELC:'Championship',DED:'Eredivisie',PPL:'Primeira Liga'};
 let LIVE_COMP='PL';try{LIVE_COMP=localStorage.getItem('uma-comp')||'PL'}catch(e){}
-const LIVE=kind=>window.UMA_LIVEBOX?UMA_LIVEBOX(kind):sec('Live data','<div class="pills" id="lvC">'+Object.keys(COMPN).map(k=>'<button type="button" data-v="'+k+'" aria-pressed="'+(k===LIVE_COMP)+'">'+COMPN[k]+'</button>').join('')+'</div>'+AB('live:'+kind,'⚡ Load latest '+({fixtures:'fixtures',results:'results',table:'table',scorers:'top scorers'}[kind])));
+const LIVE=()=>'',LIVE0=kind=>window.UMA_LIVEBOX?UMA_LIVEBOX(kind):sec('Live data','<div class="pills" id="lvC">'+Object.keys(COMPN).map(k=>'<button type="button" data-v="'+k+'" aria-pressed="'+(k===LIVE_COMP)+'">'+COMPN[k]+'</button>').join('')+'</div>'+AB('live:'+kind,'⚡ Load latest '+({fixtures:'fixtures',results:'results',table:'table',scorers:'top scorers'}[kind])));
 const hhmm=u=>{try{return new Date(u).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false})}catch(e){return ''}};
 const dday=u=>{try{return new Date(u).toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})}catch(e){return ''}};
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#lvC button');if(!b)return;LIVE_COMP=b.dataset.v;try{localStorage.setItem('uma-comp',LIVE_COMP)}catch(_){}b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
@@ -98,7 +98,7 @@ async function liveLoad(kind){toast('Loading…');let d;try{const base=window.UM
 /* ---------- controls shared by all football designs ---------- */
 const LOOK=s=>sec('Look',PL('theme','Theme',THN,s.theme)+PL('pat','Pattern',PAT,s.pat)+C('acc','Accent colour',s.acc||'#34d27b')+TG('caps','Title in capitals',s.caps)+TG('grainOn','Film grain',s.grainOn));
 const BGS=s=>sec('Background photo',FB('bg','Add background photo')+R('dim','Darken',0,100,s.dim)+AB('rmbg','Remove background photo'));
-const SMART=(ph)=>sec('Auto-fill','<label class="ctl"><span>Paste text from anywhere</span><textarea id="fxPaste" rows="3" placeholder="'+esc(ph)+'"></textarea></label>'+AB('smart','✨ Auto-fill design'));
+const SMART=()=>'',SMART0=(ph)=>sec('Auto-fill','<label class="ctl"><span>Paste text from anywhere</span><textarea id="fxPaste" rows="3" placeholder="'+esc(ph)+'"></textarea></label>'+AB('smart','✨ Auto-fill design'));
 function teamsUI(names){names=[...new Set(names.filter(Boolean).map(x=>x.trim()))].slice(0,24);if(!names.length)return '';
  return sec('Badges','<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+names.map(n=>'<label class="btn" style="padding:10px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(BADGE[bkey(n)]?'✓ ':'+ ')+esc(n)+'<input type="file" accept="image/*" data-f="'+esc(bkey(n))+'" hidden></label>').join('')+'</div>')}
 function photosUI(list){if(!list.length)return '';return sec('Photos','<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+list.map(([k,l])=>'<label class="btn" style="padding:10px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(media(k)?'✓ ':'+ ')+esc(l)+'<input type="file" accept="image/*,video/*" data-f="'+k+'" hidden></label>').join('')+'</div>')}
@@ -355,5 +355,5 @@ mk('fx_bracket',{name:'Knockout Bracket',s:{title:'Round of 16',sub:'Knockout st
    g.strokeStyle=t.acc;g.lineWidth=u*8;g.beginPath();g.arc(cx-u*52,cy-u*60,u*22,Math.PI*.5,Math.PI*1.5);g.stroke();g.beginPath();g.arc(cx+u*52,cy-u*60,u*22,-Math.PI*.5,Math.PI*.5);g.stroke()});wm(s,t)}});
 /* menu groups for the Templates page */
 window.UMA_FX={setComp:c=>{LIVE_COMP=c},getComp:()=>LIVE_COMP,kit,title,photosUI,SMART,mk,th,bg,crest,wm,tag,P,LOOK,BGS,COMPN,hhmm,dday,lum,media,U,THN,THEMES,person,teamsUI,BADGE,bkey,ini};
-window.FX_GROUPS=[['Matchday',['fx_live','fx_fixtures','fx_preview','fx_predict','fx_gameday']],['Results',['fx_fulltime','fx_results','fx_form']],['Line-ups',['fx_lineup','fx_squad']],['Stats & Tables',['fx_table','fx_ranked','fx_stats','fx_compare']],['Transfers & Rankings',['fx_transfer','fx_tier','fx_bracket']]];
+window.FX_GROUPS=[['Matchday',['fx_fixtures','fx_preview','fx_predict','fx_gameday']],['Results',['fx_fulltime','fx_results','fx_form']],['Line-ups',['fx_lineup','fx_squad']],['Stats & Tables',['fx_table','fx_ranked','fx_stats','fx_compare']],['Transfers & Rankings',['fx_transfer','fx_tier','fx_bracket']]];
 })();

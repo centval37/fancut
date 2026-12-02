@@ -110,7 +110,7 @@ let BL=[],SEL=null,STY=null,elKey='';
 const bst=k=>{const B=T.s._b||(T.s._b={});return B[k]||(B[k]={})};
 function blk(k,label,x,y,w,h,fn,o){o=o||{};const st=(T.s._b||{})[k]||{};
   const cx=x+w/2,cy=y+h/2,dx=(st.dx||0)*W,dy=(st.dy||0)*H,sc=st.s||1,rot=(st.r||0)*Math.PI/180;
-  BL.push({k,label,x,y,w,h,cx,cy,dx,dy,sc,rot,text:o.text!==false,hide:!!st.hide});
+  const bi={k,label,x,y,w,h,cx,cy,dx,dy,sc,rot,text:o.text!==false,hide:!!st.hide,txt:[]};BL.push(bi);
   if(st.hide)return;
   g.save();g.translate(cx+dx,cy+dy);if(rot)g.rotate(rot);if(sc!==1)g.scale(sc,sc);g.translate(-cx,-cy);
   if(st.op!=null&&st.op<1)g.globalAlpha*=st.op;
@@ -123,6 +123,7 @@ function blk(k,label,x,y,w,h,fn,o){o=o||{};const st=(T.s._b||{})[k]||{};
     if(st.fx==='shadow'){this.shadowColor='rgba(0,0,0,.6)';this.shadowBlur=h*.06+8;this.shadowOffsetY=h*.02+3}else if(st.fx==='glow'){this.shadowColor=st.gc||st.col||'#5b8cff';this.shadowBlur=Math.max(14,(+((this.font.match(/(\d+(?:\.\d+)?)px/)||[0,40])[1]))*.5);of.call(this,t,x2,y2,...r)}
     of.call(this,t,x2,y2,...r);this.font=pf;this.fillStyle=pfs;this.shadowColor=psc;this.shadowBlur=psb;this.shadowOffsetY=psy};
   if(st.wt||st.ff)g.strokeText=function(t,x2,y2,...r){const pf=this.font;this.font=wf(pf);os.call(this,t,x2,y2,...r);this.font=pf};
+  const f1=g.fillText;g.fillText=function(t,...r){if(t!=null&&bi.txt.length<40)bi.txt.push(String(t));return f1.call(this,t,...r)};
   try{fn()}finally{g.fillText=of;g.strokeText=os;STY=prev;g.restore()}}
 function blkLocal(b,px,py){let x=px-(b.cx+b.dx),y=py-(b.cy+b.dy);const c=Math.cos(-b.rot),s2=Math.sin(-b.rot);[x,y]=[x*c-y*s2,x*s2+y*c];return [x/b.sc+b.cx,y/b.sc+b.cy]}
 function blkHit(px,py){const pad=W*.015;for(let i=BL.length-1;i>=0;i--){const b=BL[i];if(b.hide)continue;const [x,y]=blkLocal(b,px,py);if(x>=b.x-pad&&x<=b.x+b.w+pad&&y>=b.y-pad&&y<=b.y+b.h+pad)return b}return null}
@@ -134,7 +135,29 @@ function elChips(){const box=$('elx');if(!box)return;const key=BL.map(b=>b.k+(b.
   box.innerHTML='<span>Layers</span>'+BL.map(b=>'<button type="button" data-k="'+b.k+'" aria-pressed="'+(SEL===b.k)+'"'+(b.hide?' class="off"':'')+'>'+esc(b.label)+'</button>').join('');
   box.querySelectorAll('button').forEach(x=>x.onclick=()=>selectEl(x.dataset.k))}
 function selectEl(k){SEL=k;arrUI();draw()}
-function arrUI(){const a=$('arr');if(!a)return;const b=BL.find(x=>x.k===SEL);if(!SEL||!b){a.hidden=true;return}const st=bst(SEL);a.hidden=false;$('atabs').classList.toggle('notxt',!b.text);if(!b.text&&APANE!=='pos')setPane('pos');
+/* ---------- edit the words and numbers of whatever element is tapped ---------- */
+const reEsc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function txtSources(b){const keys=Object.keys(T.s).filter(k=>k[0]!=='_'&&typeof T.s[k]==='string'&&T.s[k].trim()&&!/^(data:|blob:|#[0-9a-f]{3,8}$)/i.test(T.s[k]));
+  const strs=[...new Set((b.txt||[]).map(x=>x.trim()).filter(x=>x&&x.length<200))],low=strs.map(x=>x.toLowerCase()),out=[],seen=new Set();
+  const score=l=>{l=l.toLowerCase();let n=0;low.forEach(x=>{if(/[a-z]/.test(x)&&l.includes(x))n++});return n};
+  const find=str=>{const q=str.toLowerCase(),wb=/^\w/.test(str)&&/\w$/.test(str),re=new RegExp((wb?'(^|[^\\w])':'()')+reEsc(str)+(wb?'(?![\\w])':''),'i');let best=null;
+    keys.forEach(k=>{String(T.s[k]).split('\n').forEach((l,li)=>{const m=l.match(re);if(!m)return;const sc=(l.toLowerCase()===q?100:0)+score(l)*2-(l.length>80?1:0);
+      if(!best||sc>best.sc)best={k,li,pos:m.index+m[1].length,old:l.substr(m.index+m[1].length,str.length),sc}})});return best};
+  for(const str of strs){if(out.length>=8)break;let hits=[];const f=find(str);if(f)hits=[f];
+    else{const tk=str.split(/\s*[-–—:|·]\s*|\s+/).filter(Boolean);if(tk.length>1)tk.forEach(t=>{const h=find(t);if(h)hits.push(h)})}
+    hits.forEach(h=>{const id=h.k+':'+h.li+':'+h.pos;if(seen.has(id))return;seen.add(id);out.push(h)})}
+  return out}
+function edUI(b){const box=$('arEd');if(!box)return;const src=b?txtSources(b):[];box._src=src;
+  if(!src.length){box.hidden=true;box.innerHTML='';return}box.hidden=false;
+  box.innerHTML='<div class="arl">Text</div>'+src.map((h,i)=>'<input type="text" data-ei="'+i+'" value="'+esc(h.old)+'" enterkeyhint="done">').join('');
+  box.querySelectorAll('input').forEach(inp=>{const h=src[+inp.dataset.ei];
+    inp.oninput=()=>{const v=inp.value,ls=String(T.s[h.k]).split('\n'),l=ls[h.li]||'';ls[h.li]=l.slice(0,h.pos)+v+l.slice(h.pos+h.old.length);const d=v.length-h.old.length;
+      src.forEach(o=>{if(o!==h&&o.k===h.k&&o.li===h.li&&o.pos>h.pos)o.pos+=d});h.old=v;const nv=ls.join('\n');T.s[h.k]=nv;
+      const el=$('ctrls').querySelector('[data-k="'+h.k+'"]');if(el&&el.type!=='checkbox')el.value=nv;if(T.change)T.change(h.k,nv);draw()};
+    inp.onchange=()=>{if($('ctrls').querySelector('.le[data-le="'+h.k+'"]'))leMount($('ctrls'))};
+    inp.onkeydown=e=>{if(e.key==='Enter')inp.blur()}})}
+function arrUI(){const a=$('arr');if(!a)return;const b=BL.find(x=>x.k===SEL);if(!SEL||!b){a.hidden=true;a._k=null;return}
+  if(a._k!==SEL){a._k=SEL;edUI(b)}const st=bst(SEL);a.hidden=false;$('atabs').classList.toggle('notxt',!b.text);if(!b.text&&APANE!=='pos')setPane('pos');
   $('arName').textContent=b.label;$('arS').value=Math.round((st.s||1)*100);$('arSv').textContent=Math.round((st.s||1)*100)+'%';$('arR').value=Math.round(st.r||0);$('arRv').textContent=Math.round(st.r||0)+'°';
   $('arO').value=Math.round((st.op==null?1:st.op)*100);$('arOv').textContent=Math.round((st.op==null?1:st.op)*100)+'%';
   $('arTxt').hidden=!b.text;swUI('arCs',st.col);swUI('arOs',st.oc);plUI('arF',st.ff||'');plUI('arX',st.tex||'none');plUI('arE',st.fx||'');$('arL').value=st.ol||0;$('arLv').textContent=st.ol||0;
