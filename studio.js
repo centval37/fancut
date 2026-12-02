@@ -21,6 +21,7 @@ const fnt=(px,k,b)=>((STY&&STY.wt)?String(STY.wt):(b?'700':(WT[k]||'400')))+' '+
 /* drawing helpers */
 const iw=im=>im.naturalWidth||im.width,ih=im=>im.naturalHeight||im.height;
 function loadImg(f){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('img'));i.src=URL.createObjectURL(f)})}
+async function fastImg(f,max){try{if(window.createImageBitmap){const b0=await createImageBitmap(f);const sc=Math.min(1,max/Math.max(b0.width,b0.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(b0.width*sc));c.height=Math.max(1,Math.round(b0.height*sc));const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(b0,0,0,c.width,c.height);b0.close&&b0.close();return c}}catch(e){}return toCanvas(await loadImg(f),max)}
 function toCanvas(im,max){const w=iw(im),h=ih(im),s=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(h*s));c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c}
 function cover(im,x,y,w,h){const s=Math.max(w/im.width,h/im.height),dw=im.width*s,dh=im.height*s;g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.drawImage(im,x+(w-dw)/2,y+(h-dh)/2,dw,dh);g.restore()}
 function rr(x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
@@ -79,7 +80,7 @@ function bind(){
     const f=e.target.files[0];if(!f)return;const k=inp.dataset.f;
     if(/^video\//.test(f.type)&&window.cmVid){cmVid(f,k,true);e.target.value='';return}
     if(T.v&&T.v[k]){T.v[k].pause();T.v[k].remove();delete T.v[k]}
-    try{const c=toCanvas(await loadImg(f),T.maxImg||2000);T.im[k]=c;if(T.onImg)T.onImg(k,c);draw()}
+    try{const c=await fastImg(f,T.maxImg||2000);T.im[k]=c;if(T.onImg)T.onImg(k,c);draw()}
     catch(err){toast('That photo could not be opened. Try another one.')}
     e.target.value=''}});
   box.querySelectorAll('[data-a]').forEach(b=>{b.onclick=()=>{if(b.dataset.a==='play'&&window.cmPlay&&!T.cm)cmPlay();else if(T.act)T.act(b.dataset.a)}});
@@ -152,6 +153,12 @@ function arrBind(){document.querySelectorAll('#atabs button').forEach(x=>x.oncli
   $('arW').querySelectorAll('button').forEach(x=>x.onclick=()=>{bst(SEL).wt=x.dataset.v||null;up()});
   $('arRe').onclick=()=>{const B=T.s._b||{};delete B[SEL];up()};$('arHide').onclick=()=>{const st=bst(SEL);st.hide=!st.hide;up()};
   $('arCtr').onclick=()=>{const b=BL.find(x=>x.k===SEL);if(!b)return;const st=bst(SEL);st.dx=(W/2-b.cx)/W;up()}}
+/* ---------- render engine: fast mode while a finger is moving, full quality when it stops ---------- */
+let LIVE=false,liveT=0;
+(function(){const P=CanvasRenderingContext2D.prototype,d=Object.getOwnPropertyDescriptor(P,'shadowBlur'),df=Object.getOwnPropertyDescriptor(P,'filter');
+ if(d&&d.set)Object.defineProperty(g,'shadowBlur',{get(){return d.get.call(this)},set(v){d.set.call(this,LIVE?Math.min(v,4):v)},configurable:true});
+ if(df&&df.set)Object.defineProperty(g,'filter',{get(){return df.get.call(this)},set(v){df.set.call(this,LIVE&&/blur/.test(v)?'none':v)},configurable:true})})();
+function goLive(){LIVE=true;clearTimeout(liveT);liveT=setTimeout(()=>{LIVE=false;draw()},160)}
 /* pointer: tap an element to select it, drag to move, pinch to resize and turn */
 let ptr=false,adrag=null;const pts=new Map();
 cv.addEventListener('pointerdown',e=>{if(!T||T.busy)return;const p=pt(e);pts.set(e.pointerId,p);
@@ -160,7 +167,7 @@ cv.addEventListener('pointerdown',e=>{if(!T||T.busy)return;const p=pt(e);pts.set
   if(hit){e.preventDefault();cv.setPointerCapture(e.pointerId);SEL=hit.k;const st=bst(SEL);adrag={p0:p,dx0:st.dx||0,dy0:st.dy||0,moved:false};arrUI();draw();return}
   if(SEL){SEL=null;arrUI()}
   if(!T.down){draw();return}e.preventDefault();ptr=true;cv.setPointerCapture(e.pointerId);T.down(p[0],p[1]);draw()});
-cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const p=pt(e);pts.set(e.pointerId,p);
+cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;goLive();const p=pt(e);pts.set(e.pointerId,p);
   if(adrag&&adrag.pinch&&pts.size>=2){const [a,b]=[...pts.values()],st=bst(SEL);st.s=clamp(adrag.s0*Math.hypot(a[0]-b[0],a[1]-b[1])/Math.max(1,adrag.d0),.15,5);
     let r=adrag.r0+(Math.atan2(b[1]-a[1],b[0]-a[0])-adrag.a0)*180/Math.PI;r=((r+540)%360)-180;if(Math.abs(r)<4)r=0;st.r=r;arrUI();draw();return}
   if(adrag&&!adrag.pinch){const st=bst(SEL),b=BL.find(x=>x.k===SEL);let dx=adrag.dx0+(p[0]-adrag.p0[0])/W,dy=adrag.dy0+(p[1]-adrag.p0[1])/H;
