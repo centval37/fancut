@@ -1,6 +1,6 @@
 /* Umacut service worker: keeps the app working offline.
    Network first, so new versions show up as soon as you are online. */
-const CACHE='umacut-v16';
+const CACHE='umacut-v17';
 const SHELL=['/','/index.html','/studio.html','/studio.js','/more.js','/extra.js','/commentary.js','/native.js','/textkit.js','/music.js','/voice.html','/camera.html','/canvas.html','/teleprompter.html','/manifest.webmanifest','/icons/icon-192.png','/icons/icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

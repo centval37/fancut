@@ -4,11 +4,12 @@
 /* ================= 7. RANKING CHART ================= */
 function niceStep(max){const p=Math.pow(10,Math.floor(Math.log10(max))),m=max/p;return (m<=1.2?.2:m<=2.5?.5:m<=5?1:2)*p}
 const numTxt=v=>String(Number(v.toFixed(6)));
-TPL.rank={name:'Ranking Chart',fmt:'1080x1350',im:{},
-s:{title:'Top 10 African Countries by Foreign Resident Population (in Millions)',rows:'Egypt 🇪🇬 | 10.5\nSouth Africa 🇿🇦 | 3\nCôte d\'Ivoire 🇨🇮 | 2.56\nUganda 🇺🇬 | 1.84\nSudan 🇸🇩 | 1.38\nNigeria 🇳🇬 | 1.31\nKenya 🇰🇪 | 1.16\nEthiopia 🇪🇹 | 1.1\nDR Congo 🇨🇩 | 0.95\nSouth Sudan 🇸🇸 | 0.88',unit:' M',theme:'dark',bar:'#5b8cff',xlab:'Foreign Residents (Millions)',ylab:'Country',sort:true,shown:null},
+TPL.rank={name:'Charts',fmt:'1080x1350',im:{},
+s:{title:'Top 10 African Countries by Foreign Resident Population (in Millions)',rows:'Egypt 🇪🇬 | 10.5\nSouth Africa 🇿🇦 | 3\nCôte d\'Ivoire 🇨🇮 | 2.56\nUganda 🇺🇬 | 1.84\nSudan 🇸🇩 | 1.38\nNigeria 🇳🇬 | 1.31\nKenya 🇰🇪 | 1.16\nEthiopia 🇪🇹 | 1.1\nDR Congo 🇨🇩 | 0.95\nSouth Sudan 🇸🇸 | 0.88',unit:' M',theme:'dark',bar:'#5b8cff',xlab:'Foreign Residents (Millions)',ylab:'Country',sort:true,shown:null,type:'bar',multi:false},
 ui(){const s=this.s;return sec('Your chart',TX('title','Title',s.title,2)+'<div class="ctl"><span>Rows</span>'+LE('rows',{cols:[{ph:'Name',w:3},{ph:'🏳️',w:1,max:12},{ph:'Number',w:2,m:'decimal'}],blank:['','',''],add:'+ Add a row',start:()=>lines(s.rows).map(l=>{const i=l.lastIndexOf('|'),a=splitFlag(i<0?l:l.slice(0,i));return [a[0],a[1],i<0?'':l.slice(i+1).trim()]}),fmt:r=>(r[0].trim()||r[1])?(r[0].trim()+(r[1]?' '+r[1].trim():'')+' | '+r[2].trim()):''})+'</div>'+hint('Flag: paste a flag emoji in the middle box (optional). The biggest number goes on top automatically.')+TG('sort','Sort biggest to smallest',s.sort))
  +sec('Labels',TX('unit','After each number (for example M, %, k)',s.unit)+TX('xlab','Bottom label',s.xlab)+TX('ylab','Side label',s.ylab))
- +sec('Look',PL('theme','Style',{dark:'Dark',light:'Light'},s.theme)+C('bar','Bar colour',s.bar))
+ +sec('Chart type',PL('type','Type',{bar:'Bars',column:'Columns',line:'Line',area:'Area',pie:'Pie',donut:'Donut',rings:'Rings',lollipop:'Lollipop',bubble:'Bubbles'},s.type))
+ +sec('Look',PL('theme','Style',{dark:'Dark',light:'Light',blue:'Blue',paper:'Paper'},s.theme)+C('bar','Main colour',s.bar)+TG('multi','Many colours',s.multi))
  +sec('Animation',hint('Bars grow one by one and the numbers count up.')+'<div class="row2">'+AB('play','▶ Play')+AB('video','Save video','pri')+'</div>')},
 parse(){const out=[];this.s.rows.split('\n').forEach(l=>{const i=l.lastIndexOf('|');if(i<0)return;const label=l.slice(0,i).trim(),raw=l.slice(i+1).trim(),v=parseFloat(raw.replace(/,/g,''));if(!label||isNaN(v))return;out.push({label:label,v:v,dec:(raw.split('.')[1]||'').replace(/\D.*/,'').length})});
  if(this.s.sort)out.sort((a,b)=>b.v-a.v);return out.slice(0,20)},
@@ -18,13 +19,14 @@ async act(a){if(this.busy)return;const total=3.6;
  if(a==='play'){this.busy=true;await runAnim(total,t=>{this.anim(t);render()});this.busy=false;this.end();draw()}
  else if(a==='video'){const b=await recordVideo(total,t=>this.anim(t));if(b)showVideo(b)}},
 draw(){const s=this.s,u=W/1080,rows=this.parse(),n=rows.length,dk=s.theme==='dark';
- const P=dk?{bg:'#1b1c20',card:'#25272e',tx:'#f1f1f3',sub:'#a9acb5',gr:'rgba(255,255,255,.10)'}:{bg:'#e9ecf1',card:'#ffffff',tx:'#16181d',sub:'#5b6070',gr:'rgba(0,0,0,.10)'};
+ const P={dark:{bg:'#1b1c20',card:'#25272e',tx:'#f1f1f3',sub:'#a9acb5',gr:'rgba(255,255,255,.10)'},light:{bg:'#e9ecf1',card:'#ffffff',tx:'#16181d',sub:'#5b6070',gr:'rgba(0,0,0,.10)'},blue:{bg:'#0b1f4d',card:'#102a66',tx:'#ffffff',sub:'#a8bdf0',gr:'rgba(255,255,255,.12)'},paper:{bg:'#efe8dc',card:'#fbf7f0',tx:'#2a241c',sub:'#7a6d5c',gr:'rgba(60,40,10,.12)'}}[s.theme]||{bg:'#1b1c20',card:'#25272e',tx:'#f1f1f3',sub:'#a9acb5',gr:'rgba(255,255,255,.10)'};
  g.fillStyle=P.bg;g.fillRect(0,0,W,H);
  const cx0=u*40,cy0=u*40,cw=W-u*80,ch=H-u*80;g.fillStyle=P.card;rr(cx0,cy0,cw,ch,u*44);g.fill();
  g.fillStyle=P.tx;g.font=fnt(u*50,'Sans',true);g.textAlign='left';g.textBaseline='top';
  const tl=wrap(s.title,cw-u*104);blk('title','Title',cx0+u*52,cy0+u*54,cw-u*104,tl.length*u*62,()=>tl.forEach((l,i)=>g.fillText(l,cx0+u*52,cy0+u*54+i*u*62)));
  const top=cy0+u*54+tl.length*u*62+u*40,bot=cy0+ch-u*140;
  if(!n){g.fillStyle=P.sub;g.font=fnt(u*36,'Sans');g.textAlign='center';g.fillText('Add rows below, like  Egypt | 10.5',W/2,H/2);return}
+ if(s.type&&s.type!=='bar'){blk('chart','Chart',cx0+u*20,top-u*20,cw-u*40,bot-top+u*140,()=>chartAlt(s,rows,P,cx0+u*52,top,cw-u*104,bot-top+u*60));return}
  blk('chart','Chart',cx0+u*20,top-u*20,cw-u*40,bot-top+u*140,()=>{g.font=fnt(u*34,'Sans');let lw=0;rows.forEach(r=>{lw=Math.max(lw,g.measureText(r.label).width)});
  const x0=cx0+u*52+(s.ylab.trim()?u*62:0)+lw+u*26,x1=cx0+cw-u*160,mx=Math.max.apply(null,rows.map(r=>r.v)),mxv=mx>0?mx:1,st=niceStep(mxv),top2=Math.ceil(mxv/st-1e-9)*st,sc=(x1-x0)/top2;
  g.font=fnt(u*25,'Sans');g.textBaseline='middle';
@@ -32,12 +34,43 @@ draw(){const s=this.s,u=W/1080,rows=this.parse(),n=rows.length,dk=s.theme==='dar
  const p=s.shown==null?1:s.shown,rh=(bot-top)/n,ease=k=>1-Math.pow(1-k,3);
  rows.forEach((r,i)=>{const cy=top+rh*(i+.5),bh=Math.min(rh*.74,u*74),e=ease(clamp(p*1.5-i*.07,0,1)),bw=Math.max(0,r.v*sc*e);
   g.fillStyle=P.sub;g.font=fnt(u*34,'Sans');g.textAlign='right';g.fillText(r.label,x0-u*20,cy);
-  if(bw>0){g.fillStyle=s.bar;rr(x0,cy-bh/2,Math.max(bw,u*6),bh,u*12);g.fill()}
+  if(bw>0){g.fillStyle=s.multi?CPAL[i%CPAL.length]:s.bar;rr(x0,cy-bh/2,Math.max(bw,u*6),bh,u*12);g.fill()}
   if(e>.02){g.fillStyle=P.tx;g.globalAlpha=.85;g.font=fnt(u*34,'Sans');g.textAlign='left';g.fillText((r.v*e).toFixed(r.dec)+s.unit,x0+bw+u*16,cy);g.globalAlpha=1}});
  g.fillStyle=P.sub;g.font=fnt(u*38,'Sans',true);g.textAlign='center';g.textBaseline='middle';
  if(s.xlab.trim())g.fillText(s.xlab,(x0+x1)/2,bot+u*100);
  if(s.ylab.trim()){g.save();g.translate(cx0+u*52+u*24,(top+bot)/2);g.rotate(-Math.PI/2);g.fillText(s.ylab,0,0);g.restore()}})}
 };
+
+const CPAL=['#5b8cff','#34d399','#fbbf24','#f472b6','#a78bfa','#f97316','#22d3ee','#ef4444','#84cc16','#e879f9','#14b8a6','#facc15'];
+function chartAlt(s,rows,P,x,y,w,h){const u=W/1080,n=rows.length,p=s.shown==null?1:s.shown,ease=k=>1-Math.pow(1-k,3),col=i=>s.multi||['pie','donut','rings','bubble'].includes(s.type)?CPAL[i%CPAL.length]:s.bar,
+  mx=Math.max(...rows.map(r=>r.v),1e-9),tot=rows.reduce((a,r)=>a+Math.max(0,r.v),0)||1,val=(r,e)=>(r.v*e).toFixed(r.dec)+s.unit,t=s.type;
+ g.textBaseline='middle';
+ if(t==='column'||t==='line'||t==='area'||t==='lollipop'){const lb=u*90,ch=h-lb-u*30,st=niceStep(mx),top=Math.ceil(mx/st-1e-9)*st,sc=ch/top,cw=w/n,y0=y+u*30+ch;
+  g.font=fnt(u*24,'Sans');for(let v=0;v<=top+st*.001;v+=st){const yy=y0-v*sc;g.strokeStyle=P.gr;g.lineWidth=u*2;g.beginPath();g.moveTo(x,yy);g.lineTo(x+w,yy);g.stroke()}
+  const pts=rows.map((r,i)=>{const e=ease(clamp(p*1.5-i*.06,0,1));return [x+cw*(i+.5),y0-r.v*sc*e,e]});
+  if(t==='area'||t==='line'){const e=ease(clamp(p*1.2,0,1)),k=Math.max(1,Math.ceil(n*e));g.save();g.beginPath();g.rect(x,y,x+w*e,h+u*40);g.clip();
+   if(t==='area'){const gr=g.createLinearGradient(0,y,0,y0);gr.addColorStop(0,s.bar+'cc');gr.addColorStop(1,s.bar+'08');g.fillStyle=gr;g.beginPath();g.moveTo(pts[0][0],y0);pts.forEach(q=>g.lineTo(q[0],y0-(y0-q[1])/Math.max(q[2],.0001)));g.lineTo(pts[n-1][0],y0);g.closePath();g.fill()}
+   g.strokeStyle=s.bar;g.lineWidth=u*9;g.lineJoin='round';g.lineCap='round';g.beginPath();pts.forEach((q,i)=>{const yy=y0-(y0-q[1])/Math.max(q[2],.0001);i?g.lineTo(q[0],yy):g.moveTo(q[0],yy)});g.stroke();
+   pts.forEach((q,i)=>{const yy=y0-(y0-q[1])/Math.max(q[2],.0001);g.fillStyle=P.card;g.beginPath();g.arc(q[0],yy,u*13,0,7);g.fill();g.lineWidth=u*6;g.strokeStyle=s.bar;g.stroke();g.fillStyle=P.tx;g.font=fnt(u*28,'Sans',true);g.textAlign='center';g.fillText(val(rows[i],1),q[0],yy-u*42)});g.restore()}
+  else pts.forEach((q,i)=>{const bw=Math.min(cw*.62,u*110);g.fillStyle=col(i);
+   if(t==='column'){if(y0-q[1]>0){rr(q[0]-bw/2,q[1],bw,y0-q[1],u*14);g.fill()}}
+   else{g.strokeStyle=col(i);g.lineWidth=u*8;g.beginPath();g.moveTo(q[0],y0);g.lineTo(q[0],q[1]);g.stroke();g.beginPath();g.arc(q[0],q[1],u*26,0,7);g.fill()}
+   if(q[2]>.02){g.fillStyle=P.tx;g.font=fnt(u*28,'Sans',true);g.textAlign='center';g.fillText(val(rows[i],q[2]),q[0],q[1]-u*(t==='lollipop'?58:30))}});
+  g.fillStyle=P.sub;g.font=fnt(Math.min(u*28,cw*.2),'Sans');g.textAlign='center';rows.forEach((r,i)=>{const L=wrap(r.label,cw*.95).slice(0,2);L.forEach((l,j)=>g.fillText(l,x+cw*(i+.5),y0+u*34+j*u*32))});return}
+ if(t==='pie'||t==='donut'){const R=Math.min(w*.42,h*.36),cx=x+w/2,cy=y+R+u*20;let a=-Math.PI/2;const e=ease(clamp(p*1.3,0,1));
+  rows.forEach((r,i)=>{const sw=Math.max(0,r.v)/tot*Math.PI*2*e;g.fillStyle=col(i);g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,R,a,a+sw);g.closePath();g.fill();g.strokeStyle=P.card;g.lineWidth=u*6;g.stroke();
+   if(sw>.25&&e>.9){const m=a+sw/2,rr2=t==='donut'?R*.78:R*.64;g.fillStyle='#fff';g.font=fnt(u*30,'Sans',true);g.textAlign='center';g.fillText(Math.round(r.v/tot*100)+'%',cx+Math.cos(m)*rr2,cy+Math.sin(m)*rr2)}a+=sw});
+  if(t==='donut'){g.fillStyle=P.card;g.beginPath();g.arc(cx,cy,R*.56,0,7);g.fill();g.fillStyle=P.tx;g.font=fnt(u*58,'Sans',true);g.textAlign='center';g.fillText(numTxt(Math.round(tot*e*100)/100)+s.unit,cx,cy-u*6);g.fillStyle=P.sub;g.font=fnt(u*26,'Sans');g.fillText('Total',cx,cy+u*44)}
+  const ly=cy+R+u*60,cols=n>5?2:1,lw=w/cols,lh=u*50;g.font=fnt(u*30,'Sans');g.textAlign='left';rows.forEach((r,i)=>{const c=i%cols,rw=Math.floor(i/cols),lx=x+c*lw+u*20,yy=ly+rw*lh;if(yy>y+h+u*40)return;g.fillStyle=col(i);rr(lx,yy-u*13,u*26,u*26,u*7);g.fill();g.fillStyle=P.tx;g.fillText(r.label+'  ·  '+r.v+s.unit,lx+u*40,yy)});return}
+ if(t==='rings'){const k=Math.min(n,6),cols=k>3?2:1,rowsN=Math.ceil(k/cols),cw=w/cols,chh=h/rowsN,R=Math.min(cw,chh)*.3;
+  rows.slice(0,6).forEach((r,i)=>{const cx=x+cw*((i%cols)+.5),cy=y+chh*(Math.floor(i/cols)+.42),e=ease(clamp(p*1.5-i*.08,0,1)),f=clamp(r.v/mx,0,1)*e;
+   g.lineCap='round';g.lineWidth=R*.28;g.strokeStyle=P.gr;g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();g.strokeStyle=col(i);g.beginPath();g.arc(cx,cy,R,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(.001,f));g.stroke();
+   g.fillStyle=P.tx;g.font=fnt(R*.42,'Sans',true);g.textAlign='center';g.fillText(val(r,e),cx,cy);g.fillStyle=P.sub;g.font=fnt(Math.min(u*30,R*.3),'Sans');g.fillText(r.label,cx,cy+R+R*.45)});return}
+ if(t==='bubble'){const R0=Math.min(w,h)*.2,pl=[];rows.forEach((r,i)=>{const R=Math.max(u*40,Math.sqrt(Math.max(0,r.v)/mx)*R0);let best=null;
+   for(let a=0;a<360&&!best;a+=7)for(let d=0;d<Math.max(w,h)&&!best;d+=u*12){const cx=x+w/2+Math.cos(a*.0175+i)*d,cy=y+h*.46+Math.sin(a*.0175+i)*d*.9;
+    if(cx-R<x||cx+R>x+w||cy-R<y||cy+R>y+h)continue;if(pl.every(q=>Math.hypot(q[0]-cx,q[1]-cy)>q[2]+R+u*8))best=[cx,cy,R]}
+   if(best){pl.push(best);const e=ease(clamp(p*1.5-i*.07,0,1));g.fillStyle=col(i);g.globalAlpha=.92;g.beginPath();g.arc(best[0],best[1],R*e,0,7);g.fill();g.globalAlpha=1;
+    if(e>.5){g.fillStyle='#fff';g.textAlign='center';g.font=fnt(Math.min(R*.36,u*46),'Sans',true);g.fillText(val(r,1),best[0],best[1]-R*.12);g.font=fnt(Math.min(R*.24,u*28),'Sans');g.fillText(r.label.slice(0,14),best[0],best[1]+R*.25)}}});return}}
 
 /* ================= 8. MAP & CALLOUTS ================= */
 TPL.map={name:'Map Callouts',fmt:'1920x1080',im:{},maxImg:2600,
@@ -89,7 +122,7 @@ function silPath(pts,cx,bottom,k,dir){
 function silFromImage(im,v){const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);const id=x.getImageData(0,0,c.width,c.height),d=id.data;
  for(let i=0;i<d.length;i+=4){const bg=d[i+3]<20||(d[i]>232&&d[i+1]>232&&d[i+2]>232);d[i]=d[i+1]=d[i+2]=v;d[i+3]=bg?0:255}x.putImageData(id,0,0);return c}
 TPL.then={name:'Then vs Now',fmt:'1080x1350',im:{},maxImg:900,
-s:{showHead:true,name:'MEN AFFAIRS',handle:'@men_affairs',verified:true,bg:'light',cap1l:'28 years',cap1r:'23 years',e1l:'❤️👰',e1r:'✈️💰💃',mid:'5 years later',e2l:'😂😂',e2r:'💍👰👫❤️',usePhoto:false,flipL:false,flipR:false},
+s:{showHead:true,name:'UMACUT',handle:'@umacut',verified:true,bg:'light',cap1l:'28 years',cap1r:'23 years',e1l:'❤️👰',e1r:'✈️💰💃',mid:'5 years later',e2l:'😂😂',e2r:'💍👰👫❤️',usePhoto:false,flipL:false,flipR:false},
 sil:{},
 ui(){const s=this.s;return sec('Top: before',TX('cap1l','Left caption',s.cap1l)+TX('e1l','Left thoughts (emojis)',s.e1l)+TX('cap1r','Right caption',s.cap1r)+TX('e1r','Right thoughts (emojis)',s.e1r))
  +sec('Bottom: after',TX('mid','Caption in the middle',s.mid)+TX('e2l','Left thoughts (emojis)',s.e2l)+TX('e2r','Right thoughts (emojis)',s.e2r))
@@ -120,7 +153,7 @@ draw(){const s=this.s,u=W/1080,v=H/1350,dk=s.bg==='dark',ink=dk?'#f3f3f3':'#0000
 
 /* ================= 10. PRODUCT CARDS ================= */
 TPL.shop={name:'Product Showcase',fmt:'1080x1920',im:{},maxImg:900,photos:[],sel:0,
-s:{store:'SPAR Market',pill:'Fast Meals',section:'Quick Foods',items:'Haldirams Special Samosa, 200G | ₦3,300.00\nCantina Mexicana 12 Tacos Kit 325G | ₦14,820.00\nBakefield Flour Moimoi Mix, 420G | ₦3,620.00\nGits Ready Meals Paneer Makhani 285G | ₦8,955.00\nGits Ready Meals Matar Paneer 285G | ₦8,955.00\nSpicy Noodles Pack, 5 x 70G | ₦4,100.00',accent:'#e9b44c',scroll:0},
+s:{store:'Umacut Market',pill:'Fast Meals',section:'Quick Foods',items:'Crispy Veggie Samosa, 200G | ₦3,300.00\nFamily Tacos Kit, 325G | ₦14,820.00\nMoimoi Mix, 420G | ₦3,620.00\nCreamy Paneer Curry, 285G | ₦8,955.00\nGarden Peas Curry, 285G | ₦8,955.00\nSpicy Noodles Pack, 5 x 70G | ₦4,100.00',accent:'#e9b44c',scroll:0},
 list(){const out=[];this.s.items.split('\n').forEach(l=>{if(!l.trim())return;const i=l.lastIndexOf('|');out.push(i<0?{n:l.trim(),p:''}:{n:l.slice(0,i).trim(),p:l.slice(i+1).trim()})});return out.slice(0,16)},
 ui(){const s=this.s,L=this.list(),cur=L[this.sel];return sec('Store',TX('store','Store or app name',s.store)+TX('pill','Tag at the top',s.pill)+TX('section','Section title',s.section)+C('accent','Tag colour',s.accent))
  +sec('Products','<div class="ctl"><span>Products</span>'+LE('items',{cols:[{ph:'Product name',w:3},{ph:'Price',w:2}],blank:['',''],add:'+ Add a product',start:()=>lines(s.items).map(l=>{const i=l.lastIndexOf('|');return i<0?[l.trim(),'']:[l.slice(0,i).trim(),l.slice(i+1).trim()]}),fmt:r=>r[0].trim()?(r[0].trim()+' | '+r[1].trim()):''})+'</div>'+hint('Tap a product on the picture to select it, then add its photo.')+(cur?'<p class="hint"><b style="color:#f2eee8">Selected:</b> '+esc(cur.n)+'</p>'+FB('itimg','Add photo for the selected product')+AB('rmimg','Remove its photo'):''))
@@ -170,7 +203,7 @@ function tick(x,y,r){g.fillStyle='#1d9bf0';g.beginPath();g.arc(x,y,r,0,7);g.fill
 
 /* ---- Post screenshot (X style) ---- */
 TPL.tweet={name:'Post Screenshot',fmt:'1080x1350',im:{},
-s:{name:'Daily Facts',handle:'@dailyfacts',verified:true,text:'Nobody:\n\nAbsolutely nobody:\n\nMe at 3am researching how penguins sleep.',time:'9:41 PM · Nov 29, 2026',replies:'1.2K',reposts:'8.4K',likes:'96K',views:'2.1M',dark:true,size:6.6,bg:'#0b0b0c'},
+s:{name:'Umacut',handle:'@umacut',verified:true,text:'Nobody:\n\nAbsolutely nobody:\n\nMe at 3am researching how penguins sleep.',time:'9:41 PM · Nov 29, 2026',replies:'1.2K',reposts:'8.4K',likes:'96K',views:'2.1M',dark:true,size:6.6,bg:'#0b0b0c'},
 ui(){const s=this.s;return sec('Who posted',TX('name','Name',s.name)+TX('handle','Handle',s.handle)+TG('verified','Blue verified tick',s.verified)+FB('avatar','Add profile photo'))
  +sec('The post',TX('text','Post text',s.text,5)+FB('pic','Add a picture to the post')+TX('time','Time and date',s.time))
  +sec('Numbers',TX('replies','Replies',s.replies)+TX('reposts','Reposts',s.reposts)+TX('likes','Likes',s.likes)+TX('views','Views',s.views))
@@ -200,7 +233,7 @@ ui(){const s=this.s;return sec('Picture',FB('photo','Add the news photo')+AB('rm
  +sec('Bottom bar',TX('channel','Channel name',s.channel)+TX('ticker','Scrolling line',s.ticker,2)+C('red','Colour',s.red))},
 act(a){if(a==='rmphoto'){delete this.im.photo;draw()}},
 draw(){const s=this.s,u=W/1080,im=this.im.photo;
- if(im)cover(im,0,0,W,H);else{const gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,'#1b2a41');gr.addColorStop(1,'#0c1220');g.fillStyle=gr;g.fillRect(0,0,W,H);if(!EXP){g.fillStyle='rgba(255,255,255,.3)';g.font=fnt(u*44,'Sans');g.textAlign='center';g.textBaseline='middle';g.fillText('Add your photo below',W/2,H*.33)}}
+ if(im)cover(im,0,0,W,H);else{const gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,'#1b2a41');gr.addColorStop(1,'#0c1220');g.fillStyle=gr;g.fillRect(0,0,W,H);if(!EXP){g.fillStyle='rgba(255,255,255,.3)';g.font=fnt(u*44,'Sans');g.textAlign='center';g.textBaseline='middle';g.fillText('Add photo',W/2,H*.33)}}
  const bar=u*120,fs=u*s.size*10;g.font=fnt(fs,'Bricolage',true);const L=wrap(s.head.toUpperCase(),W-u*140).slice(0,5),lh=fs*1.12,hb=L.length*lh+u*60,tagH=u*84;
  const by=H-bar-hb-u*20,gr=g.createLinearGradient(0,by-u*300,0,by);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.55)');g.fillStyle=gr;g.fillRect(0,by-u*300,W,u*300);
  blk('head','Headline bar',0,by,W,hb,()=>{g.fillStyle='#ffffff';g.fillRect(0,by,W,hb);g.fillStyle='#111';g.font=fnt(fs,'Bricolage',true);g.textAlign='left';g.textBaseline='middle';L.forEach((l,i)=>{g.fillText(l,u*60,by+u*30+i*lh+lh/2)})});g.fillStyle=s.red;g.font=fnt(u*46,'Sans',true);const tw=g.measureText(s.tag).width+u*(s.live?130:80);
@@ -227,7 +260,7 @@ draw(){const s=this.s,u=W/1080,h2=W/2,rows=lines(s.stats).map(l=>l.split('|').ma
 
 /* ---- Quote card ---- */
 TPL.quote={name:'Quote Card',fmt:'1080x1350',im:{},
-s:{text:'You do not rise to the level of your goals. You fall to the level of your systems.',who:'James Clear',role:'Author',bg:'#14110f',ink:'#f5efe6',accent:'#ff5a3c',font:'Serif',round:true},
+s:{text:'Small steps every single day will build the life you keep dreaming about.',who:'Umacut',role:'Daily motivation',bg:'#14110f',ink:'#f5efe6',accent:'#ff5a3c',font:'Serif',round:true},
 ui(){const s=this.s;return sec('Quote',TX('text','The quote',s.text,5)+TX('who','Said by',s.who)+TX('role','Small line under the name (optional)',s.role)+FB('avatar','Add their photo (optional)'))
  +sec('Look',PL('font','Font',{Serif:'Classic',Bricolage:'Modern',Anton:'Bold'},s.font)+C('bg','Background',s.bg)+C('ink','Text colour',s.ink)+C('accent','Accent colour',s.accent)+TG('round','Round photo',s.round))},
 draw(){const s=this.s,u=W/1080;g.fillStyle=s.bg;g.fillRect(0,0,W,H);

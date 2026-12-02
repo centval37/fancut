@@ -94,7 +94,7 @@ draw(){const s=this.s,u=W/1080,sd=s.seed*97;let k=0;const r=()=>rnd2(sd+(k++)*1.
 
 /* ---- 18. Photo + post ---- */
 TPL.ppost={name:'Photo Caption Post',fmt:'1080x1080',im:{},maxImg:2000,
-s:{head:'COPYCAT SYNDROME',name:'Ada Okafor',handle:'@ada.builds',verified:true,text:'COPYCAT SYNDROME IS REAL! 😭😂\nOne thing I have learned in business: be careful how much you share. People see your idea doing well and suddenly they launch the same thing with a different logo. At least add your own emoji! 😂\nSo these days, when people ask how business is going: "We thank God." That is the whole update. 🙏',size:3.3,dim:30,hc:'#f6ecd9',boldFirst:true},
+s:{head:'COPYCAT SYNDROME',name:'Umacut',handle:'@umacut',verified:true,text:'COPYCAT SYNDROME IS REAL! 😭😂\nOne thing I have learned in business: be careful how much you share. People see your idea doing well and suddenly they launch the same thing with a different logo. At least add your own emoji! 😂\nSo these days, when people ask how business is going: "We thank God." That is the whole update. 🙏',size:3.3,dim:30,hc:'#f6ecd9',boldFirst:true},
 ui(){const s=this.s;return sec('Background photo',FB('photo','Add the background photo')+R('dim','Darken the photo',0,80,s.dim))
  +sec('Big title',TX('head','Title',s.head)+C('hc','Title colour',s.hc))
  +sec('The post',TX('name','Name',s.name)+TX('handle','Handle',s.handle)+TG('verified','Blue verified tick',s.verified)+FB('avatar','Add profile photo')+TX('text','Post text',s.text,6)+TG('boldFirst','Make the first line bold',s.boldFirst)+R('size','Text size',2.4,5,s.size,.1))},
@@ -149,7 +149,7 @@ draw(){const s=this.s,u=W/1080;
 /* ---- 20. Screenshot Studio ---- */
 const SHOT_BG={ocean:['#4f7dff','#22d3ee'],sunset:['#ff7a59','#c026d3'],mint:['#34d399','#0ea5e9'],midnight:['#0f172a','#3b2a6b'],peach:['#fde68a','#fb7185'],paper:['#f4f1ea','#e7e2d8'],mono:['#e5e7eb','#9ca3af']};
 let shotPix=null;
-TPL.shot={name:'Screenshot Studio',fmt:'1080x1350',im:{},v:{},maxImg:2400,
+TPL.shot={name:'Screenshot Mockup',fmt:'1080x1350',im:{},v:{},maxImg:2400,
 s:{frame:'phone',bg:'ocean',bgc:'#4f7dff',size:78,radius:4,shadow:60,tilt:0,title:'This one setting saves me hours',sub:'Swipe to see how ↓',tpos:'top',tc:'#ffffff',url:'umacut.online',hl:true,hlc:'#ffd23f',arrow:true,blur:false,dark:true},
 ui(){const s=this.s;return sec('Screenshot',FB('shot','Add your screenshot')+PL('frame','Frame',{phone:'Phone',browser:'Browser',window:'Desktop window',none:'No frame'},s.frame)+TX('url','Web address (browser frame)',s.url)+TG('dark','Dark frame',s.dark))
  +sec('Words',TX('title','Title',s.title,2)+TX('sub','Small line',s.sub)+PL('tpos','Place',{top:'Above',bottom:'Below'},s.tpos)+C('tc','Text colour',s.tc))

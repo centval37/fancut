@@ -1,6 +1,6 @@
 /* Umacut Studio: Commentary templates. You talk on camera under a screenshot, comment, post or photos.
    Each template can hold videos (T.v.me = you, T.v.src = a second clip). Save makes a video with sound when a video is added. */
-const VB=(k,l)=>'<label class="btn">'+l.replace(/video/,'video or photo')+'<input type="file" accept="video/*,image/*" data-cmv="'+k+'" hidden></label>';
+const VB=(k,l)=>'<label class="btn">'+(/photo/i.test(l)?l:l.replace(/video/,'video or photo'))+'<input type="file" accept="video/*,image/*" data-cmv="'+k+'" hidden></label>';
 const PB=()=>sec('Preview and save',AB('play','▶ Play / pause')+hint('Add a video and Save makes a video with sound, as long as your clip. With no video, Save makes a picture.'));
 let cmPlaying=false,cmCtx=null;
 function cmVid(file,key,asIm){const el=document.createElement('video');el.playsInline=true;el.setAttribute('playsinline','');el.preload='auto';el.muted=true;el.loop=true;
@@ -20,7 +20,7 @@ function vidBox(v,x,y,w,h,label){
   if(v&&(v.readyState>=2||v.tagName==='CANVAS'||v.tagName==='IMG')){const vw=v.videoWidth||v.width||9,vh=v.videoHeight||v.height||16,s=Math.max(w/vw,h/vh);g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.drawImage(v,x+(w-vw*s)/2,y+(h-vh*s)/2,vw*s,vh*s);g.restore();return true}
   const u=W/1080;g.fillStyle='#24211e';g.fillRect(x,y,w,h);
   if(!EXP){const cx=x+w/2,cy=y+h/2-u*30,r=Math.min(w,h)*.12;g.fillStyle='#4a4540';g.beginPath();g.arc(cx,cy-r*.5,r*.62,0,7);g.fill();g.beginPath();g.ellipse(cx,cy+r*.9,r*1.1,r*.75,0,Math.PI,0);g.fill();
-    g.fillStyle='#a39a8f';g.font=fnt(u*38,'Sans',true);g.textAlign='center';g.textBaseline='middle';g.fillText(label||'Add your video',cx,cy+r*1.6)}return false}
+    g.fillStyle='#a39a8f';g.font=fnt(u*38,'Sans',true);g.textAlign='center';g.textBaseline='middle';g.fillText(label||'Add video',cx,cy+r*1.6)}return false}
 function imgOrPh(im,x,y,w,h,label){if(im){cover(im,x,y,w,h);return}const u=W/1080;g.fillStyle='#2e2a27';g.fillRect(x,y,w,h);
   if(!EXP){g.fillStyle='#8b847b';g.font=fnt(u*36,'Sans');g.textAlign='center';g.textBaseline='middle';g.fillText(label,x+w/2,y+h/2)}}
 /* caption with *highlighted* words, white with black outline */
@@ -57,21 +57,21 @@ const VIDS=(me,src)=>sec('Videos',VB('me',me)+(src?VB('src',src):'')+AB('rmvid',
 /* ---- C1. Split screen react ---- */
 TPL.c_split={name:'Split-Screen Reaction',fmt:'1080x1920',cm:1,im:{},v:{},maxImg:1600,
 s:{cap:'for *their* subscription',hl:'#ff3b30',size:11,ratio:46},
-ui(){const s=this.s;return sec('Top half',VB('src','Add a screenshot, photo or video')+AB('rmtop','Clear the top'))
+ui(){const s=this.s;return sec('Top half',VB('src','Add media')+AB('rmtop','Clear the top'))
  +sec('Bottom half: you',VB('me','Add or record your video'))
  +sec('Caption',TX('cap','Caption (put *stars* around words to colour them)',s.cap,2)+C('hl','Colour for *starred* words',s.hl)+R('size','Caption size',5,16,s.size,.5)+R('ratio','Top half height %',30,70,s.ratio))+PB()},
 act:cmAct,
 draw(){const s=this.s,u=W/1080,y=H*s.ratio/100;
- blk('top','Top media',0,0,W,y,()=>vidBox(this.v.src||this.im.src||this.im.top,0,0,W,y,'Add a screenshot, photo or video'),{text:false});
- blk('me','Your video',0,y,W,H-y,()=>vidBox(this.v.me||this.im.me,0,y,W,H-y,'Add your video'),{text:false});
+ blk('top','Top media',0,0,W,y,()=>vidBox(this.v.src||this.im.src||this.im.top,0,0,W,y,'Add media'),{text:false});
+ blk('me','Your video',0,y,W,H-y,()=>vidBox(this.v.me||this.im.me,0,y,W,H-y,'Add video'),{text:false});
  if(s.cap.trim())blk('cap','Caption',u*45,y-u*s.size*6,W-u*90,u*s.size*12,()=>capText(s.cap,W/2,y,W-u*90,u*s.size*10,s.hl,'Anton'))}};
 
 /* ---- C2. Reply to comment ---- */
 TPL.c_reply={name:'Comment Reply',fmt:'1080x1920',cm:1,im:{},v:{},
-s:{who:'Chrisplays',text:"I bet he can't catch you if you use a parachute 🪂",size:6.4,px:.5,py:.26},
+s:{who:'umacut',text:"I bet he can't catch you if you use a parachute 🪂",size:6.4,px:.5,py:.26},
 ui(){const s=this.s;return VIDS('Add or record your video')+sec('The comment',TX('who','Their name',s.who)+TX('text','Their comment',s.text,3)+FB('av','Add their photo (optional)')+R('size','Text size',4,9,s.size,.1)+hint('Drag the comment on the picture to move it.'))+PB()},
 act:cmAct,down:DRAG.down,move:DRAG.move,up:DRAG.up,
-draw(){const s=this.s,u=W/1080;blk('me','Your video',0,0,W,H,()=>vidBox(this.v.me||this.im.me,0,0,W,H,'Add your video'),{text:false});
+draw(){const s=this.s,u=W/1080;blk('me','Your video',0,0,W,H,()=>vidBox(this.v.me||this.im.me,0,0,W,H,'Add video'),{text:false});
  const cw=W*.68,pad=u*42,fs=u*s.size*10;g.font=fnt(fs,'Sans',true);const L=wrap(s.text,cw-pad*2-u*120).slice(0,6),lh=fs*1.18,ch=pad*2+u*48+L.length*lh;
  const x=s.px*W-cw/2,y=s.py*H-ch/2;blk('bub','Comment bubble',x,y,cw,ch,()=>{g.save();g.shadowColor='rgba(0,0,0,.25)';g.shadowBlur=u*24;g.fillStyle='#fff';rr(x,y,cw,ch,u*28);g.fill();
  g.beginPath();g.moveTo(x+u*10,y+ch-u*30);g.lineTo(x-u*2,y+ch+u*42);g.lineTo(x+u*80,y+ch-u*2);g.fill();g.restore();
@@ -81,13 +81,13 @@ draw(){const s=this.s,u=W/1080;blk('me','Your video',0,0,W,H,()=>vidBox(this.v.m
 
 /* ---- C3. Post + you (green screen style) ---- */
 TPL.c_post={name:'Post Reaction',fmt:'1080x1920',cm:1,im:{},v:{},
-s:{name:'Dragan Maricic',handle:'@dragan',date:'11/3/26',verified:true,text:'Can I ask a DUMB tech question?\n\nWhy is the Windows main drive called C:?\n\nWhat happened to A: and B:?',rep:'2.4K',rt:'1.4K',lk:'26K',vw:'7M',cap:'THIS COMMENT *SECTION*',hl:'#ffe14d',split:50},
+s:{name:'Umacut',handle:'@umacut',date:'11/3/26',verified:true,text:'Can I ask a DUMB tech question?\n\nWhy is the Windows main drive called C:?\n\nWhat happened to A: and B:?',rep:'2.4K',rt:'1.4K',lk:'26K',vw:'7M',cap:'THIS COMMENT *SECTION*',hl:'#ffe14d',split:50},
 ui(){const s=this.s;return VIDS('Add or record your video')+sec('The post',TX('name','Name',s.name)+TX('handle','Handle',s.handle)+TX('date','Date',s.date)+TG('verified','Blue tick',s.verified)+FB('av','Add their photo')+TX('text','Post text',s.text,5))
  +sec('Numbers',TX('rep','Replies',s.rep)+TX('rt','Reposts',s.rt)+TX('lk','Likes',s.lk)+TX('vw','Views',s.vw))
  +sec('Caption',TX('cap','Caption over you (*stars* colour words)',s.cap,2)+C('hl','Colour for *starred* words',s.hl)+R('split','Where your video starts %',30,70,s.split))+PB()},
 act:cmAct,
 draw(){const s=this.s,u=W/1080,y0=H*s.split/100;g.fillStyle='#000';g.fillRect(0,0,W,H);
- blk('me','Your video',0,y0,W,H-y0,()=>vidBox(this.v.me||this.im.me,0,y0,W,H-y0,'Add your video'),{text:false});const gr=g.createLinearGradient(0,y0,0,y0+u*140);gr.addColorStop(0,'#000');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,y0,W,u*140);
+ blk('me','Your video',0,y0,W,H-y0,()=>vidBox(this.v.me||this.im.me,0,y0,W,H-y0,'Add video'),{text:false});const gr=g.createLinearGradient(0,y0,0,y0+u*140);gr.addColorStop(0,'#000');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,y0,W,u*140);
  const fs=u*44,L=(g.font=fnt(fs,'Sans',true),wrap(s.text,W-u*230)).slice(0,10),lh=fs*1.25,th=u*70+L.length*lh+u*90,top=Math.max(u*120,(y0-th)/2);
  blk('post','Post',u*20,top-u*20,W-u*40,th,()=>{circleImg(this.im.av,u*80,top+u*36,u*52,'#536471',s.name);g.textAlign='left';g.textBaseline='middle';g.fillStyle='#fff';g.font=fnt(u*42,'Sans',true);const nx=u*155;g.fillText(s.name,nx,top+u*24);let x=nx+g.measureText(s.name).width+u*14;
  if(s.verified){tick(x+u*18,top+u*24,u*18);x+=u*48}g.fillStyle='#8b98a5';g.font=fnt(u*38,'Sans');g.fillText(s.handle+' · '+s.date,x,top+u*24);
@@ -97,12 +97,12 @@ draw(){const s=this.s,u=W/1080,y0=H*s.split/100;g.fillStyle='#000';g.fillRect(0,
 
 /* ---- C4. News collage ---- */
 TPL.c_collage={name:'News Collage',fmt:'1080x1920',cm:1,im:{},v:{},maxImg:1400,
-s:{head:'🇨🇦 Ban on hijab, turban, kippah, cross in public jobs',cap:'banned public workers',size:6.2},
+s:{head:'🚀 Small app beats giants, hits 1 million downloads',cap:'nobody saw this coming',size:6.2},
 ui(){const s=this.s;return VIDS('Add or record your video')+sec('Photos (up to 4)',FB('p1','Photo 1')+FB('p2','Photo 2')+FB('p3','Photo 3')+FB('p4','Photo 4'))
  +sec('Words',TX('head','Headline in the black box',s.head,2)+R('size','Headline size',4,9,s.size,.1)+TX('cap','Caption over you',s.cap,2))+PB()},
 act:cmAct,
 draw(){const s=this.s,u=W/1080,im=this.im;g.fillStyle='#3a2a22';g.fillRect(0,0,W,H);
- blk('me','Your video',0,H*.42,W,H*.58,()=>vidBox(this.v.me||this.im.me,0,H*.42,W,H*.58,'Add your video'),{text:false});const gr=g.createLinearGradient(0,H*.42,0,H*.56);gr.addColorStop(0,'#3a2a22');gr.addColorStop(1,'rgba(58,42,34,0)');g.fillStyle=gr;g.fillRect(0,H*.42,W,H*.14);
+ blk('me','Your video',0,H*.42,W,H*.58,()=>vidBox(this.v.me||this.im.me,0,H*.42,W,H*.58,'Add video'),{text:false});const gr=g.createLinearGradient(0,H*.42,0,H*.56);gr.addColorStop(0,'#3a2a22');gr.addColorStop(1,'rgba(58,42,34,0)');g.fillStyle=gr;g.fillRect(0,H*.42,W,H*.14);
  const box=(k,x,y,w,h)=>blk(k,'Photo '+k.slice(1),x,y,w,h,()=>{g.save();g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=u*20;g.fillStyle='#555';g.fillRect(x,y,w,h);g.restore();imgOrPh(im[k],x,y,w,h,'Photo')},{text:false});
  box('p1',0,0,W*.52,H*.3);box('p2',W*.46,H*.07,W*.54,H*.33);box('p3',W*.08,H*.32,W*.52,H*.24);if(im.p4)box('p4',W*.6,H*.4,W*.4,H*.16);
  const fs=u*s.size*10;g.font=fnt(fs,'Sans',true);const L=wrap(s.head,W-u*200).slice(0,3),lh=fs*1.15;let mw=0;L.forEach(l=>mw=Math.max(mw,g.measureText(l).width));
@@ -123,10 +123,10 @@ draw(){const s=this.s,u=W/1080;const gr=g.createLinearGradient(0,0,0,H);gr.addCo
 
 /* ---- C6. Reddit story ---- */
 TPL.c_reddit={name:'Reddit Storytime',fmt:'1080x1920',cm:1,im:{},v:{},
-s:{sub:'r/AmItheAsshole',user:'u/throwaway_2291',time:'5h',title:'AITA for refusing to give my sister the money I saved for my wedding?',up:'12.4K',com:'1.8K',size:5.6,py:.4},
+s:{sub:'r/AmItheAsshole',user:'u/umacut',time:'5h',title:'AITA for refusing to give my sister the money I saved for my wedding?',up:'12.4K',com:'1.8K',size:5.6,py:.4},
 ui(){const s=this.s;return VIDS('Add background video (gameplay or you)')+sec('The post',TX('sub','Subreddit',s.sub)+TX('user','User',s.user)+TX('time','Time',s.time)+TX('title','Title',s.title,4)+R('size','Title size',4,8,s.size,.1)+TX('up','Upvotes',s.up)+TX('com','Comments',s.com)+FB('icon','Add subreddit icon (optional)')+hint('Drag the card to move it up or down.'))+PB()},
 act:cmAct,down(x,y){this.dy=this.s.py*H-y;this.dg=1},move(x,y){if(this.dg)this.s.py=clamp((y+this.dy)/H,.15,.85)},up(){this.dg=0},
-draw(){const s=this.s,u=W/1080;blk('me','Background video',0,0,W,H,()=>vidBox(this.v.me||this.im.me,0,0,W,H,'Add background video'),{text:false});
+draw(){const s=this.s,u=W/1080;blk('me','Background video',0,0,W,H,()=>vidBox(this.v.me||this.im.me,0,0,W,H,'Add background'),{text:false});
  const cw=W*.86,pad=u*44,fs=u*s.size*10;g.font=fnt(fs,'Sans',true);const L=wrap(s.title,cw-pad*2).slice(0,6),lh=fs*1.22,ch=pad*2+u*100+L.length*lh+u*90,x=(W-cw)/2,y=s.py*H-ch/2;blk('card','Post card',x,y,cw,ch,()=>{
  g.save();g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=u*30;g.fillStyle='#fff';rr(x,y,cw,ch,u*34);g.fill();g.restore();
  const ix=x+pad+u*38,iy=y+pad+u*38;if(this.im.icon)circleImg(this.im.icon,ix,iy,u*38);else{g.fillStyle='#ff4500';g.beginPath();g.arc(ix,iy,u*38,0,7);g.fill();g.fillStyle='#fff';g.font=fnt(u*34,'Sans',true);g.textAlign='center';g.textBaseline='middle';g.fillText('r/',ix,iy+u*2)}

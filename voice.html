@@ -39,6 +39,7 @@ canvas.wave{flex:1;height:46px;width:100%}
 @keyframes spin{to{transform:rotate(360deg)}}
 .ctl{display:flex;flex-direction:column;gap:4px}.ctl span{display:flex;justify-content:space-between;color:var(--muted);font-size:13px}.ctl b{color:var(--fg)}
 input[type=range]{width:100%;accent-color:var(--acc)}
+.rlab{font:700 12px system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .acts button{border:0;border-radius:14px;padding:14px;font:700 15px system-ui;cursor:pointer;background:#232836;color:var(--fg)}
 .acts button.pri{background:var(--acc);color:#04150b}
@@ -53,13 +54,12 @@ video.pv{width:100%;max-height:260px;border-radius:14px;background:#000}
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><a href="/">‹ Umacut</a><span class="meta">Works offline</span></div>
+  <div class="top"><a href="/">‹ Umacut</a></div>
   <h1>Voice changer</h1>
-  <p class="sub">Record your voice or pick a video, then choose a new voice. Your words and timing stay the same.</p>
 
   <div class="src">
-    <button type="button" class="rec" id="recBtn"><i><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></i><span id="recLbl">Record voice</span><small id="recT">Tap to start</small></button>
-    <label><i><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></i><span>Pick a video or audio</span><small>From your phone</small><input type="file" id="fIn" accept="video/*,audio/*" hidden></label>
+    <button type="button" class="rec" id="recBtn"><i><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></i><span id="recLbl">Record</span><small id="recT">Voice</small></button>
+    <label><i><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg></i><span>Import</span><small>Video or audio</small><input type="file" id="fIn" accept="video/*,audio/*" hidden></label>
   </div>
 
   <div class="card" id="srcCard" hidden>
@@ -68,13 +68,14 @@ video.pv{width:100%;max-height:260px;border-radius:14px;background:#000}
     <div class="meta" id="srcMeta"></div>
   </div>
 
-  <div class="card" id="vCard" hidden>
+  <div class="card res" id="vCard" hidden>
+    <div class="rlab">Result</div>
+    <div class="row"><button class="pbtn" id="playN" aria-label="Play new voice" style="background:var(--acc)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><canvas class="wave" id="wv2"></canvas></div>
+    <div class="acts"><button class="pri" id="save" disabled>Save</button><button id="toEd" disabled>Open in editor</button></div>
     <div class="tabs" id="tabs"><button data-g="m" aria-pressed="true">Male</button><button data-g="f" aria-pressed="false">Female</button><button data-g="c" aria-pressed="false">Cartoon</button></div>
     <div class="voices" id="voices"></div>
-    <div class="ctl"><span>Fine-tune pitch <b id="fineV">0</b></span><input type="range" id="fine" min="-4" max="4" step="0.5" value="0"></div>
-    <div class="ctl"><span>Keep some of my voice <b id="mixV">0%</b></span><input type="range" id="mix" min="0" max="60" value="0"></div>
-    <div class="row"><button class="pbtn" id="playN" aria-label="Play new voice" style="background:var(--acc)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button><canvas class="wave" id="wv2"></canvas></div>
-    <div class="acts"><button class="pri" id="save" disabled>Save</button><button id="toEd" disabled>Edit in editor</button></div>
+    <div class="ctl"><span>Pitch <b id="fineV">0</b></span><input type="range" id="fine" min="-4" max="4" step="0.5" value="0"></div>
+    <div class="ctl"><span>Original mix <b id="mixV">0%</b></span><input type="range" id="mix" min="0" max="60" value="0"></div>
   </div>
 </div>
 <div class="toast" id="toast" hidden></div>
@@ -160,36 +161,36 @@ function renderVoices(){$('voices').innerHTML=VOICES.filter(v=>v.g===S.group).ma
   $('voices').querySelectorAll('.vc').forEach(b=>b.onclick=()=>apply(b.dataset.v,b))}
 $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.group=b.dataset.g;$('tabs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderVoices()});
 
-async function load(file){busy('Opening…');stopPlay();try{S.file=file;S.isVideo=/^video/.test(file.type)||/\.(mp4|mov|m4v)$/i.test(file.name);
+async function load(file){busy('Loading…');stopPlay();try{S.file=file;S.isVideo=/^video/.test(file.type)||/\.(mp4|mov|m4v)$/i.test(file.name);
   const ab=await file.arrayBuffer();const b=await AC().decodeAudioData(ab.slice(0));S.buf=b;S.sr=b.sampleRate;
   const m=new Float32Array(b.length);for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++)m[i]+=d[i]/b.numberOfChannels}S.mono=m;
   S.f0=detectF0(m,S.sr)||130;S.out=null;S.outBuf=null;S.voice=null;
   const v=$('pv');v.hidden=!S.isVideo;if(S.isVideo){v.src=URL.createObjectURL(file);v.muted=true}
   $('srcCard').hidden=false;$('vCard').hidden=false;drawWave('wv',m);$('wv2').getContext('2d').clearRect(0,0,9999,999);
   $('srcMeta').textContent=(S.isVideo?'Video':'Audio')+' · '+fmtT(b.duration);
-  $('save').disabled=$('toEd').disabled=true;renderVoices();if(b.duration>600)toast('Long file: changing the voice may take a minute')}
-  catch(e){toast('That file has no sound we can read')}finally{busy('')}}
+  $('save').disabled=$('toEd').disabled=true;renderVoices();if(b.duration>600)0}
+  catch(e){toast('No audio track found')}finally{busy('')}}
 const fmtT=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 $('fIn').onchange=e=>{const f=e.target.files[0];if(f)load(f);e.target.value=''};
 
 let rec=null,recParts=[],recStream=null,recT0=0,recTick=0;
 $('recBtn').onclick=async()=>{if(rec){rec.stop();return}
-  try{recStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){toast('Allow the microphone for Umacut to record');return}
+  try{recStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){toast('Microphone access needed');return}
   const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
   rec=new MediaRecorder(recStream,mt?{mimeType:mt}:undefined);recParts=[];rec.ondataavailable=e=>e.data.size&&recParts.push(e.data);
-  rec.onstop=()=>{recStream.getTracks().forEach(t=>t.stop());clearInterval(recTick);$('recBtn').classList.remove('on');$('recLbl').textContent='Record voice';$('recT').textContent='Tap to record again';
-    const type=rec.mimeType||'audio/mp4';rec=null;const f=new File(recParts,'voice.'+(type.includes('mp4')?'m4a':'webm'),{type});if(f.size>1500)load(f);else toast('Nothing was recorded')};
+  rec.onstop=()=>{recStream.getTracks().forEach(t=>t.stop());clearInterval(recTick);$('recBtn').classList.remove('on');$('recLbl').textContent='Record';$('recT').textContent='Voice';
+    const type=rec.mimeType||'audio/mp4';rec=null;const f=new File(recParts,'voice.'+(type.includes('mp4')?'m4a':'webm'),{type});if(f.size>1500)load(f);else toast('Recording empty')};
   rec.start(250);recT0=Date.now();$('recBtn').classList.add('on');$('recLbl').textContent='Stop';recTick=setInterval(()=>$('recT').textContent=fmtT((Date.now()-recT0)/1000),250)};
 
 async function apply(id,btn){const V=VOICES.find(v=>v.id===id);if(!S.mono||!V)return;stopPlay();S.voice=id;renderVoices();const b=$('voices').querySelector('[data-v="'+id+'"]');if(b)b.classList.add('busy');
-  busy('Changing your voice…');try{
+  busy('Processing…');try{
   const fine=+$('fine').value,target=V.f0*Math.pow(2,fine/12),ratio=target/S.f0,form=Math.pow(ratio,.42)*V.fm;
-  let y=V.robot?await robotize(S.mono,S.sr,target,p=>$('busyT').textContent='Changing your voice… '+Math.round(p*100)+'%'):await shift(S.mono,S.sr,ratio,form,V.fx.vib,p=>$('busyT').textContent='Changing your voice… '+Math.round(p*100)+'%');
+  let y=V.robot?await robotize(S.mono,S.sr,target,p=>$('busyT').textContent='Processing… '+Math.round(p*100)+'%'):await shift(S.mono,S.sr,ratio,form,V.fx.vib,p=>$('busyT').textContent='Processing… '+Math.round(p*100)+'%');
   if(V.robot)y=await shift(y,S.sr,1,1.04,null);
   {let a=0,b=0;for(let i=0;i<S.mono.length;i+=3)a+=S.mono[i]*S.mono[i];for(let i=0;i<y.length;i+=3)b+=y[i]*y[i];const k=Math.min(6,Math.sqrt(a/(b||1)));for(let i=0;i<y.length;i++)y[i]*=k}
   S.outBuf=await treat(y,S.sr,V.fx,S.mono,+$('mix').value/100);S.out=S.outBuf.getChannelData(0);drawWave('wv2',S.out);$('save').disabled=$('toEd').disabled=false;
   $('save').textContent=S.isVideo?'Save video':'Save audio';playBuf(S.outBuf)}
-  catch(e){console.error(e);toast('Something went wrong. Try a shorter clip.')}finally{busy('');if(b)b.classList.remove('busy')}}
+  catch(e){console.error(e);toast('Processing failed')}finally{busy('');if(b)b.classList.remove('busy')}}
 $('fine').oninput=e=>$('fineV').textContent=(e.target.value>0?'+':'')+e.target.value;
 $('mix').oninput=e=>$('mixV').textContent=e.target.value+'%';
 ['fine','mix'].forEach(k=>$(k).onchange=()=>{if(S.voice)apply(S.voice)});
@@ -206,11 +207,11 @@ async function videoWithVoice(){const v=document.createElement('video');v.src=UR
   const w=v.videoWidth,h=v.videoHeight,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),ac=AC(),dst=ac.createMediaStreamDestination(),src=ac.createBufferSource();src.buffer=S.outBuf;src.connect(dst);
   const st=new MediaStream([...c.captureStream(30).getVideoTracks(),...dst.stream.getAudioTracks()]);const mt=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
   const r=new MediaRecorder(st,{mimeType:mt,videoBitsPerSecond:Math.min(16e6,w*h*30*.12)}),parts=[];r.ondataavailable=e=>e.data.size&&parts.push(e.data);
-  const end=new Promise(res=>r.onstop=res);r.start(500);v.currentTime=0;await v.play();src.start();let raf;const draw=()=>{g.drawImage(v,0,0,w,h);$('busyT').textContent='Making your video… '+Math.round(v.currentTime/v.duration*100)+'%';if(!v.ended)raf=requestAnimationFrame(draw)};draw();
+  const end=new Promise(res=>r.onstop=res);r.start(500);v.currentTime=0;await v.play();src.start();let raf;const draw=()=>{g.drawImage(v,0,0,w,h);$('busyT').textContent='Exporting… '+Math.round(v.currentTime/v.duration*100)+'%';if(!v.ended)raf=requestAnimationFrame(draw)};draw();
   await new Promise(res=>v.onended=res);cancelAnimationFrame(raf);r.stop();await end;return new Blob(parts,{type:(r.mimeType||'video/mp4').split(';')[0]})}
 $('save').onclick=async()=>{if(!S.outBuf)return;stopPlay();const nm=(VOICES.find(v=>v.id===S.voice)||{}).n||'voice';
   if(!S.isVideo){await share(wav(S.outBuf),'umacut-'+S.voice+'.wav');return}
-  busy('Making your video… keep the app open');try{const b=await videoWithVoice();busy('');await share(b,'umacut-'+S.voice+(b.type.includes('mp4')?'.mp4':'.webm'))}catch(e){toast('Could not make the video. Try Edit in editor.')}finally{busy('')}};
+  busy('Exporting…');try{const b=await videoWithVoice();busy('');await share(b,'umacut-'+S.voice+(b.type.includes('mp4')?'.mp4':'.webm'))}catch(e){toast('Export failed')}finally{busy('')}};
 $('toEd').onclick=async()=>{if(!S.outBuf)return;stopPlay();const items=[];const nm='Voice: '+((VOICES.find(v=>v.id===S.voice)||{}).n||'');
   if(S.isVideo)items.push({blob:S.file,name:S.file.name||'video.mp4',type:S.file.type||'video/mp4'});items.push({blob:wav(S.outBuf),name:nm,type:'audio/wav',as:'audio',mute:S.isVideo});
   await new Promise((res,rej)=>{const r=indexedDB.open('umacut-handoff',1);r.onupgradeneeded=()=>r.result.createObjectStore('q');r.onsuccess=()=>{const tx=r.result.transaction('q','readwrite');tx.objectStore('q').put(items,'pending');tx.oncomplete=res;tx.onerror=rej};r.onerror=rej});

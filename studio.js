@@ -35,9 +35,9 @@ const C=(k,l,v)=>'<label class="ctl crow"><span>'+l+'</span><input type="color" 
 const TX=(k,l,v,rows)=>'<label class="ctl"><span>'+l+'</span>'+(rows>1?'<textarea data-k="'+k+'" rows="'+rows+'">'+esc(v)+'</textarea>':'<input type="text" data-k="'+k+'" value="'+esc(v)+'">')+'</label>';
 const PL=(k,l,o,v)=>'<div class="ctl"><span>'+l+'</span><div class="pills" data-k="'+k+'">'+Object.keys(o).map(a=>'<button type="button" data-v="'+a+'" aria-pressed="'+(a===String(v))+'">'+o[a]+'</button>').join('')+'</div></div>';
 const TG=(k,l,v)=>'<label class="ctl crow"><span>'+l+'</span><input type="checkbox" data-k="'+k+'"'+(v?' checked':'')+'></label>';
-const FB=(f,l)=>'<label class="btn">'+l.replace(/^Add (a |the |your )?(photo|picture|screenshot)/i,m=>m+' or video')+'<input type="file" accept="image/*,video/*" data-f="'+f+'" hidden></label>';
+const FB=(f,l)=>'<label class="btn">'+(/video/i.test(l)?l:l.replace(/^Add (a |the |your )?(photo|picture|screenshot)/i,m=>m+' or video'))+'<input type="file" accept="image/*,video/*" data-f="'+f+'" hidden></label>';
 const AB=(a,l,c)=>'<button type="button" class="btn '+(c||'')+'" data-a="'+a+'">'+l+'</button>';
-const hint=t=>'<p class="hint">'+t+'</p>';
+const hint=t=>'';
 /* row-by-row list editor: spec={cols,parse,fmt,add,fixed,out(text),n,start} */
 const LES={};
 const LE=(k,spec)=>{LES[k]=spec;return '<div class="le" data-le="'+k+'"></div>'};
@@ -121,17 +121,18 @@ function selBox(){if(EXP||!SEL)return;const b=BL.find(x=>x.k===SEL);if(!b||b.hid
   g.fillStyle='#4f7dff';[[0,0],[1,0],[0,1],[1,1]].forEach(([i,j])=>{g.beginPath();g.arc(b.x-b.cx-W*.01+i*(b.w+W*.02),b.y-b.cy-W*.01+j*(b.h+W*.02),W*.012/b.sc,0,7);g.fill()});g.restore()}
 function elChips(){const box=$('elx');if(!box)return;const key=BL.map(b=>b.k+(b.hide?'-':'')).join('|')+SEL;if(key===elKey)return;elKey=key;
   if(!BL.length){box.hidden=true;return}box.hidden=false;
-  box.innerHTML='<span>Tap to edit:</span>'+BL.map(b=>'<button type="button" data-k="'+b.k+'" aria-pressed="'+(SEL===b.k)+'"'+(b.hide?' class="off"':'')+'>'+esc(b.label)+'</button>').join('');
+  box.innerHTML='<span>Layers</span>'+BL.map(b=>'<button type="button" data-k="'+b.k+'" aria-pressed="'+(SEL===b.k)+'"'+(b.hide?' class="off"':'')+'>'+esc(b.label)+'</button>').join('');
   box.querySelectorAll('button').forEach(x=>x.onclick=()=>selectEl(x.dataset.k))}
 function selectEl(k){SEL=k;arrUI();draw()}
-function arrUI(){const a=$('arr');if(!a)return;const b=BL.find(x=>x.k===SEL);if(!SEL||!b){a.hidden=true;return}const st=bst(SEL);a.hidden=false;
+function arrUI(){const a=$('arr');if(!a)return;const b=BL.find(x=>x.k===SEL);if(!SEL||!b){a.hidden=true;return}const st=bst(SEL);a.hidden=false;$('atabs').classList.toggle('notxt',!b.text);if(!b.text&&APANE!=='pos')setPane('pos');
   $('arName').textContent=b.label;$('arS').value=Math.round((st.s||1)*100);$('arSv').textContent=Math.round((st.s||1)*100)+'%';$('arR').value=Math.round(st.r||0);$('arRv').textContent=Math.round(st.r||0)+'°';
   $('arO').value=Math.round((st.op==null?1:st.op)*100);$('arOv').textContent=Math.round((st.op==null?1:st.op)*100)+'%';
   $('arTxt').hidden=!b.text;swUI('arCs',st.col);swUI('arOs',st.oc);plUI('arF',st.ff||'');plUI('arX',st.tex||'none');plUI('arE',st.fx||'');$('arL').value=st.ol||0;$('arLv').textContent=st.ol||0;
   $('arW').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(st.wt||'')===x.dataset.v));$('arHide').textContent=st.hide?'Show it again':'Hide';}
 function swUI(id,v){const el=$(id);if(!el)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String((x.dataset.c||'')===(v||'')))) }
 function plUI(id,v){const el=$(id);if(!el)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String((x.dataset.v||'')===(v||''))))}
-function arrBind(){const a=$('arr');if(!a||a._b)return;a._b=1;const up=()=>{draw();arrUI()};
+let APANE='pos';function setPane(p){APANE=p;document.querySelectorAll('#atabs button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.p===p)));document.querySelectorAll('#arr .apane').forEach(x=>x.hidden=x.dataset.p!==p)}
+function arrBind(){document.querySelectorAll('#atabs button').forEach(x=>x.onclick=()=>setPane(x.dataset.p));const a=$('arr');if(!a||a._b)return;a._b=1;const up=()=>{draw();arrUI()};
   $('arDone').onclick=()=>{SEL=null;arrUI();draw()};
   $('arS').oninput=e=>{bst(SEL).s=+e.target.value/100;up()};$('arR').oninput=e=>{let v=+e.target.value;if(Math.abs(v)<4)v=0;bst(SEL).r=v;up()};
   $('arO').oninput=e=>{bst(SEL).op=+e.target.value/100;up()};
@@ -222,7 +223,7 @@ ui(){const s=this.s;return sec('Your headline',TX('text','Headline text',s.text,
  +sec('Photo',R('dark','Darken the photo',0,80,s.dark)+R('fade','Dark fade at the bottom',0,100,s.fade))
  +AB('centre','Centre the text')+hint('Drag the text on the picture to move it.')},
 draw(){const s=this.s,im=this.im.photo;
- if(im)cover(im,0,0,W,H);else{g.fillStyle='#2a2724';g.fillRect(0,0,W,H);if(!EXP){g.fillStyle='rgba(255,255,255,.28)';g.font=fnt(W*.045,'Sans');g.textAlign='center';g.textBaseline='middle';g.fillText('Add your photo below',W/2,H*.12)}}
+ if(im)cover(im,0,0,W,H);else{g.fillStyle='#2a2724';g.fillRect(0,0,W,H);if(!EXP){g.fillStyle='rgba(255,255,255,.28)';g.font=fnt(W*.045,'Sans');g.textAlign='center';g.textBaseline='middle';g.fillText('Add photo',W/2,H*.12)}}
  if(s.dark){g.fillStyle='rgba(0,0,0,'+s.dark/100+')';g.fillRect(0,0,W,H)}
  if(s.fade){const gr=g.createLinearGradient(0,H*.5,0,H);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,'+(s.fade/100*.95)+')');g.fillStyle=gr;g.fillRect(0,H*.5,W,H*.5)}
  const t=s.caps?s.text.toUpperCase():s.text,fs=W*s.size/100;g.font=fnt(fs,s.font);g.textAlign='center';g.textBaseline='middle';
@@ -258,7 +259,7 @@ draw(){const s=this.s,im=this.im.photo,u=W/1080;
 
 /* ================= 3. BILLBOARD ================= */
 TPL.billboard={name:'Billboard Mockup',fmt:'1080x1350',im:{},
-s:{scene:'sky',top:'All animals want to live...',bottom:'Where do you draw the line?',url:'www.yoursite.com',board:'#ffffff',ink:'#1a1a1a',frame:'#2b2b2b',w:86,y:42,tsize:6.2,pic:true},
+s:{scene:'sky',top:'Big ideas deserve',bottom:'a bigger screen.',url:'umacut.online',board:'#ffffff',ink:'#1a1a1a',frame:'#2b2b2b',w:86,y:42,tsize:7.4,pic:false},
 ui(){const s=this.s;return sec('Your billboard',TX('top','Top text',s.top,2)+TX('bottom','Bottom text',s.bottom,2)+TX('url','Small web address (optional)',s.url)+TG('pic','Picture on the board',s.pic)+FB('pic','Add the picture for the board'))
  +sec('Scene',PL('scene','Background',{sky:'Sky and hills',photo:'My photo'},s.scene)+FB('scene','Add a background photo'))
  +sec('Style',R('tsize','Text size',3,12,s.tsize,.2)+R('w','Board width',50,96,s.w)+R('y','Board height on screen',25,70,s.y)+C('board','Board colour',s.board)+C('ink','Text colour',s.ink)+C('frame','Frame colour',s.frame))},
@@ -290,7 +291,7 @@ draw(){const s=this.s,u=W/1080,im=this.im;
 /* ================= 4. FAKE CHAT ================= */
 const chk=(x,y,u,col)=>{g.strokeStyle=col;g.lineWidth=u*4;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(x,y);g.lineTo(x+u*8,y+u*8);g.lineTo(x+u*22,y-u*8);g.moveTo(x+u*12,y+u*4);g.lineTo(x+u*14,y+u*8);g.lineTo(x+u*28,y-u*8);g.stroke()};
 TPL.chat={name:'Fake Chat Story',fmt:'1080x1920',im:{},
-s:{app:'imessage',dark:false,name:'Alex',status:'online',time:'21:02',stime:'9:41',msgs:"Hey! Are you coming tonight?\n> Not today\n> I have work\nPerfect, see you there",ticks:true,shown:null,typing:false},
+s:{app:'imessage',dark:false,name:'Umacut',status:'online',time:'21:02',stime:'9:41',msgs:"Hey! Are you coming tonight?\n> Not today\n> I have work\nPerfect, see you there",ticks:true,shown:null,typing:false},
 ui(){const s=this.s;return sec('Conversation',TX('name','Their name',s.name)+TX('status','Status line (online, last seen...)',s.status)+FB('avatar','Add their photo (optional)')+'<div class="ctl"><span>Messages</span>'+LE('msgs',{cols:[{t:'tog',on:'Me',off:'Them'},{ph:'Type a message',w:1}],blank:[false,''],add:'+ Add a message',start:()=>lines(s.msgs).map(l=>{l=l.trim();return l[0]==='>'?[true,l.slice(1).trim()]:[false,l]}),fmt:r=>r[1].trim()?((r[0]?'> ':'')+r[1].trim()):''})+'</div>'+hint('Tap Them / Me on a row to switch who sent it.'))
  +sec('Look',PL('app','Style',{imessage:'iMessage',whatsapp:'WhatsApp',instagram:'Instagram'},s.app)+TG('dark','Dark mode',s.dark)+TG('ticks','Show read ticks',s.ticks)+TX('time','First message time',s.time)+TX('stime','Phone clock',s.stime))
  +sec('Animation',hint('Messages appear one by one, with a typing bubble before each reply.')+'<div class="row2">'+AB('play','▶ Play')+AB('video','Save video','pri')+'</div>')
@@ -387,7 +388,7 @@ draw(){const s=this.s,u=W/1080;
  const subj=()=>{const sub=this.cut||this.im.photo;if(!sub)return;const s0=Math.min(W*.92/sub.width,H*.82/sub.height)*s.scale/100,st=this.sticker(s0),dw=st.c.width*s0,dh=st.c.height*s0;
   blk('subj','Cut-out photo',s.sx*W-dw/2,s.sy*H-dh/2,dw,dh,()=>{g.save();g.shadowColor='rgba(0,0,0,.3)';g.shadowBlur=u*18;g.shadowOffsetY=u*8;g.drawImage(st.c,s.sx*W-dw/2,s.sy*H-dh/2,dw,dh);g.restore()},{text:false})};
  if(s.behind){label();subj()}else{subj();label()}
- if(!this.im.photo&&!EXP){g.fillStyle='rgba(255,255,255,.6)';g.font=fnt(W*.045,'Sans',true);g.textAlign='center';g.textBaseline='middle';g.fillText('Add your photo below',W/2,H*.55)}},
+ if(!this.im.photo&&!EXP){g.fillStyle='rgba(255,255,255,.6)';g.font=fnt(W*.045,'Sans',true);g.textAlign='center';g.textBaseline='middle';g.fillText('Add photo',W/2,H*.55)}},
 down(x,y){const b=this.tb;if(b&&x>=b[0]&&x<=b[0]+b[2]&&y>=b[1]&&y<=b[1]+b[3]){this.dg='t';this.o=[this.s.tx*W-x,this.s.ty*H-y]}else if(this.im.photo){this.dg='s';this.o=[this.s.sx*W-x,this.s.sy*H-y]}else this.dg=null},
 move(x,y){const s=this.s;if(this.dg==='t'){s.tx=snap(clamp((x+this.o[0])/W,0,1));s.ty=clamp((y+this.o[1])/H,0,1)}else if(this.dg==='s'){s.sx=snap(clamp((x+this.o[0])/W,-.2,1.2));s.sy=clamp((y+this.o[1])/H,-.2,1.2)}},
 up(){this.dg=null},
