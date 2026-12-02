@@ -88,7 +88,7 @@ window.UMA_PARSE=P;
 /* ---------- live data (fixtures, results, tables, top scorers) ---------- */
 const COMPN={PL:'Premier League',PD:'La Liga',SA:'Serie A',BL1:'Bundesliga',FL1:'Ligue 1',CL:'Champions League',ELC:'Championship',DED:'Eredivisie',PPL:'Primeira Liga'};
 let LIVE_COMP='PL';try{LIVE_COMP=localStorage.getItem('uma-comp')||'PL'}catch(e){}
-const LIVE=kind=>sec('Live data','<div class="pills" id="lvC">'+Object.keys(COMPN).map(k=>'<button type="button" data-v="'+k+'" aria-pressed="'+(k===LIVE_COMP)+'">'+COMPN[k]+'</button>').join('')+'</div>'+AB('live:'+kind,'⚡ Load latest '+({fixtures:'fixtures',results:'results',table:'table',scorers:'top scorers'}[kind])));
+const LIVE=kind=>window.UMA_LIVEBOX?UMA_LIVEBOX(kind):sec('Live data','<div class="pills" id="lvC">'+Object.keys(COMPN).map(k=>'<button type="button" data-v="'+k+'" aria-pressed="'+(k===LIVE_COMP)+'">'+COMPN[k]+'</button>').join('')+'</div>'+AB('live:'+kind,'⚡ Load latest '+({fixtures:'fixtures',results:'results',table:'table',scorers:'top scorers'}[kind])));
 const hhmm=u=>{try{return new Date(u).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false})}catch(e){return ''}};
 const dday=u=>{try{return new Date(u).toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})}catch(e){return ''}};
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#lvC button');if(!b)return;LIVE_COMP=b.dataset.v;try{localStorage.setItem('uma-comp',LIVE_COMP)}catch(_){}b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
@@ -108,6 +108,7 @@ function mk(id,def){const t=Object.assign({fmt:'1080x1350',im:{},v:{},maxImg:180
  act(a){if(a==='rmbg'){delete this.im.bg;if(this.v.bg){this.v.bg.pause();delete this.v.bg}draw()}
   if(a==='smart'){const el=document.getElementById('fxPaste');const tx=el?el.value:'';if(!tx.trim()){toast('Paste some text first');return}
    const ok=this.smart&&this.smart(tx);if(ok===false){toast('Could not read that text');return}const f=P.formation(tx);if(f&&this.s.form)this.s.form=f;mount();draw();toast('Design filled')}
+  if(a.indexOf('live:')===0&&window.UMA_LIVEGO){UMA_LIVEGO(this,a.slice(5));return}
   if(a.indexOf('live:')===0){const kind=a.slice(5);liveLoad(kind).then(d=>{if(!d)return;if(this.live&&this.live(d,kind)!==false){mount();draw();toast('Updated with live data')}});return}
   if(this.act2)this.act2(a)}},def);t.s=base(def.s);TPL[id]=t;return t}
 /* =============== 1. MATCHDAY =============== */
@@ -353,6 +354,6 @@ mk('fx_bracket',{name:'Knockout Bracket',s:{title:'Round of 16',sub:'Knockout st
   drawSide(-1);drawSide(1);const cx=W/2,cy=top+bh/2;blk('trophy','Trophy',cx-colW/2,cy-u*120,colW,u*240,()=>{g.fillStyle=t.acc;g.beginPath();g.moveTo(cx-u*50,cy-u*90);g.lineTo(cx+u*50,cy-u*90);g.quadraticCurveTo(cx+u*48,cy+u*10,cx,cy+u*20);g.quadraticCurveTo(cx-u*48,cy+u*10,cx-u*50,cy-u*90);g.fill();g.fillRect(cx-u*8,cy+u*18,u*16,u*40);g.fillRect(cx-u*36,cy+u*58,u*72,u*16);
    g.strokeStyle=t.acc;g.lineWidth=u*8;g.beginPath();g.arc(cx-u*52,cy-u*60,u*22,Math.PI*.5,Math.PI*1.5);g.stroke();g.beginPath();g.arc(cx+u*52,cy-u*60,u*22,-Math.PI*.5,Math.PI*.5);g.stroke()});wm(s,t)}});
 /* menu groups for the Templates page */
-window.UMA_FX={mk,th,bg,crest,wm,tag,P,LOOK,BGS,COMPN,hhmm,dday,lum,media,U,THN,THEMES,person,teamsUI,BADGE,bkey,ini};
+window.UMA_FX={setComp:c=>{LIVE_COMP=c},getComp:()=>LIVE_COMP,kit,title,photosUI,SMART,mk,th,bg,crest,wm,tag,P,LOOK,BGS,COMPN,hhmm,dday,lum,media,U,THN,THEMES,person,teamsUI,BADGE,bkey,ini};
 window.FX_GROUPS=[['Matchday',['fx_live','fx_fixtures','fx_preview','fx_predict','fx_gameday']],['Results',['fx_fulltime','fx_results','fx_form']],['Line-ups',['fx_lineup','fx_squad']],['Stats & Tables',['fx_table','fx_ranked','fx_stats','fx_compare']],['Transfers & Rankings',['fx_transfer','fx_tier','fx_bracket']]];
 })();
