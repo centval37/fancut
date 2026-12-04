@@ -4,9 +4,28 @@
 /* ================= 7. RANKING CHART ================= */
 function niceStep(max){const p=Math.pow(10,Math.floor(Math.log10(max))),m=max/p;return (m<=1.2?.2:m<=2.5?.5:m<=5?1:2)*p}
 const numTxt=v=>String(Number(v.toFixed(6)));
+/* chart type picker shows a real sample of each chart, each with its own example data */
+const CHN={bar:'Bars',column:'Columns',line:'Line',area:'Area',pie:'Pie',donut:'Donut',rings:'Rings',lollipop:'Lollipop',bubble:'Bubbles'};
+const CHS={bar:['Most followed footballers (M)','Ronaldo | 640\nMessi | 505\nNeymar | 225\nMbappé | 120\nVinícius | 50',' M',false],
+ column:['Monthly sales (k)','Jan | 12\nFeb | 18\nMar | 15\nApr | 24\nMay | 30',' k',false],
+ line:['Bitcoin price ($k)','2019 | 7\n2020 | 29\n2021 | 46\n2022 | 16\n2023 | 42\n2024 | 93','k',false],
+ area:['App users (M)','Q1 | 2\nQ2 | 3.5\nQ3 | 5.1\nQ4 | 8',' M',false],
+ pie:['Phone market share','Apple | 28\nSamsung | 25\nXiaomi | 13\nOppo | 9\nOther | 25','%',true],
+ donut:['Time spent online','Social | 38\nVideo | 27\nGames | 15\nMusic | 12\nOther | 8','%',true],
+ rings:['Goals completed','Fitness | 80\nReading | 55\nSavings | 35','%',true],
+ lollipop:["Africa's biggest economies ($bn)",'Nigeria | 477\nEgypt | 395\nS. Africa | 377\nAlgeria | 239\nEthiopia | 156','',false],
+ bubble:['Population (M)','Nigeria | 223\nEthiopia | 126\nEgypt | 112\nDR Congo | 102\nTanzania | 67',' M',true]};
+const CTH={};
+function fillChartThumbs(){if(!T||T!==TPL.rank)return;const imgs=document.querySelectorAll('img[data-ct]');if(!imgs.length)return;
+  if(Object.keys(CTH).length<9){const keep=JSON.stringify(T.s),sel=typeof SEL!=='undefined'?SEL:null;try{if(typeof SEL!=='undefined')SEL=null}catch(e){}
+    const tc=document.createElement('canvas');tc.width=200;tc.height=Math.round(200*H/W);const tx=tc.getContext('2d');
+    for(const k of Object.keys(CHN)){if(CTH[k])continue;const d=CHS[k];Object.assign(T.s,{type:k,title:d[0],rows:d[1],unit:d[2],multi:d[3],shown:1,sort:k==='bar'||k==='lollipop'});
+      try{BL=[];g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.clearRect(0,0,W,H);g.save();T.draw();g.restore()}catch(e){}tx.clearRect(0,0,tc.width,tc.height);tx.drawImage(cv,0,0,tc.width,tc.height);CTH[k]=tc.toDataURL('image/jpeg',.8)}
+    Object.assign(T.s,JSON.parse(keep));try{if(typeof SEL!=='undefined')SEL=sel}catch(e){}render()}
+  imgs.forEach(im=>{const k=im.dataset.ct;if(CTH[k]&&!im.src)im.src=CTH[k]})}
 TPL.rank={name:'Charts',fmt:'1080x1350',im:{},openN:2,
 s:{title:'Top 10 African Countries by Foreign Resident Population (in Millions)',rows:'Egypt 🇪🇬 | 10.5\nSouth Africa 🇿🇦 | 3\nCôte d\'Ivoire 🇨🇮 | 2.56\nUganda 🇺🇬 | 1.84\nSudan 🇸🇩 | 1.38\nNigeria 🇳🇬 | 1.31\nKenya 🇰🇪 | 1.16\nEthiopia 🇪🇹 | 1.1\nDR Congo 🇨🇩 | 0.95\nSouth Sudan 🇸🇸 | 0.88',unit:' M',theme:'light',bar:'#5b8cff',xlab:'Foreign Residents (Millions)',ylab:'Country',sort:true,shown:null,type:'bar',multi:false},
-ui(){const s=this.s;return sec('Chart type',PL('type','Type',{bar:'Bars',column:'Columns',line:'Line',area:'Area',pie:'Pie',donut:'Donut',rings:'Rings',lollipop:'Lollipop',bubble:'Bubbles'},s.type))
+ui(){const s=this.s;setTimeout(fillChartThumbs,0);return sec('Chart type','<div class="pills chg" data-k="type">'+Object.keys(CHN).map(k=>'<button type="button" data-v="'+k+'" aria-pressed="'+(k===s.type)+'"><img alt="" data-ct="'+k+'"'+(CTH[k]?' src="'+CTH[k]+'"':'')+'><span>'+CHN[k]+'</span></button>').join('')+'</div>')
  +sec('Your chart',TX('title','Title',s.title,2)+'<div class="ctl"><span>Rows</span>'+LE('rows',{cols:[{ph:'Name',w:3},{ph:'🏳️',w:1,max:12},{ph:'Number',w:2,m:'decimal'}],blank:['','',''],add:'+ Add a row',start:()=>lines(s.rows).map(l=>{const i=l.lastIndexOf('|'),a=splitFlag(i<0?l:l.slice(0,i));return [a[0],a[1],i<0?'':l.slice(i+1).trim()]}),fmt:r=>(r[0].trim()||r[1])?(r[0].trim()+(r[1]?' '+r[1].trim():'')+' | '+r[2].trim()):''})+'</div>'+hint('Flag: paste a flag emoji in the middle box (optional). The biggest number goes on top automatically.')+TG('sort','Sort biggest to smallest',s.sort))
  +sec('Labels',TX('unit','After each number (for example M, %, k)',s.unit)+TX('xlab','Bottom label',s.xlab)+TX('ylab','Side label',s.ylab))
  +sec('Look',PL('theme','Style',{dark:'Dark',light:'Light',blue:'Blue',paper:'Paper'},s.theme)+C('bar','Main colour',s.bar)+TG('multi','Many colours',s.multi))

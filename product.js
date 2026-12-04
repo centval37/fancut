@@ -70,4 +70,46 @@ pmk('p_benefits','Why Buy It',{title:'3 reasons you need this',name:'Smart Bottl
   [s.b1,s.b2,s.b3].forEach((b,i)=>{if(!b)return;const y=H*.6+i*u*120;blk('b'+i,'Reason '+(i+1),u*60,y,W-u*120,u*100,()=>{g.fillStyle='#fff';rr(u*60,y,W-u*120,u*100,u*22);g.fill();g.fillStyle=s.acc;g.beginPath();g.arc(u*120,y+u*50,u*30,0,7);g.fill();g.fillStyle='#fff';g.font=fnt(u*34,'Sans',true);g.textAlign='center';g.textBaseline='middle';g.fillText('✓',u*120,y+u*52);
    g.fillStyle=s.ink;g.font=fnt(u*36,'Sans',true);g.textAlign='left';g.fillText(b,u*175,y+u*52,W-u*260)})});
   pill('price','Price',s.price,W*.28,H-u*120,s.ink,'#fff',u*38);pill('cta','Button',s.cta,W*.72,H-u*120,s.acc,'#fff',u*38)});
+
+/* ---- more trending product designs ---- */
+const STAR=(cx,cy,r,f)=>{g.beginPath();for(let k=0;k<10;k++){const rr2=k%2?r*.45:r,a=-Math.PI/2+k*Math.PI/5;g.lineTo(cx+Math.cos(a)*rr2,cy+Math.sin(a)*rr2)}g.closePath();g.fillStyle=f;g.fill()};
+pmk('p_review','Customer Review',{stars:'5',review:'Honestly the best purchase I made this year. Delivery was fast and it works perfectly!',who:'Adaeze O.',where:'Verified buyer · Lagos',name:'Glow Serum',bgc:'#fff7ed',acc:'#f59e0b'},
+ function(){const s=this.s;return sec('Review',R('stars','Stars',1,5,+s.stars)+TX('review','What they said',s.review,4)+TX('who','Customer name',s.who)+TX('where','Small line',s.where)+TX('name','Product name',s.name))+PB()+sec('Colours',C('bgc','Background',s.bgc)+C('acc','Stars and accent',s.acc))},
+ function(){const s=this.s,u=U();g.fillStyle=s.bgc;g.fillRect(0,0,W,H);
+  blk('prod','Product',W*.18,u*60,W*.64,H*.36,()=>contain('prod',W*.18,u*60,W*.64,H*.36),{text:false});
+  const cy=H*.42;blk('card','Review card',u*60,cy,W-u*120,H*.5,()=>{g.save();g.shadowColor='rgba(0,0,0,.12)';g.shadowBlur=u*40;g.shadowOffsetY=u*12;g.fillStyle='#fff';rr(u*60,cy,W-u*120,H*.5,u*40);g.fill();g.restore()},{text:false});
+  blk('stars','Stars',W/2-u*230,cy+u*50,u*460,u*90,()=>{for(let i=0;i<5;i++)STAR(W/2-u*180+i*u*90,cy+u*95,u*38,i<+s.stars?s.acc:'#e5e7eb')});
+  txt('review','Review',s.review,W/2,cy+u*170,W-u*240,u*50,'Sans','#1f2937','center',true);
+  txt('who','Customer',s.who,W/2,cy+H*.5-u*170,W-u*200,u*44,'Sans','#111','center',true);txt('where','Small line',s.where,W/2,cy+H*.5-u*110,W-u*200,u*32,'Sans','#6b7280','center',false);
+  pill('name','Product name',s.name,W/2,H-u*110,s.acc,'#111',u*34)});
+pmk('p_pricedrop','Price Drop',{big:'PRICE DROP',name:'Wireless Headphones',old:'₦85,000',price:'₦59,000',pct:'-30%',note:'This weekend only',bg1:'#0f172a',bg2:'#1e3a8a',acc:'#22c55e'},
+ function(){const s=this.s;return PB()+sec('Words',TX('big','Header',s.big)+TX('name','Product name',s.name)+TX('old','Old price',s.old)+TX('price','New price',s.price)+TX('pct','Badge',s.pct)+TX('note','Small line',s.note))+sec('Colours',C('bg1','Colour 1',s.bg1)+C('bg2','Colour 2',s.bg2)+C('acc','Accent',s.acc))},
+ function(){const s=this.s,u=U(),gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,s.bg1);gr.addColorStop(1,s.bg2);g.fillStyle=gr;g.fillRect(0,0,W,H);
+  blk('big','Header',u*60,u*60,W-u*120,u*150,()=>{g.fillStyle=s.acc;g.font=fnt(fitFont(s.big,W-u*120,u*150,'Anton',false,u*40),'Anton');g.textAlign='center';g.textBaseline='top';g.fillText(s.big,W/2,u*60)});
+  blk('prod','Product',W*.12,u*230,W*.76,H*.44,()=>contain('prod',W*.12,u*230,W*.76,H*.44),{text:false});
+  blk('pct','Badge',W-u*300,u*230,u*230,u*230,()=>{g.fillStyle='#ef4444';g.beginPath();for(let i=0;i<24;i++){const a=i/24*Math.PI*2,r2=i%2?u*100:u*115;g.lineTo(W-u*185+Math.cos(a)*r2,u*345+Math.sin(a)*r2)}g.fill();g.fillStyle='#fff';g.font=fnt(u*62,'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText(s.pct,W-u*185,u*350)});
+  txt('name','Product name',s.name,W/2,H*.66,W-u*160,u*58,'Sans','#fff','center',true);
+  blk('price','Prices',u*60,H*.76,W-u*120,u*170,()=>{g.textAlign='center';g.textBaseline='top';g.fillStyle='rgba(255,255,255,.6)';g.font=fnt(u*50,'Sans',true);g.fillText(s.old,W/2,H*.76);const ow=g.measureText(s.old).width;g.fillStyle='#ef4444';g.fillRect(W/2-ow/2-u*8,H*.76+u*26,ow+u*16,u*7);g.fillStyle=s.acc;g.font=fnt(u*110,'Anton');g.fillText(s.price,W/2,H*.76+u*62)});
+  pill('note','Small line',s.note,W/2,H-u*120,'rgba(255,255,255,.14)','#fff',u*32)});
+pmk('p_vs','Ours vs Others',{title:'Why choose us?',us:'Us',them:'Others',rows:'Free delivery | yes | no\n1-year warranty | yes | no\nPay on delivery | yes | no\n24/7 support | yes | yes',bgc:'#f8fafc',acc:'#2563eb'},
+ function(){const s=this.s;return sec('Comparison',TX('title','Title',s.title)+TX('us','Your name',s.us)+TX('them','Others',s.them)+TX('rows','Rows (Feature | yes/no | yes/no)',s.rows,6))+PB()+sec('Colours',C('bgc','Background',s.bgc)+C('acc','Accent',s.acc))},
+ function(){const s=this.s,u=U();g.fillStyle=s.bgc;g.fillRect(0,0,W,H);
+  txt('title','Title',s.title,W/2,u*70,W-u*120,u*80,'Sans','#0f172a','center',true);
+  blk('prod','Product',W*.3,u*200,W*.4,H*.2,()=>contain('prod',W*.3,u*200,W*.4,H*.2),{text:false});
+  const R0=lines(s.rows).map(l=>l.split('|').map(x=>x.trim())),top=H*.38,rh=Math.min(u*130,(H*.56)/Math.max(1,R0.length+1)),c1=W*.62,c2=W*.84;
+  blk('table','Table',u*50,top,W-u*100,rh*(R0.length+1),()=>{g.fillStyle='#fff';rr(u*50,top,W-u*100,rh*(R0.length+1),u*30);g.fill();g.fillStyle=s.acc;rr(c1-u*80,top,u*160,rh*(R0.length+1),u*24);g.fill();
+   g.font=fnt(u*40,'Sans',true);g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.fillText(s.us,c1,top+rh/2);g.fillStyle='#64748b';g.fillText(s.them,c2,top+rh/2);
+   R0.forEach((r,i)=>{const y=top+rh*(i+1.5);g.fillStyle='#0f172a';g.textAlign='left';g.font=fnt(u*38,'Sans',true);g.fillText(r[0]||'',u*90,y,c1-u*190);
+    [[r[1],c1,true],[r[2],c2,false]].forEach(([v,x,us])=>{const ok=/^(y|yes|✓|true|1)/i.test(v||'');g.font=fnt(u*54,'Sans',true);g.textAlign='center';g.fillStyle=us?'#fff':ok?'#16a34a':'#ef4444';g.fillText(ok?'✓':'✕',x,y)});
+    if(i<R0.length-1){g.fillStyle='rgba(15,23,42,.06)';g.fillRect(u*80,top+rh*(i+2),W-u*160,u*2)}})})});
+pmk('p_flash','Flash Sale',{big:'FLASH SALE',hh:'05',mm:'42',ss:'18',ends:'Ends tonight at midnight',name:'Smart Watch S3',price:'₦34,999',cta:'Order now',bg1:'#ff0f7b',bg2:'#f89b29'},
+ function(){const s=this.s;return PB()+sec('Timer',TX('hh','Hours',s.hh)+TX('mm','Minutes',s.mm)+TX('ss','Seconds',s.ss)+TX('ends','Line under the timer',s.ends))+sec('Words',TX('big','Header',s.big)+TX('name','Product name',s.name)+TX('price','Price',s.price)+TX('cta','Button',s.cta))+sec('Colours',C('bg1','Colour 1',s.bg1)+C('bg2','Colour 2',s.bg2))},
+ function(){const s=this.s,u=U(),gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,s.bg1);gr.addColorStop(1,s.bg2);g.fillStyle=gr;g.fillRect(0,0,W,H);
+  blk('big','Header',u*50,u*50,W-u*100,u*170,()=>{g.save();g.translate(W/2,u*135);g.rotate(-.04);g.fillStyle='#fff';g.font=fnt(fitFont('⚡ '+s.big+' ⚡',W-u*100,u*160,'Anton',false,u*40),'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText('⚡ '+s.big+' ⚡',0,0);g.restore()});
+  blk('timer','Timer',u*90,u*250,W-u*180,u*210,()=>{const L=[[s.hh,'HRS'],[s.mm,'MIN'],[s.ss,'SEC']],bw=(W-u*180-u*60)/3;L.forEach(([v,l],i)=>{const x=u*90+i*(bw+u*30);g.fillStyle='#111';rr(x,u*250,bw,u*190,u*28);g.fill();g.fillStyle='#fff';g.font=fnt(u*110,'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText(v,x+bw/2,u*330);g.fillStyle='rgba(255,255,255,.6)';g.font=fnt(u*28,'Sans',true);g.fillText(l,x+bw/2,u*410)})});
+  txt('ends','Line under timer',s.ends,W/2,u*470,W-u*160,u*36,'Sans','#fff','center',true);
+  blk('prod','Product',W*.15,u*540,W*.7,H*.4,()=>contain('prod',W*.15,u*540,W*.7,H*.4),{text:false});
+  txt('name','Product name',s.name,W/2,H*.83,W-u*160,u*52,'Sans','#fff','center',true);
+  blk('price','Price',u*60,H*.88,W*.5,u*110,()=>{g.fillStyle='#fff';g.font=fnt(u*84,'Anton');g.textAlign='left';g.textBaseline='top';g.fillText(s.price,u*70,H*.885)});
+  pill('cta','Button',s.cta,W*.76,H*.895,'#111','#fff',u*36)});
 })();

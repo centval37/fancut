@@ -355,5 +355,42 @@ mk('fx_bracket',{name:'Knockout Bracket',s:{title:'Round of 16',sub:'Knockout st
    g.strokeStyle=t.acc;g.lineWidth=u*8;g.beginPath();g.arc(cx-u*52,cy-u*60,u*22,Math.PI*.5,Math.PI*1.5);g.stroke();g.beginPath();g.arc(cx+u*52,cy-u*60,u*22,-Math.PI*.5,Math.PI*.5);g.stroke()});wm(s,t)}});
 /* menu groups for the Templates page */
 window.UMA_FX={setComp:c=>{LIVE_COMP=c},getComp:()=>LIVE_COMP,kit,title,photosUI,SMART,mk,th,bg,crest,wm,tag,P,LOOK,BGS,COMPN,hhmm,dday,lum,media,U,THN,THEMES,person,teamsUI,BADGE,bkey,ini};
-window.FX_GROUPS=[['Matchday',['fx_fixtures','fx_preview','fx_predict','fx_gameday']],['Results',['fx_fulltime','fx_results','fx_form']],['Line-ups',['fx_lineup','fx_squad']],['Stats & Tables',['fx_table','fx_ranked','fx_stats','fx_compare']],['Transfers & Rankings',['fx_transfer','fx_tier','fx_bracket']]];
+
+/* ---- more trending football designs ---- */
+const bigT=(k,label,txt,x,y,w,h,col,font)=>blk(k,label,x,y,w,h,()=>{g.fillStyle=col;g.font=fnt(fitFont(txt,w,h,font||'Anton',false,h*.3),font||'Anton');g.textAlign='center';g.textBaseline='top';g.fillText(txt,x+w/2,y)});
+mk('fx_motm',{name:'Man of the Match',s:{big:'MAN OF THE MATCH',name:'Bukayo Saka',club:'Arsenal',rating:'9.2',st1:'2 Goals',st2:'1 Assist',st3:'94% Passes',theme:'night',pat:'rays'},
+ ui(){const s=this.s;return sec('Player',TX('big','Header',s.big)+TX('name','Player',s.name)+TX('club','Club',s.club)+TX('rating','Rating',s.rating))+sec('Stats',TX('st1','Stat 1',s.st1)+TX('st2','Stat 2',s.st2)+TX('st3','Stat 3',s.st3)+TX('brand','Brand',s.brand))+photosUI([['p0','Player photo (cut out works best)']])+teamsUI([s.club])+LOOK(s)},
+ draw(){const s=this.s,t=th(s),u=U();bg(s,t);
+  bigT('big','Header',s.big,u*50,u*50,W-u*100,u*120,t.acc);
+  blk('p0','Player',W*.08,H*.14,W*.84,H*.6,()=>person('p0',W*.08,H*.14,W*.84,H*.6,t.acc),{text:false});
+  const sh=g.createLinearGradient(0,H*.5,0,H);sh.addColorStop(0,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(0,0,0,.9)');g.fillStyle=sh;g.fillRect(0,H*.5,W,H*.5);
+  blk('rating','Rating',W-u*250,H*.18,u*190,u*190,()=>{g.fillStyle=t.acc;g.beginPath();g.arc(W-u*155,H*.18+u*95,u*92,0,7);g.fill();g.fillStyle='#111';g.font=fnt(u*78,'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText(s.rating,W-u*155,H*.18+u*100)});
+  bigT('name','Player name',s.name.toUpperCase(),u*50,H*.7,W-u*100,u*120,'#fff');
+  blk('club','Club',u*50,H*.7+u*130,W-u*100,u*60,()=>{crest(s.club,W/2-u*120,H*.7+u*160,u*26);g.fillStyle='rgba(255,255,255,.85)';g.font=fnt(u*40,'Sans',true);g.textAlign='left';g.textBaseline='middle';g.fillText(s.club,W/2-u*80,H*.7+u*162)});
+  blk('stats','Stats',u*50,H-u*170,W-u*100,u*110,()=>{const L=[s.st1,s.st2,s.st3].filter(Boolean),bw=(W-u*100-u*20*(L.length-1))/Math.max(1,L.length);L.forEach((x,i)=>{const bx=u*50+i*(bw+u*20);g.fillStyle='rgba(255,255,255,.12)';rr(bx,H-u*170,bw,u*100,u*20);g.fill();g.fillStyle='#fff';g.font=fnt(fitFont(x,bw-u*30,u*44,'Sans',true,u*20),'Sans',true);g.textAlign='center';g.textBaseline='middle';g.fillText(x,bx+bw/2,H-u*120)})});wm(s,t)}});
+mk('fx_goalalert',{name:'Goal Alert',s:{big:'GOAL!',name:'Victor Osimhen',min:"67'",home:'Napoli',away:'Juventus',hs:'2',as:'1',theme:'crimson',pat:'rays'},
+ ui(){const s=this.s;return sec('Goal',TX('big','Big word',s.big)+TX('name','Scorer',s.name)+TX('min','Minute',s.min))+sec('Score',TX('home','Home',s.home)+TX('hs','Home goals',s.hs)+TX('away','Away',s.away)+TX('as','Away goals',s.as)+TX('brand','Brand',s.brand))+photosUI([['p0','Scorer photo']])+teamsUI([s.home,s.away])+LOOK(s)},
+ draw(){const s=this.s,t=th(s),u=U();bg(s,t);
+  blk('p0','Scorer',W*.05,H*.2,W*.9,H*.55,()=>person('p0',W*.05,H*.2,W*.9,H*.55,t.acc),{text:false});
+  blk('big','Big word',u*30,u*40,W-u*60,u*260,()=>{g.save();g.translate(W/2,u*170);g.rotate(-.06);g.font=fnt(fitFont(s.big,W-u*120,u*250,'Anton',false,u*80),'Anton');g.textAlign='center';g.textBaseline='middle';g.lineWidth=u*16;g.strokeStyle='#111';g.strokeText(s.big,0,0);g.fillStyle=t.acc;g.fillText(s.big,0,0);g.restore()});
+  const sh=g.createLinearGradient(0,H*.55,0,H);sh.addColorStop(0,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(0,0,0,.92)');g.fillStyle=sh;g.fillRect(0,H*.55,W,H*.45);
+  bigT('name','Scorer',(s.name+' '+s.min).toUpperCase(),u*50,H*.72,W-u*100,u*100,'#fff');
+  blk('score','Score',u*80,H-u*220,W-u*160,u*150,()=>{g.fillStyle='rgba(255,255,255,.95)';rr(u*80,H-u*220,W-u*160,u*150,u*30);g.fill();crest(s.home,u*180,H-u*145,u*48);crest(s.away,W-u*180,H-u*145,u*48);
+   g.fillStyle='#111';g.font=fnt(u*96,'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText(s.hs+' - '+s.as,W/2,H-u*140)});wm(s,t)}});
+mk('fx_quote',{name:'Player Quote',s:{quote:'We never stop believing. This club deserves everything.',name:'Mohamed Salah',club:'Liverpool',theme:'cloud',pat:'none'},
+ ui(){const s=this.s;return sec('Quote',TX('quote','Quote',s.quote,4)+TX('name','Who said it',s.name)+TX('club','Club',s.club)+TX('brand','Brand',s.brand))+photosUI([['p0','Their photo']])+teamsUI([s.club])+LOOK(s)},
+ draw(){const s=this.s,t=th(s),u=U();bg(s,t);
+  blk('mark','Quote mark',u*60,u*60,u*220,u*200,()=>{g.fillStyle=t.acc;g.font='900 '+Math.round(u*300)+'px Georgia,serif';g.textAlign='left';g.textBaseline='top';g.fillText('“',u*60,u*20)},{text:false});
+  blk('quote','Quote',u*80,u*260,W-u*160,H*.42,()=>{const fs=fitText?u*72:u*72;g.fillStyle=t.tx;g.font=fnt(fs,'Serif',true);const L=wrap(s.quote,W-u*160);let f=fs;while(L.length*f*1.2>H*.42&&f>u*30){f-=u*4;g.font=fnt(f,'Serif',true)}const L2=wrap(s.quote,W-u*160);g.textAlign='left';g.textBaseline='top';L2.forEach((l,i)=>g.fillText(l,u*80,u*260+i*f*1.22))});
+  const r=u*150,cy=H-u*230;blk('p0','Photo',u*80,cy-r,r*2,r*2,()=>person('p0',u*80,cy-r,r*2,r*2,t.acc,'circle'),{text:false});
+  blk('name','Name',u*420,cy-u*60,W-u*480,u*130,()=>{g.fillStyle=t.tx;g.font=fnt(u*56,'Sans',true);g.textAlign='left';g.textBaseline='top';g.fillText(s.name,u*420,cy-u*60);crest(s.club,u*445,cy+u*40,u*24);g.globalAlpha=.75;g.font=fnt(u*38,'Sans');g.fillText(s.club,u*485,cy+u*20);g.globalAlpha=1});wm(s,t)}});
+mk('fx_countdown',{name:'Match Countdown',s:{num:'3',word:'DAYS TO GO',home:'Real Madrid',away:'Barcelona',comp:'El Clásico',when:'Saturday · 21:00',theme:'royal',pat:'grid'},
+ ui(){const s=this.s;return sec('Countdown',TX('num','Number',s.num)+TX('word','Words',s.word))+sec('Match',TX('home','Home',s.home)+TX('away','Away',s.away)+TX('comp','Competition or name',s.comp)+TX('when','Date and time',s.when)+TX('brand','Brand',s.brand))+photosUI([['bg','Background photo']])+teamsUI([s.home,s.away])+LOOK(s)},
+ draw(){const s=this.s,t=th(s),u=U();bg(s,t);
+  bigT('comp','Competition',s.comp.toUpperCase(),u*60,u*70,W-u*120,u*90,t.tx);
+  blk('num','Number',u*60,u*190,W-u*120,u*520,()=>{g.fillStyle=t.acc;g.font=fnt(u*520,'Anton');g.textAlign='center';g.textBaseline='top';g.fillText(s.num,W/2,u*170)});
+  bigT('word','Words',s.word,u*80,u*720,W-u*160,u*110,t.tx);
+  blk('teams','Teams',u*60,u*880,W-u*120,u*260,()=>{crest(s.home,W*.28,u*1000,u*95);crest(s.away,W*.72,u*1000,u*95);g.fillStyle=t.tx;g.font=fnt(u*70,'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText('VS',W/2,u*1000)});
+  tag('when','Date',s.when,W/2,H-u*150,t,u*38);wm(s,t)}});
+window.FX_GROUPS=[['Matchday',['fx_fixtures','fx_preview','fx_predict','fx_gameday','fx_countdown']],['Results',['fx_fulltime','fx_goalalert','fx_motm','fx_results','fx_form']],['Line-ups',['fx_lineup','fx_squad']],['Stats & Tables',['fx_table','fx_ranked','fx_stats','fx_compare']],['Transfers & Rankings',['fx_transfer','fx_quote','fx_tier','fx_bracket']]];
 })();
