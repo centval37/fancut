@@ -56,12 +56,22 @@ function openAdd(){const o=sheet(`<div class="skadd">
 const scnT={};function sceneThumb(k){if(scnT[k])return scnT[k];const w=W,h=H;const c=sceneCanvas(k),t=document.createElement('canvas');t.width=72;t.height=Math.round(72*h/w);t.getContext('2d').drawImage(c,0,0,t.width,t.height);return scnT[k]=t.toDataURL('image/jpeg',.8)}
 
 /* ---------- animated assets browser ---------- */
-let assetCat='People';
+let assetCat='People',assetMode='new';
 function openAssets(){const o=sheet('');o.querySelector('.skh b').textContent='Animations';const draw=()=>{const L=Object.values(SA.list).filter(a=>a.cat===assetCat);
-  o.querySelector('.skb').innerHTML='<div class="pills skcats">'+SA.cats.map(c=>`<button type="button" data-c="${c}" aria-pressed="${c===assetCat}">${c}</button>`).join('')+'</div><div class="skgrid">'+
+  o.querySelector('.skb').innerHTML=(slides.length&&!swapAsset?'<div class="pills skmode"><button type="button" data-mode="new" aria-pressed="'+(assetMode==='new')+'">▢ Own box (new scene)</button><button type="button" data-mode="over" aria-pressed="'+(assetMode==='over')+'">⧉ On top of this scene</button></div>':'')+'<div class="pills skcats">'+SA.cats.map(c=>`<button type="button" data-c="${c}" aria-pressed="${c===assetCat}">${c}</button>`).join('')+'</div><div class="skgrid">'+
     L.map(a=>`<button type="button" data-as="${a.id}"><img alt="" src="${SA.thumb(a.id)}"><span>${esc(a.name)}</span></button>`).join('')+'</div><p class="hint">Tap one to add it to this scene. Then drag it, resize it, change its speed or make it move across.</p>';
-  o.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{assetCat=b.dataset.c;draw()});
-  o.querySelectorAll('[data-as]').forEach(b=>b.onclick=async()=>{o.hidden=true;if(!slides.length)await addScene(assetCat==='Weather & nature'?'sky':assetCat==='Football'?'grass':'studio');addAnim(b.dataset.as)})};draw()}
+  o.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{assetCat=b.dataset.c;draw()});o.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{assetMode=b.dataset.mode;draw()});
+  o.querySelectorAll('[data-as]').forEach(b=>b.onclick=async()=>{o.hidden=true;const id=b.dataset.as;if(swapAsset){addAnim(id);return}
+    if(!slides.length){await addScene(assetCat==='Weather & nature'?'sky':assetCat==='Football'?'grass':'studio');addAnim(id);refreshThumb(slides[cur]);return}
+    if(assetMode==='over'){addAnim(id);refreshThumb(slides[cur]);return}await assetScene(id)})};draw()}
+/* each animation gets its own box in the strip; it keeps the scene's background so the boxes flow into each other with a soft blend */
+async function assetScene(id){const prev=slides[cur]||slides[slides.length-1];let el=prev&&!prev.isVideo?prev.el:null,url=prev&&!prev.isVideo?prev.url:'';
+  if(!el){const c=sceneCanvas('studio');url=c.toDataURL('image/jpeg',.9);el=await mkImage(url)}
+  const s=newSlide(el,false,url,(SA.list[id]||{}).name||'Animation');s.motion='none';s.trans='fade';s.dur=prev&&!prev.isVideo?prev.dur||4:4;s.layout='full';
+  slides.splice(cur+1,0,s);cur=cur+1;addAnim(id);refreshThumb(s);goto(timeline()[cur].start)}
+function refreshThumb(s){if(!s||s.isVideo||!s.el)return;try{const c=document.createElement('canvas');c.width=180;c.height=Math.round(180*H/W);const x=c.getContext('2d');x.drawImage(s.el,0,0,c.width,c.height);
+  (s.items||[]).filter(i=>i.type==='anim').slice(0,4).forEach(i=>{const A=SA.list[i.a];if(!A)return;x.save();if(A.full){x.translate(c.width/2,c.height/2);x.scale(c.width/220,c.width/220)}else{x.translate(i.x*c.width,i.y*c.height);const k=c.width/1080*240*(i.size||1)/200;x.scale(k*(i.flip?-1:1),k)}SA.draw(x,i.a,.9,{col:i.col,text:i.text,skin:SA.skins[i.skin||0]});x.restore()});
+  s.url=c.toDataURL('image/jpeg',.8);ui(true)}catch(e){}}
 function localTime(){const o=timeline()[cur];return o?clamp(tG-o.start,0,o.dur):0}
 function placeAt(s){const d=durOf(s),lt=localTime();return clamp(lt>.3?Math.round(lt*10)/10:0,0,Math.max(0,d-.6))}
 function addAnim(id){const s=slides[cur];if(!s)return;const a=SA.list[id];s.items=s.items||[];const n=s.items.filter(x=>x.type==='anim').length;
@@ -215,7 +225,7 @@ const _stop=stopAll;stopAll=function(){_stop();live.forEach(x=>{try{x.stop()}cat
 const _play=play;play=function(){const was=playing;_play();if(!was&&playing){const tl=timeline();tl.forEach(o=>(o.s.items||[]).forEach(it=>{if(it.type==='sound'&&it.src==='music'){const at=o.start+it.at;if(tG>at+.05)playSound(it,tG-at)}}))}};
 
 /* ---------- screen: + instead of the empty message ---------- */
-const _ui=ui;ui=function(k){_ui(k);const has=slides.length>0,e=$('empty');if(e)e.hidden=true;let p=$('skPlus');
+const _ui=ui;ui=function(k){const y=window.scrollY,mn=document.querySelector('main'),my=mn?mn.scrollTop:0;_ui(k);if(k){window.scrollTo(0,y);if(mn)mn.scrollTop=my}const has=slides.length>0,e=$('empty');if(e)e.hidden=true;let p=$('skPlus');
   if(!p){p=document.createElement('button');p.type='button';p.id='skPlus';p.setAttribute('aria-label','Add');p.innerHTML='<span>+</span><b>Add photos, videos or a scene</b>';$('stage').appendChild(p);p.onclick=openAdd}
   p.classList.toggle('mini',has);const ab=$('addB');if(ab)ab.onclick=openAdd};
 window.addAnim=addAnimOrSwap;addAnim=addAnimOrSwap;

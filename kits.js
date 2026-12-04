@@ -29,7 +29,7 @@ const Sh=(kind,x,y,w,h,fill,o)=>add(Object.assign({type:'shape',kind,iw:w,ih:h,f
 const cx=()=>D.w/2,cy=()=>D.h/2;
 const KITS={
  product:{name:'Product kit',bg:['#fff1e6','#ffd6e0'],
-  start(){T('NEW ARRIVAL',cx(),D.h*.1,92,{font:'Anton',fill:'#111111'});Sh('circle',cx(),D.h*.43,620,620,'#ffffff',{op:.7});T('Tap Photo below to add your product',cx(),D.h*.43,38,{font:'Sans',bold:0,fill:'#6b7280'});
+  start(){T('YOUR PRODUCT',cx(),D.h*.1,92,{font:'Anton',fill:'#111111'});Sh('circle',cx(),D.h*.43,620,620,'#ffffff',{op:.7});T('Tap Photo below to add your product',cx(),D.h*.43,38,{font:'Sans',bold:0,fill:'#6b7280'});
    T('Your product name',cx(),D.h*.75,70,{fill:'#111111'});Sh('burst',D.w*.8,D.h*.62,300,300,'#ef4444');T('₦25,000',D.w*.8,D.h*.62,52,{font:'Anton',fill:'#ffffff'});
    Sh('round',cx(),D.h*.88,420,120,'#111111');T('Shop now →',cx(),D.h*.88,50,{fill:'#ffffff'})},
   parts:[['🏷️','Price tag',()=>{Sh('round',cx(),cy(),380,150,'#ef4444');T('₦25,000',cx(),cy(),70,{font:'Anton',fill:'#fff'})}],

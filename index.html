@@ -220,7 +220,7 @@ input[type=range]{width:100%;accent-color:var(--tally)}
 .ttabs::-webkit-scrollbar{display:none}
 .ttabs button{flex:1 0 auto;min-width:48px;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:var(--e-muted);font:600 10.5px var(--body);padding:6px 4px;border-radius:12px;cursor:pointer}
 .ttabs button[aria-pressed="true"]{background:#f2eee8;color:#0d0c0b}
-.tbody{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding-bottom:6px;-webkit-overflow-scrolling:touch}
+.tbody{flex:1;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:12px;padding-bottom:6px;-webkit-overflow-scrolling:touch}
 .tbody textarea{width:100%;border:1px solid var(--e-line);background:#121110;color:var(--e-fg);border-radius:12px;padding:12px 14px;font:16px var(--body);resize:none}
 .tgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tgrid button{min-height:64px;border:2px solid transparent;background:#24272e;color:#fff;border-radius:16px;display:grid;place-items:center;padding:8px;cursor:pointer;overflow:hidden}
@@ -252,13 +252,14 @@ input[type=range]{width:100%;accent-color:var(--tally)}
 .tprem .crown{position:absolute;top:5px;right:6px;font:700 11px system-ui;color:#ffd23f;text-shadow:0 1px 2px #000}.tprem .tdel{position:absolute;top:3px;right:5px;font:700 16px system-ui;color:#fff;background:rgba(0,0,0,.55);border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font-style:normal}
 .build .lbl{display:block;margin:14px 0 6px}.build .sub{display:block;font:600 12px system-ui;color:var(--e-muted);margin:8px 0 4px}.bback{background:none;border:0;color:var(--e-fg);font:600 14px system-ui;padding:4px 0 8px}
 .bseg{display:flex;gap:6px;flex-wrap:wrap}.bseg button{border:1px solid var(--e-line);background:var(--e-panel);color:var(--e-fg);border-radius:999px;padding:7px 12px;font:600 13px system-ui}.bseg button[aria-pressed=true]{background:var(--e-fg);color:var(--e-bg)}
-.bsw{display:flex;gap:7px;flex-wrap:wrap;margin:4px 0}.bsw button,.bpick{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.25);font:700 12px system-ui;color:#000;display:grid;place-items:center;padding:0;overflow:hidden;position:relative}.bsw button[aria-pressed=true]{outline:3px solid var(--e-acc);outline-offset:1px}.bsw .bnone{background:var(--e-panel)!important;color:var(--e-fg)}
+.bsw{display:flex;gap:7px;flex-wrap:wrap;margin:4px 0;max-width:100%}.build{max-width:100%;flex-shrink:0;min-width:0}.bsw button,.bpick{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.25);font:700 12px system-ui;color:#000;display:grid;place-items:center;padding:0;overflow:hidden;position:relative}.bsw button[aria-pressed=true]{outline:3px solid var(--e-acc);outline-offset:1px}.bsw .bnone{background:var(--e-panel)!important;color:var(--e-fg)}
 .bpick{background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)}.bpick input{opacity:0;position:absolute;inset:0;width:100%;height:100%}
 .brng{display:block;margin:8px 0}.brng span{display:flex;justify-content:space-between;font:600 12px system-ui;color:var(--e-muted)}.brng input{width:100%}
 .bimg{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bimg img{width:54px;height:54px;object-fit:contain;background:var(--e-panel);border-radius:8px}.bimg button{border:1px solid var(--e-line);background:var(--e-panel);color:var(--e-fg);border-radius:10px;padding:9px 12px;font:600 13px system-ui}
 .shgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.shb{display:grid;grid-template-columns:36px 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;border:1px solid var(--e-line);background:var(--e-panel);color:var(--e-fg);border-radius:14px;padding:10px}
 .shb i{grid-row:span 2;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:#fff;font:800 16px system-ui;font-style:normal}.shb b{font:700 14px system-ui}.shb span{font:500 11px system-ui;color:var(--e-muted)}
 .shmore{width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1px solid var(--e-line);background:transparent;color:var(--e-fg);font:600 14px system-ui}.shfix{display:block;margin-top:6px;border:0;background:var(--e-acc);color:#03140a;border-radius:10px;padding:9px 12px;font:700 13px system-ui}
+.trj{position:absolute;top:50%;margin-top:-13px;width:28px;height:26px;border-radius:7px;border:0;background:#fff;color:#111;font:700 13px/1 system-ui;z-index:4;box-shadow:0 1px 6px rgba(0,0,0,.5);padding:0}.trj.on{background:var(--e-acc);color:#03140a}
 .sfx{display:flex;flex-direction:column}
 #sfxC .chip{flex:none;border:1px solid var(--e-line);background:var(--e-panel);color:var(--e-fg);font:600 13px system-ui;border-radius:999px;padding:7px 12px}#sfxC .chip.on{background:var(--e-fg);color:var(--e-bg,#000)}
 .sfxrow{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--e-line)}
@@ -1019,6 +1020,7 @@ function renderTimeline(){
   const nt=lanes('text');if(nt)for(let l=0;l<nt;l++)html+=row('text',l,30);else html+=`<div class="trow" data-lane="addtx" style="height:30px"><button class="lane-add" id="laneTx" style="left:${padPx}px;width:${laneW}px">+ Add text</button></div>`;
   tlin.innerHTML=html;
   tlin.querySelectorAll('.clip').forEach(bindClip);
+  tlin.querySelectorAll('[data-trj]').forEach(b=>{b.onpointerdown=e=>e.stopPropagation();b.onclick=e=>{e.stopPropagation();pause();const it=byId(+b.dataset.trj);if(!it)return;E.sel=it.id;renderTools();openPanel([['animIn','Transition']],'animIn',it);renderTimeline()}});
   const ae=tlin.querySelector('.addend');if(ae)ae.onclick=()=>$('fMain').click();
   if($('laneAu'))$('laneAu').onclick=()=>{pause();openAudioMenu()};if($('laneTx'))$('laneTx').onclick=()=>{pause();addText()};
   progScroll=true;tl.scrollLeft=E.t*E.pxs;requestAnimationFrame(()=>progScroll=false);
@@ -1047,6 +1049,7 @@ function row(track,lane,h,isMain){
     else{const label=track==='text'?'T  '+esc(it.text):track==='audio'?'♪  '+esc(it.name)+sp:esc(it.name);inner=`<span class="nm">${label}</span>`}
     const th=track==='overlay'&&it.el&&it.el._thumb?`background-image:url(${it.el._thumb});`:'';
     s+=`<div class="clip ${cls}${th?' th':''}" data-id="${it.id}" style="${th}left:${padPx+it.start*E.pxs}px;width:${wpx}px">${inner}${it.fi>0?'<span class="fd l"></span>':''}${it.fo>0?'<span class="fd r"></span>':''}<span class="h l" data-h="l"></span><span class="h r" data-h="r"></span></div>`}
+  if(isMain)its.forEach((it,i)=>{if(i)s+=`<button type="button" class="trj${(it.tr||'none')!=='none'?' on':''}" data-trj="${it.id}" aria-label="Transition" style="left:${padPx+it.start*E.pxs-14}px">${(it.tr||'none')!=='none'?'⧓':'＋'}</button>`});
   if(isMain)s+=`<button class="addend" aria-label="Add clip" style="left:${padPx+total()*E.pxs+(mains().length?12:-19)}px">+</button>`;
   return s+'</div>'}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1133,14 +1136,14 @@ const tb=(id,label,icon,acc,dis)=>`<button class="tool${acc?' acc':''}" data-act
 const curMain=()=>mains().find(i=>activeAt(i,E.t))||mains()[mains().length-1];
 function renderTools(){
   const it=byId(E.sel);let h='';
-  if(!it){h=[['editc','Edit','split'],['addAu','Audio','au'],['addText','Text','text'],['capt','Auto captions','cc'],['stk','Stickers','stk'],['pfx','Effects','fx'],['addOv','Overlay','ov'],['pflt','Filters','flt'],['padj','Adjust','adj'],['ratio','Aspect ratio','ratio'],['bg','Background','bg'],['sfx','Sounds','sfx'],['voice','Voiceover','mic'],['addClip','Add clip','clip']].map(x=>tb(...x)).join('')}
+  if(!it){h=[['editc','Edit','split'],['addAu','Audio','au'],['addText','Text','text'],['ratio','Aspect ratio','ratio'],['capt','Auto captions','cc'],['stk','Stickers','stk'],['pfx','Effects','fx'],['addOv','Overlay','ov'],['pflt','Filters','flt'],['padj','Adjust','adj'],['bg','Background','bg'],['sfx','Sounds','sfx'],['voice','Voiceover','mic'],['addClip','Add clip','clip']].map(x=>tb(...x)).join('')}
   else{const can=activeAt(it,E.t)&&E.t-it.start>0.1&&it.start+it.dur-E.t>0.1,v=it.kind==='video',ms=mains();
     h=`<button class="tb-back" data-act="desel" aria-label="Back">${svg(IC.back,20)}</button>`;
-    if(it.track==='main')h+=tb('split','Split','split',0,!can)+(v?tb('pspeed','Speed','speed')+tb('pvol','Volume','vol'):tb('pdur','Duration','dur'))+tb('panim','Animations','anim')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+tb('pvq','Video quality','vq')+tb('pfx','Effects','fx')+tb('pcrop','Crop','crop')+tb('pmask','Mask','mask')+tb('pop','Opacity','op')+tb('dup','Duplicate','dup')+tb('rep','Replace','rep')+(v?tb('freeze','Freeze','freeze',0,!can):'')+tb('mvL','Move left','left',0,ms[0]===it)+tb('mvR','Move right','right',0,ms[ms.length-1]===it)+tb('del','Delete','del');
-    else if(it.track==='overlay')h+=tb('edit','Edit','edit',1)+tb('split','Split','split',0,!can)+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+(v?tb('pvol','Volume','vol'):'')+tb('dup','Duplicate','dup')+tb('del','Delete','del');
-    else if(it.track==='text')h+=tb('edit','Edit','edit',1)+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup')+tb('del','Delete','del');
-    else h+=tb('pvol','Volume','vol',1)+tb('pspeed','Speed','speed')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup')+tb('del','Delete','del')}
-  $('tools').innerHTML=h;$('tools').scrollLeft=0;
+    if(it.track==='main')h+=tb('split','Split','split',0,!can)+(v?tb('pspeed','Speed','speed')+tb('pvol','Volume','vol'):tb('pdur','Duration','dur'))+tb('del','Delete','del')+(ms.indexOf(it)>0?tb('trans','Transition','anim'):'')+tb('panim','Animations','anim')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+tb('pvq','Video quality','vq')+tb('pfx','Effects','fx')+tb('pcrop','Crop','crop')+tb('pmask','Mask','mask')+tb('pop','Opacity','op')+tb('dup','Duplicate','dup')+tb('rep','Replace','rep')+(v?tb('freeze','Freeze','freeze',0,!can):'')+tb('mvL','Move left','left',0,ms[0]===it)+tb('mvR','Move right','right',0,ms[ms.length-1]===it);
+    else if(it.track==='overlay')h+=tb('edit','Edit','edit',1)+tb('split','Split','split',0,!can)+tb('del','Delete','del')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+(v?tb('pvol','Volume','vol'):'')+tb('dup','Duplicate','dup');
+    else if(it.track==='text')h+=tb('edit','Edit','edit',1)+tb('del','Delete','del')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup');
+    else h+=tb('pvol','Volume','vol',1)+tb('pspeed','Speed','speed')+tb('del','Delete','del')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup')}
+  const tk=it?it.id:'none',keep=renderTools._k===tk?$('tools').scrollLeft:0;renderTools._k=tk;$('tools').innerHTML=h;$('tools').scrollLeft=keep;
   $('tools').querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act))}
 function selectMain(){const m=curMain();if(!m){toast('Add a clip first');return null}E.sel=m.id;renderTimeline();renderTools();draw();return m}
 const PSETS={pflt:'filters',padj:'adjust',pvq:'vq'};
@@ -1154,6 +1157,7 @@ function act(a){
   else if(a==='stk')openStickers();
   else if(a==='editc')selectMain();
   else if(a==='ratio')openPanel([['ratio','Aspect ratio']],'ratio',null);
+  else if(a==='trans'&&it)openPanel([['animIn','Transition']],'animIn',it);
   else if(a==='bg')openPanel([['bg','Background']],'bg',null);
   else if(a==='freeze'&&it)freezeFrame(it);
   else if(a==='addText')addText();
@@ -1319,7 +1323,7 @@ function bindBuild(it,sh,once,upd,re){const c=it.cs=it.cs||{};const B=sh.querySe
   $('bBack').onclick=()=>{ttab='style';re()};
   if($('bImgX'))$('bImgX').onclick=()=>{once();delete c.img;upd();re()};
   $('bSave').onclick=()=>{const L=myStyles();const name='Style '+(L.length+1);L.unshift({name,cs:JSON.parse(JSON.stringify(c)),col:TK.look(it).col,col2:TK.look(it).col2});saveMyStyles(L);toast('Saved to My styles')}}
-function openTextSheet(it,tab){if(tab)ttab=tab;TK.loadFonts();const lk=TK.look(it),sh=$('sheet');sh.className='sheet tsheet';
+function openTextSheet(it,tab){if(tab)ttab=tab;TK.loadFonts();const lk=TK.look(it),sh=$('sheet');const same=openTextSheet._t===ttab&&openTextSheet._it===it&&!sh.hidden,tb0=sh.querySelector('.tbody'),keepY=same&&tb0?tb0.scrollTop:0,keepS=same?sh.scrollTop:0;openTextSheet._t=ttab;openTextSheet._it=it;sh.className='sheet tsheet';
   let h=`<div class="hd"><b>Text</b><button class="done" id="shDone">Done</button></div><div class="ttabs">`+TTABS.map(([k,l,ic])=>`<button data-t="${k}" aria-pressed="${k===ttab}" aria-label="${l}">${svg(ic,20)}<span>${l}</span></button>`).join('')+`</div><div class="tbody">`;
   if(ttab==='edit')h+=`<textarea id="sTxt" rows="3" aria-label="Text">${esc(it.text)}</textarea><p class="hint">Drag the text on the video to move it.</p>`;
   if(ttab==='style'){const basic=Object.entries(TK.PRESETS).filter(([k])=>!TK.PREM[k]),prem=Object.entries(TK.PRESETS).filter(([k])=>TK.PREM[k]),mine=myStyles();
@@ -1357,7 +1361,7 @@ function openTextSheet(it,tab){if(tab)ttab=tab;TK.loadFonts();const lk=TK.look(i
   bind('sSize',v=>it.size=v);bind('sRot',v=>{if(Math.abs(v)<4)v=0;it.rot=v},v=>v+'°');bind('sOw',v=>it.ow=v);bind('sLs',v=>it.ls=v);bind('sLh',v=>it.lh=v);bind('sBw',v=>it.bw=v,v=>v+'%');bind('sOp2',v=>it.op2=v,v=>v+'%');
   bind('sDur',v=>it.dur=v/10,secs);
   const an=$('sAnim');if(an)an.querySelectorAll('button').forEach(b=>b.onclick=()=>{once();it.anim=b.dataset.v;an.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));E.t=it.start;scrollToT(E.t);play();scheduleSave()});
-  const sel=sh.querySelector('.tbody [aria-pressed="true"]');if(sel&&ttab!=='fmt')sel.scrollIntoView({block:'nearest'})}
+  const tb1=sh.querySelector('.tbody');if(same){if(tb1)tb1.scrollTop=keepY;sh.scrollTop=keepS}else{const sel=sh.querySelector('.tbody [aria-pressed="true"]');if(sel&&ttab!=='fmt'&&ttab!=='build')sel.scrollIntoView({block:'nearest'})}}
 const LEGACYC={classic:1,box:1,yellow:1,red:1};
 
 /* ---------- Freeze frame + stickers ---------- */
