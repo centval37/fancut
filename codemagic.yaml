@@ -45,9 +45,9 @@ workflows:
           npx cap sync ios
           cd ios/App
           agvtool new-version -all $BUILD_NUMBER
-          # app version shown on the App Store (1.0 is already live, so this update is 1.1)
-          sed -i '' 's/MARKETING_VERSION = [0-9.]*;/MARKETING_VERSION = 1.1;/g' App.xcodeproj/project.pbxproj
-          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.1" App/Info.plist || true
+          # app version shown on the App Store (1.0 is already live, so this update is 1.2)
+          sed -i '' 's/MARKETING_VERSION = [0-9.]*;/MARKETING_VERSION = 1.2;/g' App.xcodeproj/project.pbxproj
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.2" App/Info.plist || true
       - name: Set up signing (uses the saved Apple certificate)
         script: |
           keychain initialize
@@ -155,7 +155,7 @@ workflows:
           cp ../icons/icon-1024.png assets/icon-foreground.png
           cp ../icons/icon-1024.png assets/icon-background.png
           npx @capacitor/assets generate --android || echo "icon step skipped"
-          sed -i 's/versionName "[^"]*"/versionName "1.1"/' android/app/build.gradle
+          sed -i 's/versionName "[^"]*"/versionName "1.2"/' android/app/build.gradle
           sed -i "s/versionCode [0-9]*/versionCode ${BUILD_NUMBER:-1}/" android/app/build.gradle
           npx cap sync android
       - name: Build the Android app (APK)
