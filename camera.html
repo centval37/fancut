@@ -334,20 +334,27 @@ $('prt').textContent=store.get('fc-script')||'';
 thumbLast();if(location.hash==='#script'){S.face='user';start().then(()=>setMode('script'))}else start();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
-<div id="panoG" hidden style="position:absolute;inset:0;pointer-events:none;z-index:3"><img id="panoI" alt="" style="position:absolute;left:0;top:0;height:100%;width:30%;object-fit:cover;object-position:right;opacity:.45"><div id="panoT" style="position:absolute;left:50%;top:calc(70px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:rgba(0,0,0,.6);color:#fff;font:700 14px system-ui;padding:8px 14px;border-radius:999px;white-space:nowrap"></div></div>
+<div id="panoG" hidden style="position:absolute;inset:0;pointer-events:none;z-index:3"><img id="panoI" alt="" style="position:absolute;left:0;top:0;height:100%;width:30%;object-fit:cover;object-position:right;opacity:.45"><div id="panoT" style="position:absolute;left:50%;top:calc(70px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:rgba(0,0,0,.6);color:#fff;font:700 14px system-ui;padding:8px 14px;border-radius:999px;white-space:nowrap"></div><div id="panoK" style="position:absolute;left:50%;top:calc(118px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;gap:6px;pointer-events:auto"><button type="button" data-pn="3" style="border:0;border-radius:999px;padding:7px 12px;font:700 13px system-ui;background:#fff;color:#111">Wide · 3</button><button type="button" data-pn="8" style="border:0;border-radius:999px;padding:7px 12px;font:700 13px system-ui;background:rgba(0,0,0,.55);color:#fff">360° · 8</button></div><div id="panoD" hidden style="position:absolute;left:50%;bottom:28%;transform:translateX(-50%);background:rgba(0,0,0,.6);color:#fff;font:800 22px system-ui;padding:10px 18px;border-radius:16px"></div></div>
 <video id="cam2" playsinline muted style="position:absolute;left:0;right:0;bottom:0;height:50%;width:100%;object-fit:cover;z-index:2;transform:scaleX(-1)" hidden></video>
 <script>
 /* ---------- Panorama: three shots (left, middle, right) joined into one wide picture ---------- */
 (function(){const view=$('view');const G=$('panoG');if(view&&G.parentNode!==view)view.appendChild(G);const c2=$('cam2');if(view&&c2.parentNode!==view)view.appendChild(c2);
- const PN={shots:[]};
- const tip=()=>{const n=PN.shots.length;$('panoT').textContent=n===0?'Pano · 1 of 3 · point to the left side':n===1?'2 of 3 · turn right, line up the faded edge':'3 of 3 · turn right again';
+ const PN={shots:[],n:3,a0:null,turn:0};
+ /* 360: eight shots, a little under the width of the screen apart, so every join has overlap to line up */
+ const setN=n=>{PN.n=n;PN.shots=[];document.querySelectorAll('[data-pn]').forEach(b=>{const on=+b.dataset.pn===n;b.style.background=on?'#fff':'rgba(0,0,0,.55)';b.style.color=on?'#111':'#fff'});if(n>3)askTilt();tip()};
+ document.querySelectorAll('[data-pn]').forEach(b=>b.onclick=()=>setN(+b.dataset.pn));
+ let tiltOn=false;function askTilt(){if(tiltOn)return;const go=()=>{tiltOn=true;addEventListener('deviceorientation',e=>{if(e.alpha==null||PN.n<=3)return;const a=e.webkitCompassHeading!=null?e.webkitCompassHeading:360-e.alpha;PN.cur=a;
+   if(PN.a0==null||!PN.shots.length){$('panoD').hidden=true;return}let d=((a-PN.a0)%360+540)%360-180;$('panoD').hidden=false;$('panoD').textContent=(Math.round(d))+'° / 45°';$('panoD').style.background=Math.abs(d-45)<5?'rgba(22,163,74,.85)':'rgba(0,0,0,.6)'})};
+   try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().then(r=>{if(r==='granted')go()}).catch(()=>{});else go()}catch(e){}}
+ const tip=()=>{const n=PN.shots.length,N=PN.n;$('panoT').textContent=N===3?(n===0?'Pano · 1 of 3 · point to the left side':n===1?'2 of 3 · turn right, line up the faded edge':'3 of 3 · turn right again'):(n===0?'360° · 1 of '+N+' · start anywhere':(n+1)+' of '+N+' · turn right about 45°, line up the faded edge');
+  if(N>3&&PN.cur!=null&&n)PN.a0=PN.cur;$('panoK').style.display=n?'none':'flex';if(!n)$('panoD').hidden=true;
   const im=$('panoI');if(n){im.src=URL.createObjectURL(PN.shots[n-1]);im.hidden=false}else im.hidden=true};
  function gray(c,w){const s=w/c.width,h=Math.round(c.height*s),t=document.createElement('canvas');t.width=w;t.height=h;const x=t.getContext('2d');x.drawImage(c,0,0,w,h);const d=x.getImageData(0,0,w,h).data,o=new Float32Array(w*h);for(let i=0;i<w*h;i++)o[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;return {o,w,h}}
  function offset(A,B){const W2=160,a=gray(A,W2),b=gray(B,W2);let best=1e18,bx=0,by=0;
-  for(let dx=Math.round(W2*.4);dx<=Math.round(W2*.88);dx++){for(let dy=-Math.round(a.h*.06);dy<=Math.round(a.h*.06);dy+=1){let s=0,n=0;
+  for(let dx=Math.round(W2*.4);dx<=Math.round(W2*.94);dx++){for(let dy=-Math.round(a.h*.06);dy<=Math.round(a.h*.06);dy+=1){let s=0,n=0;
    for(let y=Math.max(0,dy)+2;y<Math.min(a.h,b.h+dy)-2;y+=2)for(let x=dx;x<W2;x+=2){const xb=x-dx,yb=y-dy;const v=a.o[y*W2+x]-b.o[yb*W2+xb];s+=v*v;n++}
    if(n>40&&s/n<best){best=s/n;bx=dx;by=dy}}}return [bx*A.width/W2,by*A.width/W2]}
- async function stitch(blobs){const ims=await Promise.all(blobs.map(b=>new Promise(r=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;c.getContext('2d').drawImage(i,0,0);r(c)};i.src=URL.createObjectURL(b)})));
+ async function stitch(blobs){const ims=await Promise.all(blobs.map(b=>new Promise(r=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');const k=blobs.length>3?Math.min(1,1280/i.naturalHeight):1;c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);r(c)};i.src=URL.createObjectURL(b)})));
   const off=[[0,0]];for(let i=1;i<ims.length;i++){const o=offset(ims[i-1],ims[i]);off.push([off[i-1][0]+o[0],off[i-1][1]+o[1]])}
   const minY=Math.min(...off.map(o=>o[1])),maxY=Math.max(...off.map(o=>o[1])),w=Math.round(off[off.length-1][0]+ims[ims.length-1].width),h=Math.round(ims[0].height-(maxY-minY));
   const out=document.createElement('canvas');out.width=w;out.height=h;const x=out.getContext('2d');
@@ -357,8 +364,8 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
  window.panoReset=()=>{PN.shots=[];tip()};
  const orig=$('shut').onclick;
  $('shut').onclick=async(e)=>{
-  if(S.mode==='pano'){if(!S.stream||S.busy)return;S.busy=true;try{flashFx();const b=await frameBlob(cam,.92,false);PN.shots.push(b);tip();
-    if(PN.shots.length===3){toast('Joining…');const out=await stitch(PN.shots);PN.shots=[];tip();if(out){await addShot('photo',out);toast('Panorama saved')}}}finally{S.busy=false}return}
+  if(S.mode==='pano'){if(!S.stream||S.busy)return;S.busy=true;try{flashFx();const b=await frameBlob(cam,.92,false);PN.shots.push(b);PN.a0=PN.cur!=null?PN.cur:null;tip();
+    if(PN.shots.length===PN.n){toast('Joining…');const out=await stitch(PN.shots);PN.shots=[];tip();if(out){await addShot('photo',out);toast(PN.n>3?'360° photo saved':'Panorama saved')}}}finally{S.busy=false}return}
   if(S.mode==='dual')return dualRec();
   return orig.call(this,e)};
  /* ---------- Dual camera: front and back at the same time, split screen ---------- */
