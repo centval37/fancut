@@ -89,44 +89,79 @@ public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
 
     // ---------- auto captions: turn speech in a clip into timed words ----------
     @objc func transcribe(_ call: CAPPluginCall) {
-        guard let id = call.getString("id"), let src = files[id] else { call.reject("no file"); return }
+        guard let id = call.getString("id"), let src = res(id) else { call.reject("no file"); return }
         let lang = call.getString("lang") ?? Locale.current.identifier
         SFSpeechRecognizer.requestAuthorization { status in
             guard status == .authorized else { call.reject("denied"); return }
-            let rec = SFSpeechRecognizer(locale: Locale(identifier: lang)) ?? SFSpeechRecognizer()
+            var rec = SFSpeechRecognizer(locale: Locale(identifier: lang))
+            if rec == nil || rec?.isAvailable == false { rec = SFSpeechRecognizer(locale: Locale(identifier: "en-US")) }
             guard let rec = rec, rec.isAvailable else { call.reject("unavailable"); return }
-            // pull the sound out into an .m4a file first; speech recognition reads audio files best
             let asset = AVURLAsset(url: src)
-            let out = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".m4a")
-            guard let ex = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetAppleM4A) else { call.reject("no audio"); return }
-            ex.outputURL = out
-            ex.outputFileType = .m4a
-            ex.exportAsynchronously {
-                guard ex.status == .completed else { call.reject("no audio"); return }
+            let total = asset.duration.seconds
+            guard total.isFinite, total > 0, !asset.tracks(withMediaType: .audio).isEmpty else {
+                call.resolve(["words": [JSValue](), "text": ""]); return
+            }
+            // Apple listens to about a minute at a time, so long videos are split into 50-second pieces.
+            let piece = 50.0
+            var starts: [Double] = []
+            var t0 = 0.0
+            while t0 < total { starts.append(t0); t0 += piece }
+            var words: [JSValue] = []
+            var text = ""
+            var failures = 0
+            var lastError = "failed"
+            func next(_ i: Int) {
+                if i >= starts.count {
+                    if words.isEmpty && failures > 0 && failures == starts.count { call.reject(lastError) }
+                    else { call.resolve(["words": words, "text": text]) }
+                    return
+                }
+                let st = starts[i], len = min(piece, total - st)
+                self.recognize(asset: asset, from: st, length: len, rec: rec, onDevice: rec.supportsOnDeviceRecognition) { segs, err in
+                    if let segs = segs {
+                        for s in segs { words.append(["s": s.0, "t": s.1 + st, "d": s.2] as JSObject) }
+                        if !segs.isEmpty { text += (text.isEmpty ? "" : " ") + segs.map { $0.0 }.joined(separator: " ") }
+                    } else { failures += 1; lastError = err ?? "failed" }
+                    next(i + 1)
+                }
+            }
+            next(0)
+        }
+    }
+
+    /// Cuts out one piece of sound and turns it into words with their times. Tries on the phone first, then Apple's service.
+    private func recognize(asset: AVAsset, from: Double, length: Double, rec: SFSpeechRecognizer, onDevice: Bool,
+                           done: @escaping ([(String, Double, Double)]?, String?) -> Void) {
+        let out = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".m4a")
+        guard let ex = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetAppleM4A) else { done(nil, "no audio"); return }
+        ex.outputURL = out
+        ex.outputFileType = .m4a
+        ex.timeRange = CMTimeRange(start: CMTime(seconds: from, preferredTimescale: 600), duration: CMTime(seconds: length, preferredTimescale: 600))
+        ex.exportAsynchronously {
+            guard ex.status == .completed else { done(nil, ex.error?.localizedDescription ?? "no audio"); return }
+            func run(_ local: Bool) {
                 let req = SFSpeechURLRecognitionRequest(url: out)
                 req.shouldReportPartialResults = false
-                if rec.supportsOnDeviceRecognition { req.requiresOnDeviceRecognition = true }
+                req.requiresOnDeviceRecognition = local
                 if #available(iOS 16, *) { req.addsPunctuation = true }
-                var done = false
+                var finished = false
                 self.speechTask = rec.recognitionTask(with: req) { res, err in
-                    if done { return }
+                    if finished { return }
                     if let res = res, res.isFinal {
-                        done = true
-                        var words: [JSObject] = []
-                        for s in res.bestTranscription.segments {
-                            words.append(["s": s.substring, "t": s.timestamp, "d": s.duration])
-                        }
+                        finished = true
                         try? FileManager.default.removeItem(at: out)
-                        call.resolve(["words": words, "text": res.bestTranscription.formattedString])
+                        done(res.bestTranscription.segments.map { ($0.substring, $0.timestamp, $0.duration) }, nil)
                     } else if let err = err {
-                        done = true
-                        try? FileManager.default.removeItem(at: out)
+                        finished = true
                         let ns = err as NSError
-                        // 1110 = no speech found
-                        if ns.code == 1110 { call.resolve(["words": [JSValue](), "text": ""]) } else { call.reject(err.localizedDescription) }
+                        if ns.code == 1110 { try? FileManager.default.removeItem(at: out); done([], nil); return }   // no speech in this piece
+                        if local { run(false); return }                                                             // phone model missing: use Apple's service
+                        try? FileManager.default.removeItem(at: out)
+                        done(nil, err.localizedDescription)
                     }
                 }
             }
+            run(onDevice)
         }
     }
 
@@ -309,6 +344,7 @@ public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
                 clip.dur = outDur.seconds
                 clip.fit = str(c, "fit", "fill")
                 clip.zm = num(c, "zm", 1)
+                if let a = c["cr"] as? [Any] { let v = a.compactMap { ($0 as? NSNumber)?.doubleValue }; if v.count == 4 { clip.cr = v } }
                 clip.px = num(c, "px", 0)
                 clip.py = num(c, "py", 0)
                 clip.rot = num(c, "rot", 0)
@@ -631,6 +667,7 @@ struct UmaClip {
     var fit = "fill"
     var zm = 1.0, px = 0.0, py = 0.0, rot = 0.0, op = 1.0, fi = 0.0, fo = 0.0
     var flip = false
+    var cr: [Double] = [0, 0, 0, 0]   // crop: left, top, right, bottom (share of the picture)
     var tr = "none", trd = 0.55, to = "none", tod = 0.55
     var fx: Set<String> = []
     var wm = 0.0, fd = 0.0, vg = 0.0, gr = 0.0
@@ -793,7 +830,13 @@ final class UmaCompositor: NSObject, AVVideoCompositing {
         }
 
         if let s0 = src {
-            let s = Self.upright(s0)
+            var s = Self.upright(s0)
+            if c.cr.contains(where: { $0 > 0.0005 }) {
+                let e = s.extent
+                let r = CGRect(x: e.minX + e.width * CGFloat(c.cr[0]), y: e.minY + e.height * CGFloat(c.cr[3]),
+                               width: e.width * CGFloat(max(0.02, 1 - c.cr[0] - c.cr[2])), height: e.height * CGFloat(max(0.02, 1 - c.cr[1] - c.cr[3])))
+                s = Self.upright(s.cropped(to: r))
+            }
             let w0 = s.extent.width, h0 = s.extent.height
             var img = UmaFilters.apply(s, c.names, c.vals)
             if c.lookAmt < 0.999 {
