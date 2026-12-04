@@ -30,10 +30,24 @@ public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "transcribe", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "dualSupported", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "dualRecord", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "pickMedia", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "pickMedia", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "shareFile", returnType: CAPPluginReturnPromise)
     ]
     private var files: [String: URL] = [:]
     private var pickerDelegate: UmaPickerDelegate?
+
+    // ---------- share a finished video to TikTok, Instagram, YouTube, Facebook… ----------
+    @objc func shareFile(_ call: CAPPluginCall) {
+        guard let path = call.getString("path"), FileManager.default.fileExists(atPath: path) else { call.reject("missing"); return }
+        DispatchQueue.main.async {
+            let vc = UIActivityViewController(activityItems: [URL(fileURLWithPath: path)], applicationActivities: nil)
+            if let pop = vc.popoverPresentationController, let v = self.bridge?.viewController?.view {
+                pop.sourceView = v; pop.sourceRect = CGRect(x: v.bounds.midX, y: v.bounds.maxY - 40, width: 1, height: 1)
+            }
+            vc.completionWithItemsHandler = { _, done, _, _ in call.resolve(["done": done]) }
+            self.bridge?.viewController?.present(vc, animated: true)
+        }
+    }
 
     /// A clip is either a file handed over earlier ("id") or a file already on the phone ("path:/…").
     private func res(_ fid: String) -> URL? {
@@ -201,7 +215,7 @@ public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    private func saveToPhotos(_ url: URL, isVideo: Bool, done: @escaping (Bool, String?) -> Void) {
+    private func saveToPhotos(_ url: URL, isVideo: Bool, keep: Bool = false, done: @escaping (Bool, String?) -> Void) {
         PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
             guard status == .authorized || status == .limited else {
                 try? FileManager.default.removeItem(at: url)
@@ -214,7 +228,7 @@ public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
                     _ = PHAssetChangeRequest.creationRequestForAssetFromImage(atFileURL: url)
                 }
             }) { ok, err in
-                try? FileManager.default.removeItem(at: url)
+                if !keep { try? FileManager.default.removeItem(at: url) }
                 done(ok, err?.localizedDescription)
             }
         }
@@ -460,8 +474,9 @@ public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
             DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = false }
             for u in layerURLs { try? FileManager.default.removeItem(at: u) }
             if !ok { try? FileManager.default.removeItem(at: out); call.reject(err ?? "export failed"); return }
-            self?.saveToPhotos(out, isVideo: true) { ok2, err2 in
-                if ok2 { call.resolve(["saved": true]) } else { call.reject(err2 ?? "save failed") }
+            self?.saveToPhotos(out, isVideo: true, keep: true) { ok2, err2 in
+                // the file is kept a little longer so it can be shared straight away
+                if ok2 { call.resolve(["saved": true, "path": out.path]) } else { call.reject(err2 ?? "save failed") }
             }
         }
 
