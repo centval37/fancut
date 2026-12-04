@@ -67,12 +67,27 @@ input[type=text],textarea{width:100%;background:var(--soft);color:var(--ink);bor
 .addi{display:grid;grid-template-columns:1fr 1fr;gap:8px}.addi button{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:12px;padding:12px 8px;font:600 14px system-ui}
 .ied{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:12px}
 .icg{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;max-height:190px;overflow:auto}.icg button{aspect-ratio:1;border:1px solid transparent;background:var(--soft);border-radius:10px;font-size:22px;padding:0}.icg button[aria-pressed=true]{border-color:var(--acc);background:#eef2ff}
+#skSheet{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.4);display:flex;align-items:flex-end}#skSheet[hidden]{display:none}
+.sk{background:var(--bg,#f4f2ee);width:100%;max-height:82vh;border-radius:20px 20px 0 0;padding:14px 14px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column}
+.skh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.skh b{font-size:17px}.skb{overflow:auto;flex:1}
+.skadd{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ska{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:14px 6px;border-radius:14px;border:1px solid var(--line);background:#fff;font:inherit;color:inherit;cursor:pointer}.ska span{font-size:28px}.ska b{font-size:13px}.ska i{font:500 11px system-ui;color:var(--mut);font-style:normal}
+.skscn{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.skscn button{border:0;background:none;padding:0;font:600 11px system-ui;color:inherit}.skscn img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:10px;display:block;margin-bottom:3px;border:1px solid var(--line)}
+.skcats{overflow-x:auto;flex-wrap:nowrap!important}.skcats button{flex:none}
+.skgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}.skgrid button{border:1px solid var(--line);background:#fff;border-radius:14px;padding:6px 4px;font:600 11px system-ui;color:inherit}.skgrid img{width:100%;aspect-ratio:1;display:block;border-radius:10px;background:#eef1f6}
+.skcur{display:flex;align-items:center;gap:10px}.skcur img{width:52px;height:52px;border-radius:10px;background:#eef1f6}.skcur b{flex:1}
+.sklist{display:flex;flex-direction:column;margin-top:6px}.skrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.skrow b{flex:1;font-size:14px}.skrow i{font:500 12px system-ui;color:var(--mut)}
+.pbtn{width:34px;height:34px;border-radius:50%;border:0;background:#111;color:#fff;font-size:13px}
+.sk4{grid-template-columns:1fr 1fr!important;margin-bottom:10px}.sk4 button{background:#eef2ff!important;border-color:#c7d2fe!important}
+.sw .pick{width:30px;height:30px;border-radius:50%;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);position:relative;overflow:hidden;display:inline-block}.sw .pick input{position:absolute;inset:0;opacity:0}
+#stage{position:sticky}#skPlus{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:10px;border:0;background:none;color:#fff;font:700 15px system-ui;z-index:2;cursor:pointer;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+#skPlus span{width:76px;height:76px;border-radius:50%;background:#2563eb;color:#fff;display:grid;place-items:center;font:300 52px/1 system-ui;box-shadow:0 8px 24px rgba(37,99,235,.45)}
+#skPlus.mini{left:auto;top:auto;right:16px;bottom:16px;transform:none}#skPlus.mini b{display:none}#skPlus.mini span{width:52px;height:52px;font-size:36px}
 </style>
 <script src="/native.js"></script>
 <script src="/lib.js"></script>
 </head>
 <body>
-<header class="top"><a class="back" href="/">‹ Back</a><h1>Animate</h1><button class="go" id="save" type="button">Save video</button></header>
+<header class="top"><a class="back" href="/">‹ Back</a><h1>Story maker</h1><button class="go" id="save" type="button">Save video</button></header>
 <div id="stage"><canvas id="cv" width="1080" height="1920"></canvas></div>
 <div class="tr"><button id="play" type="button" aria-label="Play">▶</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Position"><span id="tm">0:00</span></div>
 <main>
@@ -84,5 +99,8 @@ input[type=text],textarea{width:100%;background:var(--soft);color:var(--ink);bor
 <div id="busy" hidden><div><div id="busyT">Making your video…</div><p class="hint">Keep this screen open</p></div></div>
 <div id="toast" hidden></div>
 <script src="/animate.js"></script>
+<script src="/music.js"></script>
+<script src="/storyassets.js"></script>
+<script src="/storykit.js"></script>
 </body>
 </html>
