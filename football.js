@@ -88,12 +88,12 @@ window.UMA_PARSE=P;
 /* ---------- live data (fixtures, results, tables, top scorers) ---------- */
 const COMPN={PL:'Premier League',PD:'La Liga',SA:'Serie A',BL1:'Bundesliga',FL1:'Ligue 1',CL:'Champions League',ELC:'Championship',DED:'Eredivisie',PPL:'Primeira Liga'};
 let LIVE_COMP='PL';try{LIVE_COMP=localStorage.getItem('uma-comp')||'PL'}catch(e){}
-const LIVE=()=>'',LIVE0=kind=>window.UMA_LIVEBOX?UMA_LIVEBOX(kind):sec('Live data','<div class="pills" id="lvC">'+Object.keys(COMPN).map(k=>'<button type="button" data-v="'+k+'" aria-pressed="'+(k===LIVE_COMP)+'">'+COMPN[k]+'</button>').join('')+'</div>'+AB('live:'+kind,'⚡ Load latest '+({fixtures:'fixtures',results:'results',table:'table',scorers:'top scorers'}[kind])));
+const LIVE=kind=>kind==='scorers'?'':sec('Real data','<div class="pills" id="lvC">'+Object.keys(COMPN).map(k=>'<button type="button" data-v="'+k+'" aria-pressed="'+(k===LIVE_COMP)+'">'+COMPN[k]+'</button>').join('')+'</div>'+AB('live:'+kind,'⚡ Fill with latest '+({fixtures:'fixtures',results:'results',table:'table',scorers:'top scorers'}[kind])));
 const hhmm=u=>{try{return new Date(u).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false})}catch(e){return ''}};
 const dday=u=>{try{return new Date(u).toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})}catch(e){return ''}};
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#lvC button');if(!b)return;LIVE_COMP=b.dataset.v;try{localStorage.setItem('uma-comp',LIVE_COMP)}catch(_){}b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
 async function liveLoad(kind){toast('Loading…');let d;try{const base=window.UMA_NATIVE||window.UMA_ANDROID?'https://umacut.online':'';const r=await fetch(base+'/api/football?comp='+LIVE_COMP+'&type='+kind);d=await r.json();
-  if(d.error==='nokey'){toast('Live data needs a free key. Ask the app owner to switch it on.');return null}if(d.error)throw new Error(d.error)}catch(e){toast('Could not load live data. Check your connection.');return null}
+  if(d.error==='unsupported'){toast('This data is not available yet');return null}if(d.error)throw new Error(d.error)}catch(e){toast('Could not load live data. Check your connection.');return null}
  if((d.matches&&!d.matches.length)||(d.rows&&!d.rows.length)){toast('Nothing found for '+COMPN[LIVE_COMP]+' right now');return null}return d}
 /* ---------- controls shared by all football designs ---------- */
 const LOOK=s=>sec('Look',PL('theme','Theme',THN,s.theme)+PL('pat','Pattern',PAT,s.pat)+C('acc','Accent colour',s.acc||'#34d27b')+TG('caps','Title in capitals',s.caps)+TG('grainOn','Film grain',s.grainOn));
@@ -108,7 +108,6 @@ function mk(id,def){const t=Object.assign({fmt:'1080x1350',im:{},v:{},maxImg:180
  act(a){if(a==='rmbg'){delete this.im.bg;if(this.v.bg){this.v.bg.pause();delete this.v.bg}draw()}
   if(a==='smart'){const el=document.getElementById('fxPaste');const tx=el?el.value:'';if(!tx.trim()){toast('Paste some text first');return}
    const ok=this.smart&&this.smart(tx);if(ok===false){toast('Could not read that text');return}const f=P.formation(tx);if(f&&this.s.form)this.s.form=f;mount();draw();toast('Design filled')}
-  if(a.indexOf('live:')===0&&window.UMA_LIVEGO){UMA_LIVEGO(this,a.slice(5));return}
   if(a.indexOf('live:')===0){const kind=a.slice(5);liveLoad(kind).then(d=>{if(!d)return;if(this.live&&this.live(d,kind)!==false){mount();draw();toast('Updated with live data')}});return}
   if(this.act2)this.act2(a)}},def);t.s=base(def.s);TPL[id]=t;return t}
 /* =============== 1. MATCHDAY =============== */
