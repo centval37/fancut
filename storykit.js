@@ -54,7 +54,10 @@ let canvasPick=false;addEventListener('pointerdown',e=>{if(e.target===cv){canvas
 function bindAdd(o,close){const imp=o.querySelector('#skImp');if(imp)imp.onchange=async e=>{const fs=[...e.target.files];close();for(const f of fs)await addBlob(f,f.name);goto(timeline()[Math.max(0,slides.length-fs.length)].start);ui()};
   o.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{close();if(b.dataset.a==='lib')openLib();else openAssets()});
   o.querySelectorAll('[data-scn]').forEach(b=>b.onclick=async()=>{close();await addScene(b.dataset.scn);toast('Scene added. Tap ✨ Animations to bring it to life.')})}
-function openAdd(){const o=sheet(addHtml());o.querySelector('.skh b').textContent='Add to your story';bindAdd(o,()=>o.hidden=true)}
+function openAdd(){const sec=document.querySelector('#ctrls .sec[data-t="Add"]');
+  if(sec){OPEN.add('Add');sec.classList.add('open');const st=$('stage'),y=sec.getBoundingClientRect().top+scrollY-(st?st.offsetHeight:0)-8;window.scrollTo({top:Math.max(0,y),behavior:'smooth'});
+    sec.classList.remove('skflash');void sec.offsetWidth;sec.classList.add('skflash');return}
+  const o=sheet(addHtml());o.querySelector('.skh b').textContent='Add to your story';bindAdd(o,()=>o.hidden=true)}
 const scnT={};function sceneThumb(k){if(scnT[k])return scnT[k];const w=W,h=H;const c=sceneCanvas(k),t=document.createElement('canvas');t.width=72;t.height=Math.round(72*h/w);t.getContext('2d').drawImage(c,0,0,t.width,t.height);return scnT[k]=t.toDataURL('image/jpeg',.8)}
 
 /* ---------- animated assets browser ---------- */

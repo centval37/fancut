@@ -706,7 +706,7 @@ async function restoreProject(pid){
     if(it.fk){if(!(it.fk in cache)){const b=await DB.get('files',it.fk);cache[it.fk]=b?await loadMedia(b,it.kind).catch(()=>null):null}
       const m=cache[it.fk];if(!m)continue;it.el=m.el}
     kept.push(it)}
-  E.items=kept;E.bg=p.bg||'#000000';E.muteMain=!!p.muteMain;uid=Math.max(p.uid||1,...kept.map(i=>i.id+1));setShape(p.shape||'9:16',true);restoring=false;afterChange();toast('Your last project is back')}
+  E.items=kept;E.bg=p.bg||'#000000';E.muteMain=!!p.muteMain;uid=Math.max(p.uid||1,...kept.map(i=>i.id+1));setShape(p.shape||'9:16',true);restoring=false;afterChange();toast('Project opened')}
 let newArmed=0;
 $('newBtn').onclick=async()=>{
   if(!E.items.length)return;
