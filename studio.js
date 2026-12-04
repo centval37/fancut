@@ -10,7 +10,12 @@ const snap=v=>Math.abs(v-.5)<.018?.5:v;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},3500)}
 function draw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(render)}
-function render(){if(!T)return;BL=[];g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.setLineDash([]);g.shadowColor='transparent';g.shadowBlur=0;g.clearRect(0,0,W,H);cv.classList.toggle('checker',!!(T.transparent&&T.transparent()));g.save();T.draw();g.restore();selBox();elChips()}
+/* a small round + in the middle of every empty photo/video spot (only while editing, never in the saved design) */
+function plusMark(cx,cy,r){if(EXP)return;g.save();g.setLineDash([]);g.shadowColor='rgba(0,0,0,.25)';g.shadowBlur=r*.5;g.fillStyle='rgba(255,255,255,.92)';g.beginPath();g.arc(cx,cy,r,0,7);g.fill();g.shadowColor='transparent';
+  g.strokeStyle='#2563eb';g.lineWidth=Math.max(2,r*.16);g.lineCap='round';g.beginPath();g.moveTo(cx-r*.45,cy);g.lineTo(cx+r*.45,cy);g.moveTo(cx,cy-r*.45);g.lineTo(cx,cy+r*.45);g.stroke();g.restore()}
+const PLUSRE=/^(\+ )?Add (a |an |your |the )?(photo|picture|product|video|image|screenshot|map|clip|logo|face|cut)/i;
+function render(){if(!T)return;BL=[];g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.setLineDash([]);g.shadowColor='transparent';g.shadowBlur=0;g.clearRect(0,0,W,H);cv.classList.toggle('checker',!!(T.transparent&&T.transparent()));const ft0=g.fillText;g.fillText=function(t,x,y,...r){if(!EXP&&PLUSRE.test(String(t))){const fs=parseFloat(String(g.font).match(/(\d+(?:\.\d+)?)px/)?.[1]||20),bl=g.textBaseline,yy=bl==='top'?y+fs/2:bl==='bottom'||bl==='alphabetic'?y-fs/2:y;plusMark(g.textAlign==='left'?x+g.measureText(t).width/2:g.textAlign==='right'?x-g.measureText(t).width/2:x,yy-fs*1.7,fs*1.05)}return ft0.call(this,t,x,y,...r)};
+  try{g.save();T.draw();g.restore()}finally{g.fillText=ft0}selBox();elChips()}
 
 /* fonts */
 const FONTS={Anton:'Anton, Impact, sans-serif',Impact:'Impact, "Arial Black", sans-serif',Bricolage:'"Bricolage Grotesque", system-ui, sans-serif',Serif:'Georgia, "Times New Roman", serif',Marker:'"Permanent Marker", "Marker Felt", cursive',Hand:'Caveat, "Bradley Hand", cursive',Neat:'"Patrick Hand", "Comic Sans MS", cursive',Sans:'system-ui, -apple-system, Helvetica, Arial, sans-serif'};
@@ -88,6 +93,7 @@ function bind(){
 function mount(){
   const hasV=!T.cm&&Object.keys(T.v||{}).length;
   $('ctrls').innerHTML=(hasV?sec('Video',AB('play','▶ Play / pause')+hint('This design has a video, so Save makes a video with sound.')):'')+T.ui()+sec('Shape','<select class="sel" id="fmt">'+Object.keys(FMT).map(k=>'<option value="'+k+'"'+(k===fmt?' selected':'')+'>'+FMT[k]+'</option>').join('')+'</select>')+sec('My brand (fills every design)','<label class="ctl"><span>Name</span><input type="text" id="brN" value="'+esc(BRAND.name||'')+'" placeholder="Umacut"></label><label class="ctl"><span>@handle or website</span><input type="text" id="brH" value="'+esc(BRAND.handle||'')+'" placeholder="@umacut"></label>');
+  const rd=$('ctrls').querySelector('.sec[data-t="Real data"]');if(rd)$('ctrls').prepend(rd);
   $('fmt').onchange=e=>setFmt(e.target.value);bind();accBind()}
 const ACC={};
 function accBind(){const key=T.id,set=ACC[key]||(ACC[key]=new Set()),secs=[...document.querySelectorAll('#ctrls .sec')];

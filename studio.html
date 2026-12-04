@@ -131,14 +131,21 @@ input[type=checkbox]{width:22px;height:22px;accent-color:#4f7dff}
 <script src="/footlive.js"></script>
 <script src="/viral.js"></script>
 <script src="/product.js"></script>
+<script src="/memes.js"></script>
 <script>
 /* start */
 $('tpl').innerHTML=Object.keys(TPL).map(k=>'<option value="'+k+'">'+TPL[k].name+'</option>').join('');
 $('tpl').onchange=e=>use(e.target.value);
 $('save').onclick=()=>{SEL=null;arrUI();saveImage()};arrBind();
 addEventListener('resize',fit);
-use(location.hash.slice(1)||'headline');
-addEventListener('hashchange',()=>use(location.hash.slice(1)||'headline'));
+/* links can carry settings: #rank?t=pie opens that chart type, #fx_table?comp=PL&live=table fills real data */
+function openHash(){const [id,qs]=(location.hash.slice(1)||'headline').split('?');use(id);if(!qs)return;const q=new URLSearchParams(qs);
+  if(q.get('t')&&T.s){T.s.type=q.get('t');mount();draw()}
+  if(q.get('comp')){const b=document.querySelector('#lvC button[data-v="'+q.get('comp')+'"]');if(b)b.click()}
+  if(q.get('live')){const a=document.querySelector('[data-a="live:'+q.get('live')+'"]');if(a)setTimeout(()=>a.click(),150)}
+  try{history.replaceState(null,'','#'+id)}catch(e){}}
+openHash();
+addEventListener('hashchange',openHash);
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body>

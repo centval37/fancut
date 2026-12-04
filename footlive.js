@@ -184,7 +184,7 @@ spec('fx_season',{need:'team',go:async(t,lv)=>{const r=await pickTeam(lv);if(!r)
 
 Object.keys(SPEC).forEach(id=>{const t=TPL[id];if(t)t.openN=Math.max(t.openN||1,2)});
 /* add the new designs to the Templates menu groups */
-if(window.FX_GROUPS){const G=window.FX_GROUPS;G[1][1].push('fx_h2h');G[3][1].unshift('fx_leaders','fx_race','fx_season')}
+if(window.FX_GROUPS){const G=n=>window.FX_GROUPS.find(x=>x[0]===n)[1];G('Results').push('fx_h2h');G('Stats & Tables').push('fx_leaders','fx_race','fx_season')}
 /* live data is switched off: every design is filled by hand */
 window.UMA_LIVEBOX=()=>'';delete TPL.fx_scores;
 })();

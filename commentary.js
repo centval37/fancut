@@ -142,3 +142,37 @@ act:cmAct,
 draw(){const s=this.s,u=W/1080;g.fillStyle='#000';g.fillRect(0,0,W,H);
  if(s.lay==='side'){const h=W*.9,y=(H-h)/2;blk('src','Original clip',0,y,W/2-u*3,h,()=>vidBox(this.v.src||this.im.src,0,y,W/2-u*3,h,'Original'),{text:false});blk('me','Your reaction',W/2+u*3,y,W/2-u*3,h,()=>vidBox(this.v.me||this.im.me,W/2+u*3,y,W/2-u*3,h,'You'),{text:false});if(s.cap.trim())blk('cap','Caption',u*50,y-u*175,W-u*100,u*110,()=>capText(s.cap,W/2,y-u*120,W-u*100,u*90,s.hl,'Anton'))}
  else{blk('src','Original clip',0,0,W,H/2-u*3,()=>vidBox(this.v.src||this.im.src,0,0,W,H/2-u*3,'Original'),{text:false});blk('me','Your reaction',0,H/2+u*3,W,H/2-u*3,()=>vidBox(this.v.me||this.im.me,0,H/2+u*3,W,H/2-u*3,'You'),{text:false});if(s.cap.trim())blk('cap','Caption',u*50,H/2-u*60,W-u*100,u*120,()=>capText(s.cap,W/2,H/2,W-u*100,u*100,s.hl,'Anton'))}}};
+
+/* ---- C8. Picture-in-picture reaction: the thing fills the screen, you sit in a bubble ---- */
+TPL.c_pip={name:'Bubble Reaction',fmt:'1080x1920',cm:1,im:{},v:{},maxImg:1800,
+s:{cap:'Wait for the *ending* 😳',hl:'#ffd23f',size:10,pos:'br',ring:'#ffffff'},
+ui(){const s=this.s;return sec('What you react to',VB('src','Add media'))+sec('You',VB('me','Add or record your video')+PL('pos','Bubble place',{br:'Bottom right',bl:'Bottom left',tr:'Top right',tl:'Top left'},s.pos)+C('ring','Bubble ring',s.ring))
+ +sec('Caption',TX('cap','Caption (put *stars* around words to colour them)',s.cap,2)+C('hl','Colour for *starred* words',s.hl)+R('size','Caption size',5,16,s.size,.5))+PB()},
+act:cmAct,
+draw(){const s=this.s,u=W/1080;blk('src','Main media',0,0,W,H,()=>vidBox(this.v.src||this.im.src,0,0,W,H,'Add media'),{text:false});
+ const r=W*.2,cx=s.pos[1]==='r'?W-r-u*50:r+u*50,cy=s.pos[0]==='b'?H-r-u*260:r+u*220;
+ blk('me','Your bubble',cx-r,cy-r,r*2,r*2,()=>{g.save();g.beginPath();g.arc(cx,cy,r,0,7);g.clip();vidBox(this.v.me||this.im.me,cx-r,cy-r,r*2,r*2,'Add video');g.restore();g.lineWidth=u*12;g.strokeStyle=s.ring;g.beginPath();g.arc(cx,cy,r,0,7);g.stroke()},{text:false});
+ if(s.cap.trim())blk('cap','Caption',u*45,H*.12-u*s.size*6,W-u*90,u*s.size*12,()=>capText(s.cap,W/2,H*.12,W-u*90,u*s.size*10,s.hl,'Anton'))}};
+
+/* ---- C9. News breakdown: headline card, the story, you explaining ---- */
+TPL.c_news={name:'News Breakdown',fmt:'1080x1920',cm:1,im:{},v:{},maxImg:1600,
+s:{src:'BBC News · 2h ago',head:'Lagos announces new rules for danfo buses from January',tag:'BREAKING',acc:'#e11d48'},
+ui(){const s=this.s;return sec('Headline',TX('tag','Label',s.tag)+TX('head','Headline',s.head,3)+TX('src','Source line',s.src)+C('acc','Accent',s.acc))+sec('Story picture',VB('src','Add media'))+sec('You explaining',VB('me','Add or record your video'))+PB()},
+act:cmAct,
+draw(){const s=this.s,u=W/1080;g.fillStyle='#0b0d12';g.fillRect(0,0,W,H);
+ const cy=u*90;g.font=fnt(u*58,'Sans',true);const L=wrap(s.head,W-u*160),ch=u*170+L.length*u*68;
+ blk('card','Headline card',u*40,cy,W-u*80,ch,()=>{g.fillStyle='#ffffff';rr(u*40,cy,W-u*80,ch,u*34);g.fill();g.fillStyle=s.acc;g.font=fnt(u*34,'Anton');const tw=g.measureText(s.tag).width+u*40;rr(u*80,cy+u*36,tw,u*56,u*12);g.fill();g.fillStyle='#fff';g.textAlign='left';g.textBaseline='middle';g.fillText(s.tag,u*100,cy+u*65);
+  g.fillStyle='#111';g.font=fnt(u*58,'Sans',true);g.textBaseline='top';L.forEach((l,i)=>g.fillText(l,u*80,cy+u*112+i*u*68));g.fillStyle='#6b7280';g.font=fnt(u*32,'Sans');g.fillText(s.src,u*80,cy+u*120+L.length*u*68)});
+ const my=cy+ch+u*30,mh=(H-my)*.45;blk('src','Story picture',u*40,my,W-u*80,mh,()=>{g.save();rr(u*40,my,W-u*80,mh,u*30);g.clip();vidBox(this.v.src||this.im.src,u*40,my,W-u*80,mh,'Add media');g.restore()},{text:false});
+ const yy=my+mh+u*30;blk('me','You',0,yy,W,H-yy,()=>vidBox(this.v.me||this.im.me,0,yy,W,H-yy,'Add video'),{text:false})}};
+
+/* ---- C10. Rate it: watch, react, give a score ---- */
+TPL.c_rate={name:'Rate It Reaction',fmt:'1080x1920',cm:1,im:{},v:{},maxImg:1600,
+s:{score:'8',outof:'10',verdict:'Cooked, but I respect it',acc:'#22c55e'},
+ui(){const s=this.s;return sec('Score',TX('score','Score',s.score)+TX('outof','Out of',s.outof)+TX('verdict','Verdict',s.verdict,2)+C('acc','Colour',s.acc))+sec('Videos',VB('src','Add what you are rating')+VB('me','Add or record your video'))+PB()},
+act:cmAct,
+draw(){const s=this.s,u=W/1080,y=H*.48;blk('src','Top media',0,0,W,y,()=>vidBox(this.v.src||this.im.src,0,0,W,y,'Add media'),{text:false});
+ blk('me','Your video',0,y,W,H-y,()=>vidBox(this.v.me||this.im.me,0,y,W,H-y,'Add video'),{text:false});
+ const r=u*130,cx=W-r-u*50,cyy=y;blk('score','Score',cx-r,cyy-r,r*2,r*2,()=>{g.fillStyle='#111';g.beginPath();g.arc(cx,cyy,r,0,7);g.fill();g.lineWidth=u*14;g.strokeStyle=s.acc;g.beginPath();g.arc(cx,cyy,r-u*10,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,(+s.score||0)/(+s.outof||10)));g.stroke();
+  g.fillStyle='#fff';g.font=fnt(u*96,'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText(s.score,cx,cyy-u*10);g.fillStyle='rgba(255,255,255,.7)';g.font=fnt(u*30,'Sans',true);g.fillText('/ '+s.outof,cx,cyy+u*58)});
+ if(s.verdict.trim())blk('verdict','Verdict',u*40,y-u*90,W-r*2-u*140,u*80,()=>{g.font=fnt(u*44,'Sans',true);const tw=Math.min(W-r*2-u*140,g.measureText(s.verdict).width+u*40);g.fillStyle=s.acc;rr(u*40,y-u*90,tw,u*76,u*38);g.fill();g.fillStyle='#111';g.textAlign='left';g.textBaseline='middle';g.fillText(s.verdict,u*60,y-u*52,tw-u*40)})}};

@@ -229,5 +229,16 @@ const _ui=ui;ui=function(k){const y=window.scrollY,mn=document.querySelector('ma
   if(!p){p=document.createElement('button');p.type='button';p.id='skPlus';p.setAttribute('aria-label','Add');p.innerHTML='<span>+</span><b>Add photos, videos or a scene</b>';$('stage').appendChild(p);p.onclick=openAdd}
   p.classList.toggle('mini',has);const ab=$('addB');if(ab)ab.onclick=openAdd};
 window.addAnim=addAnimOrSwap;addAnim=addAnimOrSwap;
+/* open with a ready-made story so there is something to see and change straight away */
+async function starter(){if(slides.length||location.hash==='#new')return;
+  const mk=async(scene,anims,words)=>{const c=sceneCanvas(scene),url=c.toDataURL('image/jpeg',.9),el=await mkImage(url);const s=newSlide(el,false,url,SCENES[scene][0]);s.motion='none';s.trans=slides.length?'fade':'cut';s.dur=4;slides.push(s);cur=slides.length-1;
+    anims.forEach(([id,x,y,size,extra])=>{const A=SA.list[id];s.items.push(Object.assign({id:uidI(),type:'anim',a:id,at:0,x,y,size,rot:0,col:A.col||'#ffd23f',text:A.text||'',skin:0,spd:1,paused:false,ft:0,move:A.move||'none',md:5,flip:false},extra||{}))});
+    if(words)s.items.push({id:uidI(),type:'box',at:.4,x:.5,y:.14,x2:.88,y2:.21,shape:'round',fill:'#ffffff',bop:92,bord:'#111111',bw:0,text:words,tcol:'#111111',tsize:1.6,col:'#ffd23f',anim:'pop',move:'none',md:5,spd:1,media:null});refreshThumb(s)};
+  await mk('sky',[['w_sun',.8,.28,1.3],['w_cloud',.25,.32,1.2],['p_walk',.5,.7,2.4,{move:'lr',md:6}]],'It was a normal Monday…');
+  if(slides.length>1)return;
+  await mk('night',[['w_night',.7,.2,1.2],['p_think',.45,.72,2.4]],'Then one idea changed everything');
+  await mk('grass',[['e_confetti',.5,.5,1],['p_cheer',.5,.68,2.6]],'And it worked! 🎉');
+  cur=0;SELI=null;goto(0);ui();toast('Here is a sample story. Tap any box below to change it, or + to start your own.')}
+setTimeout(()=>{starter().catch(()=>{})},700);
 setTimeout(()=>ui(),0);
 })();

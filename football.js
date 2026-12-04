@@ -30,7 +30,7 @@ function person(k,x,y,w,h,col,shape,rad){const m=media(k);g.save();
  if(shape==='circle'){g.beginPath();g.arc(x+w/2,y+h/2,Math.min(w,h)/2,0,7);g.clip()}else if(rad){rr(x,y,w,h,rad);g.clip()}else{g.beginPath();g.rect(x,y,w,h);g.clip()}
  if(m){const mw=m.videoWidth||m.width,mh=m.videoHeight||m.height,s=Math.max(w/mw,h/mh);g.drawImage(m,x+(w-mw*s)/2,y+(h-mh*s)*.25,mw*s,mh*s)}
  else{const gr=g.createLinearGradient(0,y,0,y+h);gr.addColorStop(0,'rgba(255,255,255,.18)');gr.addColorStop(1,'rgba(255,255,255,.05)');g.fillStyle=gr;g.fillRect(x,y,w,h);
-  const cx=x+w/2,s=Math.min(w,h*.8);g.fillStyle=col||'#9aa3b8';g.globalAlpha=.85;g.beginPath();g.arc(cx,y+h*.4,s*.2,0,7);g.fill();g.beginPath();g.ellipse(cx,y+h*.4+s*.62,s*.42,s*.36,0,Math.PI,0);g.fill()}
+  const cx=x+w/2,s=Math.min(w,h*.8);g.fillStyle=col||'#9aa3b8';g.globalAlpha=.85;g.beginPath();g.arc(cx,y+h*.4,s*.2,0,7);g.fill();g.beginPath();g.ellipse(cx,y+h*.4+s*.62,s*.42,s*.36,0,Math.PI,0);g.fill();g.globalAlpha=1;plusMark(cx,y+h/2,Math.max(14,Math.min(w,h)*.07))}
  g.restore()}
 /* ---------- looks ---------- */
 const THEMES={cloud:{a:'#f8f7f3',b:'#ebe9e3',tx:'#17150f',sub:'#6a6458',card:'rgba(0,0,0,.05)',line:'rgba(0,0,0,.12)',acc:'#16a34a'},
@@ -114,7 +114,7 @@ function mk(id,def){const t=Object.assign({fmt:'1080x1350',im:{},v:{},maxImg:180
 mk('fx_fixtures',{name:'Fixtures',s:{title:"Tonight's Fixtures",sub:'Matchday 14',lay:'grid',matches:'Barcelona vs Atletico Madrid | 21:00\nReal Sociedad vs Real Madrid | 19:00\nNewcastle vs Man United | 21:15\nMan City vs Leeds | 20:30\nLiverpool vs Sunderland | 20:30\nChelsea vs Crystal Palace | 20:30',pat:'none'},
  ms(){return P.lines(this.s.matches).map(P.match).filter(Boolean)},
  smart(t){const m=P.lines(t).map(P.match).filter(Boolean);if(!m.length)return false;this.s.matches=m.map(x=>x.h+' vs '+x.a+(x.time||x.info?' | '+[x.time,x.info].filter(Boolean).join(' · '):'')).join('\n')},
- live(d){this.s.matches=d.matches.map(m=>m.h+' vs '+m.a+' | '+hhmm(m.utc)).join('\n');this.s.sub=(COMPN[LIVE_COMP]||'')+(d.matches[0]?' · '+dday(d.matches[0].utc):'')},
+ live(d){const L=d.matches.slice(0,10),one=L.every(m=>dday(m.utc)===dday(L[0].utc));this.s.matches=L.map(m=>m.h+' vs '+m.a+' | '+(one?hhmm(m.utc):dday(m.utc)+' · '+hhmm(m.utc))).join('\n');this.s.title=(COMPN[LIVE_COMP]||'')+' fixtures';this.s.sub=one&&L[0]?dday(L[0].utc):'Coming up';if(L.length>6)setFmt('1080x1920',true)},
  ui(){const s=this.s;return sec('Layout',PL('lay','Style',{grid:'Grid cards',list:'Time list',rows:'Wide rows'},s.lay))+LIVE('fixtures')+SMART('Arsenal vs Chelsea 20:30')+sec('Words',TX('title','Title',s.title)+TX('sub','Small line',s.sub)+TX('matches','Matches (one per line: Home vs Away | time)',s.matches,6)+TX('brand','Brand',s.brand))+teamsUI(this.ms().flatMap(m=>[m.h,m.a]))+LOOK(s)+BGS(s)},
  draw(){const s=this.s,t=th(s),u=U();bg(s,t);let y=title(s,t,u*70)+u*30;const ms=this.ms().slice(0,s.lay==='grid'?9:12),n=ms.length||1,bot=H-u*110;
   if(s.lay==='grid'){const cols=n<=4?2:3,rows=Math.ceil(n/cols),gw=(W-u*80-(cols-1)*u*18)/cols,gh=Math.min((bot-y-(rows-1)*u*18)/rows,gw*1.05);
@@ -260,7 +260,7 @@ mk('fx_squad',{name:'Squad List',s:{title:'Squad',sub:'Matchday squad',script:tr
 mk('fx_table',{name:'League Table',s:{title:'Premier League',sub:'Top 6 after 12 games',cols:'PL W D L GD PTS',rows:'1 Arsenal 12 9 2 1 +10 29\n2 Man City 12 7 2 3 +8 23\n3 Brighton 12 7 1 4 +16 22\n4 Liverpool 12 6 4 2 +8 22\n5 Bournemouth 12 6 3 3 +5 21\n6 Brentford 12 5 5 2 +13 20',hl:'4',zones:true,lay:'card',pat:'none'},
  rs(){return P.lines(this.s.rows).map(P.trow).filter(r=>r.name)},
  smart(t){const ls=P.lines(t).filter(l=>/\d/.test(l)&&/[a-z]/i.test(l));if(!ls.length)return false;this.s.rows=ls.map((l,i)=>{const r=P.trow(l);return (r.pos||i+1)+' '+r.name+' '+r.nums.join(' ')}).join('\n');const hd=P.lines(t).find(l=>/\b(PL|P|W|D|L|GD|PTS)\b/.test(l)&&!/\d/.test(l));if(hd)this.s.cols=hd.replace(/^[#\s]*team\s*/i,'').trim()},
- live(d){this.s.cols='PL W D L GD PTS';this.s.rows=d.rows.map(r=>r.pos+' '+r.team+' '+r.pl+' '+r.w+' '+r.d+' '+r.l+' '+(r.gd>0?'+':'')+r.gd+' '+r.pts).join('\n');this.s.title=COMPN[LIVE_COMP]||this.s.title;this.s.sub='Live table'},
+ live(d){this.s.cols='PL W D L GD PTS';this.s.rows=d.rows.map(r=>r.pos+' '+r.team+' '+r.pl+' '+r.w+' '+r.d+' '+r.l+' '+(r.gd>0?'+':'')+r.gd+' '+r.pts).join('\n');this.s.title=COMPN[LIVE_COMP]||this.s.title;this.s.sub='Latest table';this.s.lay='full';if(d.rows.length>10)setFmt('1080x1920',true)},
  ui(){const s=this.s;return sec('Layout',PL('lay','Style',{card:'Glass card',full:'Full page',bars:'Coloured bars'},s.lay)+TG('zones','Coloured position lines',s.zones))+LIVE('table')+SMART('1 Arsenal 12 9 2 1 +10 29')+sec('Table',TX('title','Title',s.title)+TX('sub','Small line',s.sub)+TX('cols','Column names',s.cols)+TX('rows','Rows (pos team numbers…)',s.rows,8)+TX('hl','Highlight position',s.hl)+TX('brand','Brand',s.brand))+teamsUI(this.rs().map(r=>r.name))+LOOK(s)+BGS(s)},
  draw(){const s=this.s,t=th(s),u=U();bg(s,t);const rs=this.rs().slice(0,20),cols=s.cols.trim().split(/\s+/).filter(Boolean),full=s.lay!=='card';let y=full?title(s,t,u*60,u*110)+u*20:H*.42;if(!full)title(s,t,u*70,u*100);
   const x=u*40,w=W-u*80,hh=u*60,rh=Math.min(u*92,(H-y-hh-u*90)/Math.max(1,rs.length)),h=hh+rs.length*rh+u*16;
@@ -391,5 +391,24 @@ mk('fx_countdown',{name:'Match Countdown',s:{num:'3',word:'DAYS TO GO',home:'Rea
   bigT('word','Words',s.word,u*80,u*720,W-u*160,u*110,t.tx);
   blk('teams','Teams',u*60,u*880,W-u*120,u*260,()=>{crest(s.home,W*.28,u*1000,u*95);crest(s.away,W*.72,u*1000,u*95);g.fillStyle=t.tx;g.font=fnt(u*70,'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText('VS',W/2,u*1000)});
   tag('when','Date',s.when,W/2,H-u*150,t,u*38);wm(s,t)}});
-window.FX_GROUPS=[['Matchday',['fx_fixtures','fx_preview','fx_predict','fx_gameday','fx_countdown']],['Results',['fx_fulltime','fx_goalalert','fx_motm','fx_results','fx_form']],['Line-ups',['fx_lineup','fx_squad']],['Stats & Tables',['fx_table','fx_ranked','fx_stats','fx_compare']],['Transfers & Rankings',['fx_transfer','fx_quote','fx_tier','fx_bracket']]];
+
+mk('fx_teamnews',{name:'Team News',s:{team:'Arsenal',title:'TEAM NEWS',vs:'vs Chelsea · Sun 16:30',xi:'Raya\nWhite, Saliba, Gabriel, Calafiori\nRice, Partey, Ødegaard\nSaka, Havertz, Martinelli',bench:'Neto, Kiwior, Tierney, Jorginho, Trossard, Jesus, Nwaneri',out:'Timber (knee), Zinchenko (calf)',theme:'night',pat:'stripes'},
+ ui(){const s=this.s;return sec('Team',TX('team','Team',s.team)+TX('title','Header',s.title)+TX('vs','Opponent and time',s.vs))+sec('Players',TX('xi','Starting XI (one line per row, keeper first)',s.xi,5)+TX('bench','Bench',s.bench,2)+TX('out','Out / injured',s.out,2)+TX('brand','Brand',s.brand))+teamsUI([s.team])+LOOK(s)},
+ draw(){const s=this.s,t=th(s),u=U();bg(s,t);
+  blk('head','Header',u*60,u*60,W-u*120,u*170,()=>{crest(s.team,u*130,u*140,u*62);g.fillStyle=t.tx;g.font=fnt(fitFont(s.title,W-u*360,u*110,'Anton',false,u*40),'Anton');g.textAlign='left';g.textBaseline='middle';g.fillText(s.title,u*220,u*120);g.fillStyle=t.sub;g.font=fnt(u*36,'Sans',true);g.fillText(s.vs,u*222,u*192)});
+  const L=lines(s.xi),top=u*290,rh=Math.min(u*120,(H*.5)/Math.max(1,L.length));
+  blk('xi','Starting XI',u*50,top,W-u*100,rh*L.length,()=>{L.forEach((l,i)=>{const y=top+i*rh;g.fillStyle=i%2?t.card:'rgba(255,255,255,.08)';rr(u*50,y,W-u*100,rh-u*10,u*18);g.fill();g.fillStyle=t.acc;g.font=fnt(u*26,'Sans',true);g.textAlign='left';g.textBaseline='middle';g.fillText(['GK','DEF','MID','FWD','FWD'][Math.min(i,4)],u*80,y+(rh-u*10)/2);
+   g.fillStyle=t.tx;g.font=fnt(fitFont(l,W-u*300,u*42,'Sans',true,u*22),'Sans',true);g.fillText(l,u*200,y+(rh-u*10)/2)})});
+  const by=top+rh*L.length+u*30;blk('bench','Bench',u*50,by,W-u*100,u*150,()=>{g.fillStyle=t.sub;g.font=fnt(u*30,'Sans',true);g.textAlign='left';g.textBaseline='top';g.fillText('BENCH',u*60,by);g.fillStyle=t.tx;g.font=fnt(u*34,'Sans');wrap(s.bench,W-u*120).slice(0,3).forEach((l,i)=>g.fillText(l,u*60,by+u*44+i*u*42))});
+  if(s.out)blk('out','Out',u*50,H-u*190,W-u*100,u*120,()=>{g.fillStyle='rgba(239,68,68,.18)';rr(u*50,H-u*190,W-u*100,u*110,u*20);g.fill();g.fillStyle='#ef4444';g.font=fnt(u*30,'Sans',true);g.textAlign='left';g.textBaseline='middle';g.fillText('OUT',u*80,H-u*135);g.fillStyle=t.tx;g.font=fnt(fitFont(s.out,W-u*300,u*34,'Sans',false,u*20),'Sans');g.fillText(s.out,u*170,H-u*135)});wm(s,t)}});
+mk('fx_transfers',{name:'Transfer Roundup',s:{title:'TRANSFER ROUNDUP',sub:'Done deals this week',rows:'Victor Osimhen | Napoli → Galatasaray | €75m\nJoão Félix | Chelsea → AC Milan | Loan\nAmadou Onana | Everton → Aston Villa | £50m\nDominic Solanke | Bournemouth → Spurs | £65m\nEddie Nketiah | Arsenal → Palace | £30m',theme:'royal',pat:'grid'},
+ ui(){const s=this.s;return sec('Deals',TX('title','Title',s.title)+TX('sub','Line under title',s.sub)+TX('rows','Deals (Player | From → To | Fee)',s.rows,7)+TX('brand','Brand',s.brand))+teamsUI(lines(s.rows).flatMap(l=>{const p=(l.split('|')[1]||'').split('→');return p.map(x=>x.trim())}))+LOOK(s)},
+ draw(){const s=this.s,t=th(s),u=U();bg(s,t);let y=title(s,t,u*60,u*120);
+y+=u*30;
+  const R0=lines(s.rows).map(l=>l.split('|').map(x=>x.trim())),rh=Math.min(u*170,(H-y-u*80)/Math.max(1,R0.length));
+  blk('rows','Deals',u*40,y,W-u*80,rh*R0.length,()=>{R0.forEach((r,i)=>{const yy=y+i*rh,h=rh-u*16,[from,to]=(r[1]||'').split('→').map(x=>(x||'').trim());g.fillStyle=t.card;rr(u*40,yy,W-u*80,h,u*24);g.fill();
+   crest(from,u*100,yy+h/2,u*30);g.fillStyle=t.acc;g.font=fnt(u*40,'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText('→',u*160,yy+h/2);crest(to,u*220,yy+h/2,u*30);
+   g.fillStyle=t.tx;g.textAlign='left';g.font=fnt(fitFont(r[0]||'',W-u*560,u*44,'Sans',true,u*22),'Sans',true);g.fillText(r[0]||'',u*280,yy+h*.38);g.fillStyle=t.sub;g.font=fnt(u*28,'Sans');g.fillText((from||'')+' → '+(to||''),u*280,yy+h*.7,W-u*560);
+   g.fillStyle=t.acc;g.font=fnt(fitFont(r[2]||'',u*220,u*42,'Anton',false,u*20),'Anton');g.textAlign='right';g.fillText(r[2]||'',W-u*80,yy+h/2)})});wm(s,t)}});
+window.FX_GROUPS=[['Stats & Tables',['fx_table','fx_ranked','fx_stats','fx_compare']],['Matchday',['fx_fixtures','fx_preview','fx_predict','fx_gameday','fx_countdown']],['Results',['fx_fulltime','fx_goalalert','fx_motm','fx_results','fx_form']],['Line-ups',['fx_lineup','fx_squad','fx_teamnews']],['Transfers & Rankings',['fx_transfer','fx_transfers','fx_quote','fx_tier','fx_bracket']]];
 })();
