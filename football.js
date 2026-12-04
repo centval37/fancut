@@ -88,13 +88,13 @@ window.UMA_PARSE=P;
 /* ---------- live data (fixtures, results, tables, top scorers) ---------- */
 const COMPN={PL:'Premier League',PD:'La Liga',SA:'Serie A',BL1:'Bundesliga',FL1:'Ligue 1',CL:'Champions League',ELC:'Championship',DED:'Eredivisie',PPL:'Primeira Liga'};
 let LIVE_COMP='PL';try{LIVE_COMP=localStorage.getItem('uma-comp')||'PL'}catch(e){}
-const LIVE=kind=>kind==='scorers'?'':sec('Real data','<div class="pills" id="lvC">'+Object.keys(COMPN).map(k=>'<button type="button" data-v="'+k+'" aria-pressed="'+(k===LIVE_COMP)+'">'+COMPN[k]+'</button>').join('')+'</div>'+AB('live:'+kind,'⚡ Fill with latest '+({fixtures:'fixtures',results:'results',table:'table',scorers:'top scorers'}[kind])));
+const LIVE=kind=>sec('Real data','<div class="pills" id="lvC">'+Object.keys(COMPN).map(k=>'<button type="button" data-v="'+k+'" aria-pressed="'+(k===LIVE_COMP)+'">'+COMPN[k]+'</button>').join('')+'</div>'+AB('live:'+kind,'⚡ Fill with latest '+({fixtures:'fixtures',results:'results',table:'table',scorers:'top scorers'}[kind])));
 const hhmm=u=>{try{return new Date(u).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false})}catch(e){return ''}};
 const dday=u=>{try{return new Date(u).toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})}catch(e){return ''}};
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#lvC button');if(!b)return;LIVE_COMP=b.dataset.v;try{localStorage.setItem('uma-comp',LIVE_COMP)}catch(_){}b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
 async function liveLoad(kind){toast('Loading…');let d;try{const base=window.UMA_NATIVE||window.UMA_ANDROID?'https://umacut.online':'';const r=await fetch(base+'/api/football?comp='+LIVE_COMP+'&type='+kind);d=await r.json();
   if(d.error==='unsupported'){toast('This data is not available yet');return null}if(d.error)throw new Error(d.error)}catch(e){toast('Could not load live data. Check your connection.');return null}
- if((d.matches&&!d.matches.length)||(d.rows&&!d.rows.length)){toast('Nothing found for '+COMPN[LIVE_COMP]+' right now');return null}return d}
+ if((d.matches&&!d.matches.length)||(d.rows&&!d.rows.length)){toast('Nothing found for '+COMPN[LIVE_COMP]+' right now');return null}if(d.partial)setTimeout(()=>toast('Only the top '+d.rows.length+' teams are available right now'),1600);return d}
 /* ---------- controls shared by all football designs ---------- */
 const LOOK=s=>sec('Look',PL('theme','Theme',THN,s.theme)+PL('pat','Pattern',PAT,s.pat)+C('acc','Accent colour',s.acc||'#34d27b')+TG('caps','Title in capitals',s.caps)+TG('grainOn','Film grain',s.grainOn));
 const BGS=s=>sec('Background photo',FB('bg','Add background photo')+R('dim','Darken',0,100,s.dim)+AB('rmbg','Remove background photo'));

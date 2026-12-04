@@ -44,15 +44,17 @@ async function addScene(k){const c=sceneCanvas(k),url=c.toDataURL('image/jpeg',.
 /* ---------- the add menu (+) ---------- */
 function sheet(html){let o=$('skSheet');if(!o){o=document.createElement('div');o.id='skSheet';document.body.appendChild(o)}o.innerHTML='<div class="sk"><div class="skh"><b></b><button type="button" class="btn" id="skX" style="width:auto;padding:8px 14px">Close</button></div><div class="skb"></div></div>';
   o.hidden=false;o.querySelector('.skb').innerHTML=html;$('skX').onclick=()=>o.hidden=true;o.onclick=e=>{if(e.target===o)o.hidden=true};return o}
-function openAdd(){const o=sheet(`<div class="skadd">
+function addHtml(){return `<div class="skadd">
   <label class="ska"><span>📷</span><b>Photos & videos</b><i>From your phone</i><input type="file" id="skImp" accept="image/*,video/*" multiple hidden></label>
   <button type="button" class="ska" data-a="lib"><span>🗂️</span><b>Saved designs</b><i>From Templates</i></button>
   <button type="button" class="ska" data-a="assets"><span>✨</span><b>Animations</b><i>People, reactions, weather…</i></button>
-  </div><p class="lab">Or start with a blank scene</p><div class="skscn">`+Object.keys(SCENES).map(k=>`<button type="button" data-scn="${k}"><img alt="" src="${sceneThumb(k)}"><span>${SCENES[k][0]}</span></button>`).join('')+'</div>');
-  o.querySelector('.skh b').textContent='Add to your story';
-  $('skImp').onchange=async e=>{const fs=[...e.target.files];o.hidden=true;for(const f of fs)await addBlob(f,f.name);goto(timeline()[Math.max(0,slides.length-fs.length)].start);ui()};
-  o.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{o.hidden=true;if(b.dataset.a==='lib')openLib();else openAssets()});
-  o.querySelectorAll('[data-scn]').forEach(b=>b.onclick=async()=>{o.hidden=true;await addScene(b.dataset.scn);toast('Scene added. Tap ✨ Animations to bring it to life.')})}
+  </div><p class="lab">Or start with a blank scene</p><div class="skscn">`+Object.keys(SCENES).map(k=>`<button type="button" data-scn="${k}"><img alt="" src="${sceneThumb(k)}"><span>${SCENES[k][0]}</span></button>`).join('')+'</div>'}
+window.SK_ADDHTML=addHtml;
+let canvasPick=false;addEventListener('pointerdown',e=>{if(e.target===cv){canvasPick=true;setTimeout(()=>canvasPick=false,400)}},true);
+function bindAdd(o,close){const imp=o.querySelector('#skImp');if(imp)imp.onchange=async e=>{const fs=[...e.target.files];close();for(const f of fs)await addBlob(f,f.name);goto(timeline()[Math.max(0,slides.length-fs.length)].start);ui()};
+  o.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{close();if(b.dataset.a==='lib')openLib();else openAssets()});
+  o.querySelectorAll('[data-scn]').forEach(b=>b.onclick=async()=>{close();await addScene(b.dataset.scn);toast('Scene added. Tap ✨ Animations to bring it to life.')})}
+function openAdd(){const o=sheet(addHtml());o.querySelector('.skh b').textContent='Add to your story';bindAdd(o,()=>o.hidden=true)}
 const scnT={};function sceneThumb(k){if(scnT[k])return scnT[k];const w=W,h=H;const c=sceneCanvas(k),t=document.createElement('canvas');t.width=72;t.height=Math.round(72*h/w);t.getContext('2d').drawImage(c,0,0,t.width,t.height);return scnT[k]=t.toDataURL('image/jpeg',.8)}
 
 /* ---------- animated assets browser ---------- */
@@ -76,10 +78,10 @@ function localTime(){const o=timeline()[cur];return o?clamp(tG-o.start,0,o.dur):
 function placeAt(s){const d=durOf(s),lt=localTime();return clamp(lt>.3?Math.round(lt*10)/10:0,0,Math.max(0,d-.6))}
 function addAnim(id){const s=slides[cur];if(!s)return;const a=SA.list[id];s.items=s.items||[];const n=s.items.filter(x=>x.type==='anim').length;
   const it={id:uidI(),type:'anim',a:id,at:placeAt(s),x:a.full?.5:clamp(.5+((n%3)-1)*.2,.1,.9),y:a.full?.5:clamp(.55+Math.floor(n/3)*.12,.1,.9),size:a.full?1:(a.cat==='People'?2.2:1.5),rot:0,col:a.col||'#ffd23f',text:a.text||'',skin:0,spd:1,paused:false,ft:0,move:a.move||'none',md:5,flip:false,loop:true};
-  s.items.push(it);SELI=it.id;OPEN.add('Arrows, labels and icons');showItem(s,it);ui(true)}
+  s.items.push(it);SELI=it.id;OPEN.add('Text, characters & elements');showItem(s,it);ui(true)}
 function addBox(kind){const s=slides[cur];if(!s){toast('Add a scene first');openAdd();return}s.items=s.items||[];
   const it={id:uidI(),type:'box',at:placeAt(s),x:.5,y:.4,x2:.8,y2:.5,shape:kind==='media'?'none':'round',fill:'#ffffff',bop:100,bord:'#111111',bw:0,text:kind==='media'?'':'Your words here',tcol:'#111111',tsize:1.6,
-    col:'#ffd23f',anim:'pop',move:'none',md:5,spd:1,media:null};s.items.push(it);SELI=it.id;OPEN.add('Arrows, labels and icons');showItem(s,it);ui(true);if(kind==='media')pickMedia(it)}
+    col:'#ffd23f',anim:'pop',move:'none',md:5,spd:1,media:null};s.items.push(it);SELI=it.id;OPEN.add('Text, characters & elements');showItem(s,it);ui(true);if(kind==='media')pickMedia(it)}
 function pickMedia(it){const inp=document.createElement('input');inp.type='file';inp.accept='image/*,video/*';inp.onchange=async()=>{const f=inp.files[0];if(!f)return;const url=URL.createObjectURL(f),isV=/^video/.test(f.type);
   const el=isV?await mkVideo(url):await mkImage(url);if(!el){toast('That file could not be opened');return}if(isV){el.loop=true;el.muted=true}
   it.media={kind:isV?'video':'image',el,url,cut:false,key:'none'};it._cut=null;
@@ -157,11 +159,11 @@ function editAnim(it,s){const A=SA.list[it.a]||{};let h='<div class="ied"><div c
   if(it.move&&it.move!=='none')h+=RGI('md','Move time',5,200,Math.round((it.md||5)*10),1,'')+(it.move==='path'?'<p class="hint">Drag the two round handles to set where it starts and ends.</p>':'');
   if(A.skin)h+='<p class="lab">Skin tone</p><div class="sw">'+SA.skins.map((c,i)=>'<button type="button" data-skin="'+i+'" style="background:'+c+'" aria-pressed="'+((it.skin||0)===i)+'"></button>').join('')+'</div>';
   if(A.col||A.skin)h+='<p class="lab">Colour</p>'+SWI('col',it.col);
-  if(A.text!=null)h+='<label class="ctl"><span>Words</span><input type="text" data-it="text" value="'+esc(it.text||'')+'"></label>';
+  if(A.text!=null)h+='<label class="ctl"><span>Text</span><input type="text" data-it="text" value="'+esc(it.text||'')+'"></label>';
   h+=RGI('rot','Turn',-180,180,it.rot||0,1,'°')+common(it,s)+'</div>';return h}
 function editBox(it,s){const m=it.media;let h='<div class="ied"><p class="lab">Shape</p><div class="pills" data-ik="shape">'+Object.keys(SHAPES).map(k=>'<button type="button" data-v="'+k+'" aria-pressed="'+((it.shape||'round')===k)+'">'+SHAPES[k]+'</button>').join('')+'</div>';
   if(it.shape!=='none')h+='<p class="lab">Box colour</p>'+SWI('fill',it.fill)+RGI('bop','See-through',0,100,100-(it.bop==null?100:it.bop),1,'%')+RGI('bw','Border',0,24,it.bw||0)+SWI('bord',it.bord);
-  h+='<label class="ctl"><span>Words in the box</span><textarea rows="2" data-it="text">'+esc(it.text||'')+'</textarea></label>'+(it.text?SWI('tcol',it.tcol)+RGI('tsize','Word size',40,300,Math.round((it.tsize||1)*100),5,'%'):'');
+  h+='<label class="ctl"><span>Words in the box</span><textarea rows="2" data-it="text">'+esc(it.text||'')+'</textarea></label>'+(it.text?SWI('tcol',it.tcol)+RGI('tsize','Text size',40,300,Math.round((it.tsize||1)*100),5,'%'):'');
   h+='<p class="lab">Photo or video inside</p><div class="pills"><button type="button" data-skm="pick">'+(m?'Change':'Add from phone')+'</button>'+(m?'<button type="button" data-skm="rm">Remove</button>':'')+'</div>';
   if(m&&m.kind==='image')h+='<div class="pills"><button type="button" data-skm="cut" aria-pressed="'+!!m.cut+'">✂︎ Remove background</button></div>';
   if(m&&m.kind==='video')h+='<p class="hint">Remove a plain green or blue background from the video:</p><div class="pills" data-skkey="1">'+[['none','Off'],['green','Green'],['blue','Blue']].map(([k,l])=>'<button type="button" data-v="'+k+'" aria-pressed="'+((m.key||'none')===k)+'">'+l+'</button>').join('')+'</div>';
@@ -218,7 +220,7 @@ function openSounds(){const o=sheet('<p class="hint">Loading sounds…</p>');o.q
     o.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const x=L.find(y=>y.id===b.dataset.add);addSound({src:'sfx',sid:x.id,key:'s:'+x.id,name:x.n});o.hidden=true});
     o.querySelectorAll('[data-mus]').forEach(b=>b.onclick=()=>{const t=UMusic.tracks.find(y=>y.id===b.dataset.mus);addSound({src:'music',music:t.id,key:'m:'+t.id,name:t.name,vol:.5},true);o.hidden=true})};draw()}
 function addSound(o,music){let s=music?slides[0]:slides[cur];if(!s){toast('Add a scene first');return}s.items=s.items||[];if(music)s.items=s.items.filter(x=>!(x.type==='sound'&&x.src==='music'));
-  const it=Object.assign({id:uidI(),type:'sound',at:music?0:placeAt(s),vol:1},o);s.items.push(it);if(music){cur=0}SELI=it.id;OPEN.add('Arrows, labels and icons');loadBuf(it).catch(()=>{});ui(true);toast(music?'Music added':'Sound added')}
+  const it=Object.assign({id:uidI(),type:'sound',at:music?0:placeAt(s),vol:1},o);s.items.push(it);if(music){cur=0}SELI=it.id;OPEN.add('Text, characters & elements');loadBuf(it).catch(()=>{});ui(true);toast(music?'Music added':'Sound added')}
 const _dings=dings;dings=function(a,b,dest){_dings(a,b,dest);if(b<=a)return;timeline().forEach(o=>(o.s.items||[]).forEach(it=>{if(it.type!=='sound')return;const at=o.start+it.at;if(at>=a&&at<b)playSound(it,0,dest)}))};
 const _stop=stopAll;stopAll=function(){_stop();live.forEach(x=>{try{x.stop()}catch(e){}});live.clear();slides.forEach(s=>(s.items||[]).forEach(it=>{const v=it.media&&it.media.el;if(v&&v.pause)v.pause()}))};
 /* music that began before the play point should still be heard when you press play mid-story */
@@ -227,7 +229,8 @@ const _play=play;play=function(){const was=playing;_play();if(!was&&playing){con
 /* ---------- screen: + instead of the empty message ---------- */
 const _ui=ui;ui=function(k){const y=window.scrollY,mn=document.querySelector('main'),my=mn?mn.scrollTop:0;_ui(k);if(k){window.scrollTo(0,y);if(mn)mn.scrollTop=my}const has=slides.length>0,e=$('empty');if(e)e.hidden=true;let p=$('skPlus');
   if(!p){p=document.createElement('button');p.type='button';p.id='skPlus';p.setAttribute('aria-label','Add');p.innerHTML='<span>+</span><b>Add photos, videos or a scene</b>';$('stage').appendChild(p);p.onclick=openAdd}
-  p.classList.toggle('mini',has);const ab=$('addB');if(ab)ab.onclick=openAdd};
+  p.classList.toggle('mini',has);const ab=$('addB');if(ab)ab.onclick=openAdd;const sec=document.querySelector('#ctrls .sec[data-t="Add"]');if(sec)bindAdd(sec,()=>{});
+  if(k&&canvasPick){canvasPick=false;const ed=document.querySelector('#ctrls .ied');if(ed){const ta=ed.querySelector('textarea[data-it],input[data-it]');(ta||ed).scrollIntoView({block:'center',behavior:'smooth'});if(ta)setTimeout(()=>ta.focus({preventScroll:true}),400)}}};
 window.addAnim=addAnimOrSwap;addAnim=addAnimOrSwap;
 /* open with a ready-made story so there is something to see and change straight away */
 async function starter(){if(slides.length||location.hash==='#new')return;

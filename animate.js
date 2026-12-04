@@ -201,7 +201,7 @@ function itemHit(s,x,y){const items=(s.items||[]).slice().reverse(),pad=W*.03;
 cv.addEventListener('pointerdown',e=>{if(playing||!slides.length)return;const s=slides[cur];if(!s)return;const [x,y]=cvPt(e),hit=itemHit(s,x,y);
  if(!hit){if(SELI){SELI=null;render();ui(true)}return}
  e.stopImmediatePropagation();e.preventDefault();cv.setPointerCapture(e.pointerId);const it=hit.it;const was=SELI;SELI=it.id;
- idrag={it,part:hit.part,x0:x,y0:y,o:{x:it.x,y:it.y,x2:it.x2,y2:it.y2}};OPEN.add('Arrows, labels and icons');render();if(was!==it.id)ui(true)},true);
+ idrag={it,part:hit.part,x0:x,y0:y,o:{x:it.x,y:it.y,x2:it.x2,y2:it.y2}};OPEN.add('Text, characters & elements');render();if(was!==it.id)ui(true)},true);
 cv.addEventListener('pointermove',e=>{if(!idrag)return;const [x,y]=cvPt(e),d=idrag,dx=(x-d.x0)/W,dy=(y-d.y0)/H,it=d.it;
  if(d.part==='s'){it.x=clamp(d.o.x+dx,0,1);it.y=clamp(d.o.y+dy,0,1)}else if(d.part==='e'||d.part==='p'){it.x2=clamp(d.o.x2+dx,0,1);it.y2=clamp(d.o.y2+dy,0,1)}
  else{it.x=clamp(d.o.x+dx,0,1);it.y=clamp(d.o.y+dy,0,1);if(it.x2!=null){it.x2=clamp(d.o.x2+dx,0,1);it.y2=clamp(d.o.y2+dy,0,1)}}render()});
@@ -226,7 +226,7 @@ function bindItems(s){const box=$('ctrls');s.items=s.items||[];const sel=()=>s.i
  box.querySelectorAll('[data-addi]').forEach(b=>b.onclick=()=>{const tl=timeline(),o=tl[cur],lt=o?tG-o.start:0,d=durOf(s);const at=clamp(lt>.3?Math.round(lt*10)/10:.5,0,Math.max(0,d-.6));
   const it=newItem(b.dataset.addi,s,at);const same=s.items.filter(x=>x.type===it.type).length;if(same&&it.type!=='note'){it.x=clamp(it.x+.06*same,0,1);it.y=clamp(it.y+.06*same,0,1);if(it.x2!=null){it.x2=clamp(it.x2+.06*same,0,1);it.y2=clamp(it.y2+.06*same,0,1)}}
   if(it.type==='label'&&s.items.some(x=>x.type==='label'&&x.style==='num')){it.style='num'}
-  s.items.push(it);SELI=it.id;OPEN.add('Arrows, labels and icons');showItem(s,it);ui(true)});
+  s.items.push(it);SELI=it.id;OPEN.add('Text, characters & elements');showItem(s,it);ui(true)});
  box.querySelectorAll('[data-seli]').forEach(b=>b.onclick=()=>{SELI=b.dataset.seli;const it=sel();if(it)showItem(s,it);ui(true)});
  box.querySelectorAll('.pills[data-ik] button').forEach(b=>b.onclick=()=>{const it=sel();if(!it)return;const k=b.parentNode.dataset.ik,v=b.dataset.v;if(k==='ding')it.ding=v==='on';else it[k]=v;
   if(k==='style'&&v==='num'&&!/^\d+$/.test(String(it.text).trim()))it.text=String(s.items.filter(x=>x.type==='label'&&x.style==='num').length);showItem(s,it);ui(true)});
@@ -241,7 +241,7 @@ cv.addEventListener('pointerdown',e=>{if(playing||!slides.length)return;const s=
  if(x<cell[0]||x>cell[0]+cell[2]||y<cell[1]||y>cell[1]+cell[3])return;const [iw,ih]=dimsOf(s.el),rar=cell[2]/cell[3],ar=iw/ih,cover=s.layout==='full'&&Math.abs(ar-rar)/rar<.25,k=cover?Math.max(cell[2]/iw,cell[3]/ih):Math.min(cell[2]/iw,cell[3]/ih),dw=iw*k,dh=ih*k,x0=cell[0]+(cell[2]-dw)/2,y0=cell[1]+(cell[3]-dh)/2;
  s.hx=clamp((x-x0)/dw,0,1);s.hy=clamp((y-y0)/dh,0,1);const tl=timeline();goto(tl[cur]?tl[cur].start+.2:0)});
 /* ---------- controls ---------- */
-const OPEN=new Set(['Style']);
+const OPEN=new Set(['Add','Text, characters & elements']);
 const PL=(id,o,v)=>'<div class="pills" data-id="'+id+'">'+Object.keys(o).map(k=>'<button type="button" data-v="'+esc(k)+'" aria-pressed="'+(String(k)===String(v))+'">'+o[k]+'</button>').join('')+'</div>';
 const SW=(id,o,v)=>'<div class="sw" data-id="'+id+'">'+Object.keys(o).map(k=>'<button type="button" data-v="'+k+'" style="background:'+k+'" aria-label="'+o[k]+'" aria-pressed="'+(k===v)+'"></button>').join('')+'</div>';
 const RG=(id,l,mn,mx,v,st,u)=>'<label class="ctl"><span>'+l+'<b>'+v+(u||'')+'</b></span><input type="range" data-id="'+id+'" min="'+mn+'" max="'+mx+'" step="'+(st||1)+'" value="'+v+'"></label>';
@@ -253,14 +253,14 @@ function cellRows(s){const n=needCells(s.layout);if(!n)return '<p class="hint">F
 function ui(keep){const box=$('ctrls');const has=slides.length>0;$('empty').hidden=has;
  const st=$('strip');st.innerHTML=slides.map((s,i)=>'<button type="button" class="th" data-i="'+i+'" aria-pressed="'+(i===cur)+'">'+(s.isVideo?'<video src="'+s.url+'" muted playsinline></video>':'<img src="'+s.url+'" alt="">')+'<i>'+(i+1)+'</i></button>').join('')+'<button type="button" class="add" id="addB" aria-label="Add a design">+</button>';
  st.querySelectorAll('.th').forEach(b=>b.onclick=()=>{SELI=null;const tl=timeline();cur=+b.dataset.i;goto(tl[cur].start)});$('addB').onclick=openLib;
- if(!has){box.innerHTML=SECT('Style','<p class="hint">Add a design to start.</p>');bindAcc();return}
+ if(!has){box.innerHTML=SECT('Add',window.SK_ADDHTML?SK_ADDHTML():'');bindAcc();return}
  const s=slides[cur];const vdur=vids(s).length;
  box.innerHTML=
-  SECT('Style','<p class="hint">Tap a style to set it on every design. You can fine-tune each one below.</p><div class="packs">'+Object.keys(PACKS).map(k=>'<button type="button" class="pk" data-pack="'+k+'" aria-pressed="'+(P.pack===k)+'"><b>'+PACKS[k].n+'</b><small>'+PACKS[k].d+'</small></button>').join('')+'</div>')
+  SECT('Add',window.SK_ADDHTML?SK_ADDHTML():'')
  +SECT('Video grid','<p class="lab">Layout for design '+(cur+1)+'</p>'+PL('layout',LAYOUTS,s.layout)+cellRows(s))
  +SECT('Move and highlight','<p class="lab">Camera move</p>'+PL('motion',MOTIONS,s.motion)+'<p class="lab">Highlight (tap the design to place it)</p>'+PL('hl',HLS,s.hl)+(s.hl!=='none'?SW('hcol',COLS,s.hcol)+RG('hr','Size',8,45,Math.round(s.hr*100),1,'%'):'')+'<p class="lab">Appear</p>'+PL('reveal',REVS,s.reveal))
- +SECT('Arrows, labels and icons',itemsUI(s))
- +SECT('Words','<label class="ctl"><span>Caption</span><textarea rows="2" data-id="cap" placeholder="Put *stars* around words to colour them">'+esc(s.cap)+'</textarea></label>')
+ +SECT('Text, characters & elements',itemsUI(s))
+ +SECT('Text','<label class="ctl"><span>Caption</span><textarea rows="2" data-id="cap" placeholder="Put *stars* around words to colour them">'+esc(s.cap)+'</textarea></label>')
  +SECT('Timing and look',(vdur?'<p class="hint">This design has a video, so it lasts as long as the video ('+fmtT(durOf(s))+').</p>':RG('dur','How long',2,12,s.dur,.5,'s'))+'<p class="lab">Look</p>'+PL('look',LOOKS,s.look)+'<p class="lab">Change into this design</p>'+PL('trans',TRANS,s.trans))
  +SECT('Project','<p class="lab">Size</p>'+PL('fmt',FMT,P.fmt)+'<p class="lab">Grid background</p>'+SW('bg',BG,P.bg)+'<p class="lab">Voice-over</p><div class="cellrow"><b id="voN">'+(P.voice?'✓ Added':'None')+'</b><button type="button" class="rec" id="voRec">🎙 Record</button><label>Choose<input type="file" accept="audio/*,video/*" id="voFile" hidden></label>'+(P.voice?'<button type="button" id="voRm">Remove</button>':'')+'</div>'
   +'<div class="pills"><button type="button" data-act="left">◀ Move</button><button type="button" data-act="right">Move ▶</button><button type="button" data-act="dup">Duplicate</button><button type="button" data-act="del">Delete design</button></div>');

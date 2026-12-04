@@ -14,7 +14,7 @@ window.toPhotosBlob=async function(blob){
   const APP_VER='1.1';
   const st=document.createElement('style');
   st.textContent='@view-transition{navigation:auto}::view-transition-old(root){animation:.2s ease both umaOut}::view-transition-new(root){animation:.3s cubic-bezier(.2,.8,.3,1) both umaIn}'+
-    '@keyframes umaOut{to{opacity:0}}@keyframes umaIn{from{opacity:0}}body{animation:umaEnter .35s ease both}@keyframes umaEnter{from{opacity:0}}'+
+    '@keyframes umaOut{to{opacity:0}}@keyframes umaIn{from{opacity:0}}body{animation:umaEnter .24s ease-out both}@keyframes umaEnter{from{opacity:0;transform:translateX(-14px)}}html.umaLeave body{transition:transform .2s cubic-bezier(.4,0,1,1),opacity .2s ease-in;transform:translateX(34%);opacity:0}html.umaDrag body{transition:none;box-shadow:-20px 0 40px rgba(0,0,0,.18)}'+
     'html{-webkit-tap-highlight-color:transparent}a,button,label{touch-action:manipulation}'+
     '.umaNote{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:200;max-width:520px;margin:0 auto;display:flex;gap:12px;align-items:flex-start;padding:14px 14px 14px 16px;border-radius:18px;'+
     'background:rgba(17,24,39,.94);color:#f8fafc;box-shadow:0 18px 40px rgba(0,0,0,.35);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font:14px/1.4 system-ui,-apple-system,sans-serif;animation:umaUp .45s cubic-bezier(.2,.9,.3,1.2) both}'+
@@ -23,8 +23,12 @@ window.toPhotosBlob=async function(blob){
     '@keyframes umaUp{from{opacity:0;transform:translateY(30px)}}';
   document.head.appendChild(st);
   // back arrows go back to where you came from (Create or Templates), like a normal app
-  document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href="/"]');if(!a)return;
-    try{if(document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1){e.preventDefault();history.back()}}catch(_){}},true);
+  /* going back: the page slides away first, then the previous page fades in, so it feels like one smooth move */
+  const canBack=()=>{try{return document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1}catch(_){return false}};
+  window.umaBack=function(href){const h=document.documentElement;h.classList.remove('umaDrag');document.body.style.transform='';h.classList.add('umaLeave');
+    setTimeout(()=>{if(canBack())history.back();else location.href=href||'/'},190)};
+  document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href="/"],a.back');if(!a)return;e.preventDefault();umaBack(a.getAttribute('href')||'/')},true);
+  addEventListener('pageshow',()=>{document.documentElement.classList.remove('umaLeave','umaDrag');document.body.style.transform='';document.body.style.opacity=''});
   // update notices (home screen only)
   if(!/^\/(index\.html)?$/.test(location.pathname))return;
   const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -48,6 +52,10 @@ window.toPhotosBlob=async function(blob){
 })();
 
 /* swipe from the left edge to go back, like a native app */
-(function(){if(/^\/(index\.html)?$/.test(location.pathname))return;let sx=0,sy=0,on=false;
- addEventListener('touchstart',e=>{const t=e.touches[0];on=t.clientX<24;sx=t.clientX;sy=t.clientY},{passive:true});
- addEventListener('touchend',e=>{if(!on)return;on=false;const t=e.changedTouches[0];if(t.clientX-sx>90&&Math.abs(t.clientY-sy)<70){const a=document.querySelector('a[href="/"]');if(a)a.click();else history.back()}},{passive:true})})();
+(function(){if(/^\/(index\.html)?$/.test(location.pathname))return;let sx=0,sy=0,on=false,drag=false;const B=()=>document.body,H=document.documentElement;
+ addEventListener('touchstart',e=>{const t=e.touches[0];on=t.clientX<24;drag=false;sx=t.clientX;sy=t.clientY},{passive:true});
+ addEventListener('touchmove',e=>{if(!on)return;const t=e.touches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(!drag){if(Math.abs(dy)>Math.abs(dx)&&Math.abs(dy)>8){on=false;return}if(dx>8){drag=true;H.classList.add('umaDrag')}}
+   if(drag){B().style.transform='translateX('+Math.max(0,dx)+'px)';B().style.opacity=String(1-Math.min(.5,dx/innerWidth*.6))}},{passive:true});
+ addEventListener('touchend',e=>{if(!on)return;on=false;const t=e.changedTouches[0],dx=t.clientX-sx;
+   if(drag&&dx>innerWidth*.28){window.umaBack?umaBack('/'):history.back()}
+   else if(drag){H.classList.remove('umaDrag');B().style.transition='transform .2s ease,opacity .2s ease';B().style.transform='';B().style.opacity='';setTimeout(()=>B().style.transition='',220)}drag=false},{passive:true})})();
