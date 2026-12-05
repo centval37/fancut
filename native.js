@@ -11,7 +11,7 @@ window.toPhotosBlob=async function(blob){
 
 /* ---------- App feel: smooth page changes, real back button, update notices ---------- */
 (function(){
-  const APP_VER='1.2';
+  const APP_VER='1.3';
   const st=document.createElement('style');
   st.textContent='@view-transition{navigation:auto}::view-transition-old(root){animation:.2s ease both umaOut}::view-transition-new(root){animation:.3s cubic-bezier(.2,.8,.3,1) both umaIn}'+
     '@keyframes umaOut{to{opacity:0}}@keyframes umaIn{from{opacity:0}}body{animation:umaEnter .24s ease-out backwards}@keyframes umaEnter{from{opacity:0}}html.umaLeave body{transition:transform .2s cubic-bezier(.4,0,1,1),opacity .2s ease-in;transform:translateX(34%);opacity:0}html.umaDrag body{transition:none;box-shadow:-20px 0 40px rgba(0,0,0,.18)}'+
