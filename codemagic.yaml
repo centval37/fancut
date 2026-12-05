@@ -15,6 +15,7 @@ workflows:
         bundle_identifier: online.umacut.app
       vars:
         BUNDLE_ID: "online.umacut.app"
+        APP_ID: "6840595849"
     scripts:
       - name: Install and add iOS project
         script: |
@@ -44,7 +45,13 @@ workflows:
           cp ../icons/icon-1024.png ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
           npx cap sync ios
           cd ios/App
-          agvtool new-version -all $BUILD_NUMBER
+          # build number: always higher than anything Apple already has (TestFlight or App Store)
+          LAST_TF=$(app-store-connect get-latest-testflight-build-number "$APP_ID" 2>/dev/null || echo 0)
+          LAST_AS=$(app-store-connect get-latest-app-store-build-number "$APP_ID" 2>/dev/null || echo 0)
+          NEXT=$BUILD_NUMBER
+          for n in $LAST_TF $LAST_AS; do case $n in ''|*[!0-9]*) ;; *) [ "$n" -ge "$NEXT" ] && NEXT=$((n+1));; esac; done
+          echo "Build number: $NEXT (TestFlight $LAST_TF, App Store $LAST_AS)"
+          agvtool new-version -all $NEXT
           # app version shown on the App Store (1.0 is already live, so this update is 1.2)
           sed -i '' 's/MARKETING_VERSION = [0-9.]*;/MARKETING_VERSION = 1.2;/g' App.xcodeproj/project.pbxproj
           /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.2" App/Info.plist || true
