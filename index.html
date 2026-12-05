@@ -680,11 +680,12 @@ let saveT=0,restoring=false;
 function scheduleSave(){if(restoring)return;clearTimeout(saveT);saveT=setTimeout(saveProject,700)}
 /* Every edit is saved as a project; the list shows on the Create screen like drafts */
 let thumbT=0;
-function projThumb(){try{const c=document.createElement('canvas'),k=160/Math.max(cv.width,cv.height);c.width=Math.round(cv.width*k);c.height=Math.round(cv.height*k);const sel=E.sel;E.sel=null;draw();c.getContext('2d').drawImage(cv,0,0,c.width,c.height);E.sel=sel;draw();return c.toDataURL('image/jpeg',.7)}catch(e){return ''}}
+function projThumb(){try{const c=document.createElement('canvas'),k=160/Math.max(cv.width,cv.height);c.width=Math.round(cv.width*k);c.height=Math.round(cv.height*k);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)}catch(e){return ''}}
+let lastSaved='';
 async function plist(){return (await DB.get('meta','plist'))||[]}
 async function plistUpd(id,patch){const L=await plist();let e=L.find(x=>x.id===id);if(!e){e={id,created:Date.now()};L.unshift(e)}Object.assign(e,patch);L.sort((a,b)=>(b.upd||0)-(a.upd||0));await DB.put('meta','plist',L)}
 function saveProject(){if(E.exporting||restoring)return;const items=E.items.map(i=>{const o={};for(const k in i){if(k==='el'||k[0]==='_')continue;o[k]=i[k]}return o});
-  const data={shape:E.shape,bg:E.bg,muteMain:E.muteMain,uid,items};DB.put('meta','project',data);
+  const data={shape:E.shape,bg:E.bg,muteMain:E.muteMain,uid,items};const sig=JSON.stringify(data);if(sig===lastSaved&&E._thumbed)return;lastSaved=sig;DB.put('meta','project',data);
   if(!items.length)return;if(!E.pid){E.pid='p'+Date.now();DB.put('meta','active',E.pid)}DB.put('meta','proj:'+E.pid,data);
   const patch={upd:Date.now(),dur:total(),n:items.length};if(Date.now()-thumbT>4000||!E._thumbed){thumbT=Date.now();E._thumbed=1;patch.thumb=projThumb()}plistUpd(E.pid,patch)}
 function storeFile(blob){const fk='f'+Date.now()+'_'+(uid++);DB.put('files',fk,blob);if(blob&&blob.npath)natPathSet(fk,blob.npath);return fk}
@@ -833,13 +834,13 @@ function draw(){
   let m=mains().find(i=>activeAt(i,t));if(!m&&mains().length&&t>=total()-0.05)m=mains()[mains().length-1];
   if(m)drawMain(m,t,W,H);
   for(const it of E.items){if(it.track!=='overlay'||!activeAt(it,t))continue;const [sw,sh]=srcSize(it);const w=it.scale*W,h=w*sh/sw,x=it.x*W-w/2,y=it.y*H-h/2;
-    g.globalAlpha=it.op*fadeAmt(it,t);try{g.drawImage(it.el,x,y,w,h)}catch(e){}g.globalAlpha=1;it._box=[x,y,w,h];
-    if(!E.exporting&&E.sel===it.id)selBox(x,y,w,h)}
+    g.globalAlpha=it.op*fadeAmt(it,t);g.save();if(it.rot){g.translate(it.x*W,it.y*H);g.rotate(it.rot*Math.PI/180);g.translate(-it.x*W,-it.y*H)}try{dimg(it,x,y,w,h)}catch(e){}g.restore();g.globalAlpha=1;it._box=[x,y,w,h];
+    if(!E.exporting&&E.sel===it.id){selBox(x,y,w,h);ovHandle(x+w,y+h)}}
   for(const it of E.items){if(it.track!=='text'||!activeAt(it,t))continue;drawText(it,W,H,t)}
   const tcs=`<b>${fmt2(t)}</b> / ${fmt2(total())}`;if(tcs!==lastTc){lastTc=tcs;$('tc').innerHTML=tcs}
-  if(!E.playing)scheduleSave();
 }
 let lastTc='';
+function ovHandle(x,y){const r=Math.max(9,cv.width/50);g.save();g.fillStyle='#fff';g.strokeStyle='rgba(0,0,0,.5)';g.lineWidth=2;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();g.stroke();g.strokeStyle='#111';g.lineWidth=Math.max(2,r*.18);g.beginPath();g.moveTo(x-r*.4,y-r*.4);g.lineTo(x+r*.4,y+r*.4);g.moveTo(x+r*.4,y+r*.05);g.lineTo(x+r*.4,y+r*.4);g.lineTo(x+r*.05,y+r*.4);g.stroke();g.restore()}
 function selBox(x,y,w,h,handle){g.strokeStyle='#fff';g.lineWidth=Math.max(2,cv.width/300);g.setLineDash([12,8]);g.strokeRect(x,y,w,h);g.setLineDash([]);
   if(handle){const r=Math.max(7,cv.width/60);g.fillStyle='#fff';g.strokeStyle='rgba(0,0,0,.5)';g.beginPath();g.arc(x+w,y+h/2,r,0,Math.PI*2);g.fill();g.stroke();g.fillStyle='#111';g.fillRect(x+w-r*.45,y+h/2-r*.12,r*.9,r*.24)}}
 function maskPath(kind,W,H,size,inv){const s=size/100,cx=W/2,cy=H/2,r=Math.min(W,H)*.42*s;g.beginPath();if(inv)g.rect(0,0,W,H);
@@ -918,6 +919,8 @@ cv.addEventListener('pointerdown',e=>{
   const [px,py]=p,sel=byId(E.sel);
   if(sel&&sel.track==='text'&&sel._box&&activeAt(sel,E.t)){const [x,y,w,h]=sel._box;
     if(Math.hypot(px-(x+w),py-(y+h/2))<26*pvK()){e.preventDefault();if(E.playing)pause();pushHist();pvDrag={it:sel,mode:'bw',sx:px,obw:sel.bw||84,moved:false};return}}
+  if(sel&&sel.track==='overlay'&&sel._box&&activeAt(sel,E.t)){const [x,y,w,h]=sel._box;
+    if(Math.hypot(px-(x+w),py-(y+h))<30*pvK()){e.preventDefault();if(E.playing)pause();pushHist();const cx=sel.x*cv.width,cy=sel.y*cv.height;pvDrag={it:sel,mode:'sc',cx,cy,d0:Math.max(8,Math.hypot(px-cx,py-cy)),os:sel.scale,moved:false};return}}
   let hit=pvHit(px,py),mode='move';
   if(!hit){const m=mains().find(i=>activeAt(i,E.t));if(!m){pvPts.delete(e.pointerId);return}hit=m;mode='main'}
   e.preventDefault();if(E.playing)pause();
@@ -926,24 +929,27 @@ cv.addEventListener('pointerdown',e=>{
 cv.addEventListener('pointermove',e=>{if(!pvDrag||!pvPts.has(e.pointerId))return;const p=cvPt(e);pvPts.set(e.pointerId,p);const it=pvDrag.it,d=pvDrag;
   if(d.pinch){if(pvPts.size<2)return;const [a,b]=[...pvPts.values()],k=Math.hypot(b[0]-a[0],b[1]-a[1])/d.pinch.d,da=(Math.atan2(b[1]-a[1],b[0]-a[0])-d.pinch.ang)*180/Math.PI;
     if(it.track==='text'){it.size=clamp(d.pinch.size*k,1.5,40);let r=d.pinch.rot+da;r=((r+180)%360+360)%360-180;if(Math.abs(r)<4)r=0;it.rot=Math.round(r)}
-    else if(it.track==='overlay')it.scale=clamp(d.pinch.scale*k,.05,3);
+    else if(it.track==='overlay'){it.scale=clamp(d.pinch.scale*k,.05,3);let r=d.pinch.rot+da;r=((r+180)%360+360)%360-180;if(Math.abs(r)<4)r=0;it.rot=Math.round(r)}
     else it.zm=Math.round(clamp(d.pinch.zm*k,20,500));
-    draw();return}
+    pvDraw();return}
   if(d.done)return;const [px,py]=p;
-  if(d.mode==='bw'){it.bw=Math.round(clamp(d.obw+(px-d.sx)/cv.width*200,15,100));d.moved=true;draw();return}
+  if(d.mode==='bw'){it.bw=Math.round(clamp(d.obw+(px-d.sx)/cv.width*200,15,100));d.moved=true;pvDraw();return}
+  if(d.mode==='sc'){it.scale=clamp(d.os*Math.hypot(px-d.cx,py-d.cy)/d.d0,.05,3);d.moved=true;pvDraw();return}
   if(Math.hypot(px-d.sx,py-d.sy)<3*pvK()&&!d.moved)return;
   if(d.mode==='main'){let nx=d.opx+(px-d.sx)/cv.width*100,ny=d.opy+(py-d.sy)/cv.height*100;if(Math.abs(nx)<1.5)nx=0;if(Math.abs(ny)<1.5)ny=0;it.px=Math.round(clamp(nx,-150,150)*10)/10;it.py=Math.round(clamp(ny,-150,150)*10)/10}
-  else{let nx=clamp(d.ox+(px-d.sx)/cv.width,0,1),ny=clamp(d.oy+(py-d.sy)/cv.height,0,1);if(Math.abs(nx-.5)<.02)nx=.5;if(Math.abs(ny-.5)<.015)ny=.5;it.x=nx;it.y=ny}
-  d.moved=true;draw()});
+  else{let nx=clamp(d.ox+(px-d.sx)/cv.width,-.35,1.35),ny=clamp(d.oy+(py-d.sy)/cv.height,-.35,1.35);if(Math.abs(nx-.5)<.02)nx=.5;if(Math.abs(ny-.5)<.015)ny=.5;it.x=nx;it.y=ny}
+  d.moved=true;pvDraw()});
+let pvRaf=0;function pvDraw(){if(pvRaf)return;pvRaf=requestAnimationFrame(()=>{pvRaf=0;draw()})}
 const pvEnd=e=>{pvPts.delete(e.pointerId);if(!pvDrag)return;
   if(pvPts.size===1&&pvDrag.pinch){pvDrag.pinch=null;pvDrag.done=true;return}
   if(pvPts.size)return;if(!pvDrag.moved){E.undo.pop();updBtns()}else scheduleSave();pvDrag=null;draw()};
 cv.addEventListener('pointerup',pvEnd);cv.addEventListener('pointercancel',pvEnd);
-cv.style.touchAction='none';
+cv.style.touchAction='none';$('pv').style.touchAction='none';
+cv.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});document.addEventListener('gesturestart',e=>{if(e.target===cv||$('pv').contains(e.target))e.preventDefault()});
 
 
 /* ---------- Manual crop: drag the corners or the frame ---------- */
-document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#mCropBtn')){const it=byId(E.sel);if(it&&it.track==='main')openCropper(it)}});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#mCropBtn')){const it=byId(E.sel);if(it&&(it.track==='main'||it.track==='overlay'))openCropper(it)}});
 function openCropper(it){pause();const [nw,nh]=natSize(it);let c=(it.cr||[0,0,0,0]).slice(),ratio=0;
   const ov=document.createElement('div');ov.className='cropov';
   ov.innerHTML=`<div class="crh"><button type="button" data-x="cancel">Cancel</button><b>Crop</b><button type="button" data-x="done" class="ok">Done</button></div>
@@ -974,7 +980,7 @@ function openCropper(it){pause();const [nw,nh]=natSize(it);let c=(it.cr||[0,0,0,
     if(r){ratio=+r.dataset.r;ov.querySelectorAll('[data-r]').forEach(z=>z.classList.toggle('on',z===r));fitRatio();paint();return}
     if(!xx)return;const k=xx.dataset.x;
     if(k==='reset'){c=[0,0,0,0];paint();return}
-    if(k==='done'){pushHist();const none=c.every(v=>v<0.002);if(none)delete it.cr;else it.cr=c.map(v=>Math.round(v*1e4)/1e4);if(E.shape==='Original'&&mains()[0]===it)setShape('Original',true);afterChange();toast(none?'Crop removed':'Cropped')}
+    if(k==='done'){pushHist();const none=c.every(v=>v<0.002);if(none)delete it.cr;else it.cr=c.map(v=>Math.round(v*1e4)/1e4);if(E.shape==='Original'&&mains()[0]===it)setShape('Original',true);if(it.track==='overlay'){it._thumbDirty=1}afterChange();toast(none?'Crop removed':'Cropped')}
     ov.remove()}}
 /* ---------- Playback ---------- */
 function syncMedia(playing,masterEl){
@@ -1161,7 +1167,7 @@ function renderTools(){
   else{const can=activeAt(it,E.t)&&E.t-it.start>0.1&&it.start+it.dur-E.t>0.1,v=it.kind==='video',ms=mains();
     h=`<button class="tb-back" data-act="desel" aria-label="Back">${svg(IC.back,20)}</button>`;
     if(it.track==='main')h+=tb('split','Split','split',0,!can)+(v?tb('pspeed','Speed','speed')+tb('pvol','Volume','vol'):tb('pdur','Duration','dur'))+tb('del','Delete','del')+(ms.indexOf(it)>0?tb('trans','Transition','anim'):'')+tb('panim','Animations','anim')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+tb('pvq','Video quality','vq')+tb('pfx','Effects','fx')+tb('pcrop','Crop','crop')+tb('pmask','Mask','mask')+tb('pop','Opacity','op')+tb('dup','Duplicate','dup')+tb('rep','Replace','rep')+(v?tb('freeze','Freeze','freeze',0,!can):'')+tb('mvL','Move left','left',0,ms[0]===it)+tb('mvR','Move right','right',0,ms[ms.length-1]===it);
-    else if(it.track==='overlay')h+=tb('edit','Edit','edit',1)+tb('split','Split','split',0,!can)+tb('del','Delete','del')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+(v?tb('pvol','Volume','vol'):'')+tb('dup','Duplicate','dup');
+    else if(it.track==='overlay')h+=tb('edit','Edit','edit',1)+tb('split','Split','split',0,!can)+tb('del','Delete','del')+tb('ocrop','Crop','crop')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+(v?tb('pvol','Volume','vol'):'')+tb('dup','Duplicate','dup');
     else if(it.track==='text')h+=tb('edit','Edit','edit',1)+tb('del','Delete','del')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup');
     else h+=tb('pvol','Volume','vol',1)+tb('pspeed','Speed','speed')+tb('del','Delete','del')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup')}
   const tk=it?it.id:'none',keep=renderTools._k===tk?$('tools').scrollLeft:0;renderTools._k=tk;$('tools').innerHTML=h;$('tools').scrollLeft=keep;
@@ -1178,6 +1184,7 @@ function act(a){
   else if(a==='stk')openStickers();
   else if(a==='editc')selectMain();
   else if(a==='ratio')openPanel([['ratio','Aspect ratio']],'ratio',null);
+  else if(a==='ocrop'&&it)openCropper(it);
   else if(a==='trans'&&it)openPanel([['animIn','Transition']],'animIn',it);
   else if(a==='bg')openPanel([['bg','Background']],'bg',null);
   else if(a==='freeze'&&it)freezeFrame(it);
@@ -1503,7 +1510,7 @@ async function openSfx(){
 
 /* ---------- Fast export in the iPhone app (Apple's own video engine) ---------- */
 const natFiles={};
-function natEligible(){return mains().length>0&&E.items.every(it=>it.track==='text'||!!it.fk)}
+function natEligible(){return mains().length>0&&E.items.every(it=>it.track==='text'||!!it.fk)&&!E.items.some(it=>it.track==='overlay'&&it.kind==='video'&&(it.cr||it.rot))}
 function natExt(t,kind){t=t||'';if(/webm|ogg/.test(t))return null;if(kind==='image'){if(/png/.test(t))return 'png';if(/heic|heif/.test(t))return 'heic';if(/webp/.test(t))return 'webp';if(/gif/.test(t))return 'gif';return 'jpg'}
   if(t.includes('quicktime'))return 'mov';if(/mpeg|mp3/.test(t))return 'mp3';if(/wav|wave/.test(t))return 'wav';
   if(/m4a|aac|audio\/mp4/.test(t))return 'm4a';if(t.includes('video/mp4'))return 'mp4';return kind==='audio'?'m4a':'mp4'}
@@ -1521,13 +1528,13 @@ function animWins(it){const w=[],s=it.start,e=it.start+it.dur;if(it.fi>0)w.push(
   if(it.track==='text'){const a=it.anim;if(a==='pop')w.push([s,s+.3]);else if(a==='fade'){w.push([s,s+.35]);w.push([e-.35,e])}else if(a==='type')w.push([s,s+Math.max(.4,(it.text||' ').length*.045)]);else if(a==='slide')w.push([s,s+.32])}return w}
 function drawLayer(t,W,H){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.filter='none';g.clearRect(0,0,W,H);let any=false;
   for(const it of E.items){if(it.track!=='overlay'||it.kind!=='image'||!activeAt(it,t)||(E.skipIds&&E.skipIds.has(it.id)))continue;any=true;const [sw,sh]=srcSize(it);const w=it.scale*W,h=w*sh/sw;
-    g.globalAlpha=it.op*fadeAmt(it,t);try{g.drawImage(it.el,it.x*W-w/2,it.y*H-h/2,w,h)}catch(e){}g.globalAlpha=1}
+    g.globalAlpha=it.op*fadeAmt(it,t);g.save();if(it.rot){g.translate(it.x*W,it.y*H);g.rotate(it.rot*Math.PI/180);g.translate(-it.x*W,-it.y*H)}try{dimg(it,it.x*W-w/2,it.y*H-h/2,w,h)}catch(e){}g.restore();g.globalAlpha=1}
   for(const it of E.items){if(it.track!=='text'||!activeAt(it,t)||(E.skipIds&&E.skipIds.has(it.id)))continue;any=true;drawText(it,W,H,t)}return any}
 /* items whose movement the engine can do itself: drawn once, moved natively */
 const natMoves=it=>it.track==='text'?it.anim!=='type':true;
 async function natSolo(it,W,H){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.filter='none';g.clearRect(0,0,W,H);
   if(it.track==='text'){E.noAnim=true;try{drawText(it,W,H,it.start+it.dur/2)}finally{E.noAnim=false}}
-  else{const [sw,sh]=srcSize(it);const w=it.scale*W,h=w*sh/sw;g.globalAlpha=it.op;try{g.drawImage(it.el,it.x*W-w/2,it.y*H-h/2,w,h)}catch(e){}g.globalAlpha=1}
+  else{const [sw,sh]=srcSize(it);const w=it.scale*W,h=w*sh/sw;g.globalAlpha=it.op;g.save();if(it.rot){g.translate(it.x*W,it.y*H);g.rotate(it.rot*Math.PI/180);g.translate(-it.x*W,-it.y*H)}try{dimg(it,it.x*W-w/2,it.y*H-h/2,w,h)}catch(e){}g.restore();g.globalAlpha=1}
   return {file:await natBlob(await cvPng(),'png'),t0:it.start,t1:it.start+it.dur,anim:it.track==='text'?(it.anim||'none'):'none',
     s:it.start,d:it.dur,fi:it.fi||0,fo:it.fo||0,cx:it.x*W,cy:it.y*H}}
 async function natLayers(W,H,tot,onp,stop){const all=layerItems();if(!all.length)return [];
