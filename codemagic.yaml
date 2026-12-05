@@ -51,6 +51,7 @@ workflows:
           NEXT=$BUILD_NUMBER
           for n in $LAST_TF $LAST_AS; do case $n in ''|*[!0-9]*) ;; *) [ "$n" -ge "$NEXT" ] && NEXT=$((n+1));; esac; done
           echo "Build number: $NEXT (TestFlight $LAST_TF, App Store $LAST_AS)"
+          echo "App version: 1.2"
           agvtool new-version -all $NEXT
           # app version shown on the App Store (1.0 is already live, so this update is 1.2)
           sed -i '' 's/MARKETING_VERSION = [0-9.]*;/MARKETING_VERSION = 1.2;/g' App.xcodeproj/project.pbxproj
@@ -122,7 +123,7 @@ workflows:
           EOF
           set +x
           xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
-            -archivePath /tmp/App.xcarchive archive > /tmp/archive.log 2>&1 \
+            MARKETING_VERSION=1.2 -archivePath /tmp/App.xcarchive archive > /tmp/archive.log 2>&1 \
             || { grep -E "error:|warning: .*(sign|profile)" /tmp/archive.log | head -30; exit 1; }
           xcodebuild -exportArchive -archivePath /tmp/App.xcarchive \
             -exportOptionsPlist /tmp/export.plist -exportPath "$CM_BUILD_DIR/build/ios/ipa" \
