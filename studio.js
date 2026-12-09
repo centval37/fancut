@@ -174,7 +174,7 @@ function edUI(b,only){const box=$('arEd');if(!box)return;let src=b?txtSources(b)
   if(one){const ab=document.createElement('button');ab.type='button';ab.className='btn';ab.style.cssText='margin-top:6px;font-size:13px;padding:8px 12px';ab.textContent='Show all words in this part';ab.onclick=()=>edUI(b);box.appendChild(ab);
     const inp=box.querySelector('input');if(inp){inp.focus();try{const n=inp.value.length;inp.setSelectionRange(n,n)}catch(e){}}}}
 function arrUI(){const a=$('arr');if(!a)return;const b=BL.find(x=>x.k===SEL);if(!SEL||!b){a.hidden=true;a._k=null;return}
-  if(a._k!==SEL){a._k=SEL;edUI(b)}const st=bst(SEL);a.hidden=false;$('atabs').classList.toggle('notxt',!b.text);if(!b.text&&APANE!=='pos')setPane('pos');
+  if(a._k!==SEL){a._k=SEL;edUI(b)}const st=bst(SEL);a.hidden=false;$('atabs').classList.toggle('notxt',!b.text);{const ci=$('arCuB')&&$('arCuB').querySelector('i');if(ci)ci.textContent=b.text?'Size, turn, colour, font, effects':'Size, turn, see-through'}if(!b.text&&APANE!=='pos')setPane('pos');
   $('arName').textContent=b.label;$('arS').value=Math.round((st.s||1)*100);$('arSv').textContent=Math.round((st.s||1)*100)+'%';$('arR').value=Math.round(st.r||0);$('arRv').textContent=Math.round(st.r||0)+'°';
   $('arO').value=Math.round((st.op==null?1:st.op)*100);$('arOv').textContent=Math.round((st.op==null?1:st.op)*100)+'%';
   $('arTxt').hidden=!b.text;swUI('arCs',st.col);swUI('arOs',st.oc);plUI('arF',st.ff||'');plUI('arX',st.tex||'none');plUI('arE',st.fx||'');$('arL').value=st.ol||0;$('arLv').textContent=st.ol||0;
@@ -182,7 +182,8 @@ function arrUI(){const a=$('arr');if(!a)return;const b=BL.find(x=>x.k===SEL);if(
 function swUI(id,v){const el=$(id);if(!el)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String((x.dataset.c||'')===(v||'')))) }
 function plUI(id,v){const el=$(id);if(!el)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String((x.dataset.v||'')===(v||''))))}
 let APANE='pos';function setPane(p){APANE=p;document.querySelectorAll('#atabs button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.p===p)));document.querySelectorAll('#arr .apane').forEach(x=>x.hidden=x.dataset.p!==p)}
-function arrBind(){document.querySelectorAll('#atabs button').forEach(x=>x.onclick=()=>setPane(x.dataset.p));const a=$('arr');if(!a||a._b)return;a._b=1;const up=()=>{draw();arrUI()};
+let CUST=false;function custUI(){const b=$('arCuB'),c=$('arCust');if(!b||!c)return;b.setAttribute('aria-expanded',String(CUST));c.hidden=!CUST}
+function arrBind(){document.querySelectorAll('#atabs button').forEach(x=>x.onclick=()=>setPane(x.dataset.p));if($('arCuB')&&!$('arCuB')._b){$('arCuB')._b=1;$('arCuB').onclick=()=>{CUST=!CUST;custUI()}}custUI();const a=$('arr');if(!a||a._b)return;a._b=1;const up=()=>{draw();arrUI()};
   $('arDone').onclick=()=>{SEL=null;arrUI();draw()};
   $('arS').oninput=e=>{bst(SEL).s=+e.target.value/100;up()};$('arR').oninput=e=>{let v=+e.target.value;if(Math.abs(v)<4)v=0;bst(SEL).r=v;up()};
   $('arO').oninput=e=>{bst(SEL).op=+e.target.value/100;up()};
