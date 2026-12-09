@@ -15,25 +15,32 @@ function plusMark(cx,cy,r){if(EXP)return;g.save();g.setLineDash([]);g.shadowColo
   g.strokeStyle='#2563eb';g.lineWidth=Math.max(2,r*.16);g.lineCap='round';g.beginPath();g.moveTo(cx-r*.45,cy);g.lineTo(cx+r*.45,cy);g.moveTo(cx,cy-r*.45);g.lineTo(cx,cy+r*.45);g.stroke();g.restore()}
 const PLUSRE=/^(\+ )?Add (a |an |your |the )?(photo|picture|product|video|image|screenshot|map|clip|logo|face|cut)/i;
 function render(){if(!T)return;BL=[];g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.setLineDash([]);g.shadowColor='transparent';g.shadowBlur=0;g.clearRect(0,0,W,H);cv.classList.toggle('checker',!!(T.transparent&&T.transparent()));const ft0=g.fillText;g.fillText=function(t,x,y,...r){if(!EXP&&PLUSRE.test(String(t))){const fs=parseFloat(String(g.font).match(/(\d+(?:\.\d+)?)px/)?.[1]||20),bl=g.textBaseline,yy=bl==='top'?y+fs/2:bl==='bottom'||bl==='alphabetic'?y-fs/2:y;plusMark(g.textAlign==='left'?x+g.measureText(t).width/2:g.textAlign==='right'?x-g.measureText(t).width/2:x,yy-fs*1.7,fs*1.05)}return ft0.call(this,t,x,y,...r)};
-  try{g.save();T.draw();g.restore()}finally{g.fillText=ft0}if(EXP&&WM_ON&&!NOWM)drawWM();selBox();elChips()}
+  try{g.save();T.draw();g.restore()}finally{g.fillText=ft0}wmLayer();selBox();elChips()}
 
-/* Umacut badge on saved images and videos (can be dismissed) */
-let WM_ON=true,NOWM=false;try{WM_ON=localStorage.getItem('umacut_wm')!=='0'}catch(e){}
-function drawWM(){
-  const uh=W*.04,fs=uh/.716,pad=uh*.62,gap=uh*.14,m=W*.035;
-  g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.setLineDash([]);g.shadowColor='transparent';
+/* Umacut badge: a movable, resizable layer that shows on saved images and videos (can be hidden) */
+let WMST={},WMS0='';try{WMST=JSON.parse(localStorage.getItem('umacut_wmst')||'{}')}catch(e){}
+const wmOn=()=>!WMST.hide;let NOWM=false;
+function wmSize(){const uh=W*.04,fs=uh/.716,pad=uh*.62,gap=uh*.14;
+  g.save();g.font='800 '+Math.round(fs)+'px "Helvetica Neue",Arial,sans-serif';const w1=g.measureText('ma').width,w2=g.measureText('cut').width;g.restore();
+  return {uh,fs,pad,gap,w1,uw:uh*.835,pw:pad*2+uh*.835+gap+w1+w2-fs*.04,ph:uh+pad*1.5}}
+function drawWM(x,y,z){const {uh,fs,pad,gap,w1,uw,pw,ph}=z;
+  g.save();g.setLineDash([]);g.shadowColor='transparent';
   g.font='800 '+Math.round(fs)+'px "Helvetica Neue",Arial,sans-serif';g.textBaseline='alphabetic';g.textAlign='left';
-  const w1=g.measureText('ma').width,w2=g.measureText('cut').width,uw=uh*.835,tw=w1+w2,
-    pw=pad*2+uw+gap+tw-fs*.04,ph=uh+pad*1.5,x=W-m-pw,y=H-m-ph;
   g.fillStyle='rgba(10,22,64,.78)';rr(x,y,pw,ph,ph/2);g.fill();g.strokeStyle='rgba(52,209,127,.55)';g.lineWidth=Math.max(2,uh*.03);g.stroke();
   const ux=x+pad,by=y+(ph+uh)/2,sc=uh/91;
   g.save();g.translate(ux,by-uh);g.scale(sc,sc);g.translate(-22,-12);
-  const clip=new Path2D();clip.rect(0,0,120,120);clip.moveTo(8+.85,58+4.93);clip.lineTo(112+.85,40+4.93);clip.lineTo(112-.85,40-4.93);clip.lineTo(8-.85,58-4.93);clip.closePath();
+  const clip=new Path2D();clip.rect(0,0,120,120);clip.moveTo(8.85,62.93);clip.lineTo(112.85,44.93);clip.lineTo(111.15,35.07);clip.lineTo(7.15,53.07);clip.closePath();
   g.save();g.clip(clip,'evenodd');g.strokeStyle='#fff';g.lineWidth=17;g.lineCap='round';g.lineJoin='round';g.stroke(new Path2D('M32 22 V66 a28 28 0 0 0 56 0 V22'));g.restore();
   g.strokeStyle='#34d17f';g.lineWidth=17;g.lineCap='round';g.beginPath();g.moveTo(88,22);g.lineTo(88,26);g.stroke();
   g.restore();
   const tx=ux+uw+gap;g.fillStyle='#fff';g.fillText('ma',tx,by);g.fillStyle='#34d17f';g.fillText('cut',tx+w1-fs*.04,by);
   g.restore()}
+function wmLayer(){if(T&&T.s&&T.s._wmSeen&&!(T.s._b&&T.s._b.wm)){for(const k in WMST)delete WMST[k]}
+  const e=document.getElementById('wmb');if(e)e.textContent=wmOn()?'On · tap to remove':'Off · tap to add';
+  const j0=JSON.stringify(WMST);if(j0!==WMS0){WMS0=j0;try{localStorage.setItem('umacut_wmst',j0)}catch(e){}}
+  if(!T||!T.s||NOWM||!wmOn())return;T.s._wmSeen=true;const z=wmSize(),m=W*.035,x=W-m-z.pw,y=H-m-z.ph;
+  T.s._b=T.s._b||{};T.s._b.wm=WMST;blk('wm','Umacut badge',x,y,z.pw,z.ph,()=>drawWM(x,y,z),{text:false});
+  const j=JSON.stringify(WMST);if(j!==WMS0){WMS0=j;try{localStorage.setItem('umacut_wmst',j)}catch(e){}}}
 
 /* fonts */
 const FONTS={Anton:'Anton, Impact, sans-serif',Impact:'Impact, "Arial Black", sans-serif',Bricolage:'"Bricolage Grotesque", system-ui, sans-serif',Serif:'Georgia, "Times New Roman", serif',Marker:'"Permanent Marker", "Marker Felt", cursive',Hand:'Caveat, "Bradley Hand", cursive',Neat:'"Patrick Hand", "Comic Sans MS", cursive',Sans:'system-ui, -apple-system, Helvetica, Arial, sans-serif'};
