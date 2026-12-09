@@ -115,12 +115,13 @@ input[type=checkbox]{width:22px;height:22px;accent-color:#4f7dff}
 <div id="elx" hidden></div>
 <div id="arr" hidden><div class="arh"><b id="arName">Element</b><button type="button" id="arDone">Done</button></div>
  <div id="arEd" hidden></div>
- <button type="button" id="arCuB" aria-expanded="false"><span>Customize</span><i>Size, turn, colour, font, effects</i><b>▾</b></button>
+ <button type="button" id="arCuB" aria-expanded="false"><span>Customize</span><i>Size, turn, shape, colour, font</i><b>▾</b></button>
  <div id="arCust" hidden>
- <div class="atabs" id="atabs"><button type="button" data-p="pos" aria-pressed="true">Position</button><button type="button" data-p="col" aria-pressed="false" data-txt>Colour</button><button type="button" data-p="font" aria-pressed="false" data-txt>Font</button><button type="button" data-p="fx" aria-pressed="false" data-txt>Effects</button></div>
+ <div class="atabs" id="atabs"><button type="button" data-p="pos" aria-pressed="true">Position</button><button type="button" data-p="col" aria-pressed="false" data-txt>Colour</button><button type="button" data-p="font" aria-pressed="false" data-txt>Font</button><button type="button" data-p="fx" aria-pressed="false" data-txt>Effects</button><button type="button" data-p="shape" aria-pressed="false" hidden>Shape</button></div>
  <div class="apane" data-p="pos"><div class="arg"><label><span>Size <b id="arSv">100%</b></span><input type="range" id="arS" min="20" max="300"></label><label><span>Rotate <b id="arRv">0°</b></span><input type="range" id="arR" min="-180" max="180"></label><label><span>Opacity <b id="arOv">100%</b></span><input type="range" id="arO" min="5" max="100"></label></div>
   <div class="arb"><button type="button" id="arCtr">Center</button><button type="button" id="arHide">Hide</button><button type="button" id="arRe">Reset</button></div></div>
  <div id="arTxt">
+  <div class="apane" data-p="shape" hidden><div class="arl">Change the shape of this</div><div class="pl" id="arSh"></div></div>
   <div class="apane" data-p="col" hidden><div class="arl">Text</div><div class="sw" id="arCs"></div><div class="arl">Outline</div><div class="sw" id="arOs"></div></div>
   <div class="apane" data-p="font" hidden><div class="pl" id="arF"></div><div class="arl">Weight</div><div id="arW"><button type="button" data-v="">Auto</button><button type="button" data-v="300">Thin</button><button type="button" data-v="400">Regular</button><button type="button" data-v="700">Bold</button><button type="button" data-v="900">Heavy</button></div></div>
   <div class="apane" data-p="fx" hidden><div class="arl">Texture</div><div class="pl" id="arX"></div><div class="arl">Style</div><div class="pl" id="arE"></div><label><span>Outline <b id="arLv">0</b></span><input type="range" id="arL" min="0" max="10"></label></div>
