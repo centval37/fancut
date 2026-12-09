@@ -175,3 +175,84 @@ workflows:
           cp app/build/outputs/apk/debug/app-debug.apk "$CM_BUILD_DIR/build/android/Umacut.apk"
     artifacts:
       - build/android/*.apk
+
+  android-upload-key:
+    name: Umacut make Android upload key (run once)
+    instance_type: linux_x2
+    max_build_duration: 10
+    environment:
+      groups:
+        - umacut_key
+      java: 17
+    scripts:
+      - name: Make the upload key
+        script: |
+          if [ -z "$UPLOAD_KEY_PASSWORD" ]; then echo "Add UPLOAD_KEY_PASSWORD in the umacut_key group first"; exit 1; fi
+          mkdir -p "$CM_BUILD_DIR/key"
+          keytool -genkeypair -v -keystore "$CM_BUILD_DIR/key/umacut-upload.keystore" -storetype PKCS12 \
+            -storepass "$UPLOAD_KEY_PASSWORD" -keypass "$UPLOAD_KEY_PASSWORD" -alias umacut \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Umacut, O=LaFrenze Business Enterprise, L=Abuja, C=NG"
+          echo "Done. Download umacut-upload.keystore from the Artifacts list. Key alias: umacut"
+    artifacts:
+      - key/*.keystore
+
+  android-release:
+    name: Umacut Android release (Play Store)
+    instance_type: linux_x2
+    max_build_duration: 45
+    environment:
+      android_signing:
+        - umacut_upload
+      node: 20
+      java: 17
+    scripts:
+      - name: Install and add Android project
+        script: |
+          cd ios-app
+          npm install
+          npm install @capacitor/android@^7 @capacitor/assets@^3
+          npm run www
+          npx cap add android
+      - name: Permissions, icon, gallery saving, version
+        script: |
+          cd ios-app
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />\n    <application#' $M
+          cp native-android/*.java android/app/src/main/java/online/umacut/app/
+          mkdir -p assets
+          cp ../icons/icon-1024.png assets/icon-only.png
+          cp ../icons/icon-1024.png assets/icon-foreground.png
+          cp ../icons/icon-1024.png assets/icon-background.png
+          npx @capacitor/assets generate --android || echo "icon step skipped"
+          sed -i 's/versionName "[^"]*"/versionName "1.3"/' android/app/build.gradle
+          sed -i "s/versionCode [0-9]*/versionCode $((BUILD_NUMBER + 10))/" android/app/build.gradle
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file(System.getenv("CM_KEYSTORE_PATH"))
+                      storePassword System.getenv("CM_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("CM_KEY_ALIAS")
+                      keyPassword System.getenv("CM_KEY_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                      minifyEnabled false
+                  }
+              }
+          }
+          GRADLE
+          npx cap sync android
+      - name: Build the Play Store file (AAB)
+        script: |
+          cd ios-app/android
+          chmod +x gradlew
+          ./gradlew bundleRelease
+          mkdir -p "$CM_BUILD_DIR/build/android"
+          cp app/build/outputs/bundle/release/app-release.aab "$CM_BUILD_DIR/build/android/Umacut-1.3.aab"
+    artifacts:
+      - build/android/*.aab
