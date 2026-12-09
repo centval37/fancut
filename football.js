@@ -28,7 +28,7 @@ function crest(name,cx,cy,r){const im=BADGE[bkey(name)]||(T.im&&T.im[bkey(name)]
 function media(k){return (T.v&&T.v[k])||(T.im&&T.im[k])}
 function person(k,x,y,w,h,col,shape,rad){const m=media(k);g.save();
  if(shpHit(x,y,w,h)){g.beginPath();shapePath(SHP.k,x,y,w,h);g.clip()}else if(shape==='circle'){g.beginPath();g.arc(x+w/2,y+h/2,Math.min(w,h)/2,0,7);g.clip()}else if(rad){rr(x,y,w,h,rad);g.clip()}else{g.beginPath();g.rect(x,y,w,h);g.clip()}
- if(m){const mw=m.videoWidth||m.width,mh=m.videoHeight||m.height,s=Math.max(w/mw,h/mh);g.drawImage(m,x+(w-mw*s)/2,y+(h-mh*s)*.25,mw*s,mh*s)}
+ if(m){const mw=m.videoWidth||m.width,mh=m.videoHeight||m.height,f=pfit(mw,mh,x,y,w,h,.25);g.drawImage(m,f[0],f[1],f[2],f[3])}
  else{const gr=g.createLinearGradient(0,y,0,y+h);gr.addColorStop(0,'rgba(255,255,255,.18)');gr.addColorStop(1,'rgba(255,255,255,.05)');g.fillStyle=gr;g.fillRect(x,y,w,h);
   const cx=x+w/2,s=Math.min(w,h*.8);g.fillStyle=col||'#9aa3b8';g.globalAlpha=.85;g.beginPath();g.arc(cx,y+h*.4,s*.2,0,7);g.fill();g.beginPath();g.ellipse(cx,y+h*.4+s*.62,s*.42,s*.36,0,Math.PI,0);g.fill();g.globalAlpha=1;plusMark(cx,y+h/2,Math.max(14,Math.min(w,h)*.07))}
  g.restore()}

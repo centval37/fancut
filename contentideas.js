@@ -493,4 +493,88 @@ add('ci_badge','ID Badge',{s:{org:'YOUR COMPANY',name:'Your Name',role:'Employee
    g.save();sh('rgba(0,0,0,.5)',u*40,u*14);g.fillStyle='#fff';rr(x,y,w,h,u*44);g.fill();g.restore();g.fillStyle=s.acc;g.save();rr(x,y,w,h,u*44);g.clip();g.fillRect(x,y,w,u*200);g.restore();g.fillStyle='#1f2937';rr(W/2-u*70,y+u*30,u*140,u*26,u*13);g.fill();
    fitT(s.org,W/2,y+u*130,w-u*80,u*50,'Sans','#fff','center',true);media('p',W/2-u*230,y+u*250,u*460,u*520,u*30,{shadow:false,ph:'Add photo'});fitT(s.name,W/2,y+u*860,w-u*80,u*80,'Sans','#111','center',true);fitT(s.role,W/2,y+u*940,w-u*80,u*44,'Sans',s.acc,'center',true);
    for(let i=0;i<46;i++){const bw=u*(2+(i*7)%6);g.fillStyle='#111';g.fillRect(x+u*90+i*u*12.5,y+u*1010,bw,u*110)}tx(s.id,W/2,y+u*1160,u*32,'Sans','#555','center')})}});
+
+/* ================= Shape holder: one frame, any shape, any photo or video ================= */
+add('ci_holder','Shape Holder',{s:{head:'YOUR TITLE HERE',sub:'Tap the frame, then pick a shape',bg:'#0f1730',acc:'#34d17f',_b:{ph:{shape:'heart'}}},
+ words:[['head','Title'],['sub','Small line under the title']],media:[['ph','Add a photo or video']],cols:[['bg','Background'],['acc','Border colour']],
+ draw(s,u){bgG(s.bg,'#05070f');
+  if(s.head.trim())blk('head','Title',u*60,u*150,W-u*120,u*200,()=>fitT(s.head,W/2,u*230,W-u*140,u*110,'Anton','#fff','center'));
+  if(s.sub.trim())blk('sub','Small line',u*60,u*340,W-u*120,u*80,()=>fitT(s.sub,W/2,u*380,W-u*140,u*40,'Sans','rgba(255,255,255,.75)','center',true));
+  const w=u*880,h=u*1100,x=(W-w)/2,y=u*470;panel('ph','Photo holder',x,y,w,h,u*60,{bw:u*12,bc:s.acc,ph:'Add a photo or video'})}});
+
+/* ================= Read along: a PDF or text shown paragraph by paragraph, with you reacting ================= */
+const RD_SAMPLE='Paste your article, story or notes here, or upload a PDF or text file.\n\nEvery paragraph becomes its own slide, one after the other.\n\nAdd a video or photo of you reacting, then save it as a video.';
+function rdSplit(text,max){text=String(text||'').replace(/\r/g,'');let ps=/\n\s*\n/.test(text)?text.split(/\n\s*\n/).map(p=>p.replace(/\s*\n\s*/g,' ')):text.split('\n');
+  const out=[];max=Math.max(15,+max||45);
+  ps.map(p=>p.replace(/\s+/g,' ').trim()).filter(Boolean).forEach(p=>{const wc=p.split(' ').length;if(wc<=max){out.push(p);return}
+    const sent=p.match(/[^.!?]+[.!?]+["')\]”’]*\s*|[^.!?]+$/g)||[p];let cur='';sent.forEach(t=>{t=t.trim();if(!t)return;const n=(cur?cur.split(' ').length:0)+t.split(' ').length;if(cur&&n>max){out.push(cur);cur=t}else cur=cur?cur+' '+t:t});if(cur)out.push(cur)});
+  return out.length?out:['']}
+const rdCache={k:'',v:[]};
+function rdList(s){const k=s.text+'|'+s.max;if(rdCache.k!==k){rdCache.k=k;rdCache.v=rdSplit(s.text,s.max)}return rdCache.v}
+window.RD_LIST=rdList;
+function rdTimes(s,L){const wpm=Math.max(80,+s.wpm||170);return L.map(p=>Math.max(2.2,p.split(' ').length/wpm*60))}
+/* work out which slide to show: by hand, while previewing, or by the time while a video is being made */
+function rdWhere(s,L){const d=rdTimes(s,L),tot=d.reduce((a,b)=>a+b,0);let t=null;
+  const mv=T.v&&T.v.me;
+  if(T._rec!=null)t=T._rec;else if(T._anim)t=(performance.now()-T._p0)/1000;
+  else if(EXP&&mv&&mv.duration>0&&isFinite(mv.duration))t=s.fit!=='off'?mv.currentTime/mv.duration*tot:mv.currentTime;
+  if(t==null){return {i:Math.max(0,Math.min(L.length-1,+s.cur||0)),f:1,tot,d,live:false}}
+  let a=0,i=0;for(;i<d.length-1&&t>=a+d[i];i++)a+=d[i];const f=Math.min(1,(t-a)/.35);
+  if(T._anim&&t>tot+.5){T._anim=false;s.cur=L.length-1}
+  return {i,f:f<0?0:f,tot,d,live:true}}
+function rdPdfParas(pages){const paras=[];let cur='';
+  pages.forEach(items=>{const rows=[];items.forEach(it=>{if(!it.s)return;let r=rows.find(r=>Math.abs(r.y-it.y)<Math.max(2,it.h*.4));if(!r){r={y:it.y,h:it.h,it:[]};rows.push(r)}r.it.push(it)});
+    rows.sort((a,b)=>b.y-a.y);const lines=rows.map(r=>{r.it.sort((a,b)=>a.x-b.x);let t='',px=null;r.it.forEach(it=>{if(px!=null&&it.x-px>it.h*.18&&!/^\s/.test(it.s)&&!/\s$/.test(t))t+=' ';t+=it.s;px=it.x+it.w});return {y:r.y,h:r.h,t:t.replace(/\s+/g,' ').trim(),w:Math.max(...r.it.map(i=>i.x+i.w))-Math.min(...r.it.map(i=>i.x))}}).filter(l=>l.t&&!/^\d{1,4}$/.test(l.t));
+    const gaps=[];for(let i=1;i<lines.length;i++)gaps.push(lines[i-1].y-lines[i].y);gaps.sort((a,b)=>a-b);const med=gaps.length?gaps[Math.floor(gaps.length/2)]:0,mx=Math.max(1,...lines.map(l=>l.w));
+    lines.forEach((l,i)=>{const prev=lines[i-1];let brk=!prev||(med>0&&prev.y-l.y>med*1.45)||(/[.!?:”"]$/.test(prev.t)&&prev.w<mx*.72);
+      if(brk&&cur){paras.push(cur);cur=''}
+      if(cur&&/[a-z]-$/.test(cur)&&/^[a-z]/.test(l.t))cur=cur.slice(0,-1)+l.t;else cur=cur?cur+' '+l.t:l.t});
+    if(cur&&/[.!?”"]$/.test(cur)){paras.push(cur);cur=''}});
+  if(cur)paras.push(cur);return paras.join('\n\n')}
+window.RD_PDF=rdPdfParas;
+function rdLoadPdfJs(){return new Promise((ok,no)=>{if(window.pdfjsLib)return ok(window.pdfjsLib);const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  sc.onload=()=>{try{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';ok(window.pdfjsLib)}catch(e){no(e)}};sc.onerror=()=>no(new Error('offline'));document.head.appendChild(sc)})}
+async function rdReadFile(f){if(!f)return;const isPdf=/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name);let txt='';
+  try{if(isPdf){toast('Reading the PDF…');const lib=await rdLoadPdfJs(),doc=await lib.getDocument({data:await f.arrayBuffer()}).promise,pages=[];
+      for(let n=1;n<=Math.min(doc.numPages,60);n++){const pg=await doc.getPage(n),c=await pg.getTextContent();pages.push(c.items.map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width,h:Math.abs(i.height||i.transform[3]||10)})))}
+      txt=rdPdfParas(pages)}
+    else{txt=(await f.text()).trim()}}
+  catch(e){toast(isPdf?'Could not read that PDF. Check you are online, or paste the text instead.':'Could not read that file.');return}
+  if(!txt.trim()){toast('No text found in that file. Scanned PDFs are pictures, so paste the text instead.');return}
+  if(!T||T.id!=='ci_read')return;T.s.text=txt;T.s.cur=0;T.s.title=T.s.title||f.name.replace(/\.[^.]+$/,'');mount();draw();toast('Done. '+rdList(T.s).length+' slides.')}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='rdFile'){rdReadFile(e.target.files[0]);e.target.value=''}});
+add('ci_read','Read Along',{s:{title:'',text:RD_SAMPLE,max:45,wpm:170,cur:0,layout:'below',look:'card',card:'#12172a',ink:'#ffffff',acc:'#34d17f',bg:'#0b1020',fit:'on',_b:{}},
+ words:[['title','Small title (optional)']],media:[['me','Your reaction video or photo']],
+ ctl:s=>sec('Your text',AB('rdpick','Upload a PDF or text file','pri')+'<input type="file" id="rdFile" accept=".pdf,.txt,.md,text/plain,application/pdf" hidden>'+TX('text','Or paste it here. A blank line starts a new slide.',s.text,8)+R('max','Longest slide (words)',15,120,s.max)+'<p class="hint" style="margin:4px 0 0;font-size:12px;opacity:.7">PDF reading needs the internet. Scanned PDFs are pictures, so paste those instead.</p>')
+  +sec('Slides',AB('rdprev','‹ Back')+AB('rdnext','Next ›')+AB('rdplay','▶ Preview all slides')+R('wpm','Reading speed (words a minute)',80,300,s.wpm)+PL('fit','With your video',{on:'Slides fit the video length',off:'Slides at reading speed'},s.fit)+AB('rdsave','Save slides video (no clip added)'))
+  +sec('Look',PL('layout','Layout',{below:'You below',above:'You above',bubble:'Small bubble'},s.layout)+PL('look','Slide style',{card:'Dark card',paper:'Paper',plain:'Text only'},s.look)),
+ cols:[['bg','Background'],['card','Card'],['ink','Text'],['acc','Accent']],
+ act(a){const s=this.s,L=rdList(s);
+  if(a==='rdpick'){const el=document.getElementById('rdFile');if(el)el.click();return}
+  if(a==='rdprev'){T._anim=false;s.cur=Math.max(0,(+s.cur||0)-1);draw();return}
+  if(a==='rdnext'){T._anim=false;s.cur=Math.min(L.length-1,(+s.cur||0)+1);draw();return}
+  if(a==='rdplay'){T._anim=!T._anim;T._p0=performance.now();const f=()=>{if(!T._anim||T.id!=='ci_read'){draw();return}render();requestAnimationFrame(f)};if(T._anim)f();else draw();return}
+  if(a==='rdsave'){T._anim=false;if(Object.keys(T.v||{}).length){toast('You added a video, so tap Save at the top. It records the slides with your video and sound.');return}
+   const tot=rdTimes(s,L).reduce((x,y)=>x+y,0);(async()=>{const b=await recordVideo(Math.min(300,Math.max(3,tot)),t=>{T._rec=t});T._rec=null;if(b)showVideo(b)})();return}
+  return cmAct.call(this,a)},
+ draw(s,u){const L=rdList(s),wh=rdWhere(s,L),i=wh.i,txt=L[i]||'',ink=s.ink,lay=s.layout;
+  bgG(s.bg,'#000');
+  let cx=u*60,cy,cw=W-u*120,ch,mx,my,mw,mh,mr=u*50;
+  if(lay==='below'){cy=u*110;ch=u*850;mx=u*60;my=u*1000;mw=W-u*120;mh=H-my-u*110}
+  else if(lay==='above'){mx=u*60;my=u*110;mw=W-u*120;mh=u*850;cy=u*1000;ch=H-cy-u*110}
+  else{cy=u*110;ch=H-u*110-u*330;mw=u*420;mh=u*420;mx=W-u*60-mw;my=H-u*110-mh-u*60;mr=u*60}
+  const fade=wh.live?wh.f:1,dy=(1-fade)*u*40;
+  blk('card','Slide',cx,cy,cw,ch,()=>{g.save();g.globalAlpha*=1;
+    if(s.look!=='plain'){g.save();sh('rgba(0,0,0,.4)',u*40,u*14);g.fillStyle=s.look==='paper'?'#f7f3ea':s.card;rr(cx,cy,cw,ch,u*46);g.fill();g.restore()}
+    const col=s.look==='paper'?'#1a1a1a':ink,pad=u*64,top=cy+u*(s.title.trim()?150:110),bot=cy+ch-u*(lay==='bubble'?290:70);
+    /* progress and counter */
+    const n=L.length,bw=cw-pad*2;g.fillStyle=s.look==='paper'?'rgba(0,0,0,.12)':'rgba(255,255,255,.16)';rr(cx+pad,cy+u*48,bw,u*10,u*5);g.fill();g.fillStyle=s.acc;rr(cx+pad,cy+u*48,Math.max(u*10,bw*(i+1)/n),u*10,u*5);g.fill();
+    tx((i+1)+' / '+n,cx+cw-pad,cy+u*92,u*30,'Sans',s.look==='paper'?'rgba(0,0,0,.55)':'rgba(255,255,255,.6)','right','middle',true);
+    if(s.title.trim())tx(s.title.slice(0,40),cx+pad,cy+u*92,u*30,'Sans',s.acc,'left','middle',true);
+    /* the paragraph, as large as it will fit */
+    const maxW=cw-pad*2,maxH=bot-top;let fs=u*84,Ln=[];for(;fs>u*30;fs-=u*3){g.font=fnt(fs,'Bricolage',true);Ln=wrap(txt,maxW);if(Ln.length*fs*1.26<=maxH)break}
+    g.font=fnt(fs,'Bricolage',true);g.textAlign='left';g.textBaseline='middle';const lh=fs*1.26,y0=top+(maxH-Ln.length*lh)/2+lh/2+dy;
+    g.globalAlpha*=fade;if(s.look==='plain'){g.lineJoin='round';g.lineWidth=fs*.16;g.strokeStyle='#000'}
+    Ln.forEach((l,k)=>{if(s.look==='plain')g.strokeText(l,cx+pad,y0+k*lh);g.fillStyle=col;g.fillText(l,cx+pad,y0+k*lh)});g.restore()});
+  panel('me','Your reaction',mx,my,mw,mh,mr,{bw:u*8,bc:s.acc,ph:'Add your reaction'})}});
 })();

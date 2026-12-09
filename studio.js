@@ -56,7 +56,9 @@ const iw=im=>im.naturalWidth||im.width,ih=im=>im.naturalHeight||im.height;
 function loadImg(f){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('img'));i.src=URL.createObjectURL(f)})}
 async function fastImg(f,max){try{if(window.createImageBitmap){const b0=await createImageBitmap(f);const sc=Math.min(1,max/Math.max(b0.width,b0.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(b0.width*sc));c.height=Math.max(1,Math.round(b0.height*sc));const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(b0,0,0,c.width,c.height);b0.close&&b0.close();return c}}catch(e){}return toCanvas(await loadImg(f),max)}
 function toCanvas(im,max){const w=iw(im),h=ih(im),s=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(h*s));c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c}
-function cover(im,x,y,w,h){const s=Math.max(w/im.width,h/im.height),dw=im.width*s,dh=im.height*s;g.save();g.beginPath();if(shpHit(x,y,w,h))shapePath(SHP.k,x,y,w,h);else g.rect(x,y,w,h);g.clip();g.drawImage(im,x+(w-dw)/2,y+(h-dh)/2,dw,dh);g.restore()}
+/* where a photo or video sits inside its frame: fills it, then the element's own zoom and position are applied */
+function pfit(vw,vh,x,y,w,h,fy){const st=STY||{},z=Math.max(1,st.pz||1),s=Math.max(w/vw,h/vh)*z,dw=vw*s,dh=vh*s;if(SHP&&SHP.bi&&w>=SHP.w*.5&&h>=SHP.h*.5)SHP.bi.med=1;return [x+(w-dw)/2+(st.px||0)*w,y+(h-dh)*(fy==null?.5:fy)+(st.py||0)*h,dw,dh]}
+function cover(im,x,y,w,h){const f=pfit(im.width,im.height,x,y,w,h);g.save();g.beginPath();if(shpHit(x,y,w,h))shapePath(SHP.k,x,y,w,h);else g.rect(x,y,w,h);g.clip();g.drawImage(im,f[0],f[1],f[2],f[3]);g.restore()}
 function rr(x,y,w,h,r){if(shpHit(x,y,w,h)){g.beginPath();shapePath(SHP.k,x,y,w,h);return}r=Math.max(0,Math.min(r,w/2,h/2));g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 function wrap(text,maxW){const out=[];String(text).split('\n').forEach(p=>{if(!p.trim()){out.push('');return}let line='';p.split(' ').forEach(w=>{const t=line?line+' '+w:w;if(g.measureText(t).width>maxW&&line){out.push(line);line=w}else line=t});out.push(line)});return out}
 let noiseC=null;
@@ -223,11 +225,11 @@ function edUI(b,only){const box=$('arEd');if(!box)return;let src=b?txtSources(b)
   if(one){const ab=document.createElement('button');ab.type='button';ab.className='btn';ab.style.cssText='margin-top:6px;font-size:13px;padding:8px 12px';ab.textContent='Show all words in this part';ab.onclick=()=>edUI(b);box.appendChild(ab);
     const inp=box.querySelector('input');if(inp){inp.focus();try{const n=inp.value.length;inp.setSelectionRange(n,n)}catch(e){}}}}
 function arrUI(){const a=$('arr');if(!a)return;const b=BL.find(x=>x.k===SEL);if(!SEL||!b){a.hidden=true;a._k=null;return}
-  if(a._k!==SEL){a._k=SEL;edUI(b)}const st=bst(SEL);a.hidden=false;$('atabs').classList.toggle('notxt',!b.text);{const ci=$('arCuB')&&$('arCuB').querySelector('i');if(ci)ci.textContent=b.text?'Size, turn, shape, colour, font':'Size, turn, shape, see-through'}if(!b.text&&APANE!=='pos')setPane('pos');
+  if(a._k!==SEL){a._k=SEL;edUI(b)}const st=bst(SEL);a.hidden=false;$('atabs').classList.toggle('notxt',!b.text);{const ci=$('arCuB')&&$('arCuB').querySelector('i');if(ci)ci.textContent=b.text?'Size, turn, colour, font, effects':'Size, turn, see-through'}if(!b.text&&APANE!=='pos')setPane('pos');
   $('arName').textContent=b.label;$('arS').value=Math.round((st.s||1)*100);$('arSv').textContent=Math.round((st.s||1)*100)+'%';$('arR').value=Math.round(st.r||0);$('arRv').textContent=Math.round(st.r||0)+'°';
   $('arO').value=Math.round((st.op==null?1:st.op)*100);$('arOv').textContent=Math.round((st.op==null?1:st.op)*100)+'%';
   $('arTxt').hidden=!b.text;swUI('arCs',st.col);swUI('arOs',st.oc);plUI('arF',st.ff||'');plUI('arX',st.tex||'none');plUI('arE',st.fx||'');$('arL').value=st.ol||0;$('arLv').textContent=st.ol||0;
-  $('arW').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(st.wt||'')===x.dataset.v));$('arHide').textContent=st.hide?'Show it again':'Hide';{const sb=$('atabs').querySelector('[data-p=shape]');if(sb)sb.hidden=!b.shp;if(!b.shp&&APANE==='shape')setPane('pos');plUI('arSh',st.shape||'')}}
+  $('arW').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(st.wt||'')===x.dataset.v));$('arHide').textContent=st.hide?'Show it again':'Hide';{const sr=$('arShRow');if(sr){sr.hidden=!b.shp;$('arPh').hidden=!b.med;plUI('arSh',st.shape||'');$('arPz').value=Math.round((st.pz||1)*100);$('arPzv').textContent=Math.round((st.pz||1)*100)+'%';$('arPx').value=Math.round((st.px||0)*100);$('arPy').value=Math.round((st.py||0)*100)}}}
 function swUI(id,v){const el=$(id);if(!el)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String((x.dataset.c||'')===(v||'')))) }
 function plUI(id,v){const el=$(id);if(!el)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String((x.dataset.v||'')===(v||''))))}
 let APANE='pos';function setPane(p){APANE=p;document.querySelectorAll('#atabs button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.p===p)));document.querySelectorAll('#arr .apane').forEach(x=>x.hidden=x.dataset.p!==p)}
@@ -243,6 +245,7 @@ function arrBind(){document.querySelectorAll('#atabs button').forEach(x=>x.oncli
   plB('arF',[['','Original']].concat(Object.entries(TK.FONTS).map(([k,f])=>[k,f[3],"font-family:'"+f[0]+"',system-ui"])),'ff');
   plB('arX',Object.entries(TK.TEX).map(([k,t])=>[k,'<i style="'+TK.texCss(k)+'"></i>'+t[0]]),'tex');
   $('arSh').innerHTML=SHAPES.map(([v,l])=>'<button type="button" data-v="'+v+'">'+l+'</button>').join('');$('arSh').querySelectorAll('button').forEach(x=>x.onclick=()=>{bst(SEL).shape=x.dataset.v||null;up()});
+  $('arPz').oninput=e=>{bst(SEL).pz=+e.target.value/100;up()};$('arPx').oninput=e=>{bst(SEL).px=+e.target.value/100;up()};$('arPy').oninput=e=>{bst(SEL).py=+e.target.value/100;up()};
   plB('arE',[['','None'],['shadow','Shadow'],['glow','Glow']],'fx');
   $('arL').oninput=e=>{bst(SEL).ol=+e.target.value;up()};
   $('arW').querySelectorAll('button').forEach(x=>x.onclick=()=>{bst(SEL).wt=x.dataset.v||null;up()});
