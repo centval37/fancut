@@ -2,7 +2,7 @@
    Uses the helpers from studio.js and more.js. */
 function rnd2(n){const x=Math.sin(n*127.1+31.7)*43758.5453;return x-Math.floor(x)}
 function fitFont(t,maxW,fs,key,bold,min){g.font=fnt(fs,key,bold);while(g.measureText(t).width>maxW&&fs>(min||16)){fs-=2;g.font=fnt(fs,key,bold)}return fs}
-function containImg(im,x,y,w,h){const s=Math.min(w/im.width,h/im.height),dw=im.width*s,dh=im.height*s;g.drawImage(im,x+(w-dw)/2,y+(h-dh)/2,dw,dh);return [x+(w-dw)/2,y+(h-dh)/2,dw,dh]}
+function containImg(im,x,y,w,h){const s=Math.min(w/im.width,h/im.height),dw=im.width*s,dh=im.height*s;g.save();if(shpHit(x,y,w,h,.2)){g.beginPath();shapePath(SHP.k,x,y,w,h);g.clip()}g.drawImage(im,x+(w-dw)/2,y+(h-dh)/2,dw,dh);g.restore();return [x+(w-dw)/2,y+(h-dh)/2,dw,dh]}
 function rowsOf(t,n){return lines(t).map(l=>{const p=l.split('|').map(x=>x.trim());while(p.length<n)p.push('');return p})}
 const ROWS3=(k,s,labels)=>LE(k,{cols:[{ph:labels[0],w:2},{ph:labels[1],w:2},{ph:labels[2],w:2}],blank:['','',''],add:'+ Add a row',start:()=>rowsOf(s[k],3),fmt:r=>(r[0].trim()||r[1].trim()||r[2].trim())?(r[0].trim()+' | '+r[1].trim()+' | '+r[2].trim()):''});
 
@@ -172,7 +172,7 @@ draw(){const s=this.s,u=W/1080,m=this.v.shot||this.im.shot,mw=m?(m.videoWidth||m
    if(fr==='browser'){const px=fx+u*150,pw=fw-u*190;g.fillStyle=dk?'#2b2e35':'#ffffff';rr(px,fy+chrome/2-u*27,pw,u*54,u*27);g.fill();g.fillStyle=tx;g.font=fnt(u*28,'Sans');g.textAlign='center';g.textBaseline='middle';g.fillText('🔒 '+s.url,px+pw/2,fy+chrome/2+u*1)}
    else{g.fillStyle=tx;g.font=fnt(u*26,'Sans',true);g.textAlign='center';g.textBaseline='middle';g.fillText(s.url,fx+fw/2,fy+chrome/2)}}
   const ir=fr==='phone'?rad-bez*.8:(chrome?0:rad);g.save();if(chrome){g.beginPath();g.rect(sx,sy,sw,sh);rr(sx,sy,sw,sh,0)}else rr(sx,sy,sw,sh,Math.max(0,ir));g.clip();
-  if(m){const k=Math.max(sw/mw,sh/mh),dw=mw*k,dh=mh*k;g.drawImage(m,sx+(sw-dw)/2,fr==='phone'?sy+(sh-dh)/2:sy,dw,dh)}
+  if(m){const f=pfit(mw,mh,sx,sy,sw,sh,fr==='phone'?.5:0);g.drawImage(m,f[0],f[1],f[2],f[3])}
   else{g.fillStyle=dk?'#24262c':'#ffffff';g.fillRect(sx,sy,sw,sh);if(!EXP){g.fillStyle=dk?'rgba(255,255,255,.45)':'rgba(0,0,0,.4)';g.font=fnt(u*38,'Sans',true);g.textAlign='center';g.textBaseline='middle';g.fillText('Add your screenshot',sx+sw/2,sy+sh/2)}}
   g.restore();
   if(fr==='phone'){g.fillStyle='#000';rr(fx+fw/2-fw*.15,sy+u*22,fw*.3,u*52,u*26);g.fill();g.strokeStyle=dk?'#2a2c31':'#d4d6db';g.lineWidth=u*3;rr(fx+u*1.5,fy+u*1.5,fw-u*3,fh-u*3,rad);g.stroke()}

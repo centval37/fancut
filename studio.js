@@ -57,8 +57,8 @@ function loadImg(f){return new Promise((res,rej)=>{const i=new Image();i.onload=
 async function fastImg(f,max){try{if(window.createImageBitmap){const b0=await createImageBitmap(f);const sc=Math.min(1,max/Math.max(b0.width,b0.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(b0.width*sc));c.height=Math.max(1,Math.round(b0.height*sc));const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(b0,0,0,c.width,c.height);b0.close&&b0.close();return c}}catch(e){}return toCanvas(await loadImg(f),max)}
 function toCanvas(im,max){const w=iw(im),h=ih(im),s=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(h*s));c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c}
 /* where a photo or video sits inside its frame: fills it, then the element's own zoom and position are applied */
-function pfit(vw,vh,x,y,w,h,fy){const st=STY||{},z=Math.max(1,st.pz||1),s=Math.max(w/vw,h/vh)*z,dw=vw*s,dh=vh*s;if(SHP&&SHP.bi&&w>=SHP.w*.5&&h>=SHP.h*.5)SHP.bi.med=1;return [x+(w-dw)/2+(st.px||0)*w,y+(h-dh)*(fy==null?.5:fy)+(st.py||0)*h,dw,dh]}
-function cover(im,x,y,w,h){const f=pfit(im.width,im.height,x,y,w,h);g.save();g.beginPath();if(shpHit(x,y,w,h))shapePath(SHP.k,x,y,w,h);else g.rect(x,y,w,h);g.clip();g.drawImage(im,f[0],f[1],f[2],f[3]);g.restore()}
+function pfit(vw,vh,x,y,w,h,fy){const st=STY||{},z=Math.max(.3,st.pz||1),s=Math.max(w/vw,h/vh)*z,dw=vw*s,dh=vh*s;if(SHP&&SHP.bi&&w>=SHP.w*.2&&h>=SHP.h*.2)SHP.bi.med=1;return [x+(w-dw)/2+(st.px||0)*w,y+(h-dh)*(fy==null?.5:fy)+(st.py||0)*h,dw,dh]}
+function cover(im,x,y,w,h){const f=pfit(im.width,im.height,x,y,w,h);g.save();g.beginPath();if(shpHit(x,y,w,h,.2))shapePath(SHP.k,x,y,w,h);else g.rect(x,y,w,h);g.clip();g.drawImage(im,f[0],f[1],f[2],f[3]);g.restore()}
 function rr(x,y,w,h,r){if(shpHit(x,y,w,h)){g.beginPath();shapePath(SHP.k,x,y,w,h);return}r=Math.max(0,Math.min(r,w/2,h/2));g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 function wrap(text,maxW){const out=[];String(text).split('\n').forEach(p=>{if(!p.trim()){out.push('');return}let line='';p.split(' ').forEach(w=>{const t=line?line+' '+w:w;if(g.measureText(t).width>maxW&&line){out.push(line);line=w}else line=t});out.push(line)});return out}
 let noiseC=null;
@@ -159,7 +159,7 @@ function shapePath0(k,x,y,w,h){const cx=x+w/2,cy=y+h/2,m=Math.min(w,h),poly=p=>{
   else if(k==='shield'){g.moveTo(cx,y);g.lineTo(x+w,y+h*.14);g.lineTo(x+w,y+h*.55);g.bezierCurveTo(x+w,y+h*.8,x+w*.7,y+h*.93,cx,y+h);g.bezierCurveTo(x+w*.3,y+h*.93,x,y+h*.8,x,y+h*.55);g.lineTo(x,y+h*.14);g.closePath()}
   else if(k==='arch'){const r=Math.min(w/2,h);g.moveTo(x,y+h);g.lineTo(x,y+r);g.arc(cx,y+r,w/2,Math.PI,0);g.lineTo(x+w,y+h);g.closePath()}}
 /* is this rectangle the main frame of the element being drawn? then count it, and reshape it if a shape was chosen */
-function shpHit(x,y,w,h){if(!SHP||w<SHP.w*.5||h<SHP.h*.5)return false;SHP.bi.shp=(SHP.bi.shp||0)+1;return !!SHP.k}
+function shpHit(x,y,w,h,f){f=f||.5;if(!SHP||w<SHP.w*f||h<SHP.h*f)return false;SHP.bi.shp=(SHP.bi.shp||0)+1;return !!SHP.k}
 
 /* pointer on the picture */
 function pt(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]}
@@ -231,7 +231,7 @@ function arrUI(){const a=$('arr');if(!a)return;const b=BL.find(x=>x.k===SEL);if(
   $('arName').textContent=b.label;$('arS').value=Math.round((st.s||1)*100);$('arSv').textContent=Math.round((st.s||1)*100)+'%';$('arR').value=Math.round(st.r||0);$('arRv').textContent=Math.round(st.r||0)+'°';
   $('arO').value=Math.round((st.op==null?1:st.op)*100);$('arOv').textContent=Math.round((st.op==null?1:st.op)*100)+'%';
   $('arTxt').hidden=!b.text;swUI('arCs',st.col);swUI('arOs',st.oc);plUI('arF',st.ff||'');plUI('arX',st.tex||'none');plUI('arE',st.fx||'');$('arL').value=st.ol||0;$('arLv').textContent=st.ol||0;
-  $('arW').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(st.wt||'')===x.dataset.v));$('arHide').textContent=st.hide?'Show it again':'Hide';{const sr=$('arShRow');if(sr){sr.hidden=!b.shp;$('arPh').hidden=!b.med;plUI('arSh',st.shape||'');$('arPz').value=Math.round((st.pz||1)*100);$('arPzv').textContent=Math.round((st.pz||1)*100)+'%';$('arPx').value=Math.round((st.px||0)*100);$('arPy').value=Math.round((st.py||0)*100)}}}
+  $('arW').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(st.wt||'')===x.dataset.v));$('arHide').textContent=st.hide?'Show it again':'Hide';{const sr=$('arShRow');if(sr){sr.hidden=!b.shp;$('arPh').hidden=!b.med;plUI('arSh',st.shape||'');$('arPm').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String((x.dataset.v==='1')===PHM)));$('arPz').value=Math.round((st.pz||1)*100);$('arPzv').textContent=Math.round((st.pz||1)*100)+'%';$('arPx').value=Math.round((st.px||0)*100);$('arPy').value=Math.round((st.py||0)*100)}}}
 function swUI(id,v){const el=$(id);if(!el)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String((x.dataset.c||'')===(v||'')))) }
 function plUI(id,v){const el=$(id);if(!el)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String((x.dataset.v||'')===(v||''))))}
 let APANE='pos';function setPane(p){APANE=p;document.querySelectorAll('#atabs button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.p===p)));document.querySelectorAll('#arr .apane').forEach(x=>x.hidden=x.dataset.p!==p)}
@@ -247,6 +247,7 @@ function arrBind(){document.querySelectorAll('#atabs button').forEach(x=>x.oncli
   plB('arF',[['','Original']].concat(Object.entries(TK.FONTS).map(([k,f])=>[k,f[3],"font-family:'"+f[0]+"',system-ui"])),'ff');
   plB('arX',Object.entries(TK.TEX).map(([k,t])=>[k,'<i style="'+TK.texCss(k)+'"></i>'+t[0]]),'tex');
   $('arSh').innerHTML=SHAPES.map(([v,l])=>'<button type="button" data-v="'+v+'">'+l+'</button>').join('');$('arSh').querySelectorAll('button').forEach(x=>x.onclick=()=>{bst(SEL).shape=x.dataset.v||null;up()});
+  $('arPm').querySelectorAll('button').forEach(x=>x.onclick=()=>{PHM=x.dataset.v==='1';arrUI()});
   $('arPz').oninput=e=>{bst(SEL).pz=+e.target.value/100;up()};$('arPx').oninput=e=>{bst(SEL).px=+e.target.value/100;up()};$('arPy').oninput=e=>{bst(SEL).py=+e.target.value/100;up()};
   plB('arE',[['','None'],['shadow','Shadow'],['glow','Glow']],'fx');
   $('arL').oninput=e=>{bst(SEL).ol=+e.target.value;up()};
@@ -260,16 +261,19 @@ let LIVE=false,liveT=0;
  if(df&&df.set)Object.defineProperty(g,'filter',{get(){return df.get.call(this)},set(v){df.set.call(this,LIVE&&/blur/.test(v)?'none':v)},configurable:true})})();
 function goLive(){LIVE=true;clearTimeout(liveT);liveT=setTimeout(()=>{LIVE=false;draw()},160)}
 /* pointer: tap an element to select it, drag to move, pinch to resize and turn */
-let ptr=false,adrag=null;const pts=new Map();
+let ptr=false,adrag=null,PHM=false;const pts=new Map();
 cv.addEventListener('pointerdown',e=>{if(!T||T.busy)return;const p=pt(e);pts.set(e.pointerId,p);
+  if(pts.size===2&&SEL&&PHM&&(BL.find(x=>x.k===SEL)||{}).med){const [a,b]=[...pts.values()],st=bst(SEL);adrag={pinch:1,photo:1,d0:Math.hypot(a[0]-b[0],a[1]-b[1]),pz0:st.pz||1};return}
   if(pts.size===2&&SEL){const [a,b]=[...pts.values()],st=bst(SEL);adrag={pinch:1,d0:Math.hypot(a[0]-b[0],a[1]-b[1]),a0:Math.atan2(b[1]-a[1],b[0]-a[0]),s0:st.s||1,r0:st.r||0};return}
   const hit=blkHit(p[0],p[1]);
-  if(hit){e.preventDefault();cv.setPointerCapture(e.pointerId);SEL=hit.k;const st=bst(SEL);adrag={p0:p,dx0:st.dx||0,dy0:st.dy||0,moved:false};arrUI();draw();return}
+  if(hit){e.preventDefault();cv.setPointerCapture(e.pointerId);SEL=hit.k;const st=bst(SEL);adrag={p0:p,dx0:st.dx||0,dy0:st.dy||0,moved:false,ph:PHM&&hit.med?1:0,px0:st.px||0,py0:st.py||0,bw:hit.w||W,bh:hit.h||H};arrUI();draw();return}
   if(SEL){SEL=null;arrUI()}
   if(!T.down){draw();return}e.preventDefault();ptr=true;cv.setPointerCapture(e.pointerId);T.down(p[0],p[1]);draw()});
 cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;goLive();const p=pt(e);pts.set(e.pointerId,p);
+  if(adrag&&adrag.pinch&&adrag.photo&&pts.size>=2){const [a,b]=[...pts.values()],st=bst(SEL);st.pz=clamp(adrag.pz0*Math.hypot(a[0]-b[0],a[1]-b[1])/Math.max(1,adrag.d0),.3,4);arrUI();draw();return}
   if(adrag&&adrag.pinch&&pts.size>=2){const [a,b]=[...pts.values()],st=bst(SEL);st.s=clamp(adrag.s0*Math.hypot(a[0]-b[0],a[1]-b[1])/Math.max(1,adrag.d0),.15,5);
     let r=adrag.r0+(Math.atan2(b[1]-a[1],b[0]-a[0])-adrag.a0)*180/Math.PI;r=((r+540)%360)-180;if(Math.abs(r)<4)r=0;st.r=r;arrUI();draw();return}
+  if(adrag&&!adrag.pinch&&adrag.ph){const st=bst(SEL);st.px=clamp(adrag.px0+(p[0]-adrag.p0[0])/adrag.bw,-1,1);st.py=clamp(adrag.py0+(p[1]-adrag.p0[1])/adrag.bh,-1,1);draw();return}
   if(adrag&&!adrag.pinch){const st=bst(SEL),b=BL.find(x=>x.k===SEL);let dx=adrag.dx0+(p[0]-adrag.p0[0])/W,dy=adrag.dy0+(p[1]-adrag.p0[1])/H;
     if(b){if(Math.abs(b.cx+dx*W-W/2)<W*.015)dx=(W/2-b.cx)/W;if(Math.abs(b.cy+dy*H-H/2)<H*.012)dy=(H/2-b.cy)/H}st.dx=dx;st.dy=dy;draw();return}
   if(!ptr)return;if(T.move)T.move(p[0],p[1]);draw()});

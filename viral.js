@@ -8,7 +8,7 @@ const ink=c=>{const m=String(c).match(/^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})/i
 const LOOKV=s=>sec('Look',PL('theme','Background',THM,s.theme)+C('acc','Accent colour',s.acc));
 const BR=(s,p)=>{if(!s.brand||!s.brand.trim())return;const u=W/1080;blk('brand','Brand',W/2-u*200,H-u*84,u*400,u*50,()=>{g.fillStyle=p.sub;g.font=fnt(u*28,'Sans',true);g.textAlign='center';g.textBaseline='middle';g.fillText(s.brand,W/2,H-u*58)})};
 function photo(k,x,y,w,h,rad,col){const m=(T.v&&T.v[k])||(T.im&&T.im[k]);g.save();rr(x,y,w,h,rad);g.clip();
- if(m){const mw=m.videoWidth||m.width,mh=m.videoHeight||m.height,sc=Math.max(w/mw,h/mh);g.drawImage(m,x+(w-mw*sc)/2,y+(h-mh*sc)*.3,mw*sc,mh*sc)}
+ if(m){const mw=m.videoWidth||m.width,mh=m.videoHeight||m.height,f=pfit(mw,mh,x,y,w,h,.3);g.drawImage(m,f[0],f[1],f[2],f[3])}
  else{g.fillStyle=col;g.globalAlpha=.18;g.fillRect(x,y,w,h);g.globalAlpha=.5;g.fillStyle=col;const cx=x+w/2;g.beginPath();g.arc(cx,y+h*.38,Math.min(w,h)*.16,0,7);g.fill();g.beginPath();g.ellipse(cx,y+h*.38+Math.min(w,h)*.5,Math.min(w,h)*.3,Math.min(w,h)*.26,0,Math.PI,0);g.fill()}g.restore()}
 function V(id,def){const t=Object.assign({fmt:'1080x1350',im:{},v:{},maxImg:1600,onImg(){setTimeout(mount,0)}},def);TPL[id]=t;return t}
 

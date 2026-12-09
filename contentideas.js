@@ -577,4 +577,104 @@ add('ci_read','Read Along',{s:{title:'',text:RD_SAMPLE,max:45,wpm:170,cur:0,layo
     g.globalAlpha*=fade;if(s.look==='plain'){g.lineJoin='round';g.lineWidth=fs*.16;g.strokeStyle='#000'}
     Ln.forEach((l,k)=>{if(s.look==='plain')g.strokeText(l,cx+pad,y0+k*lh);g.fillStyle=col;g.fillText(l,cx+pad,y0+k*lh)});g.restore()});
   panel('me','Your reaction',mx,my,mw,mh,mr,{bw:u*8,bc:s.acc,ph:'Add your reaction'})}});
+
+/* ================= Goal celebration: three animated templates ================= */
+const gRnd=(i,k)=>{const x=Math.sin(i*127.1+k*311.7)*43758.5453;return x-Math.floor(x)};
+/* seconds into the animation, or null when showing the finished picture */
+function gTime(){if(T._rec!=null)return T._rec;if(T._anim){const t=(performance.now()-T._p0)/1000;if(t>6.5){T._anim=false;return null}return t}return null}
+const gEase=x=>{x=Math.max(0,Math.min(1,x));return 1-Math.pow(1-x,3)};
+const gBack=x=>{x=Math.max(0,Math.min(1,x));const c=2.2;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const gCtl=(s,words)=>sec('Animation',AB('gplay','▶ Preview the animation')+AB('gsave','Save as a video (6 seconds)'))+words;
+function gAct(a){if(a==='gplay'){T._anim=!T._anim;T._p0=performance.now();const f=()=>{if(!T._anim||!T.id||!/^ci_goal/.test(T.id)){draw();return}render();requestAnimationFrame(f)};if(T._anim)f();else draw();return true}
+  if(a==='gsave'){T._anim=false;(async()=>{const b=await recordVideo(6,t=>{T._rec=t});T._rec=null;if(b)showVideo(b)})();return true}return false}
+
+/* 1. Goal Burst: shockwave rings, spinning rays, confetti and a slamming GOAL */
+add('ci_goalburst','Goal Burst',{s:{big:'GOAL!',name:'Victor Osimhen',min:"67'",home:'Napoli',away:'Juventus',hs:'2',as:'1',bg:'#3a0612',acc:'#ffd23f',_b:{ph:{shape:'circle'}}},
+ ctl:s=>gCtl(s,sec('Words',TX('big','Big word',s.big)+TX('name','Scorer',s.name)+TX('min','Minute',s.min)+TX('home','Home team',s.home)+TX('hs','Home goals',s.hs)+TX('away','Away team',s.away)+TX('as','Away goals',s.as))),
+ media:[['ph','Scorer photo']],cols:[['bg','Background'],['acc','Burst colour']],
+ act(a){if(gAct(a))return;return cmAct.call(this,a)},
+ draw(s,u){const t0=gTime(),t=t0==null?9:t0,live=t0!=null,cx=W/2,cy=u*860;
+  bgG(s.bg,'#000');
+  /* spinning rays */
+  g.save();g.translate(cx,cy);g.rotate(t*.22);const N=22;for(let i=0;i<N;i++){g.fillStyle=i%2?'rgba(255,255,255,0)':s.acc;g.globalAlpha=(i%2?0:.2)*gEase(t/.6);g.beginPath();g.moveTo(0,0);g.arc(0,0,H,i*2*Math.PI/N,(i+1)*2*Math.PI/N);g.closePath();g.fill()}g.restore();g.globalAlpha=1;
+  const rg=g.createRadialGradient(cx,cy,u*100,cx,cy,H*.7);rg.addColorStop(0,'rgba(0,0,0,0)');rg.addColorStop(1,'rgba(0,0,0,.75)');g.fillStyle=rg;g.fillRect(0,0,W,H);
+  /* shockwave rings */
+  for(let k=0;k<3;k++){const ph=live?((t*.9-k*.33)%1+1)%1:.25+k*.28;if(live&&t*.9-k*.33<0)continue;g.strokeStyle=s.acc;g.globalAlpha=(1-ph)*.7;g.lineWidth=u*(5+16*(1-ph));g.beginPath();g.arc(cx,cy,u*330+ph*u*620,0,7);g.stroke()}g.globalAlpha=1;
+  /* confetti */
+  const cols=[s.acc,'#ffffff','#ff4d6d','#4dd2ff','#7cff6b'];for(let i=0;i<64;i++){const sp=u*(220+gRnd(i,3)*420),yy=((gRnd(i,2)*H*1.3+t*sp)%(H*1.2))-H*.1,xx=gRnd(i,1)*W+Math.sin(t*2+i)*u*30,rot=t*(2+gRnd(i,4)*5)+i;g.save();g.translate(xx,yy);g.rotate(rot);g.fillStyle=cols[i%5];g.globalAlpha=.9;g.fillRect(-u*9,-u*5,u*18,u*10);g.restore()}
+  /* photo pops in */
+  const pop=live?gBack((t-.05)/.55):1,sh2=live&&t>.3&&t<.75?Math.sin(t*90)*u*10*(1-(t-.3)/.45):0;
+  g.save();g.translate(cx+sh2,cy);g.scale(Math.max(.01,pop),Math.max(.01,pop));g.translate(-cx,-cy);
+  panel('ph','Scorer photo',cx-u*320,cy-u*320,u*640,u*640,u*60,{bw:u*16,bc:s.acc,ph:'Add the scorer'});g.restore();
+  /* GOAL slams down */
+  const sl=live?gBack((t-.25)/.5):1,al=live?Math.min(1,Math.max(0,(t-.2)*8)):1;
+  g.save();g.globalAlpha=al;blk('big','Big word',u*30,u*110,W-u*60,u*330,()=>{g.save();g.translate(W/2+sh2,u*290);g.rotate(-.07);const z=.6+.4*Math.max(0,sl)+(live&&t>.3&&t<.6?.06:0);g.scale(z,z);const fs=fitFont(s.big,W-u*100,u*300,'Anton',false,u*90);g.font=fnt(fs,'Anton');g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=u*22;g.strokeStyle='#111';g.strokeText(s.big,0,u*10);g.strokeStyle='#fff';g.lineWidth=u*10;g.strokeText(s.big,0,0);g.fillStyle=s.acc;g.fillText(s.big,0,0);g.restore()});g.restore();
+  /* name, minute, score */
+  const up=live?gEase((t-.7)/.5):1;g.save();g.globalAlpha=up;g.translate(0,(1-up)*u*60);
+  blk('name','Scorer name',u*40,u*1250,W-u*80,u*200,()=>fitT((s.name||'').toUpperCase(),W/2,u*1330,W-u*100,u*130,'Anton','#fff','center'));
+  blk('min','Minute',W/2-u*140,u*1430,u*280,u*100,()=>{g.fillStyle=s.acc;rr(W/2-u*110,u*1445,u*220,u*84,u*42);g.fill();tx(s.min,W/2,u*1488,u*58,'Anton','#111','center','middle')});
+  blk('score','Score',u*60,u*1590,W-u*120,u*180,()=>{g.fillStyle='rgba(0,0,0,.55)';rr(u*60,u*1600,W-u*120,u*150,u*75);g.fill();g.strokeStyle='rgba(255,255,255,.25)';g.lineWidth=u*3;g.stroke();
+    tx((s.home||'').toUpperCase(),u*130,u*1675,u*44,'Sans','#fff','left','middle',true);tx((s.away||'').toUpperCase(),W-u*130,u*1675,u*44,'Sans','#fff','right','middle',true);tx(s.hs+'  –  '+s.as,W/2,u*1675,u*84,'Anton',s.acc,'center','middle')});
+  g.restore()}});
+
+/* 2. Stadium Board: the scorer as a glowing LED screen, with a flashing GOAL */
+const LED={c:null,x:null,tc:null,tx:null};
+add('ci_goalboard','Stadium Board',{s:{big:'GOAL!',name:'OSIMHEN',line:"67'  NAPOLI 2-1 JUVENTUS",bg:'#07080c',acc:'#ffb21a',colour:'on'},
+ ctl:s=>gCtl(s,sec('Words',TX('big','Big word',s.big)+TX('name','Scorer',s.name)+TX('line','Bottom line (minute and score)',s.line))+sec('Look',PL('colour','Photo dots',{on:'Full colour',amber:'One colour'},s.colour))),
+ media:[['ph','Scorer photo']],cols:[['bg','Screen'],['acc','LED colour']],
+ act(a){if(gAct(a))return;return cmAct.call(this,a)},
+ draw(s,u){const t0=gTime(),t=t0==null?9:t0,live=t0!=null,CW=92,PR=72,TR=56,pitch=(W-u*100)/CW,x0=(W-CW*pitch)/2,y0=u*180;
+  g.fillStyle=s.bg;g.fillRect(0,0,W,H);
+  /* stadium frame */
+  g.fillStyle='#14161d';rr(u*30,u*130,W-u*60,(PR+TR)*pitch+u*100,u*36);g.fill();g.strokeStyle='#2a2e3a';g.lineWidth=u*6;g.stroke();
+  const el=M('ph'),lc=LED.c||(LED.c=document.createElement('canvas'));lc.width=CW;lc.height=PR;const lx=LED.x||(LED.x=lc.getContext('2d',{willReadFrequently:true}));lx.fillStyle='#000';lx.fillRect(0,0,CW,PR);
+  let has=false;if(el&&(el.readyState>=2||el.tagName==='CANVAS'||el.tagName==='IMG')){const vw=el.videoWidth||el.width,vh=el.videoHeight||el.height,sc=Math.max(CW/vw,PR/vh);try{lx.drawImage(el,(CW-vw*sc)/2,(PR-vh*sc)*.3,vw*sc,vh*sc);has=true}catch(e){}}
+  const px=has?lx.getImageData(0,0,CW,PR).data:null;
+  const tc=LED.tc||(LED.tc=document.createElement('canvas'));tc.width=CW;tc.height=TR;const tcx=LED.tx||(LED.tx=tc.getContext('2d',{willReadFrequently:true}));tcx.clearRect(0,0,CW,TR);tcx.fillStyle='#fff';tcx.textAlign='center';tcx.textBaseline='middle';
+  const blink=live&&t>.9?Math.floor(t*3)%2===0:true;
+  if(blink){tcx.font='400 '+(TR*.58|0)+'px Anton, Impact, sans-serif';tcx.fillText(s.big||'',CW/2,TR*.3)}
+  tcx.font='800 '+(TR*.21|0)+'px "Helvetica Neue",Arial,sans-serif';tcx.fillText((s.name||'').toUpperCase(),CW/2,TR*.66);
+  {let fz=TR*.17|0;for(;fz>5;fz--){tcx.font='700 '+fz+'px "Helvetica Neue",Arial,sans-serif';if(tcx.measureText(s.line||'').width<=CW-8)break}tcx.fillText(s.line||'',CW/2,TR*.9)}
+  const td=tcx.getImageData(0,0,CW,TR).data,sweep=live?((t*.7)%1)*(PR+TR+8)-4:-99,reveal=live?t/1.4*(PR+2):999;
+  const amber=s.acc;g.save();
+  for(let r=0;r<PR+TR;r++){for(let c=0;c<CW;c++){const X=x0+c*pitch+pitch/2,Y=y0+r*pitch+pitch/2;let on=false,col=amber,a=1;
+      if(r<PR){if(px){const i=(r*CW+c)*4,lum=(px[i]*.3+px[i+1]*.59+px[i+2]*.11)/255;if(r<reveal){on=lum>.03;a=.55+lum*.6;col=s.colour==='on'?'rgb('+Math.min(255,px[i]*1.5|0)+','+Math.min(255,px[i+1]*1.5|0)+','+Math.min(255,px[i+2]*1.5|0)+')':amber}}else if(!EXP&&(r+c)%7===0){on=true;a=.25}}
+      else{const rr0=r-PR,v=td[(rr0*CW+c)*4+3]/255;if(v>.4){on=true;a=.7+.3*v;col=amber}}
+      if(on&&Math.abs(r-sweep)<1.6)a=Math.min(1,a+.5);
+      g.globalAlpha=1;g.fillStyle=on?col:'#1b1e27';g.beginPath();g.arc(X,Y,pitch*(on?.4:.3),0,7);if(on){g.globalAlpha=Math.min(1,a)}g.fill()}}
+  g.restore();g.globalAlpha=1;
+  if(live&&t>.9&&blink){const gl=g.createRadialGradient(W/2,y0+(PR+TR*.3)*pitch,10,W/2,y0+(PR+TR*.3)*pitch,W*.6);gl.addColorStop(0,'rgba(255,178,26,.20)');gl.addColorStop(1,'rgba(255,178,26,0)');g.fillStyle=gl;g.fillRect(0,0,W,H)}
+  blk('screen','LED screen',u*30,u*130,W-u*60,(PR+TR)*pitch+u*100,()=>{},{text:false});
+  /* floodlights */
+  for(const sx of [u*110,W-u*110]){for(let k=0;k<6;k++){g.fillStyle=(live&&Math.floor(t*4+k)%3===0)?'#fff7d6':'#d9d3b8';g.beginPath();g.arc(sx+(k%3-1)*u*34,u*70+((k/3)|0)*u*34,u*13,0,7);g.fill()}}}});
+
+/* 3. Hologram Goal Card: a collectible foil card that flips in and shimmers */
+add('ci_goalcard','Hologram Goal Card',{s:{top:'GOAL OF THE MATCH',name:'OSIMHEN',team:'Napoli',min:"67'",spd:'112 km/h',dist:'24 m',score:'NAPOLI 2-1 JUVENTUS',bg:'#05060d',acc:'#7df9ff',_b:{ph:{shape:'arch'}}},
+ ctl:s=>gCtl(s,sec('Words',TX('top','Top line',s.top)+TX('name','Player',s.name)+TX('team','Team',s.team)+TX('min','Minute',s.min)+TX('spd','Shot speed',s.spd)+TX('dist','Distance',s.dist)+TX('score','Score line',s.score))),
+ media:[['ph','Scorer photo']],cols:[['bg','Background'],['acc','Foil colour']],
+ act(a){if(gAct(a))return;return cmAct.call(this,a)},
+ draw(s,u){const t0=gTime(),t=t0==null?9:t0,live=t0!=null;
+  const bgr=g.createRadialGradient(W/2,H*.45,u*50,W/2,H*.45,H*.8);bgr.addColorStop(0,'#1b2140');bgr.addColorStop(1,s.bg);g.fillStyle=bgr;g.fillRect(0,0,W,H);
+  for(let i=0;i<46;i++){const a=.2+.5*Math.abs(Math.sin(t*1.6+i*2.3));g.fillStyle='rgba(255,255,255,'+(a*(.4+gRnd(i,8)*.6))+')';g.beginPath();g.arc(gRnd(i,5)*W,((gRnd(i,6)*H-t*u*40*(.3+gRnd(i,9)))%H+H)%H,u*(2+gRnd(i,7)*5),0,7);g.fill()}
+  const cw=u*780,ch=u*1180,cx=W/2,cy=H/2+Math.sin(t*1.4)*u*(live?10:0);
+  const fl=live?gEase(t/.9):1,ang=(1-fl)*Math.PI/2,sx=Math.max(.02,Math.cos(ang));
+  g.save();g.translate(cx,cy);g.scale(sx,1);g.rotate((1-fl)*.15);g.translate(-cx,-cy);
+  const x=cx-cw/2,y=cy-ch/2;
+  blk('card','Card',x,y,cw,ch,()=>{
+    g.save();sh('rgba(0,0,0,.6)',u*60,u*30);const cg=g.createLinearGradient(x,y,x+cw,y+ch);cg.addColorStop(0,'#1b2038');cg.addColorStop(1,'#0a0c18');g.fillStyle=cg;rr(x,y,cw,ch,u*50);g.fill();g.restore();
+    /* holographic foil */
+    g.save();rr(x,y,cw,ch,u*50);g.clip();const sw=live?((t*.45)%1.4)-.2:.55;
+    const hg=g.createLinearGradient(x+cw*(sw-.5),y,x+cw*(sw+.2),y+ch*.6);['#ff3d8b','#ffd23f','#5bff9a','#4dd2ff','#a366ff','#ff3d8b'].forEach((c,i,a)=>hg.addColorStop(i/(a.length-1),c));g.globalCompositeOperation='screen';g.globalAlpha=.34;g.fillStyle=hg;g.fillRect(x,y,cw,ch);
+    g.globalAlpha=.5;const sg=g.createLinearGradient(x+cw*(sw-.08),y,x+cw*(sw+.08),y+ch*.25);sg.addColorStop(0,'rgba(255,255,255,0)');sg.addColorStop(.5,'rgba(255,255,255,.9)');sg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=sg;g.fillRect(x,y,cw,ch);
+    g.globalCompositeOperation='source-over';g.globalAlpha=.07;g.strokeStyle='#fff';g.lineWidth=u*2;for(let i=-ch;i<cw;i+=u*26){g.beginPath();g.moveTo(x+i,y+ch);g.lineTo(x+i+ch,y);g.stroke()}g.restore();
+    const bg2=g.createLinearGradient(x,y,x+cw,y+ch);bg2.addColorStop(0,s.acc);bg2.addColorStop(.5,'#ffffff');bg2.addColorStop(1,s.acc);g.strokeStyle=bg2;g.lineWidth=u*9;rr(x+u*6,y+u*6,cw-u*12,ch-u*12,u*46);g.stroke();
+    tx(s.top,cx,y+u*72,u*38,'Sans',s.acc,'center','middle',true);
+    for(let i=0;i<5;i++){g.fillStyle='#ffd23f';g.save();g.translate(cx+(i-2)*u*46,y+u*128);g.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,r=k%2?u*8:u*18;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath();g.fill();g.restore()}
+  });
+  panel('ph','Scorer photo',x+u*70,y+u*170,cw-u*140,u*560,u*40,{bw:u*8,bc:s.acc,ph:'Add the scorer'});
+  blk('name','Player',x+u*40,y+u*730,cw-u*80,u*150,()=>fitT((s.name||'').toUpperCase(),cx,y+u*805,cw-u*100,u*110,'Anton','#fff','center'));
+  blk('team','Team',x+u*40,y+u*870,cw-u*80,u*60,()=>tx((s.team||'').toUpperCase(),cx,y+u*900,u*38,'Sans','rgba(255,255,255,.7)','center','middle',true));
+  blk('stats','Stats',x+u*50,y+u*950,cw-u*100,u*140,()=>{const cells=[['MINUTE',s.min],['SHOT SPEED',s.spd],['DISTANCE',s.dist]],cwid=(cw-u*100)/3;cells.forEach((c,i)=>{const X=x+u*50+i*cwid;g.fillStyle='rgba(255,255,255,.07)';rr(X+u*6,y+u*950,cwid-u*12,u*130,u*22);g.fill();tx(c[1],X+cwid/2,y+u*1000,u*50,'Anton','#fff','center','middle');tx(c[0],X+cwid/2,y+u*1054,u*21,'Sans',s.acc,'center','middle',true)})});
+  tx(s.score,cx,y+ch-u*50,u*28,'Sans','rgba(255,255,255,.55)','center','middle',true);
+  g.restore()}});
 })();

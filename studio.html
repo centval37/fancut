@@ -75,15 +75,15 @@ input[type=checkbox]{width:22px;height:22px;accent-color:#4f7dff}
 #arr input[type=range]{width:100%;accent-color:#4f7dff}
 #arTxt{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 #arTxt .arl{font:600 12px system-ui;color:#5b6478;margin-top:4px}
-#arTxt .sw,#arTxt .pl,#arShRow .pl{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:3px 2px}
+#arTxt .sw,#arTxt .pl,#arShRow .pl,#arPm{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:3px 2px}
 #arTxt .sw::-webkit-scrollbar,#arTxt .pl::-webkit-scrollbar{display:none}
 #arTxt .sw button{flex:none;width:34px;height:34px;border-radius:10px;border:2px solid rgba(255,255,255,.1);position:relative}
 #arTxt .sw button[aria-pressed="true"]{outline:2px solid #fff;outline-offset:2px}
 #arTxt .sw .auto{background:#f1f3f8;color:#5b6478;font:600 10px system-ui;width:auto;padding:0 8px}
 #arTxt .sw .any{background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);overflow:hidden}
 #arTxt .sw .any input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
-#arTxt .pl button,#arShRow .pl button{flex:none;border:1px solid #d8dce6;background:#f1f3f8;color:#1d2433;border-radius:10px;padding:7px 11px;font:600 13px system-ui;white-space:nowrap}
-#arTxt .pl button[aria-pressed="true"],#arShRow .pl button[aria-pressed="true"]{border-color:#4f7dff;color:#3b5bdb}
+#arTxt .pl button,#arShRow .pl button,#arPm button{flex:none;border:1px solid #d8dce6;background:#f1f3f8;color:#1d2433;border-radius:10px;padding:7px 11px;font:600 13px system-ui;white-space:nowrap}
+#arTxt .pl button[aria-pressed="true"],#arShRow .pl button[aria-pressed="true"],#arPm button[aria-pressed="true"]{border-color:#4f7dff;color:#3b5bdb}
 #arTxt .pl i{display:inline-block;width:16px;height:12px;border-radius:4px;vertical-align:-1px;margin-right:6px}
 #arTxt .cc{display:flex;align-items:center;gap:6px;font:600 12px system-ui;color:#5b6478}
 #arTxt input[type=color]{width:34px;height:30px;border:0;background:none;padding:0}
@@ -116,7 +116,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:#4f7dff}
 <div id="arr" hidden><div class="arh"><b id="arName">Element</b><button type="button" id="arDone">Done</button></div>
  <div id="arEd" hidden></div>
  <div id="arShRow" hidden><div class="arl">Shape of this frame</div><div class="pl" id="arSh"></div>
-  <div id="arPh" hidden><div class="arg"><label><span>Photo or video size <b id="arPzv">100%</b></span><input type="range" id="arPz" min="100" max="400"></label><label><span>Move it left / right</span><input type="range" id="arPx" min="-50" max="50"></label><label><span>Move it up / down</span><input type="range" id="arPy" min="-50" max="50"></label></div></div></div>
+  <div id="arPh" hidden><div class="arl">What dragging does</div><div class="pl" id="arPm"><button type="button" data-v="0">Moves the frame</button><button type="button" data-v="1">Moves the photo inside</button></div><div class="arg"><label><span>Photo or video size <b id="arPzv">100%</b></span><input type="range" id="arPz" min="30" max="400"></label><label><span>Move it left / right</span><input type="range" id="arPx" min="-50" max="50"></label><label><span>Move it up / down</span><input type="range" id="arPy" min="-50" max="50"></label></div></div></div>
  <button type="button" id="arCuB" aria-expanded="false"><span>Customize</span><i>Size, turn, shape, colour, font</i><b>▾</b></button>
  <div id="arCust" hidden>
  <div class="atabs" id="atabs"><button type="button" data-p="pos" aria-pressed="true">Position</button><button type="button" data-p="col" aria-pressed="false" data-txt>Colour</button><button type="button" data-p="font" aria-pressed="false" data-txt>Font</button><button type="button" data-p="fx" aria-pressed="false" data-txt>Effects</button></div>

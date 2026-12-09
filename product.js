@@ -2,11 +2,11 @@
 (function(){
 const U=()=>W/1080;
 function med(k){return (T.v&&T.v[k])||(T.im&&T.im[k])}
-function fill(k,x,y,w,h,rad,ph){const m=med(k);g.save();if(rad)rr(x,y,w,h,rad);else{g.beginPath();g.rect(x,y,w,h)}g.clip();
- if(m){const mw=m.videoWidth||m.width,mh=m.videoHeight||m.height,sc=Math.max(w/mw,h/mh);g.drawImage(m,x+(w-mw*sc)/2,y+(h-mh*sc)/2,mw*sc,mh*sc)}
+function fill(k,x,y,w,h,rad,ph){const m=med(k);g.save();if(shpHit(x,y,w,h,.2)){g.beginPath();shapePath(SHP.k,x,y,w,h)}else if(rad)rr(x,y,w,h,rad);else{g.beginPath();g.rect(x,y,w,h)}g.clip();
+ if(m){const mw=m.videoWidth||m.width,mh=m.videoHeight||m.height,f=pfit(mw,mh,x,y,w,h);g.drawImage(m,f[0],f[1],f[2],f[3])}
  else{g.fillStyle='rgba(127,127,127,.18)';g.fillRect(x,y,w,h);if(!EXP){g.fillStyle='rgba(127,127,127,.7)';g.font=fnt(Math.min(w,h)*.09+8,'Sans',true);g.textAlign='center';g.textBaseline='middle';g.fillText(ph||'+',x+w/2,y+h/2)}}g.restore()}
 function contain(k,x,y,w,h,ph){const m=med(k);if(!m){g.save();g.fillStyle='rgba(255,255,255,.25)';rr(x+w*.2,y+h*.1,w*.6,h*.8,w*.08);g.fill();if(!EXP){g.fillStyle='rgba(0,0,0,.45)';g.font=fnt(w*.06,'Sans',true);g.textAlign='center';g.textBaseline='middle';g.fillText(ph||'Add product',x+w/2,y+h/2)}g.restore();return}
- const mw=m.videoWidth||m.width,mh=m.videoHeight||m.height,sc=Math.min(w/mw,h/mh);g.drawImage(m,x+(w-mw*sc)/2,y+(h-mh*sc)/2,mw*sc,mh*sc)}
+ const mw=m.videoWidth||m.width,mh=m.videoHeight||m.height,sc=Math.min(w/mw,h/mh);g.save();if(shpHit(x,y,w,h,.2)){g.beginPath();shapePath(SHP.k,x,y,w,h);g.clip()}g.drawImage(m,x+(w-mw*sc)/2,y+(h-mh*sc)/2,mw*sc,mh*sc);g.restore()}
 function txt(k,label,t,x,y,w,fs,font,col,align,bold){if(!t)return;const u=U();g.font=fnt(fs,font,bold);const L=wrap(t,w);blk(k,label,align==='center'?x-w/2:x,y,w,L.length*fs*1.15,()=>{g.fillStyle=col;g.font=fnt(fs,font,bold);g.textAlign=align||'left';g.textBaseline='top';L.forEach((l,i)=>g.fillText(l,x,y+i*fs*1.15))})}
 function pill(k,label,t,cx,y,bg,col,fs){if(!t)return;g.font=fnt(fs,'Sans',true);const w=g.measureText(t).width+fs*1.6,h=fs*2;blk(k,label,cx-w/2,y,w,h,()=>{g.fillStyle=bg;rr(cx-w/2,y,w,h,h/2);g.fill();g.fillStyle=col;g.font=fnt(fs,'Sans',true);g.textAlign='center';g.textBaseline='middle';g.fillText(t,cx,y+h/2+1)})}
 /* ---------------- Collage ---------------- */
