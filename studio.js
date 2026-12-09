@@ -143,7 +143,9 @@ function use(id){if(!TPL[id])id='headline';T=TPL[id];applyBrand(T);SEL=null;elKe
 /* ---------- shapes: any frame or card inside a template can be turned into another shape ---------- */
 let SHP=null;
 const SHAPES=[['','Original'],['sq','Square'],['round','Rounded'],['pill','Pill'],['circle','Circle'],['oval','Oval'],['squircle','Soft'],['diamond','Diamond'],['tri','Triangle'],['hex','Hexagon'],['star','Star'],['heart','Heart'],['shield','Shield'],['arch','Arch']];
-function shapePath(k,x,y,w,h){const cx=x+w/2,cy=y+h/2,m=Math.min(w,h),poly=p=>{p.forEach((q,i)=>i?g.lineTo(x+q[0]*w,y+q[1]*h):g.moveTo(x+q[0]*w,y+q[1]*h));g.closePath()};
+let SPIN=0;
+function shapePath(k,x,y,w,h){SPIN++;try{shapePath0(k,x,y,w,h)}finally{SPIN--}}
+function shapePath0(k,x,y,w,h){const cx=x+w/2,cy=y+h/2,m=Math.min(w,h),poly=p=>{p.forEach((q,i)=>i?g.lineTo(x+q[0]*w,y+q[1]*h):g.moveTo(x+q[0]*w,y+q[1]*h));g.closePath()};
   if(k==='sq'){g.moveTo(x,y);g.lineTo(x+w,y);g.lineTo(x+w,y+h);g.lineTo(x,y+h);g.closePath()}
   else if(k==='round'||k==='pill'){const r=Math.min(k==='pill'?m/2:m*.16,w/2,h/2);g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
   else if(k==='circle'){g.moveTo(cx+m/2,cy);g.arc(cx,cy,m/2,0,Math.PI*2);g.closePath()}
@@ -171,7 +173,7 @@ function blk(k,label,x,y,w,h,fn,o){o=o||{};const st=(T.s._b||{})[k]||{};
   g.save();g.translate(cx+dx,cy+dy);if(rot)g.rotate(rot);if(sc!==1)g.scale(sc,sc);g.translate(-cx,-cy);
   if(st.op!=null&&st.op<1)g.globalAlpha*=st.op;
   const of=g.fillText,os=g.strokeText,prev=STY,pSHP=SHP,oa=g.arc;STY=st;SHP={k:st.shape||'',w,h,bi};
-  g.arc=function(x2,y2,r2,a0,a1,...q){if(Math.abs(a1-a0)>=6.2&&r2*2>=Math.min(w,h)*.5){SHP.bi.shp=(SHP.bi.shp||0)+1;if(SHP.k){shapePath(SHP.k,x2-r2,y2-r2,2*r2,2*r2);return}}return oa.call(this,x2,y2,r2,a0,a1,...q)};
+  g.arc=function(x2,y2,r2,a0,a1,...q){if(!SPIN&&Math.abs(a1-a0)>=6.2&&r2*2>=Math.min(w,h)*.5){SHP.bi.shp=(SHP.bi.shp||0)+1;if(SHP.k){shapePath(SHP.k,x2-r2,y2-r2,2*r2,2*r2);return}}return oa.call(this,x2,y2,r2,a0,a1,...q)};
   const FF=st.ff&&TK.FONTS[st.ff];const wf=f=>{if(st.wt)f=f.replace(/^((?:italic|oblique)\s+)?(?:normal|bold|bolder|lighter|\d{3})?\s*/,'$1'+st.wt+' ');if(FF)f=f.replace(/(\d+(?:\.\d+)?px)\s+.*$/,'$1 "'+FF[0]+'", system-ui, sans-serif');return f};
   if(st.col||st.wt||st.ff||st.tex||st.fx||st.ol>0)g.fillText=function(t,x2,y2,...r){const pf=this.font,pfs=this.fillStyle,psc=this.shadowColor,psb=this.shadowBlur,psy=this.shadowOffsetY;this.font=wf(pf);
     if(st.ol>0){const lw=this.lineWidth,ss=this.strokeStyle,lj=this.lineJoin,px=+((this.font.match(/(\d+(?:\.\d+)?)px/)||[0,40])[1]);
