@@ -47,7 +47,7 @@ function ci(id,name,d){TPL[id]={name,fmt:d.fmt||'1080x1920',cm:1,im:{},v:{},maxI
     if(d.ctl)h+=d.ctl(s);
     if(d.cols)h+=sec('Colours',d.cols.map(c=>C(c[0],c[1],s[c[0]])).join(''));
     return h+PB()},
-  act:cmAct,draw(){d.draw.call(this,this.s,U())}}}
+  act:d.act||cmAct,down:d.down,move:d.move,up:d.up,draw(){d.draw.call(this,this.s,U())}}}
 const CI=window.CI_IDS=[];const add=(id,name,d)=>{CI.push(id);ci(id,name,d)};
 
 /* ================= 1. Skill list beside you ================= */
@@ -192,10 +192,11 @@ add('ci_worth','Net Worth Reveal',{s:{name:'Full Name',role:'Founder · Company'
   blk('chart','Chart',cx,cy,cw,chh+u*60,()=>{const bw=cw/Math.max(1,Y.length);Y.forEach(([yr,v],i)=>{const bh=chh*(+v||0)/mx;g.fillStyle=i===Y.length-1?s.gold:'rgba(232,196,106,.35)';rr(cx+i*bw+bw*.18,cy+chh-bh,bw*.64,bh,u*10);g.fill();tx(yr,cx+i*bw+bw/2,cy+chh+u*36,u*30,'Sans','rgba(255,255,255,.6)','center')})})}});
 
 /* ================= 9. App cards ================= */
+const UMALOGO=new Image();UMALOGO.onload=()=>{if(T&&T.id==='ci_app')draw()};UMALOGO.src='/icons/icon-512.png';
 function appIcon(k,x,y,sz,col,letters,u){g.save();sh('rgba(0,0,0,.25)',sz*.18,sz*.08);g.fillStyle=col;rr(x,y,sz,sz,sz*.23);g.fill();g.restore();if(M(k)){g.save();rr(x,y,sz,sz,sz*.23);g.clip();cover(M(k),x,y,sz,sz);g.restore()}else fitT(letters,x+sz/2,y+sz/2,sz*.8,sz*.32,'Serif','#fff','center',true)}
-add('ci_app','App Spotlight',{s:{app:'Notely',short:'Notely',col:'#dc3328',rating:'4.4',price:'Free',cap:'',size:9,hl:'#ffd23f'},
- words:[['app','App name'],['short','Text on the icon'],['rating','Rating'],['price','Price']].concat(CAPW),media:[['icon','Add the app icon (optional)']],cols:[['col','Icon colour']],
- draw(s,u){g.fillStyle='#fff';g.fillRect(0,0,W,H);const sz=u*640,x=(W-sz)/2,y=u*420;blk('icon','App icon',x,y,sz,sz+u*120,()=>{const gr=g.createRadialGradient(W/2,y+sz+u*110,0,W/2,y+sz+u*110,u*200);gr.addColorStop(0,'rgba(0,0,0,.35)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.beginPath();g.ellipse(W/2,y+sz+u*110,u*200,u*22,0,0,7);g.fill();appIcon('icon',x,y,sz,s.col,s.short,u)},{text:false});
+add('ci_app','App Spotlight',{s:{app:'Umacut',short:'',col:'#4f7dff',rating:'4.4',price:'Free',cap:'',size:9,hl:'#ffd23f'},
+ words:[['app','App name'],['short','Text on the icon (leave empty to use the app name)'],['rating','Rating'],['price','Price']].concat(CAPW),media:[['icon','Add the app icon (optional)']],cols:[['col','Icon colour']],
+ draw(s,u){g.fillStyle='#fff';g.fillRect(0,0,W,H);const sz=u*640,x=(W-sz)/2,y=u*420;blk('icon','App icon',x,y,sz,sz+u*120,()=>{const gr=g.createRadialGradient(W/2,y+sz+u*110,0,W/2,y+sz+u*110,u*200);gr.addColorStop(0,'rgba(0,0,0,.35)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.beginPath();g.ellipse(W/2,y+sz+u*110,u*200,u*22,0,0,7);g.fill();if(!M('icon')&&!s.short.trim()&&/^umacut$/i.test(s.app.trim())&&UMALOGO.complete&&UMALOGO.naturalWidth){g.save();sh('rgba(0,0,0,.25)',sz*.18,sz*.08);rr(x,y,sz,sz,sz*.23);g.fillStyle='#fff';g.fill();g.restore();g.save();rr(x,y,sz,sz,sz*.23);g.clip();g.drawImage(UMALOGO,x,y,sz,sz);g.restore()}else appIcon('icon',x,y,sz,s.col,s.short.trim()||s.app,u)});
   blk('app','App name',u*60,u*1200,W-u*120,u*160,()=>fitT(s.app,W/2,u*1280,W-u*160,u*130,'Sans','#111','center'));
   blk('meta','Rating and price',u*60,u*1440,W-u*120,u*160,()=>{tx(s.rating+' ★',u*330,u*1490,u*62,'Sans','#222','center');tx('Ratings',u*330,u*1560,u*40,'Sans','#777','center');tx(s.price,u*760,u*1490,u*62,'Sans','#222','center');tx('Install',u*760,u*1560,u*40,'Sans','#777','center')});
   caption(s,u,u*220)}});
@@ -251,12 +252,39 @@ add('ci_newslist2','Top Headlines',{s:{title:'5 stories you need to know today',
 
 /* ================= 13. 3D card carousel and floating panels ================= */
 function skew(k,cx,cy,w,h,r,sk,sc,alpha,o){g.save();g.globalAlpha*=alpha;g.translate(cx,cy);g.transform(sc,sk,0,1,0,0);media(k,-w/2,-h/2,w,h,r,o);g.restore()}
-add('ci_carousel','3D Card Carousel',{s:{cap:'more than *two years* to build',bg1:'#eef2f7',bg2:'#d8e0ea',glow:'#5b9cff'},
- words:[['cap','Top line (put *stars* around words to make them dark, the rest fades)',2]],media:[['a','Add the main clip'],['b','Add the left clip'],['c','Add the right clip']],cols:[['bg1','Background top'],['bg2','Background bottom'],['glow','Glow colour']],
- draw(s,u){bgG(s.bg1,s.bg2);blk('cap','Top line',u*40,u*560,W-u*80,u*180,()=>hl(s.cap,W/2,u*650,W-u*80,u*78,'Sans',true,'#9aa3ad','#1f2329','col'));
-  const cy=u*1170,w=u*470,h=u*820;blk('b','Left clip',0,cy-h*.42,u*330,h*.84,()=>{skew('b',u*170,cy,w*.78,h*.84,u*24,.07,.62,.75,{bw:u*4,bc:s.glow+'aa'});skew('b',u*-60,cy,w*.7,h*.76,u*24,.1,.5,.45,{shadow:false})},{text:false});
-  blk('c','Right clip',W-u*330,cy-h*.42,u*330,h*.84,()=>{skew('c',W-u*170,cy,w*.78,h*.84,u*24,-.07,.62,.75,{bw:u*4,bc:s.glow+'aa'});skew('c',W+u*60,cy,w*.7,h*.76,u*24,-.1,.5,.45,{shadow:false})},{text:false});
-  blk('a','Main clip',(W-w)/2,cy-h/2,w,h,()=>{g.save();sh(s.glow,u*60,0);g.fillStyle=s.glow;rr((W-w)/2,cy-h/2,w,h,u*26);g.fill();g.restore();media('a',(W-w)/2,cy-h/2,w,h,u*26,{bw:u*4,bc:s.glow})},{text:false})}});
+/* real 3D ring: cards sit at rotateY(i*360/N) then translateZ(radius); the ring turns; each card is projected with perspective and drawn in thin strips */
+const RING=['a','b','c','d','e','f'];
+function ringTime(s){if(T._rec!=null)return T._rec;const vs=Object.values(T.v||{});if((EXP||cmPlaying)&&vs.length)return vs[0].currentTime||0;if(T._anim)return (performance.now()-T._p0)/1000;return 0}
+function ringAngle(s,t){const n=+s.count||5,step=360/n,base=+s.turn||0;if(!t||s.spin==='off')return base;
+  if(s.spin==='smooth')return base+t*(+s.speed||30)*(s.dir==='left'?1:-1);
+  const hold=Math.max(.3,6/(+s.speed||30)),move=.7,per=hold+move,k=Math.floor(t/per),f=Math.min(1,Math.max(0,(t-k*per-hold)/move)),e=f<.5?4*f*f*f:1-Math.pow(-2*f+2,3)/2;
+  return base+(k+e)*step*(s.dir==='left'?1:-1)}
+function ringDraw(s,u){const n=Math.max(3,Math.min(6,+s.count||5)),cw=u*480,ch=u*840,cx=W/2,cy=u*1180,rad=(cw/2)/Math.tan(Math.PI/n)*1.6,D=rad+cw*2.1,F=D-rad,ang=ringAngle(s,ringTime(s))*Math.PI/180;
+  const tw=330,th=Math.round(330*ch/cw),cards=[];
+  for(let i=0;i<n;i++){const th0=ang+i*2*Math.PI/n;cards.push({i,th0,z:rad*Math.cos(th0)})}
+  cards.sort((a,b)=>a.z-b.z);
+  cards.forEach(c=>{const k=RING[c.i],tex=document.createElement('canvas');tex.width=tw;tex.height=th;const tg=tex.getContext('2d');
+    const im=M(k),R2=tw*34/440;tg.save();tg.beginPath();tg.roundRect?tg.roundRect(0,0,tw,th,R2):tg.rect(0,0,tw,th);tg.clip();
+    if(im&&(im.readyState>=2||im.tagName==='CANVAS'||im.tagName==='IMG')){const vw=im.videoWidth||im.width,vh=im.videoHeight||im.height,sc=Math.max(tw/vw,th/vh);tg.drawImage(im,(tw-vw*sc)/2,(th-vh*sc)/2,vw*sc,vh*sc)}
+    else{tg.fillStyle='#24211e';tg.fillRect(0,0,tw,th);if(!EXP){tg.fillStyle='#4a4540';tg.beginPath();tg.arc(tw/2,th*.42,tw*.09,0,7);tg.fill();tg.beginPath();tg.ellipse(tw/2,th*.53,tw*.16,tw*.11,0,Math.PI,0);tg.fill();tg.fillStyle='#a39a8f';tg.font='700 '+Math.round(tw*.075)+'px system-ui,sans-serif';tg.textAlign='center';tg.fillText('Card '+(c.i+1),tw/2,th*.62)}}
+    tg.restore();tg.lineWidth=tw*.014;tg.strokeStyle=s.glow;tg.beginPath();tg.roundRect?tg.roundRect(1,1,tw-2,th-2,R2):tg.rect(1,1,tw-2,th-2);tg.stroke();
+    const pr=(x,y)=>{const X=rad*Math.sin(c.th0)+x*Math.cos(c.th0),Z=rad*Math.cos(c.th0)-x*Math.sin(c.th0),d=D-Z;return [cx+X*F/d,cy+(y+(rad-Z)*-.2)*F/d]};
+    const front=Math.cos(c.th0)>0,shade=Math.max(0,1-(c.z+rad)/(2*rad)),N=28;
+    const Q=[pr(-cw/2,-ch/2),pr(cw/2,-ch/2),pr(cw/2,ch/2),pr(-cw/2,ch/2)];if(front){g.save();sh(c.z>rad*.7?s.glow:'rgba(0,0,0,.25)',u*(c.z>rad*.7?60:30),c.z>rad*.7?0:u*14);g.fillStyle=s.glow;g.beginPath();Q.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fill();g.restore()}g.save();
+    for(let j=0;j<N;j++){const x0=-cw/2+cw*j/N,x1=-cw/2+cw*(j+1)/N,[ax,ay]=pr(x0,-ch/2),[,ab]=pr(x0,ch/2),[bx,by]=pr(x1,-ch/2),[,bb]=pr(x1,ch/2),sx=tw*j/N,sw2=tw/N;
+      g.save();g.setTransform(1,0,0,1,0,0);g.transform((bx-ax)/sw2,(by-ay)/sw2,0,((ab-ay)+(bb-by))/2/th,ax,ay);g.drawImage(tex,sx,0,Math.min(sw2+1.5,tw-sx),th,0,0,Math.min(sw2+1.5,tw-sx),th);g.restore()}
+    g.restore();
+    if(shade>.02||!front){g.save();g.globalAlpha=Math.min(.75,shade*.7+(front?0:.25));g.fillStyle=s.bg2;g.beginPath();Q.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fill();g.restore()}})}
+add('ci_carousel','3D Card Carousel',{s:{cap:'more than *two years* to build',count:'5',turn:0,spin:'step',speed:30,dir:'left',dur:8,bg1:'#eef2f7',bg2:'#d8e0ea',glow:'#5b9cff'},
+ words:[['cap','Top line (put *stars* around words to make them dark, the rest fades)',2]],media:RING.map((k,i)=>[k,'Add card '+(i+1)]),
+ ctl:s=>sec('Spin',PL('count','Cards',{3:'3',4:'4',5:'5',6:'6'},s.count)+R('turn','Turn (or drag the cards)',-180,180,s.turn)+PL('spin','When it plays',{step:'Stop on each card',smooth:'Keep turning',off:'Stay still'},s.spin)+PL('dir','Direction',{left:'Left',right:'Right'},s.dir)+R('speed','Speed',10,90,s.speed)+R('dur','Length of spin video (seconds)',3,20,s.dur)+AB('spinplay','▶ Preview the spin')+AB('spinsave','Save spinning video')),
+ cols:[['bg1','Background top'],['bg2','Background bottom'],['glow','Card edge colour']],
+ act(a){if(a==='spinplay'){T._anim=!T._anim;T._p0=performance.now();const f=()=>{if(!T._anim||T.id!=='ci_carousel')return;render();requestAnimationFrame(f)};if(T._anim)f();else draw();return}
+  if(a==='spinsave'){T._anim=false;if(Object.keys(T.v||{}).length){toast('Tap Save to make the video with your clips');return}
+   (async()=>{const b=await recordVideo(Math.max(3,+this.s.dur||8),t=>{T._rec=t});T._rec=null;if(b)showVideo(b)})();return}
+  cmAct.call(this,a)},
+ down(x,y){T._dx=x;T._t0=+T.s.turn||0},move(x){if(T._dx==null)return;let v=T._t0+(x-T._dx)/W*180;v=((v+540)%360)-180;T.s.turn=Math.round(v);const el=document.querySelector('[data-k="turn"]');if(el){el.value=T.s.turn;const o=document.querySelector('[data-o="turn"]');if(o)o.textContent=T.s.turn}},up(){T._dx=null},
+ draw(s,u){bgG(s.bg1,s.bg2);blk('cap','Top line',u*40,u*380,W-u*80,u*180,()=>hl(s.cap,W/2,u*470,W-u*80,u*78,'Sans',true,'#9aa3ad','#1f2329','col'));ringDraw(s,u)}});
 add('ci_float','Floating Panels',{s:{cap:'',size:9,hl:'#ffd23f',bc:'#ffffff'},
  words:CAPW,media:[['me','Add or record your video (background)'],['a','Add the middle clip'],['b','Add the left clip'],['c','Add the right clip']],cols:[['bc','Panel outline']],
  draw(s,u){full('me','Background video');g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,0,W,H);const cy=u*800,w=u*470,h=u*880;

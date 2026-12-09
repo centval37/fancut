@@ -116,7 +116,7 @@ let BL=[],SEL=null,STY=null,elKey='';
 const bst=k=>{const B=T.s._b||(T.s._b={});return B[k]||(B[k]={})};
 function blk(k,label,x,y,w,h,fn,o){o=o||{};const st=(T.s._b||{})[k]||{};
   const cx=x+w/2,cy=y+h/2,dx=(st.dx||0)*W,dy=(st.dy||0)*H,sc=st.s||1,rot=(st.r||0)*Math.PI/180;
-  const bi={k,label,x,y,w,h,cx,cy,dx,dy,sc,rot,text:o.text!==false,hide:!!st.hide,txt:[]};BL.push(bi);
+  const bi={k,label,x,y,w,h,cx,cy,dx,dy,sc,rot,text:o.text!==false,hide:!!st.hide,txt:[],tb:[]};BL.push(bi);
   if(st.hide)return;
   g.save();g.translate(cx+dx,cy+dy);if(rot)g.rotate(rot);if(sc!==1)g.scale(sc,sc);g.translate(-cx,-cy);
   if(st.op!=null&&st.op<1)g.globalAlpha*=st.op;
@@ -129,8 +129,16 @@ function blk(k,label,x,y,w,h,fn,o){o=o||{};const st=(T.s._b||{})[k]||{};
     if(st.fx==='shadow'){this.shadowColor='rgba(0,0,0,.6)';this.shadowBlur=h*.06+8;this.shadowOffsetY=h*.02+3}else if(st.fx==='glow'){this.shadowColor=st.gc||st.col||'#5b8cff';this.shadowBlur=Math.max(14,(+((this.font.match(/(\d+(?:\.\d+)?)px/)||[0,40])[1]))*.5);of.call(this,t,x2,y2,...r)}
     of.call(this,t,x2,y2,...r);this.font=pf;this.fillStyle=pfs;this.shadowColor=psc;this.shadowBlur=psb;this.shadowOffsetY=psy};
   if(st.wt||st.ff)g.strokeText=function(t,x2,y2,...r){const pf=this.font;this.font=wf(pf);os.call(this,t,x2,y2,...r);this.font=pf};
-  const f1=g.fillText;g.fillText=function(t,...r){if(t!=null&&bi.txt.length<40)bi.txt.push(String(t));return f1.call(this,t,...r)};
+  const f1=g.fillText;g.fillText=function(t,...r){if(t!=null){if(bi.txt.length<40)bi.txt.push(String(t));if(bi.tb.length<120)txtBox(this,bi,String(t),r[0],r[1],r[2])}return f1.call(this,t,...r)};
   try{fn()}finally{g.fillText=of;g.strokeText=os;STY=prev;g.restore()}}
+/* remember where each piece of text sits on the canvas, so a tap can find the exact words */
+function txtBox(c,bi,t,x,y,mw){try{const fs=+((c.font.match(/(\d+(?:\.\d+)?)px/)||[0,20])[1]);let w=c.measureText(t).width;if(mw!=null&&mw<w)w=mw;const al=c.textAlign,bl=c.textBaseline;
+  const x0=al==='center'?x-w/2:(al==='right'||al==='end')?x-w:x,y0=(bl==='top'||bl==='hanging')?y:bl==='middle'?y-fs*.6:bl==='bottom'||bl==='ideographic'?y-fs*1.15:y-fs*.9,h=fs*1.2;
+  const m=c.getTransform(),P=[[x0,y0],[x0+w,y0],[x0,y0+h],[x0+w,y0+h]].map(([a,b])=>[m.a*a+m.c*b+m.e,m.b*a+m.d*b+m.f]),xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);
+  bi.tb.push({t,x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)})}catch(e){}}
+function tapText(p){const b=BL.find(x=>x.k===SEL);if(!b||!b.tb||!b.text)return;const pad=W*.012;let hit=null,best=1e9;
+  b.tb.forEach(r=>{if(!r.t.trim())return;if(p[0]>=r.x0-pad&&p[0]<=r.x1+pad&&p[1]>=r.y0-pad&&p[1]<=r.y1+pad){const a=(r.x1-r.x0)*(r.y1-r.y0);if(a<best){best=a;hit=r}}});
+  if(hit)edUI(b,hit.t)}
 function blkLocal(b,px,py){let x=px-(b.cx+b.dx),y=py-(b.cy+b.dy);const c=Math.cos(-b.rot),s2=Math.sin(-b.rot);[x,y]=[x*c-y*s2,x*s2+y*c];return [x/b.sc+b.cx,y/b.sc+b.cy]}
 function blkHit(px,py){const pad=W*.015;for(let i=BL.length-1;i>=0;i--){const b=BL[i];if(b.hide)continue;const [x,y]=blkLocal(b,px,py);if(x>=b.x-pad&&x<=b.x+b.w+pad&&y>=b.y-pad&&y<=b.y+b.h+pad)return b}return null}
 function selBox(){if(EXP||!SEL)return;const b=BL.find(x=>x.k===SEL);if(!b||b.hide)return;g.save();g.setTransform(1,0,0,1,0,0);g.translate(b.cx+b.dx,b.cy+b.dy);g.rotate(b.rot);g.scale(b.sc,b.sc);
@@ -153,7 +161,8 @@ function txtSources(b){const keys=Object.keys(T.s).filter(k=>k[0]!=='_'&&typeof 
     else{const tk=str.split(/\s*[-–—:|·]\s*|\s+/).filter(Boolean);if(tk.length>1)tk.forEach(t=>{const h=find(t);if(h)hits.push(h)})}
     hits.forEach(h=>{const id=h.k+':'+h.li+':'+h.pos;if(seen.has(id))return;seen.add(id);out.push(h)})}
   return out}
-function edUI(b){const box=$('arEd');if(!box)return;const src=b?txtSources(b):[];box._src=src;
+function edUI(b,only){const box=$('arEd');if(!box)return;let src=b?txtSources(b):[],one=false;
+  if(b&&only){const s1=txtSources({txt:[only]});if(s1.length){const h=s1[0],l=String(T.s[h.k]).split('\n')[h.li]||'';if(!l.includes('|')){const st=(l.match(/^[+\-]\s*/)||[''])[0].length;h.pos=st;h.old=l.slice(st)}src=[h];one=true}}box._src=src;
   if(!src.length){box.hidden=true;box.innerHTML='';return}box.hidden=false;
   box.innerHTML='<div class="arl">Text</div>'+src.map((h,i)=>'<input type="text" data-ei="'+i+'" value="'+esc(h.old)+'" enterkeyhint="done">').join('');
   box.querySelectorAll('input').forEach(inp=>{const h=src[+inp.dataset.ei];
@@ -161,7 +170,9 @@ function edUI(b){const box=$('arEd');if(!box)return;const src=b?txtSources(b):[]
       src.forEach(o=>{if(o!==h&&o.k===h.k&&o.li===h.li&&o.pos>h.pos)o.pos+=d});h.old=v;const nv=ls.join('\n');T.s[h.k]=nv;
       const el=$('ctrls').querySelector('[data-k="'+h.k+'"]');if(el&&el.type!=='checkbox')el.value=nv;if(T.change)T.change(h.k,nv);draw()};
     inp.onchange=()=>{if($('ctrls').querySelector('.le[data-le="'+h.k+'"]'))leMount($('ctrls'))};
-    inp.onkeydown=e=>{if(e.key==='Enter')inp.blur()}})}
+    inp.onkeydown=e=>{if(e.key==='Enter')inp.blur()}});
+  if(one){const ab=document.createElement('button');ab.type='button';ab.className='btn';ab.style.cssText='margin-top:6px;font-size:13px;padding:8px 12px';ab.textContent='Show all words in this part';ab.onclick=()=>edUI(b);box.appendChild(ab);
+    const inp=box.querySelector('input');if(inp){inp.focus();try{const n=inp.value.length;inp.setSelectionRange(n,n)}catch(e){}}}}
 function arrUI(){const a=$('arr');if(!a)return;const b=BL.find(x=>x.k===SEL);if(!SEL||!b){a.hidden=true;a._k=null;return}
   if(a._k!==SEL){a._k=SEL;edUI(b)}const st=bst(SEL);a.hidden=false;$('atabs').classList.toggle('notxt',!b.text);if(!b.text&&APANE!=='pos')setPane('pos');
   $('arName').textContent=b.label;$('arS').value=Math.round((st.s||1)*100);$('arSv').textContent=Math.round((st.s||1)*100)+'%';$('arR').value=Math.round(st.r||0);$('arRv').textContent=Math.round(st.r||0)+'°';
@@ -206,7 +217,7 @@ cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;goLive();c
   if(adrag&&!adrag.pinch){const st=bst(SEL),b=BL.find(x=>x.k===SEL);let dx=adrag.dx0+(p[0]-adrag.p0[0])/W,dy=adrag.dy0+(p[1]-adrag.p0[1])/H;
     if(b){if(Math.abs(b.cx+dx*W-W/2)<W*.015)dx=(W/2-b.cx)/W;if(Math.abs(b.cy+dy*H-H/2)<H*.012)dy=(H/2-b.cy)/H}st.dx=dx;st.dy=dy;draw();return}
   if(!ptr)return;if(T.move)T.move(p[0],p[1]);draw()});
-const pend=e=>{pts.delete(e.pointerId);if(adrag){if(!adrag.pinch||pts.size<2)adrag=null;draw();return}if(!ptr)return;ptr=false;if(T.up)T.up();draw()};
+const pend=e=>{const up=pts.get(e.pointerId);pts.delete(e.pointerId);if(adrag){const a=adrag;if(!a.pinch||pts.size<2)adrag=null;if(!a.pinch&&a.p0&&up&&e.type==='pointerup'&&Math.hypot(up[0]-a.p0[0],up[1]-a.p0[1])<W*.015){const st=bst(SEL);st.dx=a.dx0;st.dy=a.dy0;draw();tapText(a.p0);return}draw();return}if(!ptr)return;ptr=false;if(T.up)T.up();draw()};
 cv.addEventListener('pointerup',pend);cv.addEventListener('pointercancel',pend);
 
 /* saving */
