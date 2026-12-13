@@ -112,6 +112,13 @@ const TRACKS=[
  {id:'hiphop',name:'Boom Bap Story',mood:'Hip hop',bpm:88,col:'#a16207',swing:.1,prog:['Dm7','Am7','Dm7','Em7'],
   play(K,b,t,q,r,sec){const ch=C[this.prog[b%4]];K.epiano(t,ch[1]+12,q*1.8,.18);K.epiano(t+q*2,ch[2]+12,q*1.8,.15);K.bass(t,root(this.prog[b%4]),q*.8,.38);K.bass(t+q*1.75,root(this.prog[b%4]),q*.6,.3);
    if(sec>0){K.kick(t,.9);K.kick(t+q*1.5+this.swing*q,.7);K.kick(t+q*2.75,.6);K.snare(t+q,.75,.2);K.snare(t+q*3,.75,.2);for(let i=0;i<8;i++)K.hat(t+i*q/2+(i%2?this.swing*q:0),i%2?.07:.13)}}},
+ {id:'xmas',name:'Snowy Night Bells',mood:'Christmas',bpm:118,col:'#b91c1c',prog:['C','Am','F','G'],
+  play(K,b,t,q,r,sec){const ch=C[this.prog[b%4]],rt=root(this.prog[b%4]),mel=b%2?[7,4,2,4,7,9,7,4]:[0,4,7,9,7,4,2,0];
+   for(let i=0;i<8;i++)K.shaker(t+i*q/2,i%2?.09:.15);
+   mel.forEach((d,i)=>{if(i<6||b%2)K.bell(t+i*q/2,ch[0]+24+d,.1)});
+   K.bass(t,rt,q*.9,.3);K.bass(t+q*2,rt+7,q*.9,.26);
+   if(sec>0){[0,2].forEach(x=>K.kick(t+x*q,.65));[1,3].forEach(x=>K.clap(t+x*q,.45));K.chord(t,ch.map(m=>m+12),q*3.6,{wave:['sine','triangle'],mix:[.7,.2],a:.05,v:.16,d:.8,s:.5,r:.6,cut:2400,wet:.45})}
+   if(sec>1&&b%2===0)[12,11,9,7].forEach((d,i)=>K.pluck(t+q*2+i*q/2,ch[0]+12+d,.16,i%2?.3:-.3))}},
  {id:'news',name:'Breaking Update',mood:'News',bpm:120,col:'#dc2626',prog:['Dm','Bb','F','C'],
   play(K,b,t,q,r,sec){const ch=C[this.prog[b%4]],rt=root(this.prog[b%4]);for(let i=0;i<16;i++)K.tone(t+i*q/4,(i%4===0?rt+24:rt+31),q/6,{wave:['square'],a:.002,v:.07,d:.05,s:.2,r:.04,cut:2200,pan:i%2?.2:-.2});
    K.pad(t,ch,q*4,.09,1500);if(sec>0){[0,1,2,3].forEach(x=>K.kick(t+x*q,.7));[1,3].forEach(x=>K.snare(t+x*q,.45,.2));for(let i=0;i<8;i++)K.hat(t+i*q/2,.08);if(b%4===0)K.boom(t,.4)}}}];
