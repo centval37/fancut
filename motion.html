@@ -394,7 +394,7 @@ function textMetrics(L) {
     counter: { f: `${FONT.anton}`, w: '', px: 220, lh: 1 },
     serif: { f: `${FONT.serif}`, w: 'italic 900 ', px: 84, lh: 1.12 },
     glow: { f: `${FONT.serif}`, w: 'italic 900 ', px: 120, lh: 1.05 },
-    pill: { f: `${FONT.brico}`, w: '800 ', px: 62, lh: 1.15 },
+    pill: { f: `${FONT.brico}`, w: '800 ', px: 72, lh: 1.15 },
     tag: { f: `${FONT.brico}`, w: '800 ', px: 40, lh: 1.15, up: true }
   }[st] || { f: FONT.brico, w: '800 ', px: 60, lh: 1.15 };
   const px = cfg.px * sz;
@@ -469,7 +469,7 @@ function drawMedia(L, o, src) {
   return { hw: r, hh: (L.frame === 'circle' ? r : h / 2 + 8 * U) };
 }
 function drawList(L, o, lt) {
-  const w = W * (L.w || .8), sz = (L.size || 1) * U, px = 54 * sz, rowH = px * 1.75, n = L.items.length, h = rowH * n + px * .9, sp = L.speed || 1;
+  const w = W * (L.w || .8), sz = (L.size || 1) * U, px = 64 * sz, rowH = px * 1.75, n = L.items.length, h = rowH * n + px * .9, sp = L.speed || 1;
   X.save(); rr(-w / 2, -h / 2, w, h, 30 * U); X.fillStyle = 'rgba(255,255,255,.13)'; X.fill();
   X.lineWidth = 2 * U; X.strokeStyle = 'rgba(255,255,255,.38)'; X.stroke(); X.clip();
   const sweep = ((lt * .35 * sp) % 1.6 - .3) * w * 2 - w;
