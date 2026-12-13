@@ -1005,7 +1005,9 @@ $('toEditor').onclick = async () => {
 $('back').onclick = () => { $('done').hidden = true; if (pv) pv.play().catch(() => {}); };
 
 /* ---------- start ---------- */
-setStyle('bold'); fitCanvas();
+// the Templates gallery opens this page with a style picked, like autostyle.html#style=orbit
+const wantStyle = (location.hash.match(/style=(bold|orbit|news)/) || [])[1];
+setStyle(wantStyle || 'bold'); fitCanvas();
 document.fonts.load('100px Anton').catch(() => {}); document.fonts.load('800 60px "Bricolage Grotesque"').catch(() => {});
 if (location.hash === '#demo') fetch('/samples/person.jpg').then(r => r.blob()).then(b => pickPhoto(new File([b], 'person.jpg', { type: b.type })));
 </script>

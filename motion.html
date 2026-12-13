@@ -73,6 +73,15 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tcard{border:1px solid var(--ln);border-radius:14px;padding:12px;background:#121614;display:flex;flex-direction:column;gap:8px}
 .tcard b{font-size:15px}.tcard span{font-size:12.5px;color:var(--mu)}
+#sh-tpl{max-height:82%}
+.tsearch{width:100%;background:#1d2420;color:var(--fg);border:1px solid var(--ln);border-radius:12px;padding:10px 12px;font:16px system-ui}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:10px}
+.tcell{border:1px solid var(--ln);border-radius:14px;background:#121614;overflow:hidden;display:flex;flex-direction:column}
+.tcell[hidden]{display:none}
+.tcell canvas{display:block;width:100%;aspect-ratio:9/16;background:#000}
+.tcell .ti{padding:8px 9px 9px;display:flex;flex-direction:column;gap:4px;flex:1}
+.tcell b{font-size:14px;line-height:1.2}.tcell span{font-size:11.5px;color:var(--mu);flex:1}
+.tcell .row{gap:6px;flex-wrap:nowrap;margin-top:4px}.tcell .btn{padding:8px 4px;font-size:13px;min-width:0}
 .bar{height:8px;background:#1d2420;border-radius:99px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--g);transition:width .15s}
 .cover{position:absolute;inset:0;z-index:8;background:rgba(13,15,14,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
@@ -159,7 +168,7 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
 
   <div class="sheet" id="sh-tpl" hidden>
     <h3>Templates <button data-close>Done</button></h3>
-    <p class="note">Use one, or add its scenes to the end of yours to join them.</p>
+    <p class="note">Every card plays its video. Tap Use to start from it, or Join to add it to the end of yours.</p>
     <div id="tplList" style="display:flex;flex-direction:column;gap:8px"></div>
   </div>
 
@@ -1659,7 +1668,7 @@ function tick(now) {
       if (S.t >= T) { S.t = 0; syncVideo(true); startMusic(); }
     }
     syncVideo(false);
-    try { drawFrame(Math.min(S.t, T - .001), cv, mainSrc()); } catch (e) { console.error(e); }
+    if (!GAL.on) try { drawFrame(Math.min(S.t, T - .001), cv, mainSrc()); } catch (e) { console.error(e); }
     const sc = sceneAt(S.t).i;
     if (sc !== S.scene) { S.scene = sc; markScene(); if (!$('sh-scene').hidden) renderSceneSheet(); }
     if (!scrubbing) $('scrub').value = Math.round(S.t / T * 1000);
@@ -1699,6 +1708,7 @@ function dupScene() {
 /* ================= sheets ================= */
 const sheets = ['media', 'scene', 'edit', 'add', 'tpl'];
 function show(t) {
+  if (t !== 'tpl') galStop();
   sheets.forEach(s => { $('sh-' + s).hidden = s !== t; });
   document.querySelectorAll('.dk').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t));
   if (t === 'scene') renderSceneSheet(); if (t === 'edit') renderEdit(); if (t === 'media') renderMedia(); if (t === 'tpl') renderTpl();
@@ -1969,23 +1979,135 @@ function renderAdd() {
 function pillsAdd(box, list) { box.innerHTML = ''; list.forEach(([label, mk]) => { const b = el('button', 'pill', '+ ' + label); b.onclick = () => addLayer(mk()); box.appendChild(b); }); }
 
 /* ---------- templates sheet ---------- */
-function renderTpl() {
-  const box = $('tplList'); box.innerHTML = '';
-  // topic chips on top, so a user can jump to Football, Tech and so on
-  const cats = ['All', ...new Set(TEMPLATES.map(T => T.cat))];
-  if (!cats.includes(S.tplCat)) S.tplCat = 'All';
-  const chips = el('div', 'opts'); chips.style.marginBottom = '4px';
-  cats.forEach(c => { const b = el('button', 'pill', c); b.setAttribute('aria-pressed', c === S.tplCat); b.onclick = () => { S.tplCat = c; renderTpl(); }; chips.appendChild(b); });
-  box.appendChild(chips);
-  TEMPLATES.filter(T => S.tplCat === 'All' || T.cat === S.tplCat).forEach(T => {
-    const secs = T.scenes.reduce((a, s) => a + s.dur, 0);
-    const c = el('div', 'tcard'); c.append(el('b', null, T.name), el('span', null, `${T.cat} · ${T.scenes.length} scenes · ${Math.round(secs)} s · ${T.about}`));
-    const r = el('div', 'row');
-    const u = el('button', 'btn pri', 'Use this'); u.onclick = () => { loadTemplate(T); seek(0, true); closeSheets(); };
-    const j = el('button', 'btn', 'Add to the end'); j.onclick = () => { const n = S.scenes.length; loadTemplate(T, true); S.scene = n; seek(sceneStart(n) + .01, true); markScene(); toast('Joined. Its scenes are now at the end.'); closeSheets(); };
-    r.append(u, j); c.appendChild(r); box.appendChild(c);
+/* ================= templates gallery: every card plays a small preview ================= */
+// Auto Style lives on its own page because it cuts the person out of their own video.
+// Its three styles show here too, with a preview, and open that page with the style picked.
+const AUTO_STYLES = [
+  { id: 'bold', name: 'Bold Behind', about: 'your key words, big, behind you', words: 'words behind person text behind cutout' },
+  { id: 'orbit', name: 'Orbit', about: 'your boxes circle around you', words: 'boxes circle around 3d orbit' },
+  { id: 'news', name: 'Breaking News', about: 'a news bar with your headline', words: 'news headline live ticker bar' }
+];
+const PV_W = 216, PV_H = 384; // every preview uses the same size, so the shared drawing canvases are not resized
+const GAL = { on: false, raf: 0, io: null, cells: [], last: 0, was: false };
+const cutImg = new Image(); cutImg.src = '/samples/person-cut.png';
+function previewScenes(T) {
+  if (!T._pv) T._pv = T.scenes.map(s => { const c = JSON.parse(JSON.stringify(s)); c.layers.forEach(prepare); return c; });
+  return T._pv;
+}
+// draw one moment of a template on a small canvas, without touching the user's own video
+function drawPreview(T, t, canvas) {
+  const keep = { scenes: S.scenes, k: S.k, music: S.music, exporting: S.exporting, hits: S.hits, gt: S.gt };
+  S.scenes = previewScenes(T); S.k = 1; S.music = T.music || 'none'; S.exporting = true;
+  try { drawFrame(t, canvas, S.sample || blankC()); }
+  finally { S.scenes = keep.scenes; S.k = keep.k; S.music = keep.music; S.exporting = keep.exporting; S.hits = keep.hits; S.gt = keep.gt; }
+}
+function textOf(T) {
+  const out = [T.name, T.cat, T.about, T.id];
+  T.scenes.forEach(s => { out.push(s.name); s.layers.forEach(L => { if (L.text) out.push(L.text); if (L.items) L.items.forEach(it => out.push(typeof it === 'string' ? it : (it && (it.text || it.t)) || '')); }); });
+  return out.join(' ').toLowerCase();
+}
+// small moving pictures for the Auto Style cards
+function drawStylePreview(id, t, canvas) {
+  const g = canvas.getContext('2d'), w = canvas.width, h = canvas.height, keep = X;
+  X = g; g.save(); g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+  const img = S.sample, cut = cutImg.complete && cutImg.naturalWidth ? cutImg : null;
+  if (img) cover(img, 0, 0, w, h, 1 + .04 * Math.sin(t * .8));
+  const person = () => { if (cut) { const z = 1 + .04 * Math.sin(t * .8), dw = w * z, dh = h * z; g.drawImage(cut, (w - dw) / 2, (h - dh) * .45, dw, dh); } };
+  if (id === 'bold') {
+    const sets = [['LEVEL', 'UP'], ['NO DAYS', 'OFF'], ['WATCH', 'THIS']], k = Math.floor(t / 2.2) % 3, lt = t % 2.2;
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, 0, w, h);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
+    sets[k].forEach((wd, i) => {
+      const a = clamp((lt - i * .18) / .25), s = .6 + .4 * E.out(a);
+      g.save(); g.globalAlpha = a * clamp((2.2 - lt) / .2); g.translate(w / 2, h * (.17 + i * .14)); g.scale(s, s);
+      g.font = `${Math.round(h * .15)}px ${FONT.anton}`; let fw = g.measureText(wd).width; if (fw > w * .94) g.scale(w * .94 / fw, w * .94 / fw);
+      g.fillText(wd, 0, 0); g.restore();
+    });
+    person();
+  } else if (id === 'orbit') {
+    const items = ['Tip 1', 'Tip 2', 'Tip 3'], cx = w / 2, cy = h * .44, rx = w * .4, ry = h * .09;
+    const boxes = items.map((tx, i) => { const an = t * 1.1 + i * Math.PI * 2 / 3; return { tx, x: cx + Math.cos(an) * rx, y: cy + Math.sin(an) * ry, z: Math.sin(an) }; });
+    const box = b => {
+      const s = .72 + .28 * (b.z + 1) / 2, bw = w * .36 * s, bh = h * .078 * s;
+      g.save(); g.globalAlpha = .55 + .45 * (b.z + 1) / 2; g.fillStyle = '#ffd400'; rr(b.x - bw / 2, b.y - bh / 2, bw, bh, bh * .3); g.fill();
+      g.fillStyle = '#111'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${Math.round(bh * .5)}px ${FONT.brico}`; g.fillText(b.tx, b.x, b.y); g.restore();
+    };
+    boxes.filter(b => b.z < 0).forEach(box); person(); boxes.filter(b => b.z >= 0).forEach(box);
+  } else {
+    const y = h * .64, slide = E.out(clamp((t % 6) / .5));
+    g.fillStyle = '#ff3b30'; g.fillRect(-w + w * slide, y, w, h * .09);
+    g.fillStyle = '#fff'; g.fillRect(-w + w * slide, y - h * .04, w * .42, h * .04);
+    g.fillStyle = '#ff3b30'; g.font = `800 ${Math.round(h * .026)}px ${FONT.brico}`; g.textBaseline = 'middle'; g.textAlign = 'left';
+    g.fillText('BREAKING', -w + w * slide + w * .04, y - h * .02);
+    g.fillStyle = '#fff'; g.font = `${Math.round(h * .042)}px ${FONT.anton}`; g.fillText('YOUR HEADLINE HERE', -w + w * slide + w * .04, y + h * .045);
+    g.fillStyle = 'rgba(10,10,10,.85)'; g.fillRect(0, y + h * .09, w, h * .045);
+    g.fillStyle = '#fff'; g.font = `600 ${Math.round(h * .024)}px ${FONT.brico}`; const tk = 'Your news scrolls here  •  add your own words  •  ', tw = g.measureText(tk).width, off = (t * w * .3) % tw;
+    for (let x = -off; x < w; x += tw) g.fillText(tk, x, y + h * .1125);
+    if (Math.floor(t * 1.5) % 2 === 0) { g.fillStyle = '#ff3b30'; rr(w * .05, h * .05, w * .2, h * .04, 6); g.fill(); g.fillStyle = '#fff'; g.font = `800 ${Math.round(h * .024)}px ${FONT.brico}`; g.textAlign = 'center'; g.fillText('LIVE', w * .15, h * .07); }
+  }
+  g.restore(); X = keep;
+}
+function galLoop(now) {
+  if (!GAL.on) return;
+  GAL.raf = requestAnimationFrame(galLoop);
+  if (now - GAL.last < 60) return; GAL.last = now; // about 16 pictures a second is enough for a small preview
+  GAL.cells.forEach(c => {
+    if (!c.vis || c.el.hidden) return;
+    if (c.start == null) c.start = now;
+    const t = ((now - c.start) / 1000) % c.len;
+    try { c.draw(Math.min(t, c.len - .001), c.cv); } catch (e) { console.error(e); }
   });
-  box.appendChild(el('p', 'note', 'Every template is a full video. Tap any text, picture or box to change it, and use Add for more effects.'));
+}
+function galStart() {
+  if (GAL.io) GAL.io.disconnect();
+  if (typeof IntersectionObserver === 'function') {
+    GAL.io = new IntersectionObserver(es => es.forEach(e => { const c = GAL.cells.find(x => x.cv === e.target); if (c) { c.vis = e.isIntersecting; if (!c.vis) c.start = null; } }), { root: $('sh-tpl'), rootMargin: '80px' });
+    GAL.cells.forEach(c => GAL.io.observe(c.cv));
+  } else GAL.cells.forEach(c => { c.vis = true; });
+  if (!GAL.on) { GAL.on = true; GAL.was = S.playing; if (S.playing) setPlaying(false); GAL.raf = requestAnimationFrame(galLoop); }
+}
+function galStop() {
+  if (!GAL.on) return;
+  GAL.on = false; if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(GAL.raf); if (GAL.io) GAL.io.disconnect();
+  if (GAL.was && !S.playing) setPlaying(true);
+}
+function renderTpl() {
+  const box = $('tplList'); box.innerHTML = ''; GAL.cells = [];
+  const cats = ['All', ...new Set(TEMPLATES.map(T => T.cat)), 'Auto Style'];
+  if (!cats.includes(S.tplCat)) S.tplCat = 'All';
+  const chips = el('div', 'opts'), chipBtns = [];
+  cats.forEach(c => { const b = el('button', 'pill', c); b.onclick = () => { S.tplCat = c; filter(); }; chips.appendChild(b); chipBtns.push(b); });
+  const q = el('input', 'tsearch'); q.type = 'search'; q.placeholder = 'Search: football, money, Christmas, list…'; q.value = S.tplQ || '';
+  q.setAttribute('aria-label', 'Search templates'); q.oninput = () => { S.tplQ = q.value; filter(); };
+  const grid = el('div', 'tgrid'), none = el('p', 'note', 'No template matches that. Try another word, or tap All.');
+  box.append(q, chips, grid, none);
+  const cell = (name, meta, draw, len, cat, words, btns) => {
+    const c = el('div', 'tcell'), cv2 = document.createElement('canvas'); cv2.width = PV_W; cv2.height = PV_H;
+    const info = el('div', 'ti'); info.append(el('b', null, name), el('span', null, meta));
+    const r = el('div', 'row'); btns.forEach(b => r.appendChild(b)); info.appendChild(r);
+    c.append(cv2, info); grid.appendChild(c);
+    GAL.cells.push({ el: c, cv: cv2, draw, len, cat, words, vis: false, start: null });
+  };
+  TEMPLATES.forEach(T => {
+    const secs = T.scenes.reduce((a, s) => a + s.dur, 0);
+    const u = el('button', 'btn pri', 'Use'); u.onclick = () => { GAL.was = false; loadTemplate(T); seek(0, true); closeSheets(); };
+    const j = el('button', 'btn', 'Join'); j.title = 'Add its scenes to the end of your video';
+    j.onclick = () => { GAL.was = false; const n = S.scenes.length; loadTemplate(T, true); S.scene = n; seek(sceneStart(n) + .01, true); markScene(); toast('Joined. Its scenes are now at the end.'); closeSheets(); };
+    cell(T.name, `${T.cat} · ${Math.round(secs)} s · ${T.about}`, (t, c) => drawPreview(T, t, c), secs, T.cat, textOf(T), [u, j]);
+  });
+  AUTO_STYLES.forEach(A => {
+    const o = el('button', 'btn pri', 'Open'); o.onclick = () => { location.href = '/autostyle.html#style=' + A.id; };
+    cell(A.name, `Auto Style · ${A.about} · cuts you out of your own video`, (t, c) => drawStylePreview(A.id, t, c), 6.6, 'Auto Style', `${A.name} ${A.about} ${A.words} auto style cutout`.toLowerCase(), [o]);
+  });
+  function filter() {
+    chipBtns.forEach(b => b.setAttribute('aria-pressed', b.textContent === S.tplCat));
+    const words = (S.tplQ || '').toLowerCase().split(/\s+/).filter(Boolean); let shown = 0;
+    GAL.cells.forEach(c => { const ok = (S.tplCat === 'All' || c.cat === S.tplCat) && words.every(w => c.words.includes(w)); c.el.hidden = !ok; if (ok) shown++; else c.start = null; });
+    none.hidden = shown > 0;
+  }
+  filter();
+  box.appendChild(el('p', 'note', 'Every template is a full video. Use it, then tap any text, picture or box to change it. Join adds its scenes to the end of yours.'));
+  galStart();
 }
 
 /* ================= tap, drag and pinch on the preview ================= */
