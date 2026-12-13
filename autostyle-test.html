@@ -20,7 +20,7 @@
   .chip[aria-pressed=true]{background:#4f7dff}
   .sw{width:34px;height:34px;border-radius:50%;border:3px solid transparent;padding:0}
   .sw[aria-pressed=true]{border-color:#fff}
-  input[type=file]{display:none}
+  .pick{position:relative;display:inline-block}.pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
   .bar{height:10px;background:#2d2724;border-radius:99px;overflow:hidden;margin:10px 0 4px}
   .bar i{display:block;height:100%;width:0;background:#22c55e;transition:width .15s}
   canvas,video{width:100%;max-width:300px;border-radius:12px;background:#000;display:block;margin:8px auto 0}
@@ -43,8 +43,7 @@
 <div class="card">
   <h2>2. Pick a video</h2>
   <p class="note">Best: 15 to 60 seconds, filmed upright, one person talking.</p>
-  <label class="pick" for="file">Choose video</label>
-  <input id="file" type="file" accept="video/*">
+  <label class="pick">Choose video<input id="file" type="file" accept="video/*" aria-label="Choose video"></label>
   <p id="fileInfo" class="note"></p>
 </div>
 
