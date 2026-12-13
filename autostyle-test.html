@@ -76,6 +76,7 @@
   </div>
   <div class="bar"><i id="prog"></i></div>
   <p id="status" class="note">Pick a video first.</p>
+  <p id="err" class="note" style="color:#f87171" hidden></p>
   <canvas id="preview" width="270" height="480"></canvas>
 </div>
 
@@ -137,7 +138,11 @@ $('file').onchange = async e => {
   status('Ready. Tap Fast save.');
 };
 
-const status = t => $('status').textContent = t;
+let running = false;
+const status = t => { $('status').textContent = t; };
+window.addEventListener('unhandledrejection', e => showErr(e.reason));
+window.addEventListener('error', e => showErr(e.error || e.message));
+function showErr(e) { const el = $('err'); el.hidden = false; el.textContent = 'Error: ' + (e && (e.name ? e.name + ': ' : '') + (e.message || e) || e); }
 const prog = p => $('prog').style.width = Math.round(p * 100) + '%';
 
 /* ---------- the cutout (MediaPipe) ---------- */
@@ -228,13 +233,15 @@ $('fast').onclick = async () => {
       },
     });
     if (!conv.isValid) throw new Error('This video cannot be converted here: ' + conv.discardedTracks.map(d => d.reason).join(', '));
-    conv.onProgress = p => { prog(p); status(`Saving the fast way… ${Math.round(p * 100)}%`); };
+    running = true;
+    conv.onProgress = p => { if (!running) return; prog(p); status(`Saving the fast way… ${Math.round(p * 100)}%`); };
     await conv.execute();
+    running = false;
     const secs = (performance.now() - t0) / 1000;
     const blob = new Blob([output.target.buffer], { type: 'video/mp4' });
     const hasSound = conv.utilizedTracks ? conv.utilizedTracks.some(t => t.type === 'audio') : null;
     done('Fast save', secs, blob, hasSound);
-  } catch (e) { fail(e); }
+  } catch (e) { running = false; fail(e); }
   lock(false);
 };
 
@@ -302,8 +309,13 @@ function renderResults() {
 }
 function fail(e) {
   console.error(e);
-  status('Something went wrong: ' + (e && e.message || e));
-  S.results.push({ kind: 'Error', error: String(e && e.message || e) });
+  running = false;
+  const msg = (e && e.name ? e.name + ': ' : '') + (e && e.message || e);
+  status('Something went wrong. Tap Copy results and send it to me.');
+  showErr(e);
+  S.results.push({ kind: 'Error', error: msg });
+  $('results').innerHTML = `<tr><td>Error</td><td>${String(msg).replace(/</g, '&lt;')}</td></tr>`;
+  $('copy').disabled = false;
 }
 function lock(on) { $('fast').disabled = $('old').disabled = on || !S.file; $('file').disabled = on; }
 
