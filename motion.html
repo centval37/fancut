@@ -472,7 +472,7 @@ function drawText(L, o) {
   const emit = (l, y, paint) => {
     if (!mode) { X.textAlign = 'center'; paint(l, 0, y, false); return; }
     X.textAlign = 'left';
-    const space = X.measureText(' ').width, words = l.split(/\s+/).filter(Boolean);
+    const space = X.measureText(' ').width * (mode === 'k' ? 1.45 : 1), words = l.split(/\s+/).filter(Boolean);
     const lw = words.reduce((a, w) => a + X.measureText(w).width, 0) + space * Math.max(0, words.length - 1);
     let x = -lw / 2;
     words.forEach(w => {
@@ -483,7 +483,7 @@ function drawText(L, o) {
       } else {
         const on = i === active;
         X.save(); X.translate(x + ww / 2, y);
-        if (on) { X.scale(1.08, 1.08); X.save(); X.fillStyle = L.hi || '#ffd166'; rr(-ww / 2 - px * .14, -px * .56, ww + px * .28, px * 1.08, px * .24); X.fill(); X.restore(); }
+        if (on) { X.scale(1.05, 1.05); X.save(); X.fillStyle = L.hi || '#ffd166'; rr(-ww / 2 - px * .12, -px * .56, ww + px * .24, px * 1.08, px * .24); X.fill(); X.restore(); }
         paint(w, -ww / 2, 0, on); X.restore();
       }
       x += ww + space;
@@ -494,6 +494,7 @@ function drawText(L, o) {
     const d = px * .07 * o.gl;
     [['#ff1f5a', -d], ['#19e6ff', d]].forEach(([c, dx]) => { X.save(); X.globalAlpha *= .85; X.translate(dx, 0); X.fillStyle = c; X.textAlign = 'center'; shown.forEach((l, i) => X.fillText(l, 0, top + i * m.lh)); X.restore(); });
   }
+  if (mode === 'k') { const sw = X.measureText(' ').width * .45; m.wd += Math.max(0, ...shown.map(l => l.split(/\s+/).filter(Boolean).length - 1)) * sw + px * .2; hw = m.wd / 2; }
   if (st === 'pill' || st === 'tag') {
     const padX = px * (st === 'tag' ? .55 : .6), padY = px * (st === 'tag' ? .32 : .34);
     hw = m.wd / 2 + padX; hh = m.ht / 2 + padY;
@@ -662,7 +663,7 @@ function bubble(L, b, x, y, px, padX, padY) {
 }
 function drawChat(L, o, lt) {
   const sp = L.speed || 1, gap = (L.gap || .9) / sp, live = o.live;
-  const w = W * (L.w || .84), px = 44 * U, padX = px * .62, padY = px * .42, maxW = w * .72;
+  const w = W * (L.w || .84), px = 54 * U, padX = px * .62, padY = px * .42, maxW = w * .72;
   X.font = `600 ${px}px ${FONT.brico}`; X.textBaseline = 'middle'; X.textAlign = 'left';
   const B = (L.items || []).map((t, i) => {
     const lines = wrap(t, maxW - padX * 2); const tw = Math.max(px, ...lines.map(l => X.measureText(l).width));
@@ -718,14 +719,14 @@ function drawLink(L, o, lt) {
   logoCircle(-cx - (1 - qa) * W * .7, r, L.a, L.c1 || '#ffffff', L.img1);
   logoCircle(cx + (1 - qb) * W * .7, r, L.b, L.c2 || '#d62828', L.img2);
   if (qm > 0) {
-    const s = Math.max(.01, E.back(qm)) * (1 + .06 * Math.sin(live * 5)), br = r * .36;
+    const s = Math.max(.01, E.back(qm)) * (1 + .06 * Math.sin(live * 5)), br = r * .42;
     X.save(); X.scale(s, s); X.shadowColor = 'rgba(0,0,0,.35)'; X.shadowBlur = 16 * U; X.fillStyle = L.fill || '#ffd166'; X.beginPath(); X.arc(0, 0, br, 0, Math.PI * 2); X.fill(); X.shadowBlur = 0;
-    X.font = `${br * 1.2}px ${FONT.anton}`; X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillStyle = inkFor(L.fill || '#ffd166'); X.fillText(L.mid || '×', 0, br * .06); X.restore();
+    X.font = `${br * 1.4}px ${FONT.anton}`; X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillStyle = inkFor(L.fill || '#ffd166'); X.fillText(L.mid || '×', 0, br * .06); X.restore();
   }
   return { hw: w / 2 + 8 * U, hh: r + 8 * U };
 }
 function drawGlass(L, o, lt) {
-  const w = W * (L.w || .78), pad = 46 * U, tpx = 62 * U, spx = 40 * U, sp = L.speed || 1;
+  const w = W * (L.w || .78), pad = 46 * U, tpx = 72 * U, spx = 46 * U, sp = L.speed || 1;
   X.font = `800 ${tpx}px ${FONT.brico}`; const tl = wrap(L.text || '', w - pad * 2);
   X.font = `600 ${spx}px ${FONT.brico}`; const sl = L.sub ? wrap(L.sub, w - pad * 2) : [];
   const h = pad * 2 + tl.length * tpx * 1.12 + (sl.length ? spx * .5 + sl.length * spx * 1.32 : 0), rad = 44 * U;
@@ -860,17 +861,18 @@ function drawFxFull(L, lt, src) {
     let px = H * .15; X.font = `${px}px ${FONT.anton}`; const tw = X.measureText(title).width; if (tw > W * .92) { px *= W * .92 / tw; X.font = `${px}px ${FONT.anton}`; }
     const ty = H * .035 + px * .92;
     X.globalAlpha = q; X.fillStyle = L.color || '#d62828'; X.fillText(title, W / 2, ty - (1 - q) * px * .6);
-    X.font = `800 ${26 * U}px ${FONT.brico}`; X.fillStyle = '#ffffff'; X.shadowColor = 'rgba(0,0,0,.6)'; X.shadowBlur = 8 * U; X.fillText(L.sub || 'ISSUE 01 \u00b7 DECEMBER 2026', W / 2, ty + 40 * U);
+    X.font = `800 ${30 * U}px ${FONT.brico}`; X.lineJoin = 'round'; X.lineWidth = 7 * U; X.strokeStyle = 'rgba(0,0,0,.85)'; X.fillStyle = '#ffffff';
+    const subT = L.sub || 'ISSUE 01 \u00b7 DECEMBER 2026'; X.strokeText(subT, W / 2, ty + 44 * U); X.fillText(subT, W / 2, ty + 44 * U);
     let y = H * .4;
     (L.items || []).forEach((it, i) => {
       const qi = E.out(clamp((live - .35 - i * .18) / .4)); if (qi <= 0) return;
       const words = String(it).split(/\s+/), first = words.shift() || '', rest = words.join(' ');
       X.globalAlpha = qi; X.textAlign = 'left'; X.textBaseline = 'alphabetic';
-      const bx = W * .06 - (1 - qi) * W * .3, fpx = 72 * U, rpx = 32 * U;
-      X.font = `${fpx}px ${FONT.anton}`; X.fillStyle = L.fill || '#ffd166'; X.fillText(first.toUpperCase(), bx, y + fpx * .8);
-      X.font = `800 ${rpx}px ${FONT.brico}`; X.fillStyle = '#ffffff'; const rl = rest ? wrap(rest, W * .42) : [];
-      rl.forEach((l, j) => X.fillText(l, bx, y + fpx * .8 + rpx * 1.25 * (j + 1)));
-      y += fpx * .9 + rpx * 1.25 * rl.length + 26 * U;
+      const bx = W * .06 - (1 - qi) * W * .3, fpx = 100 * U, rpx = 40 * U;
+      X.font = `${fpx}px ${FONT.anton}`; X.lineWidth = 8 * U; X.strokeStyle = 'rgba(255,255,255,.9)'; X.strokeText(first.toUpperCase(), bx, y + fpx * .8); X.fillStyle = L.fill || '#ffd166'; X.fillText(first.toUpperCase(), bx, y + fpx * .8);
+      X.font = `800 ${rpx}px ${FONT.brico}`; X.lineWidth = 8 * U; X.strokeStyle = 'rgba(0,0,0,.85)'; X.fillStyle = '#ffffff'; const rl = rest ? wrap(rest, W * .5) : [];
+      rl.forEach((l, j) => { const yy = y + fpx * .8 + rpx * 1.25 * (j + 1); X.strokeText(l, bx, yy); X.fillText(l, bx, yy); });
+      y += fpx * .9 + rpx * 1.25 * rl.length + 34 * U;
     });
     X.shadowBlur = 0; X.globalAlpha = q;
     const bw = W * .17, bh = H * .055, bx2 = W * .79, by2 = H * .905; X.fillStyle = '#ffffff'; X.fillRect(bx2, by2, bw, bh); X.fillStyle = '#111';
