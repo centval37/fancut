@@ -103,14 +103,52 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
 .hb-h span{font-size:12.5px;color:var(--mu)}
 .hb-row{display:flex;gap:14px;overflow-x:auto;padding:0 20px 6px;scroll-snap-type:x mandatory;scroll-padding:0 20px;scrollbar-width:none}
 .hb-row::-webkit-scrollbar{display:none}
-.hb-card{flex:none;width:118px;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px;text-align:left;color:var(--fg);background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hb-card{flex:none;width:118px;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px;text-align:left;color:var(--fg)}
+.hb-tap{display:flex;flex-direction:column;gap:8px;text-align:left;color:var(--fg);background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .hb-card .hb-pic{display:block;width:100%;aspect-ratio:9/16;border-radius:16px;overflow:hidden;background:var(--pn);border:1px solid var(--ln);box-shadow:0 8px 22px rgba(0,0,0,.35);transition:transform .18s cubic-bezier(.2,.8,.3,1.2)}
 .hb-card .hb-pic img,.hb-card .hb-pic canvas{width:100%;height:100%;object-fit:cover;display:block}
-.hb-card:active .hb-pic{transform:scale(.96)}
+.hb-tap:active .hb-pic{transform:scale(.96)}
 .hb-card b{font-size:13px;font-weight:700;line-height:1.25}
 .hb-card small{font-size:11.5px;color:var(--mu);margin-top:-5px}
 .hb-line .hb-card{width:168px}
 .hb-line .hb-card b{font-size:14px}
+.hb-acts{display:flex;gap:6px}
+.hb-acts button{flex:1;height:32px;border-radius:10px;font-size:12.5px;font-weight:700;background:var(--pn);border:1px solid var(--ln);color:var(--fg)}
+.hb-acts .add{background:rgba(52,210,123,.13);color:var(--g);border-color:rgba(52,210,123,.4)}
+.hb-acts .add.done{background:var(--g);color:var(--gi)}
+#hub.ed-on .hb-acts .add{background:var(--g);color:var(--gi);border-color:var(--g)}
+.hb-ed{margin:20px 20px 0;padding:16px;border-radius:22px;background:linear-gradient(160deg,#18201b,#111513);border:1.5px dashed #3a463f;transition:border-color .2s,box-shadow .2s}
+.hb-ed.on{border:1.5px solid var(--g);box-shadow:0 0 0 4px rgba(52,210,123,.12)}
+.hb-edbar{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:0}
+.hb-edtag{display:block;font-size:23px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;line-height:1}
+.hb-edsub{display:block;font-size:12.5px;color:var(--mu);margin-top:6px;font-weight:500;line-height:1.35}
+.hb-sw{flex:none;width:54px;height:32px;border-radius:16px;background:#2a312d;position:relative;transition:background .2s}
+.hb-sw::after{content:'';position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .22s cubic-bezier(.2,.8,.3,1.2)}
+.hb-ed.on .hb-sw{background:var(--g)}.hb-ed.on .hb-sw::after{transform:translateX(22px)}
+.hb-strip{display:flex;gap:8px;overflow-x:auto;margin-top:14px;padding:2px 0 4px;scrollbar-width:none}
+.hb-strip::-webkit-scrollbar{display:none}
+.hb-clip{flex:none;position:relative;width:58px;height:103px;border-radius:11px;overflow:hidden;background:var(--pn);border:1px solid var(--ln)}
+.hb-clip img{width:100%;height:100%;object-fit:cover;display:block}
+.hb-clip i{position:absolute;left:5px;bottom:5px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:rgba(0,0,0,.72);font:800 11px/20px system-ui;font-style:normal;text-align:center}
+.hb-clip button{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.72);font-size:14px;line-height:22px;padding:0}
+.hb-slot{flex:none;width:58px;height:103px;border-radius:11px;border:1.5px dashed #3a463f;display:grid;place-items:center;color:var(--mu);font-size:26px;font-weight:300}
+.hb-ed.on .hb-slot{border-color:var(--g);color:var(--g)}
+.hb-edfoot{display:flex;align-items:center;gap:8px;margin-top:12px}
+.hb-edfoot span{flex:1;font-size:13px;color:var(--mu)}
+.hb-edfoot button{height:38px;padding:0 14px;border-radius:12px;font-weight:700;font-size:13.5px;background:var(--pn);border:1px solid var(--ln)}
+.hb-edfoot .go{background:var(--g);border-color:var(--g);color:var(--gi)}
+#hub.has-dock{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 100px)}
+#hbDock{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:45;display:flex;align-items:center;gap:10px;padding:9px 9px 9px 16px;border-radius:18px;background:rgba(20,25,22,.97);border:1px solid var(--g);box-shadow:0 12px 30px rgba(0,0,0,.5)}
+#hbDock span{flex:1;font-size:13.5px;line-height:1.3}#hbDock b{display:block;font-size:11px;letter-spacing:.08em;color:var(--g)}
+#hbDock button{height:40px;padding:0 16px;border-radius:12px;background:var(--g);color:var(--gi);font-weight:800;font-size:14px}
+#hbView{position:fixed;inset:0;z-index:50;background:rgba(5,7,6,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(env(safe-area-inset-top,0px) + 16px) 20px calc(env(safe-area-inset-bottom,0px) + 18px)}
+#hbView canvas{height:min(58vh,560px);aspect-ratio:9/16;border-radius:20px;box-shadow:0 20px 50px rgba(0,0,0,.6);background:#000}
+#hbView h3{margin:0;font-size:19px;font-weight:800;text-align:center}
+#hbView p{margin:-6px 0 0;max-width:380px;color:var(--mu);font-size:13.5px;line-height:1.45;text-align:center}
+#hbView .vb{display:flex;gap:10px;width:100%;max-width:380px}
+#hbView .vb button{flex:1;height:48px;border-radius:14px;font-weight:800;font-size:15px;background:var(--pn);border:1px solid var(--ln)}
+#hbView .vb .add{background:var(--g);border-color:var(--g);color:var(--gi)}
+#hbView .x{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:14px;width:40px;height:40px;border-radius:50%;background:var(--pn);border:1px solid var(--ln);font-size:20px}
 .hb-all .hb-pic{display:grid;place-items:center;background:linear-gradient(160deg,#f97316,#db2777);border:0;font-size:30px;font-weight:800;color:#fff}
 </style>
 <script src="/native.js"></script>
@@ -122,6 +160,8 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
   <div class="hb-top"><a class="tb" href="/" aria-label="Back">‹</a><h1>Motion videos</h1></div>
   <p class="hb-intro">Pick a ready-made video. It opens in the editor, where you tap any word, picture or box to change it.</p>
   <div id="hubBody"></div>
+  <div id="hbDock" hidden><span><b>EDITOR MODE</b><em id="hbDockT" style="font-style:normal"></em></span><button id="hbDockGo">Open in editor</button></div>
+  <div id="hbView" hidden><button class="x" id="hbVx" aria-label="Close">×</button><canvas id="hbVc" width="432" height="768"></canvas><h3 id="hbVn"></h3><p id="hbVa"></p><div class="vb"><button class="add" id="hbVadd">Add to editor</button><button id="hbVedit">Edit this one</button></div></div>
 </div>
 <div id="app">
   <div class="top">
@@ -2915,20 +2955,87 @@ function hubPick(T) {
   closeHub(); history.replaceState(null, '', '#' + T.id);
   loadTemplate(T); seek(0, true); fitCanvas();
 }
-function hubCard(name, sub, pic, go, big) {
-  const b = el('button', 'hb-card'), f = el('span', 'hb-pic');
+function hubCard(name, sub, pic, go, T) {
+  const w = el('div', 'hb-card'), b = el('button', 'hb-tap'), f = el('span', 'hb-pic');
   f.appendChild(pic); b.append(f, el('b', null, name)); if (sub) b.appendChild(el('small', null, sub));
-  b.onclick = go; return b;
+  // in Editor mode a tap adds the video to the line; otherwise it opens it
+  b.onclick = () => { if (T && HUB.ed) hubAdd(T, add); else go(); };
+  w.appendChild(b);
+  let add = null;
+  if (T) {
+    const a = el('div', 'hb-acts'), v = el('button', null, 'View'); add = el('button', 'add', 'Add');
+    v.onclick = () => hubView(T); add.onclick = () => hubAdd(T, add);
+    a.append(v, add); w.appendChild(a);
+  }
+  return w;
 }
+/* ---------- Editor mode: a line of motion videos to join in the editor ---------- */
+const LINE_KEY = 'umacut-motion-line';
+HUB.line = (() => { try { return (JSON.parse(localStorage.getItem(LINE_KEY)) || []).filter(id => TEMPLATES.some(T => T.id === id)); } catch (_) { return []; } })();
+HUB.ed = HUB.line.length > 0;
+const tplLen = T => T.scenes.reduce((a, s) => a + s.dur, 0);
+const mmss = t => Math.floor(t / 60) + ':' + String(Math.round(t % 60)).padStart(2, '0');
+function saveLine() { try { localStorage.setItem(LINE_KEY, JSON.stringify(HUB.line)); } catch (_) {} }
+function hubAdd(T, btn) {
+  HUB.line.push(T.id); HUB.ed = true; saveLine(); renderLine();
+  if (btn) { btn.textContent = 'Added'; btn.classList.add('done'); clearTimeout(btn._t); btn._t = setTimeout(() => { btn.textContent = 'Add'; btn.classList.remove('done'); }, 1100); }
+  const st = $('hbStrip'); if (st) st.scrollLeft = st.scrollWidth;
+}
+function renderLine() {
+  const box = $('hbEd'); if (!box) return;
+  const list = HUB.line.map(id => TEMPLATES.find(T => T.id === id)).filter(Boolean), len = list.reduce((a, T) => a + tplLen(T), 0);
+  box.classList.toggle('on', HUB.ed); $('hub').classList.toggle('ed-on', HUB.ed);
+  $('hbEdSub').textContent = HUB.ed ? (list.length ? 'On. Keep adding from any category below, then open them together.' : 'On. Tap Add on any motion video below, or tap the video itself.') : 'Tap here to collect motion videos from any category and join them in the editor.';
+  const st = $('hbStrip'); st.innerHTML = '';
+  list.forEach((T, i) => {
+    const c = el('div', 'hb-clip'), im = new Image(); im.alt = ''; im.src = '/motion-thumbs/' + T.id + '.jpg';
+    const n = el('i', null, String(i + 1)), x = el('button', null, '×'); x.setAttribute('aria-label', 'Take ' + T.name + ' out');
+    x.onclick = e => { e.stopPropagation(); HUB.line.splice(i, 1); saveLine(); renderLine(); };
+    c.append(im, n, x); c.onclick = () => hubView(T); st.appendChild(c);
+  });
+  const slot = el('button', 'hb-slot', '+'); slot.setAttribute('aria-label', 'Add motion videos'); slot.onclick = () => { HUB.ed = true; renderLine(); const s2 = document.querySelector('.hb-line'); if (s2 && s2.scrollIntoView) s2.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  st.appendChild(slot);
+  const foot = $('hbEdFoot'); foot.hidden = !list.length;
+  $('hbEdT').textContent = list.length + (list.length === 1 ? ' video · ' : ' videos · ') + mmss(len);
+  $('hbDock').hidden = !list.length; $('hub').classList.toggle('has-dock', list.length > 0);
+  $('hbDockT').textContent = list.length + (list.length === 1 ? ' video' : ' videos') + ' in your line · ' + mmss(len);
+}
+function hubOpenLine() {
+  const list = HUB.line.map(id => TEMPLATES.find(T => T.id === id)).filter(Boolean); if (!list.length) return;
+  closeHub(); history.replaceState(null, '', '#' + list[0].id);
+  loadTemplate(list[0]); list.slice(1).forEach(T => loadTemplate(T, true));
+  HUB.line = []; HUB.ed = false; saveLine(); renderLine();
+  seek(0, true); fitCanvas();
+  toast(list.length > 1 ? 'Your ' + list.length + ' motion videos are joined. Tap any part to edit it.' : 'Opened. Tap any part to edit it.', 3200);
+}
+function hubView(T) {
+  HUB.view = { T, start: null, len: tplLen(T) };
+  $('hbVn').textContent = T.name; $('hbVa').textContent = T.about || T.cat || '';
+  $('hbVadd').textContent = 'Add to editor'; $('hbView').hidden = false;
+  $('hbVadd').onclick = () => { hubAdd(T); $('hbVadd').textContent = 'Added to your line'; setTimeout(hubCloseView, 650); };
+  $('hbVedit').onclick = () => { hubCloseView(); hubPick(T); };
+}
+function hubCloseView() { HUB.view = null; $('hbView').hidden = true; }
 function renderHub() {
   const body = $('hubBody'); body.innerHTML = ''; HUB.cells = [];
+  // the Editor mode line sits above everything
+  const ed = el('section', 'hb-ed'); ed.id = 'hbEd';
+  const bar = el('button', 'hb-edbar'), tw = el('span');
+  const tag = el('span', 'hb-edtag', 'Editor mode'), sub = el('span', 'hb-edsub'); sub.id = 'hbEdSub';
+  tw.append(tag, sub); bar.append(tw, el('span', 'hb-sw')); bar.onclick = () => { HUB.ed = !HUB.ed; renderLine(); };
+  const strip = el('div', 'hb-strip'); strip.id = 'hbStrip';
+  const foot = el('div', 'hb-edfoot'); foot.id = 'hbEdFoot';
+  const ft = el('span'); ft.id = 'hbEdT';
+  const clr = el('button', null, 'Clear'); clr.onclick = () => { HUB.line = []; saveLine(); renderLine(); };
+  const go = el('button', 'go', 'Open in editor'); go.onclick = hubOpenLine;
+  foot.append(ft, clr, go); ed.append(bar, strip, foot); body.appendChild(ed);
   const sec = (title, note, cls) => { const w = el('section', 'hb-sec'), h = el('div', 'hb-h'), r = el('div', 'hb-row' + (cls ? ' ' + cls : '')); h.append(el('h2', null, title)); if (note) h.appendChild(el('span', null, note)); w.append(h, r); body.appendChild(w); return r; };
   // the video line: big cards that play
   const line = sec('Ready to edit', 'Tap one to start', 'hb-line');
   HUB_LINE.map(id => TEMPLATES.find(T => T.id === id)).filter(Boolean).forEach(T => {
     const cv2 = document.createElement('canvas'); cv2.width = PV_W; cv2.height = PV_H;
     const len = T.scenes.reduce((a, s) => a + s.dur, 0);
-    line.appendChild(hubCard(T.name, T.cat, cv2, () => hubPick(T)));
+    line.appendChild(hubCard(T.name, T.cat, cv2, () => hubPick(T), T));
     HUB.cells.push({ cv: cv2, len, T, vis: false, start: null });
   });
   // then the categories, each with its own templates
@@ -2940,18 +3047,26 @@ function renderHub() {
   order.forEach(c => {
     const list = TEMPLATES.filter(T => T.cat === c); if (!list.length) return;
     const r = sec(c, list.length + (list.length === 1 ? ' template' : ' templates'));
-    list.forEach(T => r.appendChild(hubCard(T.name, null, img(T.id), () => hubPick(T))));
+    list.forEach(T => r.appendChild(hubCard(T.name, null, img(T.id), () => hubPick(T), T)));
     if (c === 'Viral elements') {
       const p = el('span'); p.textContent = '40+';
       const b = hubCard('All viral elements', 'Arrows, buttons, faces', p, () => { hubPick(TEMPLATES.find(T => T.id === 'vir-hooks')); setTimeout(() => { show('add'); const h = $('addVirH'); if (h && h.scrollIntoView) h.scrollIntoView({ block: 'start' }); }, 300); });
       b.classList.add('hb-all'); r.appendChild(b);
     }
   });
+  renderLine();
+  $('hbDockGo').onclick = hubOpenLine; $('hbVx').onclick = hubCloseView;
+  $('hbView').onclick = e => { if (e.target === $('hbView')) hubCloseView(); };
 }
 function hubLoop(now) {
   if (!HUB.on) return;
   HUB.raf = requestAnimationFrame(hubLoop);
   if (now - HUB.last < 60) return; HUB.last = now;
+  if (HUB.view) {
+    const v = HUB.view; if (v.start == null) v.start = now;
+    try { drawPreview(v.T, Math.min(((now - v.start) / 1000) % v.len, v.len - .001), $('hbVc')); } catch (e) { console.error(e); }
+    return;
+  }
   HUB.cells.forEach(c => {
     if (!c.vis) return;
     if (c.start == null) c.start = now;
