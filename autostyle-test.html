@@ -146,7 +146,7 @@ function showErr(e) { const el = $('err'); el.hidden = false; el.textContent = '
 const prog = p => $('prog').style.width = Math.round(p * 100) + '%';
 
 /* ---------- the cutout (MediaPipe) ---------- */
-let segmenter = null, modelMs = 0, delegate = 'GPU';
+let segmenter = null, modelMs = 0, delegate = 'GPU', lastTs = -1;
 async function loadCutout() {
   if (segmenter) return segmenter;
   status('Loading the cutout model (first time only)…');
@@ -154,8 +154,20 @@ async function loadCutout() {
   const { FilesetResolver, ImageSegmenter } = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/vision_bundle.mjs`);
   const files = await FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/wasm`);
   const opts = d => ({ baseOptions: { modelAssetPath: MODEL, delegate: d }, runningMode: 'VIDEO', outputConfidenceMasks: true, outputCategoryMask: false });
-  try { segmenter = await ImageSegmenter.createFromOptions(files, opts('GPU')); }
-  catch (_) { delegate = 'CPU'; segmenter = await ImageSegmenter.createFromOptions(files, opts('CPU')); }
+  // Try the phone's graphics chip (GPU) first. Some browsers create it but then
+  // fail on the first frame, so we test one tiny frame and fall back to the CPU.
+  const probe = document.createElement('canvas'); probe.width = 144; probe.height = 256;
+  probe.getContext('2d').fillRect(0, 0, 144, 256);
+  try {
+    delegate = 'GPU';
+    segmenter = await ImageSegmenter.createFromOptions(files, opts('GPU'));
+    segmenter.segmentForVideo(probe, ++lastTs).close();
+  } catch (_) {
+    try { segmenter && segmenter.close(); } catch (__) {}
+    delegate = 'CPU';
+    segmenter = await ImageSegmenter.createFromOptions(files, opts('CPU'));
+    segmenter.segmentForVideo(probe, ++lastTs).close();
+  }
   modelMs = performance.now() - t0;
   return segmenter;
 }
@@ -164,7 +176,7 @@ async function loadCutout() {
    frame  -> drawn on "src" at the output size
    small copy -> MediaPipe -> a mask (white = person)
    out = background colour + the person, cut out with the mask */
-let src, sctx, small, smctx, mask, mctx, maskImg, out, octx, lastTs = -1, cutMs = 0, cutCount = 0, frameNo = 0;
+let src, sctx, small, smctx, mask, mctx, maskImg, out, octx, tsOffset = 0, cutMs = 0, cutCount = 0, frameNo = 0;
 function setupCanvases() {
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   src = mk(S.w, S.h); sctx = src.getContext('2d');
@@ -172,7 +184,7 @@ function setupCanvases() {
   small = mk(mw, mh); smctx = small.getContext('2d', { willReadFrequently: true });
   mask = mk(mw, mh); mctx = mask.getContext('2d'); maskImg = mctx.createImageData(mw, mh);
   out = mk(S.w, S.h); octx = out.getContext('2d');
-  lastTs = -1; cutMs = 0; cutCount = 0; frameNo = 0;
+  tsOffset = lastTs + 1; cutMs = 0; cutCount = 0; frameNo = 0;
 }
 function drawCover(draw, sw, sh) {               // fill the 9:16 frame, cropping the sides
   const k = Math.max(S.w / sw, S.h / sh), dw = sw * k, dh = sh * k;
@@ -183,7 +195,8 @@ function composeFrame(tsMs) {
   if (frameNo % S.step === 0) {
     const t0 = performance.now();
     smctx.drawImage(src, 0, 0, small.width, small.height);
-    const ts = Math.max(lastTs + 1, Math.round(tsMs)); lastTs = ts;
+    // the cutout model needs times that only ever go up, even across test runs
+    const ts = Math.max(lastTs + 1, tsOffset + Math.round(tsMs)); lastTs = ts;
     const res = segmenter.segmentForVideo(small, ts);
     const m = res.confidenceMasks[0].getAsFloat32Array(), px = maskImg.data;
     for (let i = 0; i < m.length; i++) {
