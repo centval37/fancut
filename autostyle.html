@@ -150,13 +150,23 @@ input[type=color]{width:34px;height:34px;border:0;padding:0;background:none;bord
   <!-- Edit: Orbit boxes -->
   <div class="sheet" id="sh-orbit" hidden>
     <h3>Orbit boxes <button data-close>Done</button></h3>
-    <p class="note">Each box holds your own text, a picture, or both. Empty boxes don't show in the video.</p>
-    <div id="boxes" style="display:flex;flex-direction:column;gap:10px"></div>
-    <button class="btn" id="addBox">+ Add a box</button>
+    <div class="row" id="orbMode">
+      <button class="pill" data-m="mine" aria-pressed="true">My own boxes</button>
+      <button class="pill" data-m="auto" aria-pressed="false">Auto captions</button>
+    </div>
+    <div id="mineBox" style="display:flex;flex-direction:column;gap:10px">
+      <p class="note">Each box holds your own text, a picture, or both. Empty boxes don't show in the video.</p>
+      <div id="boxes" style="display:flex;flex-direction:column;gap:10px"></div>
+      <button class="btn" id="addBox">+ Add a box</button>
+    </div>
+    <div id="autoBox" hidden style="display:flex;flex-direction:column;gap:10px">
+      <p class="note" id="autoNote">What you say goes into boxes that circle you. Each box holds up to 3 lines from one sentence, and the words light up as you say them.</p>
+      <label class="r">Caption box size <b id="orbCV"></b><input type="range" id="orbC" min="0.6" max="2" step="0.05" value="1"></label>
+    </div>
     <h3>The circle</h3>
     <label class="r">Height <b id="orbYV"></b><input type="range" id="orbY" min="0.2" max="0.6" step="0.01" value="0.40"></label>
-    <label class="r">Width <b id="orbWV"></b><input type="range" id="orbW" min="0.25" max="0.48" step="0.01" value="0.40"></label>
-    <label class="r">Tilt <b id="orbTV"></b><input type="range" id="orbT" min="0.02" max="0.14" step="0.005" value="0.07"></label>
+    <label class="r">Width <b id="orbWV"></b><input type="range" id="orbW" min="0.25" max="0.65" step="0.01" value="0.40"></label>
+    <label class="r">Tilt <b id="orbTV"></b><input type="range" id="orbT" min="0.02" max="0.22" step="0.005" value="0.07"></label>
     <label class="r">Speed <b id="orbSV"></b><input type="range" id="orbS" min="0" max="1.2" step="0.05" value="0.5"></label>
   </div>
 
@@ -260,7 +270,7 @@ const S = {
   words: [], groups: [], masks: [], scanned: false, busy: false, blob: null,
   capOn: true, capY: 0.68,
   bold: { y: 0.38, size: 1, list: '' },
-  orbit: { y: 0.40, rx: 0.40, ry: 0.07, speed: 0.5, items: [] },
+  orbit: { y: 0.40, rx: 0.40, ry: 0.07, speed: 0.5, items: [], mode: 'mine', capSize: 1 },
   news: { headline: '', sub: '', tag: 'BREAKING NEWS', ticker: '', live: true, size: 1, w: 0.92, y: 0.58, img: null, imgUrl: '' },
   exporting: false,
 };
@@ -619,7 +629,83 @@ function drawBox(it, k, shade) {
   if (shade > 0) { rrect(X, x, y, b.w, b.h, b.mode === 'text' && b.lines.length < 2 ? b.h / 2 : rad); X.fillStyle = `rgba(0,0,0,${shade})`; X.fill(); }
   X.restore();
 }
+/* ---------- Orbit with auto captions ----------
+   Each sentence is cut into boxes of at most 3 lines, and a box never mixes two sentences.
+   The newest 3 boxes circle you; the oldest one shrinks away when a new one pops in. */
+let capCache = { words: null, boxes: [] }, capCtx = null;
+function capBoxes() {
+  if (capCache.words === S.words) return capCache.boxes;
+  if (!capCtx) capCtx = document.createElement('canvas').getContext('2d');
+  capCtx.font = `800 50px ${FAM_UI}`;
+  const boxes = []; let cur = [];
+  const close = () => { if (cur.length) boxes.push({ ix: cur, s: S.words[cur[0]].s, e: S.words[cur[cur.length - 1]].e, text: cur.map(i => S.words[i].w).join(' ') }); cur = []; };
+  S.words.forEach((w, i) => {
+    if (w.phrase) return;
+    const tryIx = cur.concat(i), text = tryIx.map(j => S.words[j].w).join(' ');
+    if (cur.length && wrapLines(capCtx, text, 420, 99).length > 3) close();
+    cur.push(i);
+    if (/[.!?…]["'”’)]*$/.test(w.w)) close();       // a full stop ends the box
+  });
+  close();
+  capCache = { words: S.words, boxes };
+  return boxes;
+}
+function drawCapBox(b, k, shade, t) {
+  const s = S.orbit.capSize, font = 50 * k * s, pad = 26 * k * s, maxW = 420 * k * s, col = S.color, ink = inkOn(col);
+  X.font = `800 ${font}px ${FAM_UI}`;
+  const lines = wrapLines(X, b.text, maxW, 3), lh = font * 1.15;
+  const w = Math.max(...lines.map(l => X.measureText(l).width)) + pad * 2.2, h = lines.length * lh + pad * 1.2, x = -w / 2, y = -h / 2;
+  X.save();
+  X.shadowColor = 'rgba(0,0,0,0.35)'; X.shadowBlur = 24 * k; X.shadowOffsetY = 8 * k;
+  rrect(X, x, y, w, h, lines.length > 1 ? 22 * k * s : h / 2); X.fillStyle = col; X.fill();
+  X.shadowColor = 'transparent'; X.textBaseline = 'top'; X.textAlign = 'left';
+  const space = X.measureText(' ').width; let wi = 0;
+  lines.forEach((l, li) => {
+    const parts = l.split(' '), lw = X.measureText(l).width; let lx = -lw / 2;
+    parts.forEach(p => {
+      const word = S.words[b.ix[Math.min(wi, b.ix.length - 1)]];
+      X.fillStyle = ink; X.globalAlpha = !word || t >= word.s - 0.02 ? 1 : 0.4;   // words light up as you say them
+      X.fillText(p, lx, y + pad * 0.6 + li * lh); lx += X.measureText(p).width + space; wi++;
+    });
+  });
+  X.globalAlpha = 1;
+  if (shade > 0) { rrect(X, x, y, w, h, lines.length > 1 ? 22 * k * s : h / 2); X.fillStyle = `rgba(0,0,0,${shade})`; X.fill(); }
+  X.restore();
+}
+function drawOrbitAuto(src, t, W, H, r) {
+  const k = W / 1080, O = S.orbit, boxes = capBoxes();
+  X.drawImage(src, ...r);
+  X.fillStyle = 'rgba(0,0,0,0.22)'; X.fillRect(0, 0, W, H);
+  let c = -1; boxes.forEach((b, i) => { if (b.s - 0.1 <= t) c = i; });
+  const cx = W / 2, cy = H * O.y, rx = W * O.rx, ry = H * O.ry, placed = [];
+  for (let i = Math.max(0, c - 3); i <= c; i++) {
+    const b = boxes[i], age = c - i;
+    let sc = easeOutBack((t - b.s + 0.1) / 0.45);
+    if (age === 3) sc *= 1 - Math.min(1, (t - boxes[c].s + 0.1) / 0.35);   // the oldest shrinks away
+    sc *= [1, 0.82, 0.68, 0.6][age];                                     // older boxes get smaller, so the newest one leads
+    if (sc <= 0.02) continue;
+    const a = (i % 3) / 3 * Math.PI * 2 + t * O.speed + Math.PI / 2, depth = Math.sin(a);
+    placed.push({ b, x: cx + Math.cos(a) * rx, y: cy + depth * ry, depth, sc });
+  }
+  const draw = p => {
+    const near = (p.depth + 1) / 2, scale = (0.72 + 0.36 * near) * p.sc;
+    // keep the whole box on screen, even when the circle is wide
+    X.font = `800 ${50 * k * O.capSize}px ${FAM_UI}`;
+    const bw = (Math.max(...wrapLines(X, p.b.text, 420 * k * O.capSize, 3).map(l => X.measureText(l).width)) + 57 * k * O.capSize) * scale / 2, m = 24 * k;
+    p.x = bw * 2 + m * 2 >= W ? W / 2 : Math.min(W - bw - m, Math.max(bw + m, p.x));
+    X.save(); X.translate(p.x, p.y); X.scale(scale, scale); drawCapBox(p.b, k, (1 - near) * 0.35, t); X.restore();
+  };
+  placed.filter(p => p.depth < 0).sort((a, b) => a.depth - b.depth).forEach(draw);
+  drawPerson(src, r, t, W, H);
+  placed.filter(p => p.depth >= 0).sort((a, b) => a.depth - b.depth).forEach(draw);
+  if (!boxes.length && !S.exporting) {
+    X.fillStyle = 'rgba(0,0,0,.55)'; rrect(X, W * .12, H * .82, W * .76, 90 * k, 20 * k); X.fill();
+    X.fillStyle = '#fff'; X.font = `700 ${34 * k}px ${FAM_UI}`; X.textAlign = 'center'; X.textBaseline = 'middle';
+    X.fillText(S.kind === 'photo' ? 'Auto captions need a talking video' : 'Waiting for what you say…', W / 2, H * .82 + 45 * k);
+  }
+}
 function drawOrbit(src, t, W, H, r) {
+  if (S.orbit.mode === 'auto') return drawOrbitAuto(src, t, W, H, r);
   const k = W / 1080, O = S.orbit;
   X.drawImage(src, ...r);
   X.fillStyle = 'rgba(0,0,0,0.22)'; X.fillRect(0, 0, W, H);
@@ -758,7 +844,7 @@ function seekPreview(t) { if (S.kind === 'video' && pv) { pv.currentTime = Math.
 /* drag on the preview to move the style; pinch to make it bigger or smaller */
 const ptr = new Map(); let gesture = null;
 function target() {
-  if (S.style === 'orbit') return { get y() { return S.orbit.y; }, set y(v) { S.orbit.y = v; }, get s() { return S.orbit.rx; }, set s(v) { S.orbit.rx = v; }, ymin: 0.2, ymax: 0.6, smin: 0.25, smax: 0.48 };
+  if (S.style === 'orbit') return { get y() { return S.orbit.y; }, set y(v) { S.orbit.y = v; }, get s() { return S.orbit.rx; }, set s(v) { S.orbit.rx = v; }, ymin: 0.2, ymax: 0.6, smin: 0.25, smax: 0.65 };
   if (S.style === 'news') return { get y() { return S.news.y; }, set y(v) { S.news.y = v; }, get s() { return S.news.size; }, set s(v) { S.news.size = v; }, ymin: 0.2, ymax: 0.72, smin: 0.6, smax: 1.6 };
   return { get y() { return S.bold.y; }, set y(v) { S.bold.y = v; }, get s() { return S.bold.size; }, set s(v) { S.bold.size = v; }, ymin: 0.2, ymax: 0.6, smin: 0.5, smax: 1.4 };
 }
@@ -818,7 +904,7 @@ const SL = [
   ['orbY', () => S.orbit.y, v => S.orbit.y = v, pct], ['orbW', () => S.orbit.rx, v => S.orbit.rx = v, v => pct(v * 2)],
   ['orbT', () => S.orbit.ry, v => S.orbit.ry = v, pct], ['orbS', () => S.orbit.speed, v => S.orbit.speed = v, v => v ? v.toFixed(2) + '×' : 'Still'],
   ['nS', () => S.news.size, v => S.news.size = v, pct], ['nW', () => S.news.w, v => S.news.w = v, pct], ['nY', () => S.news.y, v => S.news.y = v, pct],
-  ['capY', () => S.capY, v => S.capY = v, pct],
+  ['capY', () => S.capY, v => S.capY = v, pct], ['orbC', () => S.orbit.capSize, v => S.orbit.capSize = v, pct],
 ];
 SL.forEach(([id, get, set, fmt]) => { $(id).oninput = e => { set(+e.target.value); $(id + 'V').textContent = fmt(+e.target.value); }; });
 function syncSliders() { SL.forEach(([id, get, , fmt]) => { $(id).value = get(); $(id + 'V').textContent = fmt(get()); }); }
@@ -848,7 +934,7 @@ function renderBoxes() {
       <label class="btn sm">${it.img ? 'Change picture' : 'Add picture'}<input type="file" accept="image/*" aria-label="Picture for box ${i + 1}"></label>
       ${it.img ? '<button class="btn sm bad" data-a="nopic">Remove picture</button>' : ''}</div>
       <textarea placeholder="Text for this box (optional)" aria-label="Text for box ${i + 1}"></textarea>
-      <label class="r">Box size <b>${pct(it.size)}</b><input type="range" min="0.5" max="2" step="0.05" value="${it.size}"></label>
+      <label class="r">Box size <b>${pct(it.size)}</b><input type="range" min="0.5" max="3" step="0.05" value="${it.size}"></label>
       <div class="row"><button class="btn sm bad" data-a="del">Delete box</button></div>`;
     const ta = d.querySelector('textarea'); ta.value = it.text; ta.oninput = () => { it.text = ta.value; ready(); };
     const rg = d.querySelector('input[type=range]'); rg.oninput = () => { it.size = +rg.value; rg.previousElementSibling.textContent = pct(it.size); };
@@ -863,6 +949,17 @@ function renderBoxes() {
   $('addBox').hidden = S.orbit.items.length >= 8;
 }
 $('addBox').onclick = () => { S.orbit.items.push(newBox()); renderBoxes(); };
+// Orbit can circle your own boxes, or your captions (what you say), each sentence in boxes of up to 3 lines
+function setOrbMode(m) {
+  S.orbit.mode = m;
+  $('orbMode').querySelectorAll('.pill').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
+  $('mineBox').hidden = m !== 'mine'; $('autoBox').hidden = m !== 'auto';
+  if (m === 'auto') $('autoNote').textContent = S.kind === 'photo'
+    ? 'Auto captions need a video where you talk. For a photo, use My own boxes.'
+    : 'What you say goes into boxes that circle you. Each box holds up to 3 lines from one sentence, and the words light up as you say them.';
+  ready();
+}
+$('orbMode').querySelectorAll('.pill').forEach(b => b.onclick = () => setOrbMode(b.dataset.m));
 
 /* ================= picking a video or photo ================= */
 let scanToken = 0;
@@ -926,10 +1023,10 @@ function recorderFor(stream) {
 $('make').onclick = async () => {
   if (S.busy || !S.kind) return;
   if (!window.MediaRecorder || !cv.captureStream) return toast('This browser cannot record video. Open Umacut in Safari or Chrome.', 5000);
-  const empty = S.style === 'orbit' ? !S.orbit.items.some(it => it.text.trim() || it.img)
+  const empty = S.style === 'orbit' ? (S.orbit.mode === 'auto' ? !capBoxes().length : !S.orbit.items.some(it => it.text.trim() || it.img))
     : S.style === 'news' ? !S.news.headline.trim()
     : !S.words.some(w => w.big);
-  if (empty) { show('edit'); return toast(S.style === 'orbit' ? 'Add text or a picture to a box first.' : S.style === 'news' ? 'Type your headline first.' : S.kind === 'photo' ? 'Type the words to show first.' : 'Pick at least one big word in Words first.', 4000); }
+  if (empty) { show('edit'); return toast(S.style === 'orbit' ? (S.orbit.mode === 'auto' ? 'No talking found yet. Check Words, or use My own boxes.' : 'Add text or a picture to a box first.') : S.style === 'news' ? 'Type your headline first.' : S.kind === 'photo' ? 'Type the words to show first.' : 'Pick at least one big word in Words first.', 4000); }
   S.busy = true; S.exporting = true; ready(); closeSheets();
   $('making').hidden = false; bar('prog', 0);
   const outC = cv; cv.width = S.w; cv.height = S.h;
