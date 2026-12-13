@@ -5,8 +5,16 @@
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   const send = (code, obj) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(obj)); };
-  if (req.method !== 'POST') return send(405, { error: 'post_only' });
   const key = process.env.GROQ_API_KEY;
+  // GET ?check=1 only says whether the key works (it never shows the key)
+  if (req.method === 'GET' && /check=1/.test(req.url || '')) {
+    if (!key) return send(200, { key: 'missing' });
+    try {
+      const r = await fetch('https://api.groq.com/openai/v1/models', { headers: { Authorization: 'Bearer ' + key } });
+      return send(200, { key: r.ok ? 'works' : 'rejected', status: r.status });
+    } catch (e) { return send(200, { key: 'unreachable' }); }
+  }
+  if (req.method !== 'POST') return send(405, { error: 'post_only' });
   if (!key) return send(503, { error: 'no_key' });
   try {
     // collect the uploaded sound (Vercel allows up to 4.5 MB)
