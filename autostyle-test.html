@@ -193,15 +193,17 @@ function setupCanvases() {
   out = mk(S.w, S.h); octx = out.getContext('2d');
   tsOffset = lastTs + 1; cutMs = 0; cutCount = 0; frameNo = 0; drawMs = 0; composeMs = 0;
 }
-function drawCover(draw, sw, sh) {               // fill the 9:16 frame, cropping the sides
-  const k = Math.max(S.w / sw, S.h / sh), dw = sw * k, dh = sh * k;
-  draw((S.w - dw) / 2, (S.h - dh) / 2, dw, dh);
+function drawCover(draw, sw, sh, W = S.w, H = S.h) { // fill the 9:16 frame, cropping the sides
+  const k = Math.max(W / sw, H / sh), dw = sw * k, dh = sh * k;
+  draw((W - dw) / 2, (H - dh) / 2, dw, dh);
 }
-function composeFrame(tsMs) {
+function composeFrame(tsMs, drawSmall) {
   // 1. cut out the person (every frame, or every 2nd frame)
   if (frameNo % S.step === 0) {
     const t0 = performance.now();
-    smctx.drawImage(src, 0, 0, small.width, small.height);
+    // the model reads a small copy made straight from the video frame,
+    // so it doesn't have to wait for the big frame to finish drawing
+    drawSmall(smctx, small.width, small.height);
     // the cutout model needs times that only ever go up, even across test runs
     const ts = Math.max(lastTs + 1, tsOffset + Math.round(tsMs)); lastTs = ts;
     const res = segmenter.segmentForVideo(small, ts);
@@ -237,7 +239,7 @@ $('fast').onclick = async () => {
     await loadCutout();
     const MB = await import(`https://cdn.jsdelivr.net/npm/mediabunny@${MB_VER}/dist/bundles/mediabunny.min.mjs`);
     setupCanvases();
-    status('Saving the fast way…'); prog(0);
+    status(`Saving the fast way at ${S.w} x ${S.h}, ${S.step === 1 ? 'every frame' : 'every 2nd frame'}…`); prog(0);
     const t0 = performance.now();
     const input = new MB.Input({ source: new MB.BlobSource(S.file), formats: MB.ALL_FORMATS });
     const output = new MB.Output({ format: new MB.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new MB.BufferTarget() });
@@ -252,13 +254,13 @@ $('fast').onclick = async () => {
           sctx.clearRect(0, 0, S.w, S.h);
           drawCover((x, y, w, h) => sample.draw(sctx, x, y, w, h), sample.displayWidth, sample.displayHeight);
           drawMs += performance.now() - d0;
-          return composeFrame(sample.timestamp * 1000);
+          return composeFrame(sample.timestamp * 1000, (c, W, H) => drawCover((x, y, w, h) => sample.draw(c, x, y, w, h), sample.displayWidth, sample.displayHeight, W, H));
         },
       },
     });
     if (!conv.isValid) throw new Error('This video cannot be converted here: ' + conv.discardedTracks.map(d => d.reason).join(', '));
     running = true;
-    conv.onProgress = p => { if (!running) return; prog(p); status(`Saving the fast way… ${Math.round(p * 100)}%`); };
+    conv.onProgress = p => { if (!running) return; prog(p); status(`Saving the fast way at ${S.w} x ${S.h}… ${Math.round(p * 100)}%`); };
     await conv.execute();
     running = false;
     const secs = (performance.now() - t0) / 1000;
@@ -291,7 +293,7 @@ $('old').onclick = async () => {
     const draw = () => {
       sctx.clearRect(0, 0, S.w, S.h);
       drawCover((x, y, w, h) => sctx.drawImage(v, x, y, w, h), v.videoWidth, v.videoHeight);
-      composeFrame(v.currentTime * 1000);
+      composeFrame(v.currentTime * 1000, (c, W, H) => drawCover((x, y, w, h) => c.drawImage(v, x, y, w, h), v.videoWidth, v.videoHeight, W, H));
       prog(v.currentTime / (v.duration || 1));
     };
     const loop = 'requestVideoFrameCallback' in v
@@ -318,7 +320,7 @@ function done(kind, secs, blob, hasSound) {
     speed: S.dur ? (S.dur / secs).toFixed(2) + 'x the video length' : '-',
     frames, cut: avgCut.toFixed(1) + ' ms per cutout (' + delegate + ')',
     model: (modelMs / 1000).toFixed(1) + ' s (not counted in save time)',
-    split: `cutout ${(cutMs / 1000).toFixed(1)} s, drawing ${((drawMs + composeMs) / 1000).toFixed(1)} s, reading and packing video ${Math.max(0, secs - (cutMs + drawMs + composeMs) / 1000).toFixed(1)} s`,
+    split: `cutout ${(cutMs / 1000).toFixed(1)} s, everything else (reading, drawing, packing video) ${Math.max(0, secs - cutMs / 1000).toFixed(1)} s`,
     mb: (blob.size / 1e6).toFixed(1) + ' MB',
     sound: hasSound === null ? 'unknown' : hasSound ? 'yes' : 'no',
   });
