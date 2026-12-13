@@ -563,7 +563,7 @@ function drawBold(src, t, W, H, r) {
     X.restore();
   } else if (!S.exporting && !S.words.some(w => w.big)) {
     X.save(); X.globalAlpha = 0.5; X.font = `${90 * k}px ${FAM_BIG}`; X.textAlign = 'center'; X.textBaseline = 'middle';
-    X.fillStyle = S.color; X.fillText(S.kind === 'photo' ? 'TYPE WORDS IN EDIT' : 'WORDS GO HERE', W / 2, H * S.bold.y); X.restore();
+    X.fillStyle = S.color; X.fillText(S.kind === 'photo' ? 'TAP TO TYPE WORDS' : 'PICK WORDS IN WORDS', W / 2, H * S.bold.y); X.restore();
   }
   drawPerson(src, r, t, W, H);
   X.restore();
@@ -653,7 +653,7 @@ function newsLayout(W, H) {
   const tag = (N.tag || '').toUpperCase().trim(), tagW = tag ? X.measureText(tag).width + 44 * k * s : 0, tagH = tag ? 72 * k * s : 0;
   const hs = 54 * k * s, ss = 32 * k * s, pad = 26 * k * s;
   X.font = `800 ${hs}px ${FAM_UI}`;
-  const head = N.headline.trim() || (S.exporting ? '' : 'Type your headline in Edit');
+  const head = N.headline.trim() || (S.exporting ? '' : 'Tap here to type your headline');
   const textX = 34 * k * s;
   let imgSide = 0;
   // the picture sits on the left of the headline box, as tall as the box
