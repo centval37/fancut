@@ -205,6 +205,419 @@ let uid = 1; const nid = () => 'n' + (uid++);
    A template is a list of scenes. Each scene has a length, how it comes in (transition),
    a camera move, a filter, a background, and layers (text, pictures, lists, your video, effects).
    Times are in seconds from the start of the scene. x and y are 0..1 across and down the screen. */
+/* Short helpers so each topic template below reads like a storyboard.
+   tx = a text box, fxl = an effect over the screen, picl = a picture, medl = your video in a frame,
+   scn = one scene (name, seconds, how it comes in, background, camera, filter, layers). */
+const tx = (st, text, x, y, o = {}) => Object.assign({ kind: 'text', st, text, x, y, size: 1, color: '#ffffff', at: 0, anim: 'pop', loop: 'none', label: 'Text' }, o);
+const fxl = (fx, o = {}) => Object.assign({ kind: 'fx', fx, size: 1, speed: 1, label: 'Effect' }, o);
+const picl = (art, x, y, o = {}) => Object.assign({ kind: 'pic', art, frame: 'polaroid', x, y, w: .52, rot: 0, size: 1, at: .2, anim: 'drop', loop: 'sway', label: 'Picture' }, o);
+const medl = (frame, x, y, o = {}) => Object.assign({ kind: 'media', frame, x, y, w: .7, h: .4, rot: 0, size: 1, at: 0, anim: 'pop', loop: 'float', label: 'Your video' }, o);
+const CAM_AMT = { none: 0, in: .1, out: .1, punch: .12, beat: .06, dolly: .25, shake: .05, pan: .1 };
+const scn = (name, dur, trans, bg, cam, look, layers, extra = {}) => Object.assign({
+  name, dur, trans: { type: trans, dur: .4 },
+  bg: bg === 'media' ? { kind: 'media' } : { kind: 'grad', c1: bg[0], c2: bg[1], deco: bg[2] || 'bokeh' },
+  cam: typeof cam === 'string' ? { type: cam, amt: CAM_AMT[cam], punch: [] } : cam, look, layers
+}, extra);
+const followEnd = (bg, line, fill, extra = []) => scn('Ending', 3.2, 'spin', bg, 'none', 'none', [
+  fxl('confetti', { at: .3, label: 'Confetti' }),
+  medl('circle', .5, .3, { w: .44, h: .44, loop: 'pulse', label: 'Your video (circle)' }),
+  tx('big', line, .5, .58, { size: 1.05, fill, anim: 'words', gap: .18, label: 'Ending line' }),
+  { kind: 'follow', text: 'Follow', done: 'Following', x: .5, y: .78, size: 1.4, fill: '#fe2c55', at: 1.2, anim: 'pop', loop: 'none', label: 'Follow button' },
+  ...extra]);
+
+const TOPIC_TEMPLATES = [
+  /* ---------- Christmas ---------- */
+  { id: 'xmas-countdown', name: 'Christmas Countdown', cat: 'Christmas', music: 'xmas',
+    about: 'Days to go, a chat with friends, your plans as a list and a glowing ending.',
+    scenes: [
+      scn('Hook', 3, 'cut', 'media', { type: 'punch', amt: .14, punch: [.6, 1.8] }, 'warm', [
+        fxl('lights', { y: .03, label: 'String lights' }), fxl('snow', { label: 'Snow' }),
+        tx('counter', '12', .5, .2, { size: 1.6, color: '#ffd166', fill: '#3b0a0a', anim: 'stamp', label: 'Days number' }),
+        tx('big', 'DAYS TO CHRISTMAS', .5, .78, { size: .95, fill: '#d62828', at: .4, anim: 'words', gap: .15, label: 'Big title' })]),
+      scn('Group chat', 3.4, 'slide', ['#0b3d2e', '#14532d'], 'none', 'none', [
+        fxl('snow', { size: .6, label: 'Snow' }),
+        tx('tag', 'THE FAMILY CHAT', .5, .13, { fill: '#d62828', label: 'Small label' }),
+        { kind: 'chat', mode: 'stack', items: ['Who is cooking this year?', 'Not me again', 'I will bring the drinks', 'Deal!!'], x: .5, y: .52, w: .84, size: 1, fill: '#34d27b', left: '#f1f5f9', gap: .6, at: .2, anim: 'fade', loop: 'none', label: 'Chat bubbles' }]),
+      scn('My plans', 3.6, 'zoom', ['#7f1d1d', '#3b0a0a'], 'in', 'none', [
+        fxl('snow', { size: .6, label: 'Snow' }),
+        picl('tree', .5, .3, { w: .46, rot: -4, label: 'Picture' }),
+        tx('serif', 'before the 25th', .5, .55, { size: 1.05, color: '#ffd166', anim: 'rise', at: .4, label: 'Heading' }),
+        { kind: 'list', items: ['Buy the gifts', 'Decorate the tree', 'Call grandma'], x: .5, y: .73, w: .8, size: 1, color: '#ffffff', fill: '#34d27b', at: .7, gap: .45, anim: 'rise', loop: 'none', label: 'Checklist' }]),
+      scn('Ready?', 2.8, 'flash', 'media', 'dolly', 'warm', [
+        fxl('sparkle', { x: .5, y: .5, at: .3, label: 'Sparkles' }),
+        { kind: 'bar', text: 'CHRISTMAS MOOD', done: 'FULLY LOADED', to: 100, len: 1.8, x: .5, y: .8, w: .74, size: 1, fill: '#d62828', color: '#ffffff', at: .2, anim: 'pop', loop: 'none', label: 'Progress bar' }], { dim: .25 }),
+      scn('Ending', 3.2, 'spin', ['#3b0a0a', '#a31d1d'], 'none', 'none', [
+        fxl('confetti', { at: .3, label: 'Confetti' }), fxl('snow', { size: .6, label: 'Snow' }),
+        medl('circle', .5, .3, { w: .44, h: .44, loop: 'pulse', label: 'Your video (circle)' }),
+        tx('neon', 'see you on the 25th', .5, .58, { size: .95, color: '#ffd166', anim: 'flip', at: .4, label: 'Neon line' }),
+        { kind: 'follow', text: 'Follow', done: 'Following', x: .5, y: .76, size: 1, fill: '#d62828', at: 1.1, anim: 'pop', loop: 'none', label: 'Follow button' }])
+    ] },
+
+  /* ---------- Football ---------- */
+  { id: 'fb-matchday', name: 'Match Day Hype', cat: 'Football', music: 'trap',
+    about: 'Match day wall, home versus away, your prediction, a fan chat and the score.',
+    scenes: [
+      scn('Match day', 2.8, 'cut', ['#052e16', '#166534'], 'beat', 'none', [
+        fxl('wall', { text: 'MATCH DAY', op: .18, color: '#ffffff', label: 'Headline wall' }),
+        picl('ball', .5, .42, { frame: 'none', w: .46, anim: 'spinIn', loop: 'spin', label: 'Ball' }),
+        tx('big', 'MATCH DAY', .5, .72, { size: 1.35, fill: '#16a34a', anim: 'glitch', at: .3, loop: 'shake', label: 'Big title' })]),
+      scn('Versus', 3.2, 'whip', ['#111827', '#1f2937'], 'none', 'none', [
+        { kind: 'link', a: 'HOME', b: 'AWAY', mid: 'VS', c1: '#ffffff', c2: '#2563eb', fill: '#facc15', x: .5, y: .38, w: .86, size: 1, at: .1, anim: 'fade', loop: 'none', label: 'Home vs away' },
+        tx('tag', 'SATURDAY · 5:30 PM', .5, .58, { fill: '#facc15', color: '#111111', at: 1, label: 'Kick-off time' }),
+        { kind: 'glass', text: 'Big game tonight', sub: 'Top of the table is on the line.', x: .5, y: .74, w: .8, size: 1, color: '#ffffff', at: 1.4, anim: 'rise', loop: 'float', label: 'Glass card' }]),
+      scn('My prediction', 3.2, 'zoom', 'media', { type: 'punch', amt: .16, punch: [.5, 1.6] }, 'pop', [
+        tx('tag', 'MY PREDICTION', .5, .13, { fill: '#16a34a', label: 'Small label' }),
+        tx('counter', '2 - 1', .5, .24, { size: 1.4, color: '#facc15', fill: '#052e16', anim: 'stamp', at: .3, label: 'Score' }),
+        tx('pill', 'and the winner scores late', .5, .82, { color: '#111111', fill: '#ffffff', hi: '#facc15', anim: 'karaoke', gap: .28, at: .5, label: 'Word highlight' })]),
+      scn('Fan chat', 3.4, 'slide', ['#0f172a', '#1e293b'], 'none', 'none', [
+        tx('tag', 'THE FANS RIGHT NOW', .5, .13, { fill: '#dc2626', label: 'Small label' }),
+        { kind: 'chat', mode: 'orbit', items: ['We win this easily', 'Not with that defence', 'Same team again?', 'Cannot wait!'], x: .5, y: .5, w: .84, size: 1, fill: '#16a34a', left: '#e5e7eb', gap: .55, at: .1, anim: 'fade', loop: 'none', label: 'Chat going round' },
+        medl('circle', .5, .5, { w: .34, h: .34, loop: 'pulse', label: 'Your video (circle)' })]),
+      followEnd(['#052e16', '#16a34a'], 'WHO WINS?', '#facc15', [fxl('sparkle', { x: .5, y: .3, at: .5, label: 'Sparkles' })])
+    ] },
+  { id: 'fb-top3', name: 'Top 3 Players', cat: 'Football', music: 'epic',
+    about: 'A magazine cover hook, three ranked players with your clips, and a vote at the end.',
+    scenes: [
+      scn('Cover', 3, 'cut', 'media', 'dolly', 'halftone', [
+        fxl('mag', { text: 'TOP 3', sub: 'PLAYERS OF THE SEASON', items: ['GOALS who scored the most', 'SURPRISE the pick nobody saw', 'SHOCK number one will shock you'], color: '#16a34a', fill: '#16a34a', at: .1, label: 'Magazine cover' })]),
+      scn('Number 3', 3, 'whip', ['#052e16', '#14532d'], 'in', 'none', [
+        tx('counter', '#3', .5, .14, { size: 1.3, color: '#facc15', fill: '#052e16', anim: 'stamp', label: 'Rank' }),
+        medl('cutout', .5, .44, { w: .66, h: .4, rot: -4, anim: 'stamp', loop: 'sway', label: 'Your video (cutout)' }),
+        tx('marker', 'Player name', .5, .72, { color: '#111111', fill: '#facc15', at: .6, anim: 'rise', label: 'Player name' }),
+        tx('pill', '18 goals · 9 assists', .5, .82, { size: .85, color: '#111111', fill: '#ffffff', at: .9, anim: 'rise', label: 'Stats' })]),
+      scn('Number 2', 3, 'slide', ['#1e1b4b', '#312e81'], 'out', 'none', [
+        tx('counter', '#2', .5, .14, { size: 1.3, color: '#facc15', fill: '#1e1b4b', anim: 'stamp', label: 'Rank' }),
+        medl('cutout', .5, .44, { w: .66, h: .4, rot: 4, anim: 'stamp', loop: 'sway', label: 'Your video (cutout)' }),
+        tx('marker', 'Player name', .5, .72, { color: '#111111', fill: '#a5b4fc', at: .6, anim: 'rise', label: 'Player name' }),
+        tx('pill', '21 goals · 6 assists', .5, .82, { size: .85, color: '#111111', fill: '#ffffff', at: .9, anim: 'rise', label: 'Stats' })]),
+      scn('Number 1', 3.4, 'flash', 'media', { type: 'punch', amt: .18, punch: [.4, 1.4, 2.4] }, 'pop', [
+        fxl('leak', { size: .8, label: 'Light leaks' }),
+        picl('trophy', .84, .33, { frame: 'none', w: .28, anim: 'pop', loop: 'bounce', at: .1, label: 'Trophy' }),
+        tx('big', 'NUMBER 1', .5, .2, { size: 1.3, fill: '#ca8a04', anim: 'zoom', at: .2, loop: 'pulse', label: 'Big title' }),
+        tx('sticker', 'Player name', .5, .82, { color: '#111111', fill: '#ffffff', rot: -4, at: .8, label: 'Player name' }),
+        fxl('sparkle', { x: .5, y: .45, at: .6, label: 'Sparkles' })]),
+      followEnd(['#052e16', '#ca8a04'], 'WHO IS YOUR NUMBER 1?', '#16a34a')
+    ] },
+
+  /* ---------- Tech ---------- */
+  { id: 'tech-review', name: 'Gadget Review', cat: 'Tech', music: 'house',
+    about: 'Unboxing hook, the specs on a glass card, pros and cons, a score and your verdict.',
+    scenes: [
+      scn('Hook', 2.8, 'cut', 'media', { type: 'punch', amt: .14, punch: [.5, 1.7] }, 'cool', [
+        tx('tag', 'HONEST REVIEW', .5, .12, { fill: '#2563eb', label: 'Small label' }),
+        tx('big', 'IS IT WORTH IT?', .5, .8, { size: 1.1, fill: '#2563eb', anim: 'words', gap: .16, label: 'Big title' })]),
+      scn('The phone', 3.4, 'zoom', ['#020617', '#1e3a8a'], 'none', 'none', [
+        medl('phone', .5, .36, { w: .5, h: .5, anim: 'slideU', loop: 'float', label: 'Your video (phone)' }),
+        { kind: 'glass', text: '6.7 inch screen', sub: 'Two-day battery, 50 MP camera, 256 GB.', x: .5, y: .76, w: .82, size: 1, color: '#ffffff', at: .9, anim: 'rise', loop: 'float', label: 'Specs card' }]),
+      scn('Pros and cons', 3.6, 'slide', ['#0f172a', '#1e293b'], 'none', 'none', [
+        tx('serif', 'the good bits', .5, .16, { size: 1.05, color: '#93c5fd', anim: 'rise', label: 'Heading' }),
+        { kind: 'list', items: ['Battery lasts all day', 'Camera is sharp at night', 'Fast charging'], x: .5, y: .38, w: .82, size: 1, color: '#ffffff', fill: '#22c55e', at: .3, gap: .4, anim: 'rise', loop: 'none', label: 'Pros' },
+        tx('pill', 'but it gets warm when gaming', .5, .72, { color: '#ffffff', fill: '#dc2626', at: 1.8, anim: 'pop', label: 'The catch' })]),
+      scn('Score', 3, 'flash', 'media', 'dolly', 'none', [
+        { kind: 'bar', text: 'MY SCORE', done: '8.5 / 10', to: 85, len: 1.6, x: .5, y: .78, w: .76, size: 1, fill: '#2563eb', color: '#ffffff', at: .2, anim: 'pop', loop: 'none', label: 'Score bar' },
+        fxl('glitch', { label: 'Glitch' })], { dim: .3 }),
+      followEnd(['#020617', '#2563eb'], 'BUY IT OR SKIP?', '#2563eb', [picl('chip', .84, .12, { frame: 'none', w: .22, anim: 'pop', loop: 'float', at: .6, label: 'Chip' })])
+    ] },
+  { id: 'tech-news', name: 'Tech News Flash', cat: 'Tech', music: 'news',
+    about: 'Breaking label, headline wall, the story in three lines, the old way versus the new way.',
+    scenes: [
+      scn('Breaking', 2.8, 'cut', ['#1e1b4b', '#4c1d95'], 'shake', 'neon', [
+        fxl('wall', { text: 'BREAKING', op: .16, color: '#c4b5fd', label: 'Headline wall' }),
+        picl('chip', .5, .38, { frame: 'none', w: .42, anim: 'spinIn', loop: 'float', label: 'Chip' }),
+        tx('big', 'AI JUST CHANGED', .5, .66, { size: 1.05, fill: '#7c3aed', anim: 'glitch', at: .3, label: 'Big title' }),
+        tx('outline', 'EVERYTHING', .5, .76, { size: 1.2, color: '#ffffff', anim: 'flip', at: .8, label: 'Hollow word' })]),
+      scn('The story', 3.6, 'whip', 'media', 'in', 'cool', [
+        tx('tag', 'WHAT HAPPENED', .5, .12, { fill: '#7c3aed', label: 'Small label' }),
+        tx('pill', 'A new app writes your whole video for you', .5, .8, { size: .9, color: '#111111', fill: '#ffffff', hi: '#c4b5fd', anim: 'karaoke', gap: .26, at: .3, label: 'Word highlight' })], { dim: .15 }),
+      scn('Old vs new', 3, 'slide', 'media', 'none', 'none', [
+        fxl('split', { a: 'OLD WAY', b: 'NEW WAY', pos: .5, at: .2, label: 'Before and after' })]),
+      scn('Reactions', 3.4, 'zoom', ['#0f172a', '#312e81'], 'none', 'none', [
+        tx('tag', 'PEOPLE ARE SAYING', .5, .13, { fill: '#7c3aed', label: 'Small label' }),
+        { kind: 'chat', mode: 'stack', items: ['This is wild', 'My job is safe right?', 'Where do I download it'], x: .5, y: .5, w: .84, size: 1, fill: '#7c3aed', left: '#e5e7eb', gap: .6, at: .2, anim: 'fade', loop: 'none', label: 'Chat bubbles' }]),
+      followEnd(['#1e1b4b', '#7c3aed'], 'FOLLOW FOR DAILY TECH', '#7c3aed')
+    ] },
+
+  /* ---------- Health ---------- */
+  { id: 'health-habits', name: '5 Morning Habits', cat: 'Health', music: 'ambient',
+    about: 'A calm hook, five numbered habits with drawings, and a soft ending.',
+    scenes: [
+      scn('Hook', 3, 'fade', 'media', 'in', 'warm', [
+        fxl('leak', { size: .7, label: 'Light leaks' }),
+        tx('big', '5 HABITS', .5, .15, { size: 1.2, fill: '#15803d', anim: 'words', gap: .2, label: 'Big title' }),
+        tx('pill', 'that changed my mornings', .5, .8, { color: '#14532d', fill: '#dcfce7', hi: '#86efac', anim: 'karaoke', gap: .3, at: .4, label: 'Word highlight' })]),
+      scn('Habits 1-2', 3.4, 'slide', ['#ecfccb', '#bbf7d0'], 'none', 'none', [
+        picl('drop', .3, .3, { w: .42, rot: -5, label: 'Picture 1' }),
+        picl('sun', .7, .34, { w: .42, rot: 5, at: .5, label: 'Picture 2' }),
+        { kind: 'list', items: ['Drink water first', 'Get 10 minutes of sun'], x: .5, y: .7, w: .82, size: 1, color: '#14532d', fill: '#16a34a', at: .8, gap: .5, anim: 'rise', loop: 'none', label: 'Habits' }]),
+      scn('Habits 3-4', 3.4, 'zoom', ['#fef3c7', '#fde68a'], 'none', 'none', [
+        picl('apple', .3, .3, { w: .42, rot: 4, label: 'Picture 1' }),
+        picl('clock', .7, .34, { w: .42, rot: -4, at: .5, label: 'Picture 2' }),
+        { kind: 'list', items: ['Eat real breakfast', 'Same wake-up time daily'], x: .5, y: .7, w: .82, size: 1, color: '#78350f', fill: '#d97706', at: .8, gap: .5, anim: 'rise', loop: 'none', label: 'Habits' }]),
+      scn('Habit 5', 3, 'fade', 'media', 'dolly', 'film', [
+        tx('counter', '05', .5, .15, { size: 1.2, color: '#ffffff', fill: '#16a34a', anim: 'stamp', label: 'Counter' }),
+        tx('marker', 'no phone for the first hour', .5, .8, { color: '#111111', fill: '#86efac', at: .5, anim: 'rise', label: 'Marker text' })]),
+      followEnd(['#14532d', '#4ade80'], 'SAVE THIS FOR TOMORROW', '#15803d', [picl('heart', .84, .12, { frame: 'none', w: .2, anim: 'pop', loop: 'heart', at: .6, label: 'Heart' })])
+    ] },
+  { id: 'health-myth', name: 'Myth or Fact', cat: 'Health', music: 'corp',
+    about: 'Myth versus fact split, a sticker answer, the reason on a glass card, then your tip.',
+    scenes: [
+      scn('Hook', 2.8, 'cut', 'media', { type: 'punch', amt: .15, punch: [.6, 1.8] }, 'pop', [
+        tx('tag', 'MYTH OR FACT?', .5, .12, { fill: '#0ea5e9', label: 'Small label' }),
+        tx('big', 'EGGS ARE BAD FOR YOU', .5, .8, { size: .95, fill: '#0ea5e9', anim: 'words', gap: .14, label: 'Big title' })]),
+      scn('Split', 3, 'whip', 'media', 'none', 'none', [
+        fxl('split', { a: 'MYTH', b: 'FACT', pos: .5, at: .2, label: 'Myth and fact' }),
+        tx('sticker', 'MOSTLY A MYTH', .5, .82, { color: '#ffffff', fill: '#dc2626', rot: -5, at: 1.6, anim: 'stamp', label: 'Sticker answer' })]),
+      scn('Why', 3.6, 'zoom', ['#0c4a6e', '#0ea5e9'], 'none', 'none', [
+        picl('apple', .5, .27, { frame: 'cutout', w: .46, ar: 1, rot: -5, anim: 'stamp', label: 'Picture' }),
+        { kind: 'glass', text: 'Here is why', sub: 'For most people, one or two a day is fine. Ask your doctor if you are unsure.', x: .5, y: .66, w: .84, size: 1, color: '#ffffff', at: .7, anim: 'rise', loop: 'float', label: 'Glass card' }]),
+      scn('Tip', 3, 'slide', 'media', 'in', 'warm', [
+        tx('tag', 'MY TIP', .5, .12, { fill: '#16a34a', label: 'Small label' }),
+        tx('pill', 'eat them with vegetables, not fried bread', .5, .8, { size: .9, color: '#111111', fill: '#ffffff', hi: '#86efac', anim: 'karaoke', gap: .26, at: .3, label: 'Word highlight' })]),
+      followEnd(['#0c4a6e', '#16a34a'], 'MORE MYTHS TOMORROW', '#0ea5e9')
+    ] },
+
+  /* ---------- Agriculture ---------- */
+  { id: 'agric-farmday', name: 'A Day on the Farm', cat: 'Agriculture', music: 'afro',
+    about: 'Sunrise on the farm, the jobs of the day, a harvest progress bar and a proud ending.',
+    scenes: [
+      scn('Sunrise', 3, 'fade', 'media', 'pan', 'warm', [
+        fxl('leak', { size: .8, label: 'Light leaks' }),
+        picl('sun', .82, .12, { frame: 'none', w: .26, anim: 'pop', loop: 'float', label: 'Sun' }),
+        tx('serif', '5:30 am on the farm', .5, .8, { size: 1.1, color: '#ffffff', anim: 'rise', at: .3, label: 'Heading' })], { dim: .3 }),
+      scn("Today's jobs", 3.6, 'slide', ['#365314', '#65a30d'], 'none', 'none', [
+        picl('leaf', .5, .28, { frame: 'cutout', w: .46, ar: 1, rot: 4, anim: 'stamp', label: 'Picture' }),
+        tx('tag', "TODAY'S JOBS", .5, .52, { fill: '#facc15', color: '#1a2e05', at: .3, label: 'Small label' }),
+        { kind: 'list', items: ['Water the seedlings', 'Feed the chickens', 'Pack the tomatoes'], x: .5, y: .72, w: .82, size: 1, color: '#ffffff', fill: '#facc15', at: .6, gap: .45, anim: 'rise', loop: 'none', label: 'Checklist' }]),
+      scn('Hard work', 3, 'whip', 'media', 'beat', 'film', [
+        tx('big', 'NO DAYS OFF', .5, .2, { size: 1.2, fill: '#65a30d', anim: 'words', gap: .2, label: 'Big title' }),
+        tx('sticker', 'rain or sun', .5, .82, { color: '#111111', fill: '#facc15', rot: -4, at: .8, label: 'Sticker text' })]),
+      scn('Harvest', 3, 'zoom', 'media', 'dolly', 'warm', [
+        { kind: 'bar', text: 'HARVEST', done: 'READY TO SELL', to: 100, len: 1.8, x: .5, y: .8, w: .76, size: 1, fill: '#65a30d', color: '#ffffff', at: .2, anim: 'pop', loop: 'none', label: 'Progress bar' },
+        fxl('sparkle', { x: .5, y: .5, at: .8, label: 'Sparkles' })], { dim: .25 }),
+      followEnd(['#1a2e05', '#65a30d'], 'FARM LIFE IS GOOD LIFE', '#65a30d')
+    ] },
+  { id: 'agric-grow', name: 'Grow This at Home', cat: 'Agriculture', music: 'lofi',
+    about: 'Three easy steps to grow food at home, with drawings, a timer and the result.',
+    scenes: [
+      scn('Hook', 2.8, 'cut', 'media', { type: 'punch', amt: .14, punch: [.5, 1.7] }, 'pop', [
+        tx('tag', 'NO FARM NEEDED', .5, .12, { fill: '#16a34a', label: 'Small label' }),
+        tx('big', 'GROW PEPPERS AT HOME', .5, .8, { size: .95, fill: '#16a34a', anim: 'words', gap: .15, label: 'Big title' })]),
+      scn('Step 1', 3, 'slide', ['#f7fee7', '#d9f99d'], 'none', 'none', [
+        tx('counter', 'STEP 1', .5, .14, { size: 1, color: '#ffffff', fill: '#15803d', anim: 'stamp', label: 'Step' }),
+        picl('drop', .5, .42, { w: .5, rot: -4, label: 'Picture' }),
+        tx('pill', 'Soak the seeds overnight', .5, .74, { color: '#ffffff', fill: '#15803d', at: .7, anim: 'rise', label: 'Step text' })]),
+      scn('Step 2', 3, 'slide', ['#fefce8', '#fde68a'], 'none', 'none', [
+        tx('counter', 'STEP 2', .5, .14, { size: 1, color: '#ffffff', fill: '#a16207', anim: 'stamp', label: 'Step' }),
+        picl('sun', .5, .42, { w: .5, rot: 4, label: 'Picture' }),
+        tx('pill', 'Plant in a sunny spot', .5, .74, { color: '#ffffff', fill: '#a16207', at: .7, anim: 'rise', label: 'Step text' })]),
+      scn('Step 3', 3, 'slide', ['#ecfdf5', '#a7f3d0'], 'none', 'none', [
+        tx('counter', 'STEP 3', .5, .14, { size: 1, color: '#ffffff', fill: '#047857', anim: 'stamp', label: 'Step' }),
+        picl('leaf', .5, .42, { w: .5, rot: -3, label: 'Picture' }),
+        tx('pill', 'Water every morning', .5, .74, { color: '#ffffff', fill: '#047857', at: .7, anim: 'rise', label: 'Step text' })]),
+      scn('Result', 3, 'zoom', 'media', 'dolly', 'warm', [
+        tx('tag', '6 WEEKS LATER', .5, .12, { fill: '#16a34a', label: 'Small label' }),
+        tx('marker', 'free peppers forever', .5, .82, { color: '#111111', fill: '#bef264', at: .5, anim: 'rise', label: 'Marker text' }),
+        fxl('sparkle', { x: .5, y: .45, at: .6, label: 'Sparkles' })]),
+      followEnd(['#14532d', '#84cc16'], 'TRY IT AND TAG ME', '#15803d')
+    ] },
+
+  /* ---------- Social media ---------- */
+  { id: 'social-pov', name: 'POV Trend', cat: 'Social media', music: 'funny',
+    about: 'A POV hook, a funny group chat, your camera roll pile and a follow ending.',
+    scenes: [
+      scn('POV', 3, 'cut', 'media', 'beat', 'pop', [
+        tx('sticker', 'POV:', .26, .12, { size: 1.1, color: '#111111', fill: '#ffffff', rot: -6, label: 'Sticker' }),
+        tx('pill', 'you said one more video at 2 am', .5, .8, { size: .92, color: '#111111', fill: '#ffffff', hi: '#f9a8d4', anim: 'karaoke', gap: .28, at: .3, label: 'Word highlight' }),
+        fxl('hearts', { x: .84, label: 'Floating hearts' })], { dim: .3 }),
+      scn('The chat', 3.4, 'slide', ['#18181b', '#3f3f46'], 'none', 'none', [
+        tx('tag', 'MY FRIENDS', .5, .13, { fill: '#ec4899', label: 'Small label' }),
+        { kind: 'chat', mode: 'stack', items: ['Are you still up?', 'Editing. Again.', 'Post it already', 'It needs one more effect'], x: .5, y: .52, w: .84, size: 1, fill: '#ec4899', left: '#f4f4f5', gap: .6, at: .2, anim: 'fade', loop: 'none', label: 'Chat bubbles' }]),
+      scn('Camera roll', 3.2, 'zoom', ['#1f2937', '#4b5563'], 'none', 'none', [
+        fxl('wall', { text: 'ONE MORE', op: .14, color: '#ffffff', label: 'Headline wall' }),
+        { kind: 'pile', n: 5, gap: .28, x: .5, y: .46, size: 1, at: .1, anim: 'fade', loop: 'none', label: 'Reel pile' },
+        tx('sticker', '347 drafts', .5, .84, { color: '#ffffff', fill: '#ec4899', rot: -4, at: 1.4, label: 'Sticker text' })]),
+      scn('Posted', 3, 'flash', 'media', 'shake', 'none', [
+        tx('big', 'POSTED', .5, .2, { size: 1.4, fill: '#ec4899', anim: 'stamp', loop: 'heart', label: 'Big title' }),
+        fxl('confetti', { at: .3, label: 'Confetti' })]),
+      followEnd(['#831843', '#ec4899'], 'TAG A FRIEND LIKE THIS', '#be185d')
+    ] },
+  { id: 'social-grow', name: 'Grow Your Page', cat: 'Social media', music: 'house',
+    about: 'Three tips on a magazine cover, before and after numbers, a follower bar and a play button.',
+    scenes: [
+      scn('Cover', 3, 'cut', 'media', 'dolly', 'halftone', [
+        fxl('mag', { text: 'GROW', sub: '3 TIPS THAT WORKED FOR ME', items: ['Hook in one second', 'Post at the same time', 'Reply to every comment'], color: '#7c3aed', fill: '#7c3aed', at: .1, label: 'Magazine cover' })]),
+      scn('Tip 1', 3, 'whip', ['#2e1065', '#7c3aed'], 'none', 'none', [
+        picl('play', .5, .3, { frame: 'none', w: .4, anim: 'pop', loop: 'pulse', label: 'Play button' }),
+        tx('counter', 'TIP 1', .5, .53, { color: '#ffffff', fill: '#a855f7', anim: 'stamp', at: .3, label: 'Counter' }),
+        tx('big', 'HOOK IN ONE SECOND', .5, .7, { size: .95, fill: '#7c3aed', anim: 'words', gap: .14, at: .6, label: 'Tip' })]),
+      scn('Before and after', 3, 'slide', 'media', 'none', 'none', [
+        fxl('split', { a: '200 VIEWS', b: '20K VIEWS', pos: .5, at: .2, label: 'Before and after' })]),
+      scn('Followers', 3, 'zoom', 'media', 'in', 'pop', [
+        { kind: 'bar', text: 'FOLLOWERS', done: '10K!', to: 100, len: 1.8, x: .5, y: .8, w: .76, size: 1, fill: '#a855f7', color: '#ffffff', at: .2, anim: 'pop', loop: 'none', label: 'Follower bar' },
+        fxl('hearts', { x: .84, label: 'Floating hearts' })], { dim: .2 }),
+      followEnd(['#2e1065', '#a855f7'], 'SAVE THIS POST', '#7c3aed')
+    ] },
+
+  /* ---------- Travel ---------- */
+  { id: 'travel-trip', name: 'Trip in 15 Seconds', cat: 'Travel', music: 'vlog',
+    about: 'Fast cuts on the beat, a plane, where you went, the plan and a film-look ending.',
+    scenes: [
+      scn('Hook', 2.6, 'cut', 'media', 'beat', 'film', [
+        tx('tag', 'TRAVEL DIARY', .5, .12, { fill: '#0ea5e9', label: 'Small label' }),
+        tx('big', '3 DAYS IN', .5, .74, { size: 1.1, fill: '#0ea5e9', anim: 'words', gap: .18, label: 'Big title' }),
+        tx('serif', 'Cape Town', .5, .83, { size: 1.15, color: '#ffffff', anim: 'rise', at: .6, label: 'Place name' })]),
+      scn('Flight', 2.8, 'whip', ['#0c4a6e', '#38bdf8'], 'none', 'none', [
+        picl('plane', .5, .36, { frame: 'none', w: .62, anim: 'slideL', loop: 'float', label: 'Plane' }),
+        { kind: 'link', a: 'LOS', b: 'CPT', mid: '✈', c1: '#ffffff', c2: '#f97316', fill: '#ffffff', x: .5, y: .66, w: .78, size: .9, at: .6, anim: 'fade', loop: 'none', label: 'From and to' }]),
+      scn('Day 1', 3, 'slide', 'media', 'pan', 'warm', [
+        tx('counter', 'DAY 1', .5, .13, { color: '#ffffff', fill: '#f97316', anim: 'stamp', label: 'Counter' }),
+        picl('pin', .84, .3, { frame: 'none', w: .22, anim: 'drop', loop: 'bounce', label: 'Pin' }),
+        tx('marker', 'sunset at the beach', .5, .82, { color: '#111111', fill: '#fde68a', at: .5, anim: 'rise', label: 'Marker text' })]),
+      scn('The plan', 3.4, 'zoom', ['#7c2d12', '#f97316'], 'none', 'none', [
+        { kind: 'glass', text: 'My 3-day plan', sub: 'Day 1 beach · Day 2 mountain · Day 3 food tour', x: .5, y: .3, w: .84, size: 1, color: '#ffffff', at: .2, anim: 'rise', loop: 'float', label: 'Glass card' },
+        medl('break', .5, .66, { w: .62, h: .32, rot: 3, at: .6, label: 'Your video (frame break)' })]),
+      followEnd(['#0c4a6e', '#f97316'], 'WHERE SHOULD I GO NEXT?', '#0ea5e9')
+    ] },
+  { id: 'travel-gems', name: 'Hidden Gems', cat: 'Travel', music: 'lofi',
+    about: 'Three hidden places counted down with your clips, prices on stickers and a save ending.',
+    scenes: [
+      scn('Hook', 3, 'fade', 'media', 'in', 'film', [
+        fxl('leak', { size: .8, label: 'Light leaks' }),
+        tx('neon', 'hidden gems', .5, .16, { size: 1.2, color: '#7dd3fc', anim: 'flip', label: 'Neon title' }),
+        tx('pill', 'tourists never find these', .5, .82, { color: '#111111', fill: '#ffffff', hi: '#7dd3fc', anim: 'karaoke', gap: .3, at: .4, label: 'Word highlight' })], { dim: .3 }),
+      scn('Gem 1', 3, 'whip', ['#082f49', '#0369a1'], 'none', 'none', [
+        tx('counter', '01', .5, .13, { color: '#7dd3fc', fill: '#082f49', anim: 'stamp', label: 'Counter' }),
+        medl('cutout', .5, .42, { w: .7, h: .4, rot: -4, anim: 'stamp', loop: 'sway', label: 'Your video (cutout)' }),
+        tx('serif', 'The quiet lake', .5, .69, { size: 1.05, color: '#ffffff', at: .5, anim: 'rise', label: 'Place name' }),
+        tx('sticker', 'free entry', .5, .8, { size: .85, color: '#111111', fill: '#86efac', rot: -4, at: .9, label: 'Price sticker' })]),
+      scn('Gem 2', 3, 'whip', ['#3b0764', '#7e22ce'], 'none', 'none', [
+        tx('counter', '02', .5, .13, { color: '#e9d5ff', fill: '#3b0764', anim: 'stamp', label: 'Counter' }),
+        medl('cutout', .5, .42, { w: .7, h: .4, rot: 4, anim: 'stamp', loop: 'sway', label: 'Your video (cutout)' }),
+        tx('serif', 'The rooftop cafe', .5, .69, { size: 1.05, color: '#ffffff', at: .5, anim: 'rise', label: 'Place name' }),
+        tx('sticker', 'coffee for $2', .5, .8, { size: .85, color: '#111111', fill: '#fde68a', rot: 4, at: .9, label: 'Price sticker' })]),
+      scn('Gem 3', 3, 'flash', 'media', 'dolly', 'warm', [
+        tx('counter', '03', .5, .13, { color: '#ffffff', fill: '#f97316', anim: 'stamp', label: 'Counter' }),
+        tx('marker', 'the secret waterfall', .5, .82, { color: '#111111', fill: '#fdba74', at: .5, anim: 'rise', label: 'Marker text' }),
+        fxl('sparkle', { x: .5, y: .45, at: .6, label: 'Sparkles' })]),
+      followEnd(['#082f49', '#0ea5e9'], 'SAVE IT FOR YOUR NEXT TRIP', '#0369a1')
+    ] },
+
+  /* ---------- Finance ---------- */
+  { id: 'money-tips', name: 'Money Tips', cat: 'Finance', music: 'corp',
+    about: 'A spinning coin hook, three money rules, a savings bar and a growing chart.',
+    scenes: [
+      scn('Hook', 2.8, 'cut', 'media', { type: 'punch', amt: .14, punch: [.5, 1.7] }, 'cool', [
+        picl('coin', .84, .14, { frame: 'none', w: .24, anim: 'pop', loop: 'float', label: 'Coin' }),
+        tx('big', '3 MONEY RULES', .5, .72, { size: 1.1, fill: '#15803d', anim: 'words', gap: .16, label: 'Big title' }),
+        tx('pill', 'I wish I knew at 20', .5, .87, { color: '#111111', fill: '#ffffff', at: .9, anim: 'rise', label: 'Second line' })]),
+      scn('The rules', 3.8, 'slide', ['#052e16', '#14532d'], 'none', 'none', [
+        picl('coin', .5, .22, { frame: 'none', w: .3, anim: 'spinIn', loop: 'none', label: 'Coin' }),
+        { kind: 'list', items: ['Pay yourself first', 'Keep 3 months saved', 'Never borrow for wants'], x: .5, y: .52, w: .84, size: 1, color: '#ffffff', fill: '#facc15', at: .4, gap: .5, anim: 'rise', loop: 'none', label: 'Checklist' }]),
+      scn('Savings', 3, 'zoom', 'media', 'dolly', 'none', [
+        tx('tag', 'MY SAVINGS GOAL', .5, .12, { fill: '#15803d', label: 'Small label' }),
+        { kind: 'bar', text: 'SAVED', done: 'GOAL HIT', to: 100, len: 2, x: .5, y: .8, w: .76, size: 1, fill: '#facc15', color: '#ffffff', at: .3, anim: 'pop', loop: 'none', label: 'Savings bar' }], { dim: .3 }),
+      scn('Growth', 3.2, 'whip', ['#f8fafc', '#e2e8f0'], 'none', 'none', [
+        picl('chart', .5, .34, { frame: 'cutout', w: .62, ar: .8, rot: -3, anim: 'stamp', loop: 'none', label: 'Chart' }),
+        tx('marker', 'small and steady wins', .5, .7, { color: '#111111', fill: '#86efac', at: .7, anim: 'rise', label: 'Marker text' })]),
+      followEnd(['#052e16', '#ca8a04'], 'FOLLOW FOR MONEY TIPS', '#15803d')
+    ] },
+  { id: 'money-then-now', name: 'Then vs Now Prices', cat: 'Finance', music: 'hiphop',
+    about: 'Then versus now with a price split, a headline wall, a glitch title and comments.',
+    scenes: [
+      scn('Hook', 2.8, 'cut', ['#111827', '#1f2937'], 'shake', 'vhs', [
+        fxl('wall', { text: 'PRICES', op: .16, color: '#ffffff', label: 'Headline wall' }),
+        tx('big', 'PRICES THEN VS NOW', .5, .5, { size: 1.05, fill: '#dc2626', anim: 'glitch', at: .2, loop: 'shake', label: 'Big title' })]),
+      scn('Bread', 3, 'whip', 'media', 'none', 'none', [
+        fxl('split', { a: '2016', b: '2026', pos: .5, at: .2, label: 'Then and now' }),
+        tx('sticker', '$1 to $4', .5, .8, { color: '#ffffff', fill: '#dc2626', rot: -4, at: 1.5, anim: 'stamp', label: 'Price sticker' })]),
+      scn('Chart', 3, 'zoom', ['#1c1917', '#44403c'], 'none', 'none', [
+        picl('chart', .5, .34, { frame: 'polaroid', w: .6, rot: 4, label: 'Chart' }),
+        tx('pill', 'everything costs more but pay did not move', .5, .72, { size: .88, color: '#111111', fill: '#ffffff', hi: '#fca5a5', anim: 'karaoke', gap: .24, at: .5, label: 'Word highlight' })]),
+      scn('Comments', 3.4, 'slide', ['#0f172a', '#1e293b'], 'none', 'none', [
+        tx('tag', 'YOUR COMMENTS', .5, .13, { fill: '#dc2626', label: 'Small label' }),
+        { kind: 'chat', mode: 'orbit', items: ['Rent doubled for me', 'Fuel is the worst', 'We need a raise', 'Bread is gold now'], x: .5, y: .5, w: .84, size: 1, fill: '#dc2626', left: '#e5e7eb', gap: .55, at: .1, anim: 'fade', loop: 'none', label: 'Chat going round' },
+        picl('coin', .5, .5, { frame: 'none', w: .26, anim: 'pop', loop: 'none', label: 'Coin' })]),
+      followEnd(['#450a0a', '#dc2626'], 'WHAT COSTS MORE NEAR YOU?', '#b91c1c')
+    ] },
+
+  /* ---------- Relationship ---------- */
+  { id: 'love-greenflags', name: 'Green Flags', cat: 'Relationship', music: 'lofi',
+    about: 'Green flags in a partner, a sweet chat, floating hearts and a tag-your-person ending.',
+    scenes: [
+      scn('Hook', 3, 'fade', 'media', 'in', 'warm', [
+        fxl('hearts', { x: .84, label: 'Floating hearts' }),
+        tx('tag', 'GREEN FLAGS', .5, .12, { fill: '#16a34a', label: 'Small label' }),
+        tx('pill', 'in a partner that nobody talks about', .5, .82, { size: .9, color: '#111111', fill: '#ffffff', hi: '#86efac', anim: 'karaoke', gap: .26, at: .3, label: 'Word highlight' })]),
+      scn('The list', 3.8, 'slide', ['#14532d', '#15803d'], 'none', 'none', [
+        picl('heart', .5, .22, { frame: 'none', w: .3, anim: 'pop', loop: 'heart', label: 'Heart' }),
+        { kind: 'list', items: ['Remembers small things', 'Says sorry first', 'Proud of you in public'], x: .5, y: .52, w: .84, size: 1, color: '#ffffff', fill: '#86efac', at: .4, gap: .5, anim: 'rise', loop: 'none', label: 'Checklist' }]),
+      scn('The chat', 3.4, 'zoom', ['#4c0519', '#9f1239'], 'none', 'none', [
+        tx('tag', 'THIS IS THE ONE', .5, .13, { fill: '#e11d48', label: 'Small label' }),
+        { kind: 'chat', mode: 'stack', items: ['Did you eat today?', 'Not yet, busy day', 'Food is on the way', '❤'], x: .5, y: .52, w: .84, size: 1, fill: '#e11d48', left: '#ffe4e6', gap: .6, at: .2, anim: 'fade', loop: 'none', label: 'Chat bubbles' },
+        fxl('hearts', { x: .84, label: 'Floating hearts' })]),
+      followEnd(['#4c0519', '#e11d48'], 'TAG YOUR PERSON', '#be123c')
+    ] },
+  { id: 'love-story', name: 'Our Story', cat: 'Relationship', music: 'sad',
+    about: 'A love story timeline: how you met, the first date, the ring, in soft film style.',
+    scenes: [
+      scn('Hook', 3, 'fade', 'media', 'dolly', 'film', [
+        fxl('leak', { size: .8, label: 'Light leaks' }),
+        tx('serif', 'our story', .5, .16, { size: 1.4, color: '#ffffff', anim: 'rise', label: 'Heading' }),
+        tx('pill', 'in 15 seconds', .5, .82, { color: '#111111', fill: '#ffe4e6', at: .6, anim: 'rise', label: 'Second line' })], { dim: .3 }),
+      scn('How we met', 3, 'slide', ['#fff1f2', '#fecdd3'], 'none', 'none', [
+        tx('counter', '2021', .5, .13, { color: '#ffffff', fill: '#e11d48', anim: 'stamp', label: 'Year' }),
+        medl('card', .5, .42, { w: .68, h: .4, rot: -3, label: 'Your video (card)' }),
+        tx('serif', 'we met at a wedding', .5, .73, { size: 1, color: '#881337', at: .6, anim: 'rise', label: 'Line' })]),
+      scn('First date', 3, 'slide', ['#fdf2f8', '#fbcfe8'], 'none', 'none', [
+        tx('counter', '2022', .5, .13, { color: '#ffffff', fill: '#db2777', anim: 'stamp', label: 'Year' }),
+        medl('cutout', .5, .42, { w: .66, h: .4, rot: 3, anim: 'stamp', loop: 'sway', label: 'Your video (cutout)' }),
+        tx('serif', 'first date, he was late', .5, .73, { size: 1, color: '#831843', at: .6, anim: 'rise', label: 'Line' })]),
+      scn('The ring', 3.2, 'flash', ['#4c0519', '#be123c'], 'none', 'none', [
+        fxl('sparkle', { x: .5, y: .38, at: .2, label: 'Sparkles' }),
+        picl('ring', .5, .36, { frame: 'none', w: .62, anim: 'zoom', loop: 'float', label: 'Ring' }),
+        tx('glow', 'She said yes', .5, .66, { size: 1.2, color: '#fde68a', at: .7, anim: 'zoom', label: 'Big line' })]),
+      followEnd(['#4c0519', '#fb7185'], 'PART 2 SOON', '#e11d48', [fxl('hearts', { x: .84, label: 'Floating hearts' })])
+    ] },
+
+  /* ---------- Commentary ---------- */
+  { id: 'talk-hottake', name: 'Hot Take', cat: 'Commentary', music: 'trap',
+    about: 'A glitchy hot take, your point with word captions, comments going round and a vote.',
+    scenes: [
+      scn('Hot take', 2.8, 'cut', ['#1c1917', '#7c2d12'], 'shake', 'neon', [
+        fxl('wall', { text: 'HOT TAKE', op: .16, color: '#fdba74', label: 'Headline wall' }),
+        picl('mic', .5, .36, { frame: 'none', w: .4, anim: 'drop', loop: 'sway', label: 'Mic' }),
+        tx('big', 'HOT TAKE', .5, .66, { size: 1.4, fill: '#ea580c', anim: 'glitch', at: .3, loop: 'shake', label: 'Big title' })]),
+      scn('My point', 3.6, 'whip', 'media', { type: 'punch', amt: .16, punch: [.8, 2.2] }, 'pop', [
+        tx('tag', 'UNPOPULAR OPINION', .5, .12, { fill: '#ea580c', label: 'Small label' }),
+        tx('pill', 'most people quit just before it works', .5, .8, { size: .9, color: '#111111', fill: '#ffffff', hi: '#fdba74', anim: 'karaoke', gap: .26, at: .3, label: 'Word highlight' })]),
+      scn('Comments', 3.4, 'zoom', ['#0f172a', '#1e293b'], 'none', 'none', [
+        { kind: 'chat', mode: 'orbit', items: ['Facts', 'Hard disagree', 'This hit me', 'Say it louder'], x: .5, y: .5, w: .84, size: 1, fill: '#ea580c', left: '#e5e7eb', gap: .55, at: .1, anim: 'fade', loop: 'none', label: 'Comments going round' },
+        medl('circle', .5, .5, { w: .34, h: .34, loop: 'pulse', label: 'Your video (circle)' })]),
+      scn('Vote', 3, 'slide', 'media', 'none', 'none', [
+        fxl('split', { a: 'AGREE', b: 'DISAGREE', pos: .5, at: .2, label: 'Agree or disagree' }),
+        tx('sticker', 'comment below', .5, .82, { color: '#111111', fill: '#fdba74', rot: -4, at: 1.4, label: 'Sticker text' })]),
+      followEnd(['#1c1917', '#ea580c'], 'AGREE OR NOT?', '#c2410c')
+    ] },
+  { id: 'talk-storytime', name: 'Story Time', cat: 'Commentary', music: 'suspense',
+    about: 'A suspense story: old tape look, what happened step by step, a loading twist and the ending.',
+    scenes: [
+      scn('Hook', 3, 'fade', 'media', 'in', 'vhs', [
+        tx('neon', 'story time', .5, .16, { size: 1.2, color: '#f87171', anim: 'flip', label: 'Neon title' }),
+        tx('pill', 'this really happened to me', .5, .82, { color: '#111111', fill: '#ffffff', hi: '#fca5a5', anim: 'karaoke', gap: .3, at: .4, label: 'Word highlight' })], { dim: .2 }),
+      scn('What happened', 3.8, 'slide', ['#0c0a09', '#292524'], 'none', 'none', [
+        picl('clock', .5, .22, { frame: 'none', w: .3, anim: 'pop', loop: 'none', label: 'Clock' }),
+        tx('tag', 'THAT NIGHT', .5, .38, { fill: '#b91c1c', at: .2, label: 'Small label' }),
+        { kind: 'list', items: ['The lights went off', 'Someone knocked twice', 'Nobody was there'], x: .5, y: .6, w: .84, size: 1, color: '#ffffff', fill: '#ef4444', at: .6, gap: .6, anim: 'rise', loop: 'none', label: 'What happened' }], { dim: .3 }),
+      scn('The twist', 3, 'flash', 'media', 'shake', 'bw', [
+        { kind: 'bar', text: 'THE TWIST', done: 'IT WAS MY NEIGHBOUR', to: 100, len: 1.8, x: .5, y: .8, w: .8, size: .95, fill: '#b91c1c', color: '#ffffff', at: .2, anim: 'pop', loop: 'none', label: 'Twist bar' },
+        fxl('glitch', { label: 'Glitch' })], { dim: .3 }),
+      scn('Part 2', 3, 'zoom', ['#0c0a09', '#7f1d1d'], 'none', 'none', [
+        fxl('wall', { text: 'PART 2', op: .14, color: '#ffffff', label: 'Headline wall' }),
+        tx('big', 'PART 2 TOMORROW', .5, .48, { size: 1.15, fill: '#b91c1c', anim: 'words', gap: .2, label: 'Big title' }),
+        { kind: 'follow', text: 'Follow', done: 'Following', x: .5, y: .66, size: 1, fill: '#fe2c55', at: 1.2, anim: 'pop', loop: 'none', label: 'Follow button' }])
+    ] }
+];
+
 const TEMPLATES = [{
   id: 'xmas-gifts', name: 'Christmas Gift List', cat: 'Christmas', music: 'xmas',
   about: 'A hook, a checklist, three gift reveals and a Merry Christmas ending.',
@@ -278,7 +691,7 @@ const TEMPLATES = [{
       { kind: 'text', st: 'marker', text: 'Follow for more', x: .5, y: .67, size: 1, color: '#111111', fill: '#ffd166', at: .6, anim: 'rise', loop: 'none', label: 'Marker text' },
       { kind: 'follow', text: 'Follow', done: 'Following', x: .5, y: .82, size: 1, fill: '#fe2c55', at: 1, anim: 'pop', loop: 'none', label: 'Follow button' }] }
   ]
-}];
+}, ...TOPIC_TEMPLATES];
 
 const ANIMS = [['pop', 'Pop'], ['rise', 'Rise'], ['drop', 'Drop'], ['slideL', 'From left'], ['slideR', 'From right'], ['slideU', 'From below'], ['zoom', 'Zoom'], ['stamp', 'Stamp'], ['flip', 'Flip'], ['spinIn', 'Spin in'], ['glitch', 'Glitch'], ['fade', 'Fade'], ['type', 'Type'], ['words', 'Word by word'], ['karaoke', 'Word highlight']];
 const TEXT_ONLY = ['type', 'words', 'karaoke'];
@@ -378,6 +791,8 @@ function drawArt(kind, w, h, t) {
     X.lineTo(-w * .3, h * .34); X.quadraticCurveTo(-w * .42, h * .34, -w * .42, h * .22); X.quadraticCurveTo(-w * .42, h * .1, -w * .18, h * .08); X.closePath(); X.fill();
     X.fillStyle = '#fff'; rr(-w * .22, -h * .42, w * .4, h * .15, w * .05); X.fill();
     X.fillStyle = '#2fbf71'; for (let i = 0; i < 3; i++) { X.beginPath(); X.arc(-w * .05, -h * .12 + i * h * .12, w * .03, 0, Math.PI * 2); X.fill(); }
+  } else if (ICONS[kind]) {
+    const s = Math.min(w, h); X.lineCap = 'round'; X.lineJoin = 'round'; ICONS[kind](s, t || 0);
   } else {
     X.fillStyle = '#e63946'; X.beginPath(); X.arc(0, h * .05, w * .3, 0, Math.PI * 2); X.fill();
     X.fillStyle = 'rgba(255,255,255,.35)'; X.beginPath(); X.arc(-w * .1, -h * .05, w * .08, 0, Math.PI * 2); X.fill();
@@ -385,6 +800,98 @@ function drawArt(kind, w, h, t) {
   }
   X.restore();
 }
+/* Simple drawn pictures for templates. Each one is drawn around the middle, about s wide.
+   A user can swap any of them for their own photo in Edit. */
+const ICONS = {
+  ball(s) {
+    const r = s * .36; X.save(); X.shadowColor = 'rgba(0,0,0,.3)'; X.shadowBlur = s * .05; X.fillStyle = '#ffffff'; X.beginPath(); X.arc(0, 0, r, 0, Math.PI * 2); X.fill(); X.restore();
+    X.save(); X.beginPath(); X.arc(0, 0, r, 0, Math.PI * 2); X.clip(); X.fillStyle = '#1f2937';
+    const pent = (cx, cy, pr, a0) => { X.beginPath(); for (let i = 0; i < 5; i++) { const a = a0 + i * Math.PI * 2 / 5; X.lineTo(cx + Math.cos(a) * pr, cy + Math.sin(a) * pr); } X.closePath(); X.fill(); };
+    pent(0, 0, r * .34, -Math.PI / 2);
+    for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / 5; pent(Math.cos(a) * r * .98, Math.sin(a) * r * .98, r * .3, a + Math.PI / 5 + Math.PI); }
+    X.strokeStyle = '#1f2937'; X.lineWidth = s * .012;
+    for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / 5; X.beginPath(); X.moveTo(Math.cos(a) * r * .34, Math.sin(a) * r * .34); X.lineTo(Math.cos(a) * r * .72, Math.sin(a) * r * .72); X.stroke(); }
+    X.restore(); X.strokeStyle = 'rgba(0,0,0,.25)'; X.lineWidth = s * .012; X.beginPath(); X.arc(0, 0, r, 0, Math.PI * 2); X.stroke();
+  },
+  trophy(s) {
+    const g = X.createLinearGradient(-s * .3, 0, s * .3, 0); g.addColorStop(0, '#f59e0b'); g.addColorStop(.5, '#fde68a'); g.addColorStop(1, '#d97706');
+    X.strokeStyle = '#f59e0b'; X.lineWidth = s * .05; X.beginPath(); X.arc(-s * .26, -s * .14, s * .1, Math.PI * .5, Math.PI * 1.5); X.stroke(); X.beginPath(); X.arc(s * .26, -s * .14, s * .1, -Math.PI * .5, Math.PI * .5); X.stroke();
+    X.fillStyle = g; X.beginPath(); X.moveTo(-s * .26, -s * .3); X.lineTo(s * .26, -s * .3); X.quadraticCurveTo(s * .26, s * .08, 0, s * .1); X.quadraticCurveTo(-s * .26, s * .08, -s * .26, -s * .3); X.fill();
+    X.fillRect(-s * .04, s * .08, s * .08, s * .12); rr(-s * .17, s * .2, s * .34, s * .07, s * .015); X.fill();
+    X.fillStyle = '#7c2d12'; rr(-s * .21, s * .27, s * .42, s * .08, s * .015); X.fill(); star(0, -s * .12, s * .08, '#fff7d6');
+  },
+  phone(s) {
+    const w = s * .42, h = s * .76; X.save(); X.shadowColor = 'rgba(0,0,0,.35)'; X.shadowBlur = s * .05; X.fillStyle = '#111827'; rr(-w / 2, -h / 2, w, h, s * .06); X.fill(); X.restore();
+    const g = X.createLinearGradient(0, -h / 2, 0, h / 2); g.addColorStop(0, '#6366f1'); g.addColorStop(1, '#ec4899'); X.fillStyle = g; rr(-w / 2 + s * .022, -h / 2 + s * .022, w - s * .044, h - s * .044, s * .045); X.fill();
+    X.fillStyle = '#111827'; rr(-s * .06, -h / 2 + s * .035, s * .12, s * .03, s * .015); X.fill();
+    X.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 3; i++) { rr(-w * .32, -h * .12 + i * h * .13, w * .64, h * .08, s * .015); X.fill(); }
+  },
+  chip(s) {
+    const c = s * .4; X.strokeStyle = '#94a3b8'; X.lineWidth = s * .025;
+    for (let i = 0; i < 5; i++) { const p = -c / 2 + c * .1 + i * c * .2; [[p, -c / 2, p, -c / 2 - s * .08], [p, c / 2, p, c / 2 + s * .08], [-c / 2, p, -c / 2 - s * .08, p], [c / 2, p, c / 2 + s * .08, p]].forEach(([a, b, d, e]) => { X.beginPath(); X.moveTo(a, b); X.lineTo(d, e); X.stroke(); }); }
+    X.fillStyle = '#1e293b'; rr(-c / 2, -c / 2, c, c, s * .04); X.fill(); X.fillStyle = '#22d3ee'; rr(-c * .32, -c * .32, c * .64, c * .64, s * .02); X.fill();
+    X.fillStyle = '#0f172a'; X.font = `${c * .3}px ${FONT.anton}`; X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText('AI', 0, c * .02);
+  },
+  heart(s, t) { const b = 1 + .06 * Math.sin(t * 6); X.scale(b, b); const g = X.createLinearGradient(0, -s * .3, 0, s * .3); g.addColorStop(0, '#ff6b8b'); g.addColorStop(1, '#e11d48'); X.fillStyle = g; heartPath(0, -s * .02, s * .36); X.fill(); X.fillStyle = 'rgba(255,255,255,.4)'; X.beginPath(); X.ellipse(-s * .14, -s * .14, s * .05, s * .03, -.6, 0, Math.PI * 2); X.fill(); },
+  apple(s) {
+    X.fillStyle = '#dc2626'; X.beginPath(); X.arc(-s * .1, s * .04, s * .22, 0, Math.PI * 2); X.arc(s * .1, s * .04, s * .22, 0, Math.PI * 2); X.fill();
+    X.strokeStyle = '#78350f'; X.lineWidth = s * .03; X.beginPath(); X.moveTo(0, -s * .14); X.quadraticCurveTo(s * .02, -s * .26, s * .06, -s * .3); X.stroke();
+    X.fillStyle = '#16a34a'; X.beginPath(); X.ellipse(s * .12, -s * .26, s * .09, s * .045, -.5, 0, Math.PI * 2); X.fill();
+    X.fillStyle = 'rgba(255,255,255,.35)'; X.beginPath(); X.ellipse(-s * .16, -s * .04, s * .04, s * .07, .4, 0, Math.PI * 2); X.fill();
+  },
+  drop(s) { const g = X.createLinearGradient(0, -s * .35, 0, s * .3); g.addColorStop(0, '#7dd3fc'); g.addColorStop(1, '#0284c7'); X.fillStyle = g; X.beginPath(); X.moveTo(0, -s * .36); X.bezierCurveTo(s * .1, -s * .2, s * .26, -s * .02, s * .26, s * .1); X.arc(0, s * .1, s * .26, 0, Math.PI); X.bezierCurveTo(-s * .26, -s * .02, -s * .1, -s * .2, 0, -s * .36); X.fill(); X.fillStyle = 'rgba(255,255,255,.5)'; X.beginPath(); X.ellipse(-s * .1, s * .1, s * .04, s * .08, .3, 0, Math.PI * 2); X.fill(); },
+  leaf(s, t) {
+    X.fillStyle = '#7c4a1e'; X.beginPath(); X.ellipse(0, s * .3, s * .3, s * .08, 0, Math.PI, 0); X.fill();
+    const sw = Math.sin(t * 2) * .06; X.rotate(sw); X.strokeStyle = '#15803d'; X.lineWidth = s * .035; X.beginPath(); X.moveTo(0, s * .28); X.quadraticCurveTo(s * .02, 0, 0, -s * .2); X.stroke();
+    const lf = (a, x, y) => { X.save(); X.translate(x, y); X.rotate(a); const g = X.createLinearGradient(0, 0, s * .26, 0); g.addColorStop(0, '#16a34a'); g.addColorStop(1, '#4ade80'); X.fillStyle = g; X.beginPath(); X.moveTo(0, 0); X.quadraticCurveTo(s * .13, -s * .12, s * .26, 0); X.quadraticCurveTo(s * .13, s * .12, 0, 0); X.fill(); X.restore(); };
+    lf(-.5, 0, -s * .02); lf(Math.PI + .5, 0, -s * .02); lf(-Math.PI / 2 + .25, 0, -s * .18);
+  },
+  sun(s, t) { X.rotate(t * .3); X.fillStyle = '#fbbf24'; for (let i = 0; i < 12; i++) { X.save(); X.rotate(i * Math.PI / 6); rr(-s * .025, -s * .4, s * .05, s * .11, s * .025); X.fill(); X.restore(); } const g = X.createRadialGradient(0, 0, 0, 0, 0, s * .24); g.addColorStop(0, '#fef08a'); g.addColorStop(1, '#f59e0b'); X.fillStyle = g; X.beginPath(); X.arc(0, 0, s * .24, 0, Math.PI * 2); X.fill(); },
+  plane(s, t) {
+    X.rotate(-.5 + Math.sin(t * 2) * .04); X.fillStyle = '#e5e7eb';
+    X.beginPath(); X.ellipse(0, 0, s * .4, s * .065, 0, 0, Math.PI * 2); X.fill();
+    X.fillStyle = '#cbd5e1'; X.beginPath(); X.moveTo(-s * .04, 0); X.lineTo(-s * .16, -s * .34); X.lineTo(-s * .04, -s * .34); X.lineTo(s * .12, 0); X.lineTo(-s * .04, s * .34); X.lineTo(-s * .16, s * .34); X.closePath(); X.fill();
+    X.beginPath(); X.moveTo(-s * .32, 0); X.lineTo(-s * .4, -s * .14); X.lineTo(-s * .34, -s * .14); X.lineTo(-s * .24, 0); X.lineTo(-s * .34, s * .14); X.lineTo(-s * .4, s * .14); X.closePath(); X.fill();
+    X.fillStyle = '#3b82f6'; for (let i = 0; i < 5; i++) { X.beginPath(); X.arc(s * (.24 - i * .07), -s * .015, s * .013, 0, Math.PI * 2); X.fill(); }
+  },
+  pin(s, t) { X.translate(0, -Math.abs(Math.sin(t * 3)) * s * .04); X.fillStyle = 'rgba(0,0,0,.2)'; X.beginPath(); X.ellipse(0, s * .38, s * .12, s * .03, 0, 0, Math.PI * 2); X.fill(); X.fillStyle = '#ef4444'; X.beginPath(); X.arc(0, -s * .1, s * .22, Math.PI * .85, Math.PI * .15); X.lineTo(0, s * .34); X.closePath(); X.fill(); X.fillStyle = '#fff'; X.beginPath(); X.arc(0, -s * .1, s * .09, 0, Math.PI * 2); X.fill(); },
+  coin(s, t) {
+    const sq = Math.abs(Math.cos(t * 2)) * .8 + .2; X.scale(sq, 1);
+    const g = X.createLinearGradient(-s * .3, -s * .3, s * .3, s * .3); g.addColorStop(0, '#fde68a'); g.addColorStop(1, '#d97706'); X.fillStyle = g; X.beginPath(); X.arc(0, 0, s * .32, 0, Math.PI * 2); X.fill();
+    X.strokeStyle = '#b45309'; X.lineWidth = s * .025; X.beginPath(); X.arc(0, 0, s * .25, 0, Math.PI * 2); X.stroke();
+    X.fillStyle = '#92400e'; X.font = `${s * .36}px ${FONT.anton}`; X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText('$', 0, s * .02);
+  },
+  chart(s, t) {
+    X.fillStyle = 'rgba(255,255,255,.9)'; rr(-s * .4, -s * .34, s * .8, s * .68, s * .05); X.fill();
+    const hs = [.2, .32, .26, .44, .56], gr = clamp(t * 1.5);
+    hs.forEach((v, i) => { X.fillStyle = i === 4 ? '#16a34a' : '#86efac'; const bh = s * v * E.out(clamp(gr * 1.6 - i * .15)); rr(-s * .32 + i * s * .13, s * .26 - bh, s * .09, bh, s * .015); X.fill(); });
+    X.strokeStyle = '#dc2626'; X.lineWidth = s * .03; X.beginPath(); X.moveTo(-s * .3, s * .06); X.lineTo(-s * .1, -s * .04); X.lineTo(s * .04, 0); X.lineTo(s * .26, -s * .22); X.stroke();
+    X.fillStyle = '#dc2626'; X.beginPath(); X.moveTo(s * .3, -s * .27); X.lineTo(s * .19, -s * .24); X.lineTo(s * .28, -s * .15); X.closePath(); X.fill();
+  },
+  ring(s, t) {
+    X.strokeStyle = '#f59e0b'; X.lineWidth = s * .06; X.beginPath(); X.ellipse(0, s * .1, s * .24, s * .24, 0, 0, Math.PI * 2); X.stroke();
+    X.fillStyle = '#e0f2fe'; X.beginPath(); X.moveTo(0, -s * .1); X.lineTo(-s * .12, -s * .22); X.lineTo(-s * .07, -s * .32); X.lineTo(s * .07, -s * .32); X.lineTo(s * .12, -s * .22); X.closePath(); X.fill();
+    X.strokeStyle = '#7dd3fc'; X.lineWidth = s * .01; X.stroke(); twinkle(s * .12, -s * .32, s * .07, .5 + .5 * Math.sin(t * 5));
+  },
+  mic(s) {
+    X.strokeStyle = '#cbd5e1'; X.lineWidth = s * .04; X.beginPath(); X.arc(0, -s * .02, s * .17, 0, Math.PI); X.stroke(); X.beginPath(); X.moveTo(0, s * .15); X.lineTo(0, s * .3); X.moveTo(-s * .12, s * .32); X.lineTo(s * .12, s * .32); X.stroke();
+    const g = X.createLinearGradient(-s * .1, 0, s * .1, 0); g.addColorStop(0, '#374151'); g.addColorStop(.5, '#9ca3af'); g.addColorStop(1, '#374151'); X.fillStyle = g; rr(-s * .11, -s * .36, s * .22, s * .4, s * .11); X.fill();
+    X.strokeStyle = 'rgba(0,0,0,.35)'; X.lineWidth = s * .01; for (let i = 0; i < 4; i++) { X.beginPath(); X.moveTo(-s * .1, -s * .3 + i * s * .05); X.lineTo(s * .1, -s * .3 + i * s * .05); X.stroke(); }
+  },
+  play(s, t) { const b = 1 + .05 * Math.sin(t * 5); X.scale(b, b); const g = X.createLinearGradient(-s * .3, -s * .3, s * .3, s * .3); g.addColorStop(0, '#a855f7'); g.addColorStop(1, '#ec4899'); X.fillStyle = g; X.beginPath(); X.arc(0, 0, s * .32, 0, Math.PI * 2); X.fill(); X.fillStyle = '#fff'; X.beginPath(); X.moveTo(-s * .09, -s * .15); X.lineTo(s * .16, 0); X.lineTo(-s * .09, s * .15); X.closePath(); X.fill(); },
+  bulb(s, t) {
+    const gl = .5 + .5 * Math.sin(t * 4); X.save(); X.globalAlpha = .25 + .2 * gl; const r = X.createRadialGradient(0, -s * .08, 0, 0, -s * .08, s * .45); r.addColorStop(0, '#fde047'); r.addColorStop(1, 'rgba(253,224,71,0)'); X.fillStyle = r; X.fillRect(-s * .5, -s * .5, s, s); X.restore();
+    X.fillStyle = '#fde047'; X.beginPath(); X.arc(0, -s * .08, s * .22, Math.PI * .8, Math.PI * .2); X.lineTo(s * .08, s * .16); X.lineTo(-s * .08, s * .16); X.closePath(); X.fill();
+    X.fillStyle = '#9ca3af'; rr(-s * .09, s * .16, s * .18, s * .12, s * .03); X.fill(); X.strokeStyle = '#6b7280'; X.lineWidth = s * .015; X.beginPath(); X.moveTo(-s * .09, s * .2); X.lineTo(s * .09, s * .2); X.moveTo(-s * .09, s * .24); X.lineTo(s * .09, s * .24); X.stroke();
+  },
+  clock(s, t) {
+    X.fillStyle = '#fff'; X.strokeStyle = '#111827'; X.lineWidth = s * .04; X.beginPath(); X.arc(0, 0, s * .32, 0, Math.PI * 2); X.fill(); X.stroke();
+    X.lineWidth = s * .015; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; X.beginPath(); X.moveTo(Math.cos(a) * s * .25, Math.sin(a) * s * .25); X.lineTo(Math.cos(a) * s * .28, Math.sin(a) * s * .28); X.stroke(); }
+    const hand = (a, l, wd, c) => { X.strokeStyle = c; X.lineWidth = s * wd; X.beginPath(); X.moveTo(0, 0); X.lineTo(Math.cos(a - Math.PI / 2) * s * l, Math.sin(a - Math.PI / 2) * s * l); X.stroke(); };
+    hand(t * .5, .15, .035, '#111827'); hand(t * 3, .23, .025, '#111827'); hand(t * 12, .24, .01, '#ef4444');
+  }
+};
+const ART_NAMES = [['gift', 'Gift'], ['tree', 'Tree'], ['stocking', 'Stocking'], ['bauble', 'Bauble'], ['ball', 'Football'], ['trophy', 'Trophy'], ['phone', 'Phone'], ['chip', 'AI chip'], ['heart', 'Heart'], ['apple', 'Apple'], ['drop', 'Water'], ['leaf', 'Plant'], ['sun', 'Sun'], ['plane', 'Plane'], ['pin', 'Map pin'], ['coin', 'Coin'], ['chart', 'Chart'], ['ring', 'Ring'], ['mic', 'Mic'], ['play', 'Play'], ['bulb', 'Idea'], ['clock', 'Clock']];
 function star(x, y, r, col) {
   X.fillStyle = col; X.beginPath();
   for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr2 = i % 2 ? r * .45 : r; X.lineTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2); }
@@ -663,21 +1170,22 @@ function bubble(L, b, x, y, px, padX, padY) {
 }
 function drawChat(L, o, lt) {
   const sp = L.speed || 1, gap = (L.gap || .9) / sp, live = o.live;
-  const w = W * (L.w || .84), px = 54 * U, padX = px * .62, padY = px * .42, maxW = w * .72;
+  const w = W * (L.w || .84), px = 54 * U, padX = px * .62, padY = px * .42, maxW = w * (L.mode === 'orbit' ? .5 : .72);
   X.font = `600 ${px}px ${FONT.brico}`; X.textBaseline = 'middle'; X.textAlign = 'left';
   const B = (L.items || []).map((t, i) => {
     const lines = wrap(t, maxW - padX * 2); const tw = Math.max(px, ...lines.map(l => X.measureText(l).width));
     return { lines, bw: tw + padX * 2, bh: lines.length * px * 1.22 + padY * 2, right: i % 2 === 1, t0: .5 / sp + i * gap };
   });
   if (L.mode === 'orbit') {
-    const R = w * .4;
-    B.forEach((b, i) => {
+    const R = w * .4, ry = .95;
+    // draw the far bubbles first so the near ones sit on top
+    B.map((b, i) => ({ b, i, ang: i / B.length * Math.PI * 2 + live * .35 * sp - Math.PI / 2 })).sort((p, q) => Math.sin(p.ang) - Math.sin(q.ang)).forEach(({ b, ang }) => {
       const q = clamp((live - b.t0 + .4 / sp) / .35); if (q <= 0) return;
-      const ang = i / B.length * Math.PI * 2 + live * .35 * sp - Math.PI / 2, d = .8 + .2 * Math.sin(ang);
-      X.save(); X.translate(Math.cos(ang) * R, Math.sin(ang) * R * .6); const s = Math.max(.01, E.back(q)) * d; X.scale(s, s); X.globalAlpha *= clamp(q * 3) * (.55 + .45 * d);
+      const d = .8 + .2 * Math.sin(ang);
+      X.save(); X.translate(Math.cos(ang) * R, Math.sin(ang) * R * ry); const s = Math.max(.01, E.back(q)) * d; X.scale(s, s); X.globalAlpha *= clamp(q * 3) * (.55 + .45 * d);
       bubble(L, b, -b.bw / 2, -b.bh / 2, px, padX, padY); X.restore();
     });
-    return { hw: R + maxW * .35, hh: R * .6 + px * 1.6 };
+    return { hw: R + maxW * .35, hh: R * ry + px * 1.6 };
   }
   const gy = px * .45, totalH = B.reduce((a, b) => a + b.bh + gy, -gy);
   let y = -totalH / 2;
@@ -1343,6 +1851,7 @@ function renderEdit() {
     sh.appendChild(r);
     sh.appendChild(el('h4', null, 'Frame')); const fb = el('div', 'opts'); sh.appendChild(fb);
     pills(fb, [['polaroid', 'Photo print'], ['cutout', 'Paper cutout'], ['none', 'No frame']], L.frame, v => { L.frame = v; });
+    if (!L.img) { sh.appendChild(el('h4', null, 'Drawing (until you add a picture)')); const ab = el('div', 'opts'); sh.appendChild(ab); pills(ab, ART_NAMES, L.art, v => { L.art = v; }); }
   }
   if (L.kind === 'media') {
     sh.appendChild(el('p', 'note', 'This shows your video or photo. Change it in Your video.'));
@@ -1462,14 +1971,21 @@ function pillsAdd(box, list) { box.innerHTML = ''; list.forEach(([label, mk]) =>
 /* ---------- templates sheet ---------- */
 function renderTpl() {
   const box = $('tplList'); box.innerHTML = '';
-  TEMPLATES.forEach(T => {
-    const c = el('div', 'tcard'); c.append(el('b', null, T.name), el('span', null, `${T.cat} · ${T.scenes.length} scenes · ${T.about}`));
+  // topic chips on top, so a user can jump to Football, Tech and so on
+  const cats = ['All', ...new Set(TEMPLATES.map(T => T.cat))];
+  if (!cats.includes(S.tplCat)) S.tplCat = 'All';
+  const chips = el('div', 'opts'); chips.style.marginBottom = '4px';
+  cats.forEach(c => { const b = el('button', 'pill', c); b.setAttribute('aria-pressed', c === S.tplCat); b.onclick = () => { S.tplCat = c; renderTpl(); }; chips.appendChild(b); });
+  box.appendChild(chips);
+  TEMPLATES.filter(T => S.tplCat === 'All' || T.cat === S.tplCat).forEach(T => {
+    const secs = T.scenes.reduce((a, s) => a + s.dur, 0);
+    const c = el('div', 'tcard'); c.append(el('b', null, T.name), el('span', null, `${T.cat} · ${T.scenes.length} scenes · ${Math.round(secs)} s · ${T.about}`));
     const r = el('div', 'row');
     const u = el('button', 'btn pri', 'Use this'); u.onclick = () => { loadTemplate(T); seek(0, true); closeSheets(); };
-    const j = el('button', 'btn', 'Add to the end'); j.onclick = () => { const n = S.scenes.length; loadTemplate(T, true); S.scene = n; seek(sceneStart(n) + .01, true); markScene(); toast('Joined. Its scenes are now at the end.'); };
+    const j = el('button', 'btn', 'Add to the end'); j.onclick = () => { const n = S.scenes.length; loadTemplate(T, true); S.scene = n; seek(sceneStart(n) + .01, true); markScene(); toast('Joined. Its scenes are now at the end.'); closeSheets(); };
     r.append(u, j); c.appendChild(r); box.appendChild(c);
   });
-  box.appendChild(el('p', 'note', 'More topics are coming: tech, health, football, farming, social media, travel, money, relationships and commentary. Every effect is also in Add, so you can put it in any template.'));
+  box.appendChild(el('p', 'note', 'Every template is a full video. Tap any text, picture or box to change it, and use Add for more effects.'));
 }
 
 /* ================= tap, drag and pinch on the preview ================= */
