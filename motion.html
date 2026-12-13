@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Playfair+Display:ital,wght@1,900&family=JetBrains+Mono:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Playfair+Display:ital,wght@1,900&family=JetBrains+Mono:wght@600;700&family=Inter:wght@300;500;800;900&family=Inter+Tight:ital,wght@0,800;0,900;1,900&family=Instrument+Serif:ital@0;1&display=swap">
 <style>
 :root{--g:#34d27b;--gi:#03140a;--bg:#0d0f0e;--pn:#161a18;--ln:#2a312d;--fg:#eef3f0;--mu:#93a09a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -115,6 +115,7 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
 </style>
 <script src="/native.js"></script>
 <script src="/music.js"></script>
+<script src="/motion-pro.js"></script>
 </head>
 <body>
 <div id="hub" hidden>
@@ -825,6 +826,35 @@ const TOPIC_TEMPLATES = [
     ] }
 ];
 
+/* Pro motion: each one is a full designed piece in one editable box (see motion-pro.js) */
+const proLayer = (pro, o = {}) => Object.assign({ kind: 'pro', pro, x: .5, y: .5, size: 1, rot: 0, at: 0, anim: 'none', loop: 'none', speed: 1, label: 'Motion design' }, o);
+const proScene = (name, dur, c, L) => scn(name, dur, 'cut', [c, c, 'plain'], 'none', 'none', [L]);
+const PRO_TEMPLATES = [
+  { id: 'pro-cine', name: 'Cinematic Words', cat: 'Pro motion', music: 'epic',
+    about: 'Black and white film look. Small words, then a big bold word that rises in, with a giant word sliding behind you.',
+    scenes: [proScene('Words', 10.8, '#050505', proLayer('cine', { label: 'Cinematic words', bg: 'CREATE',
+      lines: ['every frame | DESIGNED', 'every word | MOVES', 'made for | CREATORS', 'no timeline | NEEDED', 'just | UMACUT'] }))] },
+  { id: 'pro-card', name: 'Profile Card', cat: 'Pro motion', music: 'corp',
+    about: 'A purple card springs in with your name behind you, then a list that draws itself on a line, then short punchy lines.',
+    scenes: [proScene('Profile', 10.4, '#ececf0', proLayer('card', { label: 'Profile card', name: 'Your Name', tag: 'content creator',
+      items: ['Video editor', 'Storyteller', 'Designer', 'Problem solver'], lines: ['meet | the allrounder', 'ever had | problems?', 'one person could | fix it all'] }))] },
+  { id: 'pro-editorial', name: 'Editorial Explainer', cat: 'Pro motion', music: 'lofi',
+    about: 'Warm paper look with elegant serif type, a player with keyframes, small charts, a timer ring, 3D blocks and a number that counts up.',
+    scenes: [proScene('Explainer', 10.6, '#f3eee6', proLayer('editorial', { label: 'Editorial explainer', title1: 'Introducing', title2: 'Umacut Motion',
+      line1: 'turn anything into motion', secs: '30', label2: 'Made for creators', statLabel: 'Views this month', from: '4', to: '18',
+      head: 'What makes it different', hiWord: 2, left: 'Others', right: 'Umacut' }))] },
+  { id: 'pro-neon', name: 'Neon Launch', cat: 'Pro motion', music: 'house',
+    about: 'Dark purple launch film: a grid of glowing cards, a logo reveal with a light streak, code that types and renders, and a liquid colour ending.',
+    scenes: [proScene('Launch', 9.6, '#0a0714', proLayer('neon', { label: 'Neon launch', top: 'Make videos with AI', brand: 'Umacut', by: 'by you', mid: 'a video, made in seconds',
+      items: ['Product launch', 'Explainer video', 'Social promo', 'Brand story', 'Your next video', 'Tutorial', 'Event recap', 'Testimonial', 'Teaser'],
+      end1: 'Made in', end2: 'Umacut' }))] },
+  { id: 'pro-voxel', name: 'Red Voxel', cat: 'Pro motion', music: 'trap',
+    about: 'Clean white and red: a button turns into a prompt that types, a plan builds, a 3D wave of cubes, a big counting number and a final title.',
+    scenes: [proScene('Voxel', 10, '#f7f6f4', proLayer('voxel', { label: 'Red voxel', prompt: 'Make my launch video', count: '13', unit: 'k', under: 'New followers', title: 'MOTION.', sub: 'made in Umacut' }))] },
+  { id: 'pro-widgets', name: 'Widget Flight', cat: 'Pro motion', music: 'vlog',
+    about: 'A board of live phone widgets seen in 3D, with the camera flying over a battery, clock, calendar, map, call, flight and charging card.',
+    scenes: [proScene('Widgets', 9.4, '#c9c9cd', proLayer('widgets', { label: 'Widget flight', battery: '57', contact: 'Mom', time: '08:22', from: 'Lagos', to: 'London', car: 'Phone charging', brand: 'Umacut' }))] }
+];
 const TEMPLATES = [{
   id: 'xmas-gifts', name: 'Christmas Gift List', cat: 'Christmas', music: 'xmas',
   about: 'A hook, a checklist, three gift reveals and a Merry Christmas ending.',
@@ -898,7 +928,7 @@ const TEMPLATES = [{
       { kind: 'text', st: 'marker', text: 'Follow for more', x: .5, y: .67, size: 1, color: '#111111', fill: '#ffd166', at: .6, anim: 'rise', loop: 'none', label: 'Marker text' },
       { kind: 'follow', text: 'Follow', done: 'Following', x: .5, y: .82, size: 1, fill: '#fe2c55', at: 1, anim: 'pop', loop: 'none', label: 'Follow button' }] }
   ]
-}, ...TOPIC_TEMPLATES, ...CREATOR_TEMPLATES, ...VIRAL_TEMPLATES];
+}, ...PRO_TEMPLATES, ...TOPIC_TEMPLATES, ...CREATOR_TEMPLATES, ...VIRAL_TEMPLATES];
 
 const ANIMS = [['pop', 'Pop'], ['rise', 'Rise'], ['drop', 'Drop'], ['slideL', 'From left'], ['slideR', 'From right'], ['slideU', 'From below'], ['zoom', 'Zoom'], ['stamp', 'Stamp'], ['flip', 'Flip'], ['spinIn', 'Spin in'], ['glitch', 'Glitch'], ['fade', 'Fade'], ['type', 'Type'], ['words', 'Word by word'], ['karaoke', 'Word highlight'], ['reveal', 'Words light up']];
 const TEXT_ONLY = ['type', 'words', 'karaoke', 'reveal'];
@@ -918,7 +948,7 @@ const S = {
   t: 0, playing: true, scene: 0, sel: null, busy: false, exporting: false, blob: null, hits: []
 };
 const IMGK = ['img', 'img1', 'img2'];
-function prepare(L) { L.id = nid(); if (L.items) L.items = L.items.slice(); if (L.kind === 'pic' && L.frame === 'cutout' && !L.ar) L.ar = 1.15; return L; }
+function prepare(L) { L.id = nid(); if (L.items) L.items = L.items.slice(); if (L.lines) L.lines = L.lines.slice(); if (L.kind === 'pic' && L.frame === 'cutout' && !L.ar) L.ar = 1.15; return L; }
 function cloneScene(sc) {
   const c = JSON.parse(JSON.stringify(sc, (k, v) => (IMGK.includes(k) ? undefined : v)));
   c.id = nid(); c.layers.forEach((L, i) => { L.id = nid(); IMGK.forEach(k => { if (sc.layers[i] && sc.layers[i][k]) L[k] = sc.layers[i][k]; }); });
@@ -2093,6 +2123,7 @@ function drawScene(sc, lt, src, record) {
     else if (L.kind === 'cards') half = drawCards(L, o, lt, src);
     else if (L.kind === 'duo') half = drawDuo(L, o, lt, src);
     else if (L.kind === 'vir') half = drawViral(L, o, lt);
+    else if (L.kind === 'pro') half = drawPro(L, o, lt, src);
     X.restore();
     if (record && half) S.hits.push({ L, cx, cy, rot, s, hw: half.hw, hh: half.hh });
   });
@@ -2421,6 +2452,18 @@ function renderEdit() {
     textBox(sh, 'Left label', L.a, v => { L.a = v; }, 1); textBox(sh, 'Right label', L.b, v => { L.b = v; }, 1);
     sh.appendChild(el('h4', null, 'Right label colour')); sh.appendChild(colorRow(L.fill || '#ffd166', c => { L.fill = c || '#ffd166'; }));
   }
+  if (L.kind === 'pro') {
+    sh.appendChild(el('p', 'note', 'Change any words below and the video updates as you type. Each line in a box is one line in the video.'));
+    (PRO_FIELDS[L.pro] || []).forEach(([k, lab, kind]) => {
+      if (kind === 'pic') { sh.appendChild(el('h4', null, lab)); sh.appendChild(el('p', 'note', L[k] ? 'Your picture is in.' : 'Until you add one, this uses your own video or photo, or a drawn shape.')); picRow(sh, L, k); return; }
+      if (kind === 'lines' || kind === 'pairs') { textBox(sh, lab, (L[k] || []).join('\n'), v => { L[k] = v.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 9); if (!L[k].length) L[k] = [' ']; }); return; }
+      if (kind === 'text') { textBox(sh, lab, L[k], v => { L[k] = v; }); return; }
+      textBox(sh, lab, L[k] == null ? '' : String(L[k]), v => { L[k] = v; }, 1);
+    });
+    sh.appendChild(el('h4', null, 'Main colour')); sh.appendChild(colorRow(L.accent, c => { L.accent = c || undefined; }, true));
+    sh.appendChild(el('h4', null, 'Speed')); const pspb = el('div', 'opts'); sh.appendChild(pspb);
+    pills(pspb, SPEEDS, L.speed || 1, v => { L.speed = v; });
+  }
   if (L.kind === 'vir') {
     const d = VIRAL_BY[L.v];
     if (d && d[2]) textBox(sh, L.v === 'followers' ? 'Count up to' : 'Words', L.text, v => { L.text = v; }, 1);
@@ -2490,7 +2533,7 @@ function renderEdit() {
     if (L.fx === 'hearts') sh.appendChild(rangeRow('Across', 0, 1, .01, L.x == null ? .82 : L.x, v => Math.round(v * 100) + '%', v => { L.x = v; }));
     if (['sparkle', 'confetti', 'mag', 'split', 'wall'].includes(L.fx)) sh.appendChild(rangeRow('Starts at', 0, sc.dur, .05, L.at || 0, v => v.toFixed(2) + ' s', v => { L.at = v; }));
     if (L.fx === 'sparkle') { sh.appendChild(rangeRow('Across', 0, 1, .01, L.x, v => Math.round(v * 100) + '%', v => { L.x = v; })); sh.appendChild(rangeRow('Up and down', 0, 1, .01, L.y, v => Math.round(v * 100) + '%', v => { L.y = v; })); }
-  } else {
+  } else if (L.kind !== 'pro') {
     sh.appendChild(el('h4', null, 'How it comes in')); const ab = el('div', 'opts'); sh.appendChild(ab);
     pills(ab, ANIMS.filter(a => !TEXT_ONLY.includes(a[0]) || L.kind === 'text'), L.anim, v => { L.anim = v; replay(L); renderEdit(); });
     sh.appendChild(el('h4', null, 'Movement after')); const lb = el('div', 'opts'); sh.appendChild(lb);
@@ -2866,7 +2909,7 @@ $('back').onclick = () => { $('done').hidden = true; };
 
 
 /* ================= Motion videos home screen ================= */
-const HUB_LINE = ['cs-papercut', 'cs-glow', 'vir-hooks', 'cs-rawedit', 'cs-code', 'cs-cards', 'fb-top3', 'cs-tilt', 'xmas-countdown', 'vir-react', 'cs-checklist', 'tech-review', 'social-pov', 'money-then-now', 'cs-collage'];
+const HUB_LINE = ['pro-cine', 'pro-widgets', 'pro-card', 'pro-neon', 'pro-editorial', 'pro-voxel', 'cs-papercut', 'cs-glow', 'vir-hooks', 'cs-rawedit', 'cs-code', 'cs-cards', 'fb-top3', 'cs-tilt', 'xmas-countdown', 'vir-react', 'cs-checklist', 'tech-review', 'social-pov', 'money-then-now', 'cs-collage'];
 const HUB = { on: false, raf: 0, cells: [], io: null, last: 0 };
 function hubPick(T) {
   closeHub(); history.replaceState(null, '', '#' + T.id);
@@ -2891,7 +2934,7 @@ function renderHub() {
   // then the categories, each with its own templates
   const img = id => { const i = new Image(); i.loading = 'lazy'; i.decoding = 'async'; i.alt = ''; i.src = '/motion-thumbs/' + id + '.jpg'; return i; };
   const cats = [...new Set(TEMPLATES.map(T => T.cat))];
-  const order = ['Creator styles', 'Viral elements', ...cats.filter(c => !['Creator styles', 'Viral elements', 'All effects'].includes(c)), 'All effects'];
+  const order = ['Pro motion', 'Creator styles', 'Viral elements', ...cats.filter(c => !['Pro motion', 'Creator styles', 'Viral elements', 'All effects'].includes(c)), 'All effects'];
   const auto = sec('Auto Style', 'Moves with your own video');
   AUTO_STYLES.forEach(A => auto.appendChild(hubCard(A.name, null, img('as-' + A.id), () => { location.href = '/autostyle.html#style=' + A.id; })));
   order.forEach(c => {
@@ -2945,7 +2988,7 @@ if (typeof addEventListener === 'function') addEventListener('hashchange', () =>
 if (location.hash === '#add=viral') setTimeout(() => { show('add'); const h = $('addVirH'); if (h && h.scrollIntoView) h.scrollIntoView({ block: 'start' }); }, 300);
 const sImg = new Image(); sImg.onload = () => { S.sample = sImg; }; sImg.src = '/samples/person.jpg';
 fitCanvas();
-Promise.all([document.fonts.load('100px Anton'), document.fonts.load('800 60px "Bricolage Grotesque"'), document.fonts.load('italic 900 60px "Playfair Display"')]).catch(() => {});
+Promise.all([document.fonts.load('900 60px "Inter Tight"'), document.fonts.load('italic 900 60px "Inter Tight"'), document.fonts.load('300 60px Inter'), document.fonts.load('500 60px Inter'), document.fonts.load('800 60px Inter'), document.fonts.load('60px "Instrument Serif"'), document.fonts.load('italic 60px "Instrument Serif"'), document.fonts.load('100px Anton'), document.fonts.load('800 60px "Bricolage Grotesque"'), document.fonts.load('italic 900 60px "Playfair Display"')]).catch(() => {});
 requestAnimationFrame(t => { last = t; tick(t); });
 // music needs a tap first on phones; start it on the first touch anywhere
 document.addEventListener('pointerdown', function first() { document.removeEventListener('pointerdown', first, true); if (S.playing) startMusic(); }, true);
