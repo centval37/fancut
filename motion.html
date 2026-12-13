@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Playfair+Display:ital,wght@1,900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Playfair+Display:ital,wght@1,900&display=swap">
 <style>
 :root{--g:#34d27b;--gi:#03140a;--bg:#0d0f0e;--pn:#161a18;--ln:#2a312d;--fg:#eef3f0;--mu:#93a09a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -151,7 +151,9 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
     <div class="opts" id="addText"></div>
     <h4>Pictures and lists</h4>
     <div class="opts" id="addPic"></div>
-    <h4>Effects</h4>
+    <h4>Boxes and graphics</h4>
+    <div class="opts" id="addBox"></div>
+    <h4>Effects over the whole screen</h4>
     <div class="opts" id="addFx"></div>
   </div>
 
@@ -243,13 +245,47 @@ const TEMPLATES = [{
       { kind: 'pic', art: 'gift', frame: 'none', x: .5, y: .69, w: .22, rot: 0, size: 1, at: .7, anim: 'pop', loop: 'bounce', label: 'Gift box' },
       { kind: 'text', st: 'pill', text: 'Follow for part 2', x: .5, y: .83, size: .95, color: '#03140a', fill: '#34d27b', at: 1, anim: 'rise', loop: 'pulse', label: 'Call to action' }] }
   ]
+}, {
+  id: 'fx-sampler', name: 'Effects Sampler', cat: 'All effects', music: 'vlog',
+  about: 'A quick tour of the effects: word captions, magazine cover, chat, logo link, before and after, reel pile, progress bar and more.',
+  scenes: [
+    { name: 'Hook', dur: 3, trans: { type: 'cut', dur: .4 }, bg: { kind: 'media' }, cam: { type: 'beat', amt: .06, punch: [] }, look: 'none', layers: [
+      { kind: 'fx', fx: 'leak', size: .8, speed: 1, label: 'Light leaks' },
+      { kind: 'text', st: 'big', text: 'WATCH THIS', x: .5, y: .2, size: 1.1, color: '#ffffff', fill: '#7c3aed', at: .1, anim: 'words', gap: .2, loop: 'none', label: 'Word by word' },
+      { kind: 'text', st: 'pill', text: 'every effect in one video', x: .5, y: .78, size: .95, color: '#111111', fill: '#ffffff', hi: '#ffd166', at: .5, anim: 'karaoke', gap: .3, loop: 'none', label: 'Word highlight' },
+      { kind: 'fx', fx: 'hearts', x: .84, size: 1, speed: 1, label: 'Floating hearts' }] },
+    { name: 'Cover', dur: 3, trans: { type: 'flash', dur: .3 }, bg: { kind: 'media' }, cam: { type: 'dolly', amt: .25, punch: [] }, look: 'halftone', layers: [
+      { kind: 'fx', fx: 'mag', text: 'UMACUT', sub: 'ISSUE 01 \u00b7 DECEMBER 2026', items: ['Hooks that actually work', 'Edit in five minutes', 'Your phone is a studio'], color: '#d62828', fill: '#d62828', size: 1, speed: 1, at: .1, label: 'Magazine cover' }] },
+    { name: 'Chat', dur: 3.6, trans: { type: 'slide', dur: .4 }, bg: { kind: 'grad', c1: '#0f172a', c2: '#1e293b', deco: 'bokeh' }, cam: { type: 'none', amt: 0, punch: [] }, look: 'none', layers: [
+      { kind: 'text', st: 'tag', text: 'THE GROUP CHAT', x: .5, y: .14, size: 1, color: '#ffffff', fill: '#0a84ff', at: 0, anim: 'pop', loop: 'none', label: 'Small label' },
+      { kind: 'chat', mode: 'stack', items: ['Did you see that video?', 'Which one?', 'The one with the moving text', 'Send it now!!'], x: .5, y: .52, w: .84, size: 1, fill: '#0a84ff', left: '#e9e9eb', gap: .7, at: 0, anim: 'fade', loop: 'none', label: 'Chat bubbles' }] },
+    { name: 'Link', dur: 3.2, trans: { type: 'zoom', dur: .4 }, bg: { kind: 'grad', c1: '#2e1065', c2: '#7c3aed', deco: 'bokeh' }, cam: { type: 'none', amt: 0, punch: [] }, look: 'none', layers: [
+      { kind: 'link', a: 'YOU', b: 'UMACUT', mid: '\u00d7', c1: '#ffffff', c2: '#d62828', fill: '#ffd166', x: .5, y: .34, w: .82, size: 1, at: .1, anim: 'fade', loop: 'none', label: 'Two logos linked' },
+      { kind: 'glass', text: 'Made for creators', sub: 'Templates, effects and music, all on your phone.', x: .5, y: .64, w: .8, size: 1, color: '#ffffff', at: 1.1, anim: 'rise', loop: 'float', label: 'Glass card' }] },
+    { name: 'Before and after', dur: 3, trans: { type: 'whip', dur: .35 }, bg: { kind: 'media' }, cam: { type: 'none', amt: 0, punch: [] }, look: 'none', layers: [
+      { kind: 'fx', fx: 'split', a: 'RAW', b: 'EDITED', pos: .5, size: 1, speed: 1, at: .2, label: 'Before and after' }] },
+    { name: 'Reel pile', dur: 3.2, trans: { type: 'slide', dur: .4 }, bg: { kind: 'grad', c1: '#111827', c2: '#374151', deco: 'bokeh' }, cam: { type: 'none', amt: 0, punch: [] }, look: 'none', layers: [
+      { kind: 'fx', fx: 'wall', text: 'POST DAILY', size: 1, speed: 1, op: .16, color: '#ffffff', at: 0, label: 'Headline wall' },
+      { kind: 'pile', n: 5, gap: .3, x: .5, y: .48, size: 1, at: .1, anim: 'fade', loop: 'none', label: 'Reel pile' },
+      { kind: 'text', st: 'sticker', text: 'POV: your camera roll', x: .5, y: .86, size: .9, color: '#111111', fill: '#ffffff', rot: -4, at: 1.4, anim: 'pop', loop: 'none', label: 'Sticker text' }] },
+    { name: 'Rendering', dur: 3, trans: { type: 'fade', dur: .4 }, bg: { kind: 'media' }, cam: { type: 'shake', amt: .05, punch: [] }, look: 'vhs', dim: .35, layers: [
+      { kind: 'text', st: 'neon', text: 'almost done', x: .5, y: .32, size: 1, color: '#ff3ec8', at: .1, anim: 'flip', loop: 'none', label: 'Neon text' },
+      { kind: 'bar', text: 'RENDERING', done: 'DONE', to: 100, len: 2, x: .5, y: .55, w: .72, size: 1, fill: '#34d27b', color: '#ffffff', at: .3, anim: 'pop', loop: 'none', label: 'Progress bar' },
+      { kind: 'fx', fx: 'glitch', size: 1, speed: 1, label: 'Glitch' }] },
+    { name: 'Ending', dur: 3.4, trans: { type: 'spin', dur: .5 }, bg: { kind: 'grad', c1: '#1f1147', c2: '#ff6a3d', deco: 'bokeh' }, cam: { type: 'none', amt: 0, punch: [] }, look: 'none', layers: [
+      { kind: 'fx', fx: 'leak', size: .7, speed: 1, label: 'Light leaks' },
+      { kind: 'media', frame: 'break', x: .5, y: .4, w: .62, h: .34, rot: -3, size: 1, at: 0, anim: 'pop', loop: 'float', label: 'Your video (frame break)' },
+      { kind: 'text', st: 'marker', text: 'Follow for more', x: .5, y: .67, size: 1, color: '#111111', fill: '#ffd166', at: .6, anim: 'rise', loop: 'none', label: 'Marker text' },
+      { kind: 'follow', text: 'Follow', done: 'Following', x: .5, y: .82, size: 1, fill: '#fe2c55', at: 1, anim: 'pop', loop: 'none', label: 'Follow button' }] }
+  ]
 }];
 
-const ANIMS = [['pop', 'Pop'], ['rise', 'Rise'], ['drop', 'Drop'], ['slideL', 'From left'], ['slideR', 'From right'], ['zoom', 'Zoom'], ['stamp', 'Stamp'], ['type', 'Type'], ['fade', 'Fade']];
-const LOOPS = [['none', 'Still'], ['float', 'Float'], ['pulse', 'Pulse'], ['sway', 'Sway'], ['bounce', 'Bounce']];
+const ANIMS = [['pop', 'Pop'], ['rise', 'Rise'], ['drop', 'Drop'], ['slideL', 'From left'], ['slideR', 'From right'], ['slideU', 'From below'], ['zoom', 'Zoom'], ['stamp', 'Stamp'], ['flip', 'Flip'], ['spinIn', 'Spin in'], ['glitch', 'Glitch'], ['fade', 'Fade'], ['type', 'Type'], ['words', 'Word by word'], ['karaoke', 'Word highlight']];
+const TEXT_ONLY = ['type', 'words', 'karaoke'];
+const LOOPS = [['none', 'Still'], ['float', 'Float'], ['pulse', 'Pulse'], ['heart', 'Heartbeat'], ['sway', 'Sway'], ['bounce', 'Bounce'], ['shake', 'Shake'], ['spin', 'Spin'], ['blink', 'Blink'], ['glitch', 'Glitch']];
 const TRANS = [['cut', 'Cut'], ['fade', 'Fade'], ['zoom', 'Zoom'], ['whip', 'Whip'], ['slide', 'Slide up'], ['flash', 'Flash'], ['spin', 'Spin']];
-const CAMS = [['none', 'Still'], ['in', 'Slow zoom in'], ['out', 'Slow zoom out'], ['punch', 'Snap zooms']];
-const LOOKS = [['none', 'None'], ['warm', 'Warm'], ['cool', 'Cool'], ['film', 'Film'], ['bw', 'Black & white'], ['pop', 'Bright']];
+const CAMS = [['none', 'Still'], ['in', 'Slow zoom in'], ['out', 'Slow zoom out'], ['punch', 'Snap zooms'], ['beat', 'Cuts on the beat'], ['dolly', 'Dolly zoom'], ['shake', 'Handheld shake'], ['pan', 'Slow pan']];
+const LOOKS = [['none', 'None'], ['warm', 'Warm'], ['cool', 'Cool'], ['film', 'Film'], ['bw', 'Black & white'], ['pop', 'Bright'], ['halftone', 'Halftone print'], ['neon', 'Neon night'], ['vhs', 'Old tape']];
 const COLORS = ['#ffffff', '#111111', '#ffd166', '#d62828', '#34d27b', '#3b82f6', '#ff7ac6', '#f97316'];
 
 /* ================= state ================= */
@@ -258,10 +294,11 @@ const S = {
   music: 'xmas', mvol: .5, musicBuf: null, musicKey: '',
   t: 0, playing: true, scene: 0, sel: null, busy: false, exporting: false, blob: null, hits: []
 };
-function prepare(L) { L.id = nid(); if (L.items) L.items = L.items.slice(); return L; }
+const IMGK = ['img', 'img1', 'img2'];
+function prepare(L) { L.id = nid(); if (L.items) L.items = L.items.slice(); if (L.kind === 'pic' && L.frame === 'cutout' && !L.ar) L.ar = 1.15; return L; }
 function cloneScene(sc) {
-  const c = JSON.parse(JSON.stringify(sc, (k, v) => (k === 'img' ? undefined : v)));
-  c.id = nid(); c.layers.forEach((L, i) => { L.id = nid(); if (sc.layers[i] && sc.layers[i].img) L.img = sc.layers[i].img; });
+  const c = JSON.parse(JSON.stringify(sc, (k, v) => (IMGK.includes(k) ? undefined : v)));
+  c.id = nid(); c.layers.forEach((L, i) => { L.id = nid(); IMGK.forEach(k => { if (sc.layers[i] && sc.layers[i][k]) L[k] = sc.layers[i][k]; }); });
   return c;
 }
 function loadTemplate(T, join) {
@@ -361,7 +398,7 @@ function twinkle(x, y, r, a) {
 /* ---------- animation state of one layer ---------- */
 function animOf(L, lt) {
   const sp = L.speed || 1, at = (L.at || 0) * S.k, inDur = .55 / sp, p = clamp((lt - at) / inDur), live = lt - at;
-  const o = { dx: 0, dy: 0, s: 1, r: 0, a: 1, reveal: 1, live };
+  const o = { dx: 0, dy: 0, s: 1, sy: 1, r: 0, a: 1, reveal: 1, gl: 0, live };
   if (live < 0) { o.a = 0; return o; }
   switch (L.anim) {
     case 'pop': o.s = E.back(p); o.a = clamp(p * 3); break;
@@ -373,14 +410,24 @@ function animOf(L, lt) {
     case 'stamp': { const q = clamp((lt - at) / (.3 / sp)); o.s = lerp(1.9, 1, E.inOut(q)); o.a = clamp(q * 2); if (q >= 1 && live < .5 / sp) o.dx = Math.sin(live * 90) * W * .006 * (1 - live * 2 * sp); break; }
     case 'type': o.reveal = clamp((lt - at) / (Math.max(.4, String(L.text || '').length * .045) / sp)); break;
     case 'fade': o.a = E.out(p); break;
+    case 'slideU': o.dy = (1 - E.back(p)) * H * .5; o.a = clamp(p * 3); break;
+    case 'flip': o.sy = Math.max(.02, E.back(p)); o.a = clamp(p * 3); break;
+    case 'spinIn': o.r = (1 - E.out(p)) * -Math.PI; o.s = Math.max(.01, E.out(p)); o.a = clamp(p * 3); break;
+    case 'glitch': o.a = clamp(p * 4); o.gl = 1 - p; if (p < 1) o.dx = (rnd(Math.floor(lt * 30)) - .5) * W * .05 * (1 - p); break;
+    case 'words': case 'karaoke': break;
   }
-  if (p >= .999 || L.anim === 'type') {
+  if (p >= .999 || TEXT_ONLY.includes(L.anim)) {
     const tt = live * sp;
     switch (L.loop) {
       case 'float': o.dy += Math.sin(tt * 1.7) * H * .007; break;
       case 'pulse': o.s *= 1 + .045 * Math.sin(tt * 4.2); break;
       case 'sway': o.r += Math.sin(tt * 2) * .05; break;
       case 'bounce': o.dy -= Math.abs(Math.sin(tt * 4)) * H * .025; break;
+      case 'heart': { const b = (tt * 1.4) % 1; o.s *= 1 + .08 * Math.exp(-b * 14) + .05 * (b > .2 ? Math.exp(-(b - .2) * 14) : 0); break; }
+      case 'shake': { const k = Math.floor(tt * 24); o.dx += (rnd(k) - .5) * W * .012; o.dy += (rnd(k + 7) - .5) * H * .006; break; }
+      case 'spin': o.r += tt * 1.4; break;
+      case 'blink': o.a *= .55 + .45 * Math.cos(tt * 6); break;
+      case 'glitch': { const ph = (tt * .8) % 1; if (ph < .08) { o.gl = 1; o.dx += (rnd(Math.floor(tt * 40)) - .5) * W * .04; } break; }
     }
   }
   return o;
@@ -395,7 +442,11 @@ function textMetrics(L) {
     serif: { f: `${FONT.serif}`, w: 'italic 900 ', px: 84, lh: 1.12 },
     glow: { f: `${FONT.serif}`, w: 'italic 900 ', px: 120, lh: 1.05 },
     pill: { f: `${FONT.brico}`, w: '800 ', px: 72, lh: 1.15 },
-    tag: { f: `${FONT.brico}`, w: '800 ', px: 40, lh: 1.15, up: true }
+    tag: { f: `${FONT.brico}`, w: '800 ', px: 40, lh: 1.15, up: true },
+    outline: { f: `${FONT.anton}`, w: '', px: 170, lh: 1.02, up: true },
+    neon: { f: `${FONT.brico}`, w: '800 ', px: 110, lh: 1.1 },
+    sticker: { f: `${FONT.brico}`, w: '800 ', px: 92, lh: 1.12 },
+    marker: { f: `${FONT.brico}`, w: '800 ', px: 76, lh: 1.32 }
   }[st] || { f: FONT.brico, w: '800 ', px: 60, lh: 1.15 };
   const px = cfg.px * sz;
   X.font = `${cfg.w}${px}px ${cfg.f}`;
@@ -405,35 +456,135 @@ function textMetrics(L) {
   return { cfg, px, lines, wd, lh, ht: lh * lines.length };
 }
 function drawText(L, o) {
-  const m = textMetrics(L), st = L.st || 'pill', px = m.px;
+  const m = textMetrics(L), st = L.st || 'pill', px = m.px, col = L.color || '#fff';
   X.textAlign = 'center'; X.textBaseline = 'middle';
   let shown = m.lines;
   if (o.reveal < 1) { let n = Math.floor(m.lines.join('\n').length * o.reveal); shown = m.lines.map(l => { const s = l.slice(0, Math.max(0, n)); n -= l.length + 1; return s; }); }
   const top = -m.ht / 2 + m.lh / 2;
   let hw = m.wd / 2, hh = m.ht / 2;
+  // word by word, or one word highlighted at a time (like captions)
+  const mode = L.anim === 'words' ? 'w' : L.anim === 'karaoke' ? 'k' : '';
+  const sp = L.speed || 1, gap = L.gap || (mode === 'k' ? .32 : .16), live = Math.max(0, o.live || 0);
+  const nWords = mode ? shown.join(' ').split(/\s+/).filter(Boolean).length : 0;
+  const active = mode === 'k' ? Math.min(nWords - 1, Math.floor(live * sp / gap)) : -1;
+  let wi = 0;
+  const fc = on => on ? (L.hiText || '#111111') : col;
+  const emit = (l, y, paint) => {
+    if (!mode) { X.textAlign = 'center'; paint(l, 0, y, false); return; }
+    X.textAlign = 'left';
+    const space = X.measureText(' ').width, words = l.split(/\s+/).filter(Boolean);
+    const lw = words.reduce((a, w) => a + X.measureText(w).width, 0) + space * Math.max(0, words.length - 1);
+    let x = -lw / 2;
+    words.forEach(w => {
+      const ww = X.measureText(w).width, i = wi++;
+      if (mode === 'w') {
+        const q = clamp((live * sp - i * gap) / .22);
+        if (q > 0) { X.save(); X.globalAlpha *= clamp(q * 2.5); X.translate(x + ww / 2, y); const s = Math.max(.01, E.back(q)); X.scale(s, s); paint(w, -ww / 2, 0, false); X.restore(); }
+      } else {
+        const on = i === active;
+        X.save(); X.translate(x + ww / 2, y);
+        if (on) { X.scale(1.08, 1.08); X.save(); X.fillStyle = L.hi || '#ffd166'; rr(-ww / 2 - px * .14, -px * .56, ww + px * .28, px * 1.08, px * .24); X.fill(); X.restore(); }
+        paint(w, -ww / 2, 0, on); X.restore();
+      }
+      x += ww + space;
+    });
+  };
+  const each = paint => { wi = 0; shown.forEach((l, i) => emit(l, top + i * m.lh, paint)); };
+  if (o.gl > 0) {
+    const d = px * .07 * o.gl;
+    [['#ff1f5a', -d], ['#19e6ff', d]].forEach(([c, dx]) => { X.save(); X.globalAlpha *= .85; X.translate(dx, 0); X.fillStyle = c; X.textAlign = 'center'; shown.forEach((l, i) => X.fillText(l, 0, top + i * m.lh)); X.restore(); });
+  }
   if (st === 'pill' || st === 'tag') {
     const padX = px * (st === 'tag' ? .55 : .6), padY = px * (st === 'tag' ? .32 : .34);
     hw = m.wd / 2 + padX; hh = m.ht / 2 + padY;
     if (L.fill) { X.save(); X.shadowColor = 'rgba(0,0,0,.35)'; X.shadowBlur = 18 * U; X.shadowOffsetY = 6 * U; X.fillStyle = L.fill; rr(-hw, -hh, hw * 2, hh * 2, st === 'tag' ? px * .3 : Math.min(hh, px * .7)); X.fill(); X.restore(); }
-    X.fillStyle = L.color || '#fff';
-    shown.forEach((l, i) => X.fillText(l, 0, top + i * m.lh + px * .04));
+    wi = 0; shown.forEach((l, i) => emit(l, top + i * m.lh + px * .04, (t, x, y, on) => { X.fillStyle = fc(on); X.fillText(t, x, y); }));
   } else if (st === 'big') {
-    shown.forEach((l, i) => { const y = top + i * m.lh; if (L.fill) { X.fillStyle = L.fill; X.fillText(l, px * .045, y + px * .06); } X.fillStyle = L.color || '#fff'; X.fillText(l, 0, y); });
+    each((t, x, y, on) => { if (L.fill && !on) { X.fillStyle = L.fill; X.fillText(t, x + px * .045, y + px * .06); } X.fillStyle = fc(on); X.fillText(t, x, y); });
+  } else if (st === 'outline') {
+    X.lineJoin = 'round';
+    each((t, x, y, on) => {
+      if (L.fill) { X.lineWidth = px * .05; X.strokeStyle = L.fill; X.strokeText(t, x + px * .05, y + px * .06); }
+      X.lineWidth = px * .045; X.strokeStyle = fc(on); X.strokeText(t, x, y);
+    });
   } else if (st === 'counter') {
-    X.lineJoin = 'round'; X.lineWidth = px * .09; X.strokeStyle = L.fill || '#000';
-    shown.forEach((l, i) => { const y = top + i * m.lh; X.strokeText(l, 0, y); X.fillStyle = L.color || '#fff'; X.fillText(l, 0, y); });
+    X.lineJoin = 'round';
+    each((t, x, y, on) => { X.lineWidth = px * .09; X.strokeStyle = L.fill || '#000'; X.strokeText(t, x, y); X.fillStyle = fc(on); X.fillText(t, x, y); });
   } else if (st === 'glow') {
-    X.save(); X.shadowColor = L.color || '#ffd166'; X.shadowBlur = 40 * U; X.fillStyle = L.color || '#ffd166';
-    shown.forEach((l, i) => X.fillText(l, 0, top + i * m.lh)); X.shadowBlur = 0; X.fillStyle = '#fff7d6'; X.globalAlpha = .55;
-    shown.forEach((l, i) => X.fillText(l, 0, top + i * m.lh - px * .02)); X.restore();
+    each((t, x, y, on) => { X.save(); X.shadowColor = col; X.shadowBlur = 40 * U; X.fillStyle = on ? fc(on) : col; X.fillText(t, x, y); X.shadowBlur = 0; X.fillStyle = '#fff7d6'; X.globalAlpha *= .55; X.fillText(t, x, y - px * .02); X.restore(); });
+  } else if (st === 'neon') {
+    const fl = live > 0 && rnd(Math.floor(live * 14)) > .93 ? .4 : 1;
+    X.save(); X.globalAlpha *= fl;
+    each((t, x, y, on) => { const c = on ? (L.hi || '#ffd166') : col; X.shadowColor = c; X.shadowBlur = 34 * U; X.fillStyle = c; X.fillText(t, x, y); X.shadowBlur = 12 * U; X.fillText(t, x, y); X.shadowBlur = 0; X.lineWidth = px * .025; X.strokeStyle = 'rgba(255,255,255,.85)'; X.strokeText(t, x, y); });
+    X.restore();
+  } else if (st === 'sticker') {
+    X.lineJoin = 'round'; hw += px * .17; hh += px * .17;
+    each((t, x, y, on) => {
+      X.save(); X.shadowColor = 'rgba(0,0,0,.4)'; X.shadowBlur = 14 * U; X.shadowOffsetY = 6 * U; X.lineWidth = px * .34; X.strokeStyle = L.fill || '#ffffff'; X.strokeText(t, x, y); X.restore();
+      X.fillStyle = fc(on); X.fillText(t, x, y);
+    });
+  } else if (st === 'marker') {
+    const wipe = clamp(live * sp / .45);
+    shown.forEach((l, i) => { const lw = X.measureText(l).width, y = top + i * m.lh; X.save(); X.fillStyle = L.fill || '#ffd166'; X.translate(-lw / 2 - px * .18, y); X.transform(1, -.03, 0, 1, 0, 0); rr(0, -px * .44, (lw + px * .36) * wipe, px * .88, px * .14); X.fill(); X.restore(); });
+    hw += px * .18;
+    each((t, x, y, on) => { X.fillStyle = fc(on); X.fillText(t, x, y); });
   } else {
-    X.save(); X.shadowColor = 'rgba(0,0,0,.55)'; X.shadowBlur = 16 * U; X.shadowOffsetY = 4 * U; X.fillStyle = L.color || '#fff';
-    shown.forEach((l, i) => X.fillText(l, 0, top + i * m.lh)); X.restore();
+    X.save(); X.shadowColor = 'rgba(0,0,0,.55)'; X.shadowBlur = 16 * U; X.shadowOffsetY = 4 * U;
+    each((t, x, y, on) => { X.fillStyle = fc(on); X.fillText(t, x, y); });
+    X.restore();
   }
   return { hw, hh };
 }
+/* ---------- shared helpers for the effects pack ---------- */
+const scr = {};
+function scratch(name, w, h, read) {
+  let c = scr[name];
+  if (!c) { c = scr[name] = { cv: document.createElement('canvas') }; c.g = c.cv.getContext('2d', read ? { willReadFrequently: true } : undefined); }
+  if (c.cv.width !== w || c.cv.height !== h) { c.cv.width = w; c.cv.height = h; }
+  return c;
+}
+// a rough paper edge around a box, like a picture cut out by hand
+function torn(x, y, w, h, seed, amp) {
+  const st = Math.max(4, Math.min(w, h) / 18); let k = 0; const j = () => (rnd(seed * 100 + (k++)) - .5) * 2 * amp;
+  X.beginPath(); X.moveTo(x, y + j());
+  for (let t = st; t < w; t += st) X.lineTo(x + t, y + j());
+  for (let t = 0; t < h; t += st) X.lineTo(x + w + j(), y + t);
+  for (let t = w; t > 0; t -= st) X.lineTo(x + t, y + h + j());
+  for (let t = h; t > 0; t -= st) X.lineTo(x + j(), y + t);
+  X.closePath();
+}
+// tiny printed dots laid over a picture
+function dots(x, y, w, h, a) {
+  const c = scratch('dot', 9, 9); const g = c.g; g.clearRect(0, 0, 9, 9); g.fillStyle = '#000'; g.beginPath(); g.arc(4.5, 4.5, 1.6, 0, Math.PI * 2); g.fill();
+  const p = X.createPattern(c.cv, 'repeat'); if (!p) return;
+  X.save(); X.globalAlpha *= a; X.globalCompositeOperation = 'multiply'; X.fillStyle = p; X.fillRect(x, y, w, h); X.restore();
+}
+function inkFor(hex) { const h = String(hex || '#fff').replace('#', ''); if (h.length < 6) return '#111'; const n = parseInt(h.slice(0, 6), 16); const l = ((n >> 16) * .3 + ((n >> 8) & 255) * .59 + (n & 255) * .11); return l > 150 ? '#111111' : '#ffffff'; }
+function heartPath(x, y, s) {
+  X.beginPath(); X.moveTo(x, y + s * .7);
+  X.bezierCurveTo(x - s * 1.2, y - s * .1, x - s * .55, y - s * 1.0, x, y - s * .35);
+  X.bezierCurveTo(x + s * .55, y - s * 1.0, x + s * 1.2, y - s * .1, x, y + s * .7);
+  X.closePath();
+}
+function pointer(x, y, sc) {
+  const p = [[0, 0], [0, 34], [9, 26], [15, 40], [21, 37], [15, 24], [26, 24]];
+  X.save(); X.translate(x, y); X.scale(sc, sc); X.beginPath(); p.forEach(([a, b], i) => i ? X.lineTo(a, b) : X.moveTo(a, b)); X.closePath();
+  X.shadowColor = 'rgba(0,0,0,.4)'; X.shadowBlur = 8; X.fillStyle = '#fff'; X.fill(); X.shadowBlur = 0; X.lineWidth = 2.2; X.strokeStyle = '#111'; X.lineJoin = 'round'; X.stroke(); X.restore();
+}
+function beatBpm() { const t = window.UMusic && UMusic.tracks && UMusic.tracks.find(x => x.id === S.music); return (t && t.bpm) || 120; }
+
 function drawPic(L, o, lt) {
   const w = W * (L.w || .5), frame = L.frame || 'polaroid';
+  if (frame === 'cutout') {
+    const iw = w, ih = w * (L.ar || 1), b = w * .05;
+    X.save(); X.shadowColor = 'rgba(0,0,0,.45)'; X.shadowBlur = 26 * U; X.shadowOffsetY = 10 * U; torn(-iw / 2 - b, -ih / 2 - b, iw + b * 2, ih + b * 2, 7, b * .6); X.fillStyle = '#fbf8f1'; X.fill(); X.restore();
+    X.save(); torn(-iw / 2, -ih / 2, iw, ih, 19, b * .4); X.clip();
+    if (L.img) cover(L.img, -iw / 2, -ih / 2, iw, ih);
+    else { const g = X.createLinearGradient(0, -ih / 2, 0, ih / 2); g.addColorStop(0, '#ffe3b3'); g.addColorStop(1, '#f59e8b'); X.fillStyle = g; X.fillRect(-iw / 2, -ih / 2, iw, ih); drawArt(L.art, iw * .85, ih * .85, lt); }
+    dots(-iw / 2, -ih / 2, iw, ih, .22);
+    X.restore();
+    return { hw: iw / 2 + b, hh: ih / 2 + b };
+  }
   if (frame === 'none') {
     if (L.img) { const h = w * (L.img.naturalHeight / L.img.naturalWidth || 1); X.drawImage(L.img, -w / 2, -h / 2, w, h); return { hw: w / 2, hh: h / 2 }; }
     drawArt(L.art, w, w, lt); return { hw: w / 2, hh: w / 2 };
@@ -460,11 +611,22 @@ function drawMedia(L, o, src) {
   } else if (L.frame === 'phone') {
     const b = 16 * U; X.shadowColor = 'rgba(0,0,0,.55)'; X.shadowBlur = 40 * U; X.fillStyle = '#0b0b0c'; rr(-w / 2 - b, -h / 2 - b, w + b * 2, h + b * 2, 46 * U); X.fill(); X.shadowBlur = 0;
     rr(-w / 2, -h / 2, w, h, 34 * U); X.clip(); cover(src, -w / 2, -h / 2, w, h, z); X.fillStyle = '#0b0b0c'; rr(-w * .15, -h / 2 + 10 * U, w * .3, 26 * U, 13 * U); X.fill();
+  } else if (L.frame === 'cutout') {
+    const b = w * .045;
+    X.shadowColor = 'rgba(0,0,0,.45)'; X.shadowBlur = 26 * U; X.shadowOffsetY = 10 * U; torn(-w / 2 - b, -h / 2 - b, w + b * 2, h + b * 2, 5, b * .6); X.fillStyle = '#fbf8f1'; X.fill(); X.shadowBlur = 0; X.shadowOffsetY = 0;
+    torn(-w / 2, -h / 2, w, h, 11, b * .4); X.clip(); cover(src, -w / 2, -h / 2, w, h, z); dots(-w / 2, -h / 2, w, h, .2);
+  } else if (L.frame === 'break') {
+    // frame break: the top middle of your picture comes out over the frame
+    const b = 8 * U, ex = h * .3;
+    X.shadowColor = 'rgba(0,0,0,.5)'; X.shadowBlur = 34 * U; X.shadowOffsetY = 12 * U; X.fillStyle = L.fill || '#fff'; rr(-w / 2 - b, -h / 2 - b, w + b * 2, h + b * 2, 22 * U); X.fill(); X.shadowBlur = 0; X.shadowOffsetY = 0;
+    X.beginPath(); X.rect(-w / 2, -h / 2, w, h); X.ellipse(0, -h / 2, w * .3, ex, 0, 0, Math.PI * 2); X.clip();
+    cover(src, -w / 2, -h / 2 - ex, w, h + ex, z, .5, .35);
   } else {
     X.shadowColor = 'rgba(0,0,0,.5)'; X.shadowBlur = 34 * U; X.shadowOffsetY = 12 * U; X.fillStyle = '#fff'; rr(-w / 2 - 7 * U, -h / 2 - 7 * U, w + 14 * U, h + 14 * U, 30 * U); X.fill(); X.shadowBlur = 0; X.shadowOffsetY = 0;
     rr(-w / 2, -h / 2, w, h, 24 * U); X.clip(); cover(src, -w / 2, -h / 2, w, h, z);
   }
   X.restore();
+  if (L.frame === 'break') return { hw: w / 2 + 8 * U, hh: h / 2 + h * .15 };
   const r = L.frame === 'circle' ? w / 2 + 8 * U : w / 2 + 8 * U;
   return { hw: r, hh: (L.frame === 'circle' ? r : h / 2 + 8 * U) };
 }
@@ -492,7 +654,156 @@ function drawList(L, o, lt) {
   });
   return { hw: w / 2, hh: h / 2 };
 }
-function drawFxFull(L, lt) {
+function bubble(L, b, x, y, px, padX, padY) {
+  const bg = b.right ? (L.fill || '#0a84ff') : (L.left || '#e9e9eb');
+  X.save(); X.shadowColor = 'rgba(0,0,0,.25)'; X.shadowBlur = 14 * U; X.shadowOffsetY = 5 * U; X.fillStyle = bg; rr(x, y, b.bw, b.bh, Math.min(b.bh / 2, px * .9)); X.fill(); X.restore();
+  X.fillStyle = inkFor(bg); X.textAlign = 'left';
+  b.lines.forEach((l, j) => X.fillText(l, x + padX, y + padY + px * .6 + j * px * 1.22));
+}
+function drawChat(L, o, lt) {
+  const sp = L.speed || 1, gap = (L.gap || .9) / sp, live = o.live;
+  const w = W * (L.w || .84), px = 44 * U, padX = px * .62, padY = px * .42, maxW = w * .72;
+  X.font = `600 ${px}px ${FONT.brico}`; X.textBaseline = 'middle'; X.textAlign = 'left';
+  const B = (L.items || []).map((t, i) => {
+    const lines = wrap(t, maxW - padX * 2); const tw = Math.max(px, ...lines.map(l => X.measureText(l).width));
+    return { lines, bw: tw + padX * 2, bh: lines.length * px * 1.22 + padY * 2, right: i % 2 === 1, t0: .5 / sp + i * gap };
+  });
+  if (L.mode === 'orbit') {
+    const R = w * .4;
+    B.forEach((b, i) => {
+      const q = clamp((live - b.t0 + .4 / sp) / .35); if (q <= 0) return;
+      const ang = i / B.length * Math.PI * 2 + live * .35 * sp - Math.PI / 2, d = .8 + .2 * Math.sin(ang);
+      X.save(); X.translate(Math.cos(ang) * R, Math.sin(ang) * R * .6); const s = Math.max(.01, E.back(q)) * d; X.scale(s, s); X.globalAlpha *= clamp(q * 3) * (.55 + .45 * d);
+      bubble(L, b, -b.bw / 2, -b.bh / 2, px, padX, padY); X.restore();
+    });
+    return { hw: R + maxW * .35, hh: R * .6 + px * 1.6 };
+  }
+  const gy = px * .45, totalH = B.reduce((a, b) => a + b.bh + gy, -gy);
+  let y = -totalH / 2;
+  B.forEach(b => {
+    const x = b.right ? w / 2 - b.bw : -w / 2, q = clamp((live - b.t0) / .3);
+    if (live >= b.t0 - .55 / sp && live < b.t0) {
+      const dw = px * 2.6, dh = px * 1.5, dx = b.right ? w / 2 - dw : -w / 2;
+      X.save(); X.fillStyle = b.right ? (L.fill || '#0a84ff') : (L.left || '#e9e9eb'); rr(dx, y, dw, dh, dh / 2); X.fill();
+      X.fillStyle = inkFor(X.fillStyle); for (let k = 0; k < 3; k++) { X.globalAlpha = .4 + .6 * Math.max(0, Math.sin(live * 9 - k * .9)); X.beginPath(); X.arc(dx + dw * (.3 + k * .2), y + dh / 2, px * .14, 0, Math.PI * 2); X.fill(); }
+      X.restore();
+    } else if (q > 0) {
+      const ox = b.right ? x + b.bw : x, oy = y + b.bh, s = Math.max(.01, E.back(q));
+      X.save(); X.translate(ox, oy); X.scale(s, s); X.translate(-ox, -oy); X.globalAlpha *= clamp(q * 3); bubble(L, b, x, y, px, padX, padY); X.restore();
+    }
+    y += b.bh + gy;
+  });
+  return { hw: w / 2, hh: Math.max(px, totalH / 2) };
+}
+function logoCircle(x, r, word, bg, img) {
+  X.save(); X.translate(x, 0);
+  X.shadowColor = 'rgba(0,0,0,.4)'; X.shadowBlur = 30 * U; X.fillStyle = '#ffffff'; X.beginPath(); X.arc(0, 0, r + 7 * U, 0, Math.PI * 2); X.fill(); X.shadowBlur = 0;
+  X.beginPath(); X.arc(0, 0, r, 0, Math.PI * 2); X.fillStyle = bg; X.fill();
+  if (img) { X.save(); X.clip(); cover(img, -r, -r, r * 2, r * 2); X.restore(); }
+  else {
+    let px = r * .8; X.font = `${px}px ${FONT.anton}`; const tw = X.measureText(String(word || '')).width; if (tw > r * 1.5) { px *= r * 1.5 / tw; X.font = `${px}px ${FONT.anton}`; }
+    X.fillStyle = inkFor(bg); X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText(String(word || ''), 0, px * .04);
+  }
+  X.restore();
+}
+function drawLink(L, o, lt) {
+  const live = Math.max(0, o.live) * (L.speed || 1), w = W * (L.w || .8), r = W * .14, cx = w / 2 - r;
+  const qa = E.out(clamp(live / .5)), qb = E.out(clamp((live - .15) / .5)), ql = clamp((live - .55) / .4), qm = clamp((live - .85) / .35);
+  if (ql > 0) {
+    const x0 = -cx + r, len = (cx - r) * 2;
+    X.save(); X.strokeStyle = L.line || '#ffffff'; X.lineWidth = 6 * U; X.lineCap = 'round'; X.shadowColor = X.strokeStyle; X.shadowBlur = 18 * U;
+    X.beginPath(); X.moveTo(x0, 0); X.lineTo(x0 + len * E.inOut(ql), 0); X.stroke(); X.restore();
+    if (ql >= 1) for (let k = 0; k < 3; k++) { const f = (live * .7 + k / 3) % 1; X.save(); X.globalAlpha *= Math.sin(f * Math.PI); X.fillStyle = '#fff'; X.beginPath(); X.arc(x0 + len * f, 0, 7 * U, 0, Math.PI * 2); X.fill(); X.restore(); }
+  }
+  logoCircle(-cx - (1 - qa) * W * .7, r, L.a, L.c1 || '#ffffff', L.img1);
+  logoCircle(cx + (1 - qb) * W * .7, r, L.b, L.c2 || '#d62828', L.img2);
+  if (qm > 0) {
+    const s = Math.max(.01, E.back(qm)) * (1 + .06 * Math.sin(live * 5)), br = r * .36;
+    X.save(); X.scale(s, s); X.shadowColor = 'rgba(0,0,0,.35)'; X.shadowBlur = 16 * U; X.fillStyle = L.fill || '#ffd166'; X.beginPath(); X.arc(0, 0, br, 0, Math.PI * 2); X.fill(); X.shadowBlur = 0;
+    X.font = `${br * 1.2}px ${FONT.anton}`; X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillStyle = inkFor(L.fill || '#ffd166'); X.fillText(L.mid || '×', 0, br * .06); X.restore();
+  }
+  return { hw: w / 2 + 8 * U, hh: r + 8 * U };
+}
+function drawGlass(L, o, lt) {
+  const w = W * (L.w || .78), pad = 46 * U, tpx = 62 * U, spx = 40 * U, sp = L.speed || 1;
+  X.font = `800 ${tpx}px ${FONT.brico}`; const tl = wrap(L.text || '', w - pad * 2);
+  X.font = `600 ${spx}px ${FONT.brico}`; const sl = L.sub ? wrap(L.sub, w - pad * 2) : [];
+  const h = pad * 2 + tl.length * tpx * 1.12 + (sl.length ? spx * .5 + sl.length * spx * 1.32 : 0), rad = 44 * U;
+  X.save(); X.shadowColor = 'rgba(0,0,0,.28)'; X.shadowBlur = 40 * U; X.shadowOffsetY = 16 * U; rr(-w / 2, -h / 2, w, h, rad);
+  X.fillStyle = 'rgba(255,255,255,.16)'; X.fill(); X.restore();
+  X.save(); rr(-w / 2, -h / 2, w, h, rad); X.clip();
+  if (L.fill) { X.globalAlpha *= .28; X.fillStyle = L.fill; X.fillRect(-w / 2, -h / 2, w, h); X.globalAlpha /= .28; }
+  const g = X.createLinearGradient(0, -h / 2, 0, h / 2); g.addColorStop(0, 'rgba(255,255,255,.34)'); g.addColorStop(.45, 'rgba(255,255,255,.05)'); g.addColorStop(1, 'rgba(255,255,255,.14)'); X.fillStyle = g; X.fillRect(-w / 2, -h / 2, w, h);
+  const sw = ((lt * .35 * sp) % 1.8 - .4) * w * 2 - w, sg = X.createLinearGradient(sw, -h / 2, sw + w * .45, h / 2);
+  sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(.5, 'rgba(255,255,255,.22)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); X.fillStyle = sg; X.fillRect(-w / 2, -h / 2, w, h);
+  X.restore();
+  rr(-w / 2, -h / 2, w, h, rad); X.lineWidth = 2.5 * U; const rg = X.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
+  rg.addColorStop(0, 'rgba(255,255,255,.9)'); rg.addColorStop(.5, 'rgba(255,255,255,.12)'); rg.addColorStop(1, 'rgba(255,255,255,.6)'); X.strokeStyle = rg; X.stroke();
+  X.textAlign = 'left'; X.textBaseline = 'middle'; X.fillStyle = L.color || '#fff';
+  let y = -h / 2 + pad + tpx * .56; X.font = `800 ${tpx}px ${FONT.brico}`; tl.forEach(l => { X.fillText(l, -w / 2 + pad, y); y += tpx * 1.12; });
+  if (sl.length) { y += spx * .5 - tpx * .56 + spx * .66; X.font = `600 ${spx}px ${FONT.brico}`; X.globalAlpha *= .82; sl.forEach(l => { X.fillText(l, -w / 2 + pad, y); y += spx * 1.32; }); }
+  return { hw: w / 2, hh: h / 2 };
+}
+function drawBar(L, o, lt) {
+  const live = Math.max(0, o.live) * (L.speed || 1), w = W * (L.w || .72), bh = 30 * U, pad = 34 * U, lpx = 34 * U;
+  const len = L.len || 2.2, to = L.to == null ? 100 : L.to, f = E.inOut(clamp((live - .2) / len)) * to / 100, full = to >= 100 && f >= .999;
+  const h = pad * 2 + lpx * 1.5 + bh;
+  X.save(); rr(-w / 2 - pad, -h / 2, w + pad * 2, h, 26 * U); X.fillStyle = 'rgba(10,10,14,.74)'; X.fill(); X.lineWidth = 2 * U; X.strokeStyle = 'rgba(255,255,255,.14)'; X.stroke(); X.restore();
+  const ly = -h / 2 + pad + lpx * .5, col = L.fill || '#34d27b';
+  X.font = `800 ${lpx}px ${FONT.brico}`; X.textBaseline = 'middle';
+  X.save(); X.globalAlpha *= full ? 1 : .45 + .55 * Math.abs(Math.sin(live * 4)); X.fillStyle = col; X.beginPath(); X.arc(-w / 2 + lpx * .3, ly, lpx * .22, 0, Math.PI * 2); X.fill(); X.restore();
+  X.textAlign = 'left'; X.fillStyle = L.color || '#fff'; X.fillText(full && L.done ? L.done : String(L.text || ''), -w / 2 + lpx * .8, ly);
+  X.textAlign = 'right'; X.fillStyle = full ? col : (L.color || '#fff'); X.fillText(Math.round(f * 100) + '%', w / 2, ly);
+  const by = h / 2 - pad - bh;
+  rr(-w / 2, by, w, bh, bh / 2); X.fillStyle = 'rgba(255,255,255,.14)'; X.fill();
+  if (f > 0) {
+    const fw = Math.max(bh, w * f);
+    X.save(); rr(-w / 2, by, fw, bh, bh / 2); X.fillStyle = col; X.fill(); X.clip();
+    X.strokeStyle = 'rgba(255,255,255,.22)'; X.lineWidth = bh * .35; const off = (live * 60 * U) % (bh * 1.4);
+    for (let x = -w / 2 - bh * 2 + off; x < -w / 2 + fw + bh; x += bh * 1.4) { X.beginPath(); X.moveTo(x, by + bh + 4); X.lineTo(x + bh, by - 4); X.stroke(); }
+    X.restore();
+  }
+  return { hw: w / 2 + pad, hh: h / 2 };
+}
+function drawPile(L, o, lt, src) {
+  const n = Math.max(2, Math.round(L.n || 5)), live = Math.max(0, o.live) * (L.speed || 1), gap = L.gap || .3, cw = W * .36, ch = cw * 1.75, b = 8 * U;
+  for (let i = 0; i < n; i++) {
+    const q = clamp((live - i * gap) / .5); if (q <= 0) continue;
+    const r = (rnd(i * 3 + 1) - .5) * .55, x = (rnd(i * 3 + 2) - .5) * cw * .7, y = (rnd(i * 3 + 3) - .5) * ch * .12;
+    X.save(); X.translate(x, y - (1 - E.bounce(q)) * H * .7); X.rotate(r + (1 - q) * .6);
+    X.shadowColor = 'rgba(0,0,0,.45)'; X.shadowBlur = 26 * U; X.shadowOffsetY = 10 * U; X.fillStyle = '#ffffff'; rr(-cw / 2 - b, -ch / 2 - b, cw + b * 2, ch + b * 2, 26 * U); X.fill(); X.shadowBlur = 0; X.shadowOffsetY = 0;
+    X.save(); rr(-cw / 2, -ch / 2, cw, ch, 20 * U); X.clip(); cover(src, -cw / 2, -ch / 2, cw, ch, 1 + (i % 3) * .14, .5 + (rnd(i + 11) - .5) * .4, .4);
+    const g = X.createLinearGradient(0, ch * .15, 0, ch / 2); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.55)'); X.fillStyle = g; X.fillRect(-cw / 2, -ch / 2, cw, ch);
+    X.fillStyle = 'rgba(255,255,255,.9)'; rr(-cw / 2 + 16 * U, ch / 2 - 46 * U, cw * .5, 9 * U, 5 * U); X.fill(); rr(-cw / 2 + 16 * U, ch / 2 - 30 * U, cw * .32, 9 * U, 5 * U); X.fill();
+    for (let k = 0; k < 3; k++) { X.beginPath(); X.arc(cw / 2 - 26 * U, ch / 2 - 60 * U - k * 40 * U, 11 * U, 0, Math.PI * 2); X.fill(); }
+    X.restore(); X.restore();
+  }
+  return { hw: cw * .95, hh: ch * .62 };
+}
+function drawFollow(L, o, lt, src) {
+  const live = Math.max(0, o.live) * (L.speed || 1), px = 46 * U, clickT = 1.3, done = live > clickT;
+  X.font = `800 ${px}px ${FONT.brico}`; X.textBaseline = 'middle';
+  const label = done ? (L.done || 'Following') : (L.text || 'Follow');
+  const wa = X.measureText(L.text || 'Follow').width, wb = X.measureText(L.done || 'Following').width + px * .9;
+  const av = px * 2.3, bw = Math.max(wa, wb) + px * 1.6, bh = px * 1.9, total = av + px * .5 + bw, x0 = -total / 2;
+  X.save(); X.translate(x0 + av / 2, 0); X.shadowColor = 'rgba(0,0,0,.4)'; X.shadowBlur = 18 * U; X.fillStyle = '#fff'; X.beginPath(); X.arc(0, 0, av / 2 + 5 * U, 0, Math.PI * 2); X.fill(); X.shadowBlur = 0;
+  X.beginPath(); X.arc(0, 0, av / 2, 0, Math.PI * 2); X.clip(); cover(src, -av / 2, -av / 2, av, av, 1.1, .5, .3); X.restore();
+  const bx = x0 + av + px * .5 + bw / 2, press = live > clickT - .08 && live < clickT + .14 ? .9 : 1;
+  X.save(); X.translate(bx, 0); X.scale(press, press); X.shadowColor = 'rgba(0,0,0,.35)'; X.shadowBlur = 16 * U; X.shadowOffsetY = 5 * U;
+  rr(-bw / 2, -bh / 2, bw, bh, bh / 2); X.fillStyle = done ? '#2b2b30' : (L.fill || '#fe2c55'); X.fill(); X.shadowBlur = 0; X.shadowOffsetY = 0;
+  X.fillStyle = '#fff'; X.textAlign = 'center'; X.fillText(label, done ? px * .35 : 0, px * .04);
+  if (done) { const tw = X.measureText(label).width; X.strokeStyle = '#34d27b'; X.lineWidth = 6 * U; X.lineCap = 'round'; X.lineJoin = 'round'; const cx = -tw / 2 - px * .2; X.beginPath(); X.moveTo(cx - px * .3, 0); X.lineTo(cx - px * .1, px * .2); X.lineTo(cx + px * .25, -px * .2); X.stroke(); }
+  X.restore();
+  if (live > .3 && live < clickT + .9) {
+    const cq = E.inOut(clamp((live - .4) / (clickT - .4))), tx = bx + bw * .1, ty = bh * .15;
+    const cx = lerp(bx + bw * .6, tx, cq), cy = lerp(bh * 2.6, ty, cq);
+    X.save(); X.globalAlpha *= clamp((clickT + .9 - live) / .4);
+    if (live > clickT && live < clickT + .5) { const rq = (live - clickT) / .5; X.strokeStyle = `rgba(255,255,255,${1 - rq})`; X.lineWidth = 4 * U; X.beginPath(); X.arc(tx, ty, px * (.3 + rq * 1.2), 0, Math.PI * 2); X.stroke(); }
+    pointer(cx, cy, 1.7 * U * (press < 1 ? .9 : 1)); X.restore();
+  }
+  return { hw: total / 2, hh: av / 2 + 6 * U };
+}
+function drawFxFull(L, lt, src) {
   const sp = L.speed || 1, amt = L.size || 1;
   if (L.fx === 'snow') {
     const n = Math.round(70 * amt);
@@ -522,6 +833,78 @@ function drawFxFull(L, lt) {
       if (y > H + 40) continue;
       X.save(); X.translate(x, y); X.rotate(rot); X.scale(1, Math.cos(tt * 7 + i)); X.fillStyle = cols[i % 5]; X.fillRect(-7 * U, -4 * U, 14 * U, 8 * U); X.restore();
     }
+  } else if (L.fx === 'hearts') {
+    const n = Math.round(14 * amt), cols = ['#ff2d55', '#ff7ac6', '#ffffff', '#ff4d4d'], per = 2.6;
+    for (let i = 0; i < n; i++) {
+      const tt = ((lt * sp + rnd(i) * per) % per) / per;
+      const x = W * (L.x == null ? .82 : L.x) + Math.sin(tt * 6 + i) * W * .05 + (rnd(i + 4) - .5) * W * .1, y = H * .93 - tt * H * .62, s = (16 + rnd(i + 2) * 22) * U * Math.min(1, tt / .12);
+      X.save(); X.globalAlpha = (1 - tt) * .95; X.fillStyle = cols[i % 4]; heartPath(x, y, s); X.fill(); X.restore();
+    }
+  } else if (L.fx === 'wall') {
+    const at = (L.at || 0) * S.k, a = clamp((lt - at) / .4); if (a <= 0) return;
+    const txt = String(L.text || 'VIRAL').toUpperCase() + '  \u2022  ', rows = Math.max(3, Math.round(7 * amt)), rh = H / rows;
+    X.save(); X.globalAlpha = a * (L.op == null ? .9 : L.op); X.font = `${rh * .9}px ${FONT.anton}`; X.textBaseline = 'middle'; X.textAlign = 'left';
+    const tw = Math.max(1, X.measureText(txt).width);
+    for (let r = 0; r < rows; r++) {
+      const dir = r % 2 ? 1 : -1, off = ((lt * sp * 90 * U * dir) % tw + tw) % tw, y = rh * (r + .5);
+      for (let x = -off; x < W; x += tw) {
+        if (r % 2 === 0) { X.fillStyle = L.color || '#ffffff'; X.fillText(txt, x, y); }
+        else { X.lineWidth = 2.5 * U; X.strokeStyle = L.color || '#ffffff'; X.strokeText(txt, x, y); }
+      }
+    }
+    X.restore();
+  } else if (L.fx === 'mag') {
+    const live = (lt - (L.at || 0) * S.k) * sp; if (live < 0) return;
+    const q = E.out(clamp(live / .5)), title = String(L.text || 'UMACUT').toUpperCase();
+    X.save(); X.textAlign = 'center'; X.textBaseline = 'alphabetic';
+    let px = H * .15; X.font = `${px}px ${FONT.anton}`; const tw = X.measureText(title).width; if (tw > W * .92) { px *= W * .92 / tw; X.font = `${px}px ${FONT.anton}`; }
+    const ty = H * .035 + px * .92;
+    X.globalAlpha = q; X.fillStyle = L.color || '#d62828'; X.fillText(title, W / 2, ty - (1 - q) * px * .6);
+    X.font = `800 ${26 * U}px ${FONT.brico}`; X.fillStyle = '#ffffff'; X.shadowColor = 'rgba(0,0,0,.6)'; X.shadowBlur = 8 * U; X.fillText(L.sub || 'ISSUE 01 \u00b7 DECEMBER 2026', W / 2, ty + 40 * U);
+    let y = H * .4;
+    (L.items || []).forEach((it, i) => {
+      const qi = E.out(clamp((live - .35 - i * .18) / .4)); if (qi <= 0) return;
+      const words = String(it).split(/\s+/), first = words.shift() || '', rest = words.join(' ');
+      X.globalAlpha = qi; X.textAlign = 'left'; X.textBaseline = 'alphabetic';
+      const bx = W * .06 - (1 - qi) * W * .3, fpx = 72 * U, rpx = 32 * U;
+      X.font = `${fpx}px ${FONT.anton}`; X.fillStyle = L.fill || '#ffd166'; X.fillText(first.toUpperCase(), bx, y + fpx * .8);
+      X.font = `800 ${rpx}px ${FONT.brico}`; X.fillStyle = '#ffffff'; const rl = rest ? wrap(rest, W * .42) : [];
+      rl.forEach((l, j) => X.fillText(l, bx, y + fpx * .8 + rpx * 1.25 * (j + 1)));
+      y += fpx * .9 + rpx * 1.25 * rl.length + 26 * U;
+    });
+    X.shadowBlur = 0; X.globalAlpha = q;
+    const bw = W * .17, bh = H * .055, bx2 = W * .79, by2 = H * .905; X.fillStyle = '#ffffff'; X.fillRect(bx2, by2, bw, bh); X.fillStyle = '#111';
+    for (let x = bx2 + 6 * U, k = 0; x < bx2 + bw - 8 * U; k++) { const bw2 = (1 + Math.floor(rnd(k + 70) * 3)) * 2 * U; X.fillRect(x, by2 + 6 * U, bw2, bh - 18 * U); x += bw2 + (1 + Math.floor(rnd(k + 90) * 2)) * 2 * U; }
+    X.restore();
+  } else if (L.fx === 'split') {
+    if (!src) return;
+    const live = (lt - (L.at || 0) * S.k) * sp, pos = live < 0 ? 1 : lerp(1, L.pos == null ? .5 : L.pos, E.inOut(clamp(live / .9))), dx = W * pos;
+    X.save(); cover(src, 0, 0, W, H, 1.02, .5, .4);
+    X.save(); X.beginPath(); X.rect(0, 0, dx, H); X.clip(); X.globalCompositeOperation = 'saturation'; X.fillStyle = '#808080'; X.fillRect(0, 0, W, H); X.globalCompositeOperation = 'source-over'; X.fillStyle = 'rgba(0,0,0,.14)'; X.fillRect(0, 0, W, H); X.restore();
+    X.save(); X.beginPath(); X.rect(dx, 0, W - dx, H); X.clip(); X.globalCompositeOperation = 'soft-light'; X.fillStyle = 'rgba(255,170,60,.4)'; X.fillRect(0, 0, W, H); X.restore();
+    if (pos < .995) {
+      X.fillStyle = '#ffffff'; X.fillRect(dx - 3 * U, 0, 6 * U, H);
+      X.shadowColor = 'rgba(0,0,0,.4)'; X.shadowBlur = 14 * U; X.beginPath(); X.arc(dx, H * .5, 34 * U, 0, Math.PI * 2); X.fill(); X.shadowBlur = 0;
+      X.fillStyle = '#111'; X.font = `800 ${34 * U}px ${FONT.brico}`; X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText('\u2039 \u203a', dx, H * .5 - 2 * U);
+      const tag = (t, x) => { X.font = `800 ${30 * U}px ${FONT.brico}`; const w = X.measureText(t).width + 40 * U; X.fillStyle = 'rgba(0,0,0,.6)'; rr(x - w / 2, H * .08 - 26 * U, w, 52 * U, 26 * U); X.fill(); X.fillStyle = '#fff'; X.fillText(t, x, H * .08); };
+      if (dx > W * .2) tag(String(L.a || 'RAW'), dx / 2);
+      if (W - dx > W * .2) tag(String(L.b || 'EDITED'), dx + (W - dx) / 2);
+    }
+    X.restore();
+  } else if (L.fx === 'leak') {
+    X.save(); X.globalCompositeOperation = 'screen';
+    for (let i = 0; i < 3; i++) {
+      const t = lt * sp * .25 + i * 2.1, x = W * (.5 + .6 * Math.sin(t * 1.3 + i)), y = H * (.5 + .5 * Math.cos(t * .9 + i * 1.7)), r = W * (.6 + .2 * Math.sin(t + i));
+      const c = ['255,120,40', '255,60,120', '255,200,90'][i], g = X.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgba(${c},${.5 * Math.min(1, amt)})`); g.addColorStop(1, `rgba(${c},0)`); X.fillStyle = g; X.fillRect(0, 0, W, H);
+    }
+    X.restore();
+  } else if (L.fx === 'glitch') {
+    const per = 1.4 / sp, ph = (lt % per) / per; if (ph > .12 || !X.canvas || !X.canvas.width) return;
+    const t = scratch('gl', W, H); t.g.clearRect(0, 0, W, H); t.g.drawImage(X.canvas, 0, 0);
+    const seed = Math.floor(lt / per) * 13 + Math.floor(ph * 40);
+    for (let k = 0; k < 7; k++) { const y = rnd(seed + k) * H, h = (10 + rnd(seed + k + 50) * 60) * U * amt, dx = (rnd(seed + k + 90) - .5) * W * .12 * amt; X.drawImage(t.cv, 0, y, W, h, dx, y, W, h); }
+    X.save(); X.globalCompositeOperation = 'screen'; X.globalAlpha = .5; X.fillStyle = '#ff1f5a'; X.fillRect(0, rnd(seed + 3) * H, W, 6 * U); X.fillStyle = '#19e6ff'; X.fillRect(0, rnd(seed + 4) * H, W, 4 * U); X.restore();
   }
 }
 function drawSparkle(L, lt) {
@@ -535,12 +918,28 @@ function drawSparkle(L, lt) {
 function drawBg(sc, lt, src) {
   const d = sdur(sc), q = clamp(lt / Math.max(.1, d));
   if (sc.bg.kind === 'media') {
-    let z = 1; const c = sc.cam || { type: 'none' }, amt = c.amt || 0;
+    let z = 1, fx = .5, fy = .4; const c = sc.cam || { type: 'none' }, amt = c.amt || 0;
     if (c.type === 'in') z = 1 + amt * E.inOut(q); else if (c.type === 'out') z = 1 + amt * (1 - E.inOut(q));
     let punch = (c.punch || []).slice(); if (c.type === 'punch' && !punch.length) punch = [d * .3 / S.k, d * .65 / S.k];
     punch.forEach(p => { const pt = lt - p * S.k; if (pt >= 0) z *= 1 + (c.type === 'punch' ? Math.max(amt, .12) : .1) * clamp(pt / .13); });
-    cover(src, 0, 0, W, H, z, .5, .4);
+    if (c.type === 'beat') {
+      // a new framing on every beat of the music, with a small kick
+      const bl = 60 / beatBpm(), gt = S.gt == null ? lt : S.gt, bi = Math.floor(gt / bl), f = (gt % bl) / bl, k = ((bi % 4) + 4) % 4;
+      z = [1, 1.16, 1.32, 1.08][k] * (1 + Math.max(amt, .05) * Math.exp(-f * 8)); fx = [.5, .44, .56, .5][k]; fy = [.4, .32, .36, .44][k];
+    } else if (c.type === 'pan') { z = 1.2 + amt; fx = E.inOut(q); }
+    if (c.type === 'shake') {
+      const a = .6 + amt * 3;
+      X.save(); X.translate(W / 2 + (Math.sin(lt * 7.3) + .5 * Math.sin(lt * 13.7)) * W * .006 * a, H / 2 + (Math.cos(lt * 6.1) + .5 * Math.sin(lt * 11.3)) * H * .004 * a);
+      X.rotate(Math.sin(lt * 4.7) * .006 * a); X.translate(-W / 2, -H / 2); cover(src, -W * .05, -H * .05, W * 1.1, H * 1.1, z, fx, fy); X.restore();
+    } else if (c.type === 'dolly') {
+      // dolly zoom: the middle stays the same size while everything around it grows
+      const zq = E.inOut(q); cover(src, 0, 0, W, H, 1 + (amt || .25) * 2.4 * zq, .5, .42);
+      const o = scratch('dolly', W, H), keep = X; X = o.g; X.setTransform(1, 0, 0, 1, 0, 0); X.globalCompositeOperation = 'source-over'; X.clearRect(0, 0, W, H); cover(src, 0, 0, W, H, 1, .5, .42);
+      X.save(); X.globalCompositeOperation = 'destination-in'; X.translate(W / 2, H * .44); X.scale(1, 1.45); const rg = X.createRadialGradient(0, 0, W * .2, 0, 0, W * .46); rg.addColorStop(0, 'rgba(0,0,0,1)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); X.fillStyle = rg; X.fillRect(-W, -H, W * 2, H * 2); X.restore();
+      X = keep; X.drawImage(o.cv, 0, 0);
+    } else cover(src, 0, 0, W, H, z, fx, fy);
     if (sc.dim) { X.fillStyle = `rgba(0,0,0,${sc.dim})`; X.fillRect(0, 0, W, H); }
+    if (sc.look === 'halftone') halftone();
   } else {
     const g = X.createLinearGradient(0, 0, 0, H); g.addColorStop(0, sc.bg.c1 || '#222'); g.addColorStop(1, sc.bg.c2 || '#000'); X.fillStyle = g; X.fillRect(0, 0, W, H);
     if (sc.bg.deco === 'bokeh') {
@@ -552,18 +951,44 @@ function drawBg(sc, lt, src) {
     }
   }
 }
-function applyLook(look) {
+function halftone() {
+  if (!X.canvas || !X.canvas.width) return;
+  const cols = 64, rows = Math.round(cols * H / W), cell = W / cols, t = scratch('ht', cols, rows, true);
+  t.g.drawImage(X.canvas, 0, 0, X.canvas.width, X.canvas.height, 0, 0, cols, rows);
+  let im; try { im = t.g.getImageData(0, 0, cols, rows); } catch (_) { return; }
+  if (!im || !im.data) return; const d = im.data;
+  X.fillStyle = '#f4ecdc'; X.fillRect(0, 0, W, H); X.fillStyle = '#1d1a24'; X.beginPath();
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const i = (y * cols + x) * 4, l = (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) / 255, r = cell * .66 * Math.sqrt(1 - l);
+    if (r < .4) continue; const cx = (x + .5 + (y % 2 ? .5 : 0)) * cell, cy = (y + .5) * cell; X.moveTo(cx + r, cy); X.arc(cx, cy, r, 0, Math.PI * 2);
+  }
+  X.fill();
+}
+function applyLook(look, lt) {
   X.save();
   if (look === 'warm') { X.globalCompositeOperation = 'soft-light'; X.fillStyle = 'rgba(255,140,40,.45)'; X.fillRect(0, 0, W, H); }
   else if (look === 'cool') { X.globalCompositeOperation = 'soft-light'; X.fillStyle = 'rgba(40,120,255,.45)'; X.fillRect(0, 0, W, H); }
   else if (look === 'bw') { X.globalCompositeOperation = 'saturation'; X.fillStyle = '#808080'; X.fillRect(0, 0, W, H); }
   else if (look === 'pop') { X.globalCompositeOperation = 'soft-light'; X.fillStyle = 'rgba(255,255,255,.3)'; X.fillRect(0, 0, W, H); }
   else if (look === 'film') { X.globalCompositeOperation = 'soft-light'; X.fillStyle = 'rgba(255,200,140,.3)'; X.fillRect(0, 0, W, H); X.globalCompositeOperation = 'lighten'; X.fillStyle = 'rgba(30,26,24,.5)'; X.fillRect(0, 0, W, H); }
+  else if (look === 'neon') {
+    X.globalCompositeOperation = 'soft-light'; const g = X.createLinearGradient(0, 0, W, H); g.addColorStop(0, 'rgba(255,40,200,.6)'); g.addColorStop(1, 'rgba(0,220,255,.6)'); X.fillStyle = g; X.fillRect(0, 0, W, H);
+    X.globalCompositeOperation = 'multiply'; X.fillStyle = 'rgba(70,60,120,.35)'; X.fillRect(0, 0, W, H);
+  } else if (look === 'vhs') {
+    X.globalCompositeOperation = 'soft-light'; X.fillStyle = 'rgba(80,140,255,.25)'; X.fillRect(0, 0, W, H); X.globalCompositeOperation = 'source-over';
+    const p = scratch('scan', 4, 4); p.g.clearRect(0, 0, 4, 4); p.g.fillStyle = 'rgba(0,0,0,.5)'; p.g.fillRect(0, 0, 4, 1);
+    const pat = X.createPattern(p.cv, 'repeat'); if (pat) { X.globalAlpha = .35; X.fillStyle = pat; X.save(); X.scale(1, Math.max(1, H / 960)); X.fillRect(0, 0, W, 960); X.restore(); X.globalAlpha = 1; }
+    const by = ((lt || 0) * .18 % 1.2 - .1) * H; X.fillStyle = 'rgba(255,255,255,.07)'; X.fillRect(0, by, W, H * .05);
+    const sec = Math.floor(lt || 0), ts = 'PLAY \u25b6  00:00:' + String(sec).padStart(2, '0');
+    X.font = `${40 * U}px ui-monospace, Menlo, monospace`; X.textAlign = 'left'; X.textBaseline = 'top'; X.shadowColor = 'rgba(0,0,0,.6)'; X.shadowBlur = 6 * U; X.fillStyle = '#ffffff'; X.fillText(ts, W * .06, H * .045);
+  } else if (look === 'halftone') {
+    X.globalCompositeOperation = 'multiply'; X.fillStyle = 'rgba(255,236,210,.25)'; X.fillRect(0, 0, W, H);
+  }
   X.restore();
-  if (look && look !== 'none') {
+  if (look && look !== 'none' && look !== 'halftone') {
     const g = X.createRadialGradient(W / 2, H * .48, H * .28, W / 2, H * .5, H * .78); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.5)'); X.fillStyle = g; X.fillRect(0, 0, W, H);
   }
-  if (look === 'film' || look === 'warm') {
+  if (look === 'film' || look === 'warm' || look === 'vhs') {
     X.save(); X.globalAlpha = look === 'film' ? .09 : .05; X.globalCompositeOperation = 'overlay';
     const p = X.createPattern(grain(), 'repeat'); if (p) { X.translate(Math.floor(Math.random() * 128), Math.floor(Math.random() * 128)); X.fillStyle = p; X.fillRect(-128, -128, W + 256, H + 256); }
     X.restore();
@@ -574,22 +999,28 @@ function drawScene(sc, lt, src, record) {
   sc.layers.forEach(L => {
     if (L.hidden) return;
     if (L.kind === 'fx') {
-      if (L.fx === 'sparkle') drawSparkle(L, lt); else drawFxFull(L, lt);
+      if (L.fx === 'sparkle') drawSparkle(L, lt); else drawFxFull(L, lt, src);
       return;
     }
     const o = animOf(L, lt); if (o.a <= 0) return;
     X.save(); X.globalAlpha *= o.a;
     const cx = W * L.x + o.dx, cy = H * L.y + o.dy, rot = (L.rot || 0) * Math.PI / 180 + o.r, s = o.s * (L.kind === 'text' || L.kind === 'list' ? 1 : (L.size || 1));
-    X.translate(cx, cy); X.rotate(rot); X.scale(s, s);
+    X.translate(cx, cy); X.rotate(rot); X.scale(s, s * o.sy);
     let half;
     if (L.kind === 'text') half = drawText(L, o);
     else if (L.kind === 'pic') half = drawPic(L, o, lt);
     else if (L.kind === 'media') half = drawMedia(L, o, src);
     else if (L.kind === 'list') half = drawList(L, o, lt);
+    else if (L.kind === 'chat') half = drawChat(L, o, lt);
+    else if (L.kind === 'link') half = drawLink(L, o, lt);
+    else if (L.kind === 'glass') half = drawGlass(L, o, lt);
+    else if (L.kind === 'bar') half = drawBar(L, o, lt);
+    else if (L.kind === 'pile') half = drawPile(L, o, lt, src);
+    else if (L.kind === 'follow') half = drawFollow(L, o, lt, src);
     X.restore();
     if (record && half) S.hits.push({ L, cx, cy, rot, s, hw: half.hw, hh: half.hh });
   });
-  applyLook(sc.look);
+  applyLook(sc.look, lt);
 }
 
 /* ---------- the whole frame, with transitions between scenes ---------- */
@@ -604,7 +1035,7 @@ function drawFrame(t, canvas, src) {
   const ctx = canvas.getContext('2d'); X = ctx; W = canvas.width; H = canvas.height; U = H / 1920;
   S.hits = [];
   const record = !S.exporting;
-  const { i, lt } = sceneAt(t), sc = S.scenes[i];
+  const { i, lt } = sceneAt(t), sc = S.scenes[i]; S.gt = t;
   const td = (sc.trans && sc.trans.type !== 'cut') ? Math.min(sc.trans.dur || .4, sdur(sc) * .5) : 0;
   X.save(); X.fillStyle = '#000'; X.fillRect(0, 0, W, H);
   if (i > 0 && td && lt < td) {
@@ -851,9 +1282,48 @@ function renderEdit() {
     const ta = el('textarea'); ta.value = L.text; ta.oninput = () => { L.text = ta.value; }; sh.appendChild(ta);
     sh.appendChild(el('h4', null, 'Text style'));
     const sb = el('div', 'opts'); sh.appendChild(sb);
-    pills(sb, [['big', 'Big bold'], ['serif', 'Elegant'], ['pill', 'Box'], ['tag', 'Label'], ['counter', 'Counter'], ['glow', 'Glow']], L.st, v => { L.st = v; });
+    pills(sb, [['big', 'Big bold'], ['outline', 'Hollow'], ['serif', 'Elegant'], ['pill', 'Box'], ['tag', 'Label'], ['counter', 'Counter'], ['glow', 'Glow'], ['neon', 'Neon'], ['sticker', 'Sticker'], ['marker', 'Marker']], L.st, v => { L.st = v; });
     sh.appendChild(el('h4', null, 'Text colour')); sh.appendChild(colorRow(L.color, c => { L.color = c || '#fff'; }));
-    sh.appendChild(el('h4', null, 'Box or shadow colour')); sh.appendChild(colorRow(L.fill, c => { L.fill = c; }, true));
+    sh.appendChild(el('h4', null, 'Box, shadow or marker colour')); sh.appendChild(colorRow(L.fill, c => { L.fill = c; }, true));
+    if (L.anim === 'words' || L.anim === 'karaoke') {
+      sh.appendChild(rangeRow('Time per word', .05, 1, .01, L.gap || (L.anim === 'karaoke' ? .32 : .16), v => v.toFixed(2) + ' s', v => { L.gap = v; }));
+      if (L.anim === 'karaoke') { sh.appendChild(el('h4', null, 'Highlight colour')); sh.appendChild(colorRow(L.hi || '#ffd166', c => { L.hi = c || '#ffd166'; })); }
+    }
+  }
+  if (L.kind === 'chat') {
+    textBox(sh, 'Messages (one line each; they take turns left and right)', (L.items || []).join('\n'), v => { L.items = v.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 8); });
+    const mb = el('div', 'opts'); sh.appendChild(mb); pills(mb, [['stack', 'Like a chat'], ['orbit', 'Going round']], L.mode || 'stack', v => { L.mode = v; });
+    sh.appendChild(el('h4', null, 'Right bubble colour')); sh.appendChild(colorRow(L.fill || '#0a84ff', c => { L.fill = c || '#0a84ff'; }));
+    sh.appendChild(el('h4', null, 'Left bubble colour')); sh.appendChild(colorRow(L.left || '#e9e9eb', c => { L.left = c || '#e9e9eb'; }));
+    sh.appendChild(rangeRow('Time between messages', .2, 2.5, .05, L.gap || .9, v => v.toFixed(2) + ' s', v => { L.gap = v; }));
+  }
+  if (L.kind === 'link') {
+    textBox(sh, 'Left circle', L.a, v => { L.a = v; }, 1); picRow(sh, L, 'img1');
+    sh.appendChild(colorRow(L.c1 || '#ffffff', c => { L.c1 = c || '#ffffff'; }));
+    textBox(sh, 'Right circle', L.b, v => { L.b = v; }, 1); picRow(sh, L, 'img2');
+    sh.appendChild(colorRow(L.c2 || '#d62828', c => { L.c2 = c || '#d62828'; }));
+    textBox(sh, 'Sign in the middle', L.mid || '\u00d7', v => { L.mid = v; }, 1);
+    sh.appendChild(colorRow(L.fill || '#ffd166', c => { L.fill = c || '#ffd166'; }));
+  }
+  if (L.kind === 'glass') {
+    textBox(sh, 'Title', L.text, v => { L.text = v; }); textBox(sh, 'Small text', L.sub, v => { L.sub = v; });
+    sh.appendChild(el('h4', null, 'Text colour')); sh.appendChild(colorRow(L.color, c => { L.color = c || '#fff'; }));
+    sh.appendChild(el('h4', null, 'Glass tint')); sh.appendChild(colorRow(L.fill, c => { L.fill = c; }, true));
+  }
+  if (L.kind === 'bar') {
+    textBox(sh, 'Words', L.text, v => { L.text = v; }, 1); textBox(sh, 'Words when full (leave empty to keep)', L.done, v => { L.done = v; }, 1);
+    sh.appendChild(rangeRow('Fills up to', 5, 100, 1, L.to == null ? 100 : L.to, v => v + '%', v => { L.to = v; }));
+    sh.appendChild(rangeRow('Time to fill', .3, 8, .1, L.len || 2.2, v => v.toFixed(1) + ' s', v => { L.len = v; }));
+    sh.appendChild(el('h4', null, 'Bar colour')); sh.appendChild(colorRow(L.fill || '#34d27b', c => { L.fill = c || '#34d27b'; }));
+  }
+  if (L.kind === 'pile') {
+    sh.appendChild(el('p', 'note', 'Each card shows your video or photo.'));
+    sh.appendChild(rangeRow('Number of cards', 2, 8, 1, L.n || 5, v => String(v), v => { L.n = v; }));
+    sh.appendChild(rangeRow('Time between cards', .1, 1, .02, L.gap || .3, v => v.toFixed(2) + ' s', v => { L.gap = v; }));
+  }
+  if (L.kind === 'follow') {
+    textBox(sh, 'Button words', L.text, v => { L.text = v; }, 1); textBox(sh, 'After the tap', L.done, v => { L.done = v; }, 1);
+    sh.appendChild(el('h4', null, 'Button colour')); sh.appendChild(colorRow(L.fill || '#fe2c55', c => { L.fill = c || '#fe2c55'; }));
   }
   if (L.kind === 'list') {
     sh.appendChild(el('p', 'note', 'One line for each item.'));
@@ -870,22 +1340,34 @@ function renderEdit() {
     if (L.img) { const rm = el('button', 'btn', 'Remove picture'); rm.onclick = () => { L.img = null; L.ar = 1; renderEdit(); }; r.appendChild(rm); }
     sh.appendChild(r);
     sh.appendChild(el('h4', null, 'Frame')); const fb = el('div', 'opts'); sh.appendChild(fb);
-    pills(fb, [['polaroid', 'Photo print'], ['none', 'No frame']], L.frame, v => { L.frame = v; });
+    pills(fb, [['polaroid', 'Photo print'], ['cutout', 'Paper cutout'], ['none', 'No frame']], L.frame, v => { L.frame = v; });
   }
   if (L.kind === 'media') {
     sh.appendChild(el('p', 'note', 'This shows your video or photo. Change it in Your video.'));
     const fb = el('div', 'opts'); sh.appendChild(fb);
-    pills(fb, [['card', 'Card'], ['circle', 'Circle'], ['phone', 'Phone']], L.frame, v => { L.frame = v; });
+    pills(fb, [['card', 'Card'], ['circle', 'Circle'], ['phone', 'Phone'], ['cutout', 'Paper cutout'], ['break', 'Breaks out of frame']], L.frame, v => { L.frame = v; });
   }
   if (L.kind === 'fx') {
-    sh.appendChild(rangeRow(L.fx === 'sparkle' ? 'Size' : 'Amount', .2, 2.5, .05, L.size || 1, v => Math.round(v * 100) + '%', v => { L.size = v; }));
+    if (L.fx === 'wall') { textBox(sh, 'Word on the wall', L.text, v => { L.text = v; }, 1); sh.appendChild(colorRow(L.color || '#fff', c => { L.color = c || '#fff'; })); sh.appendChild(rangeRow('See-through', .05, 1, .01, L.op == null ? .9 : L.op, v => Math.round(v * 100) + '%', v => { L.op = v; })); }
+    if (L.fx === 'mag') {
+      textBox(sh, 'Magazine name', L.text, v => { L.text = v; }, 1); textBox(sh, 'Line under the name', L.sub, v => { L.sub = v; }, 1);
+      textBox(sh, 'Cover lines (one each; the first word is big)', (L.items || []).join('\n'), v => { L.items = v.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 5); });
+      sh.appendChild(el('h4', null, 'Name colour')); sh.appendChild(colorRow(L.color || '#d62828', c => { L.color = c || '#d62828'; }));
+      sh.appendChild(el('h4', null, 'Big word colour')); sh.appendChild(colorRow(L.fill || '#ffd166', c => { L.fill = c || '#ffd166'; }));
+    }
+    if (L.fx === 'split') {
+      textBox(sh, 'Left word', L.a, v => { L.a = v; }, 1); textBox(sh, 'Right word', L.b, v => { L.b = v; }, 1);
+      sh.appendChild(rangeRow('Line stops at', .1, .9, .01, L.pos == null ? .5 : L.pos, v => Math.round(v * 100) + '%', v => { L.pos = v; }));
+    }
+    sh.appendChild(rangeRow(L.fx === 'sparkle' ? 'Size' : L.fx === 'wall' ? 'Rows' : 'Amount', .2, 2.5, .05, L.size || 1, v => Math.round(v * 100) + '%', v => { L.size = v; }));
     sh.appendChild(rangeRow('Speed', .2, 3, .05, L.speed || 1, v => v.toFixed(2) + '×', v => { L.speed = v; }));
     if (L.fx === 'lights') sh.appendChild(rangeRow('Height', 0, .9, .01, L.y || .03, v => Math.round(v * 100) + '%', v => { L.y = v; }));
-    if (L.fx === 'sparkle' || L.fx === 'confetti') sh.appendChild(rangeRow('Starts at', 0, sc.dur, .05, L.at || 0, v => v.toFixed(2) + ' s', v => { L.at = v; }));
+    if (L.fx === 'hearts') sh.appendChild(rangeRow('Across', 0, 1, .01, L.x == null ? .82 : L.x, v => Math.round(v * 100) + '%', v => { L.x = v; }));
+    if (['sparkle', 'confetti', 'mag', 'split', 'wall'].includes(L.fx)) sh.appendChild(rangeRow('Starts at', 0, sc.dur, .05, L.at || 0, v => v.toFixed(2) + ' s', v => { L.at = v; }));
     if (L.fx === 'sparkle') { sh.appendChild(rangeRow('Across', 0, 1, .01, L.x, v => Math.round(v * 100) + '%', v => { L.x = v; })); sh.appendChild(rangeRow('Up and down', 0, 1, .01, L.y, v => Math.round(v * 100) + '%', v => { L.y = v; })); }
   } else {
     sh.appendChild(el('h4', null, 'How it comes in')); const ab = el('div', 'opts'); sh.appendChild(ab);
-    pills(ab, ANIMS.filter(a => a[0] !== 'type' || L.kind === 'text'), L.anim, v => { L.anim = v; replay(L); });
+    pills(ab, ANIMS.filter(a => !TEXT_ONLY.includes(a[0]) || L.kind === 'text'), L.anim, v => { L.anim = v; replay(L); renderEdit(); });
     sh.appendChild(el('h4', null, 'Movement after')); const lb = el('div', 'opts'); sh.appendChild(lb);
     pills(lb, LOOPS, L.loop || 'none', v => { L.loop = v; });
     sh.appendChild(rangeRow('Size', .3, 2.5, .05, L.size || 1, v => Math.round(v * 100) + '%', v => { L.size = v; }));
@@ -897,15 +1379,34 @@ function renderEdit() {
   }
   const r = el('div', 'row');
   const rp = el('button', 'btn', 'Play it again'); rp.onclick = () => replay(L);
-  const dp = el('button', 'btn', 'Duplicate'); dp.onclick = () => { const c = JSON.parse(JSON.stringify(L, (k, v) => k === 'img' ? undefined : v)); c.id = nid(); if (L.img) c.img = L.img; if (c.y != null) c.y = clamp(c.y + .06); c.label = (L.label || 'Box') + ' copy'; sc.layers.push(c); select(c); toast('Copied. Drag it where you want it.'); };
+  const dp = el('button', 'btn', 'Duplicate'); dp.onclick = () => { const c = JSON.parse(JSON.stringify(L, (k, v) => IMGK.includes(k) ? undefined : v)); c.id = nid(); IMGK.forEach(k => { if (L[k]) c[k] = L[k]; }); if (c.y != null) c.y = clamp(c.y + .06); c.label = (L.label || 'Box') + ' copy'; sc.layers.push(c); select(c); toast('Copied. Drag it where you want it.'); };
   const dl = el('button', 'btn bad', 'Delete'); dl.onclick = () => { sc.layers.splice(sc.layers.indexOf(L), 1); S.sel = null; renderEdit(); };
   r.append(rp, dp, dl); sh.appendChild(r);
+  const r2 = el('div', 'row');
+  const fr = el('button', 'btn', 'Bring to front'); fr.onclick = () => { sc.layers.splice(sc.layers.indexOf(L), 1); sc.layers.push(L); toast('Now in front of everything.'); };
+  const bk = el('button', 'btn', 'Send to back'); bk.onclick = () => { sc.layers.splice(sc.layers.indexOf(L), 1); sc.layers.unshift(L); toast('Now behind everything.'); };
+  r2.append(fr, bk); sh.appendChild(r2);
+}
+function textBox(sh, label, val, on, oneLine) {
+  if (label) sh.appendChild(el('h4', null, label));
+  const ta = el('textarea'); ta.value = val || ''; if (oneLine) { ta.rows = 1; ta.style.minHeight = '44px'; } ta.oninput = () => on(ta.value); sh.appendChild(ta);
+}
+function picRow(sh, L, key) {
+  const r = el('div', 'row');
+  const lab = el('label', 'btn', L[key] ? 'Change picture' : 'Use a picture'); const inp = el('input'); inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = async e => { const f = e.target.files[0]; if (!f) return; const img = new Image(); img.src = URL.createObjectURL(f); try { await img.decode(); L[key] = img; renderEdit(); } catch (_) { toast('Could not open that picture.'); } };
+  lab.appendChild(inp); r.appendChild(lab);
+  if (L[key]) { const rm = el('button', 'btn', 'Use words'); rm.onclick = () => { L[key] = null; renderEdit(); }; r.appendChild(rm); }
+  sh.appendChild(r);
 }
 function replay(L) { const sc = S.scenes[S.scene]; seek(sceneStart(S.scene) + Math.max(0, (L.at || 0) * S.k - .2), true); }
 
 /* ---------- add sheet ---------- */
 function addLayer(L) {
-  const sc = S.scenes[S.scene]; prepare(L); sc.layers.push(L); select(L, true);
+  const sc = S.scenes[S.scene]; prepare(L);
+  if (L.back) { delete L.back; sc.layers.unshift(L); } else sc.layers.push(L);
+  select(L, true);
+  if (L.kind === 'fx') toast('Added. To change it later, open Scene and tap it in the list.', 3200);
 }
 function renderAdd() {
   pillsAdd($('addText'), [
@@ -914,20 +1415,44 @@ function renderAdd() {
     ['Box caption', () => ({ kind: 'text', st: 'pill', text: 'Your caption', x: .5, y: .62, size: 1, color: '#111111', fill: '#ffffff', at: .1, anim: 'pop', loop: 'none', label: 'Box caption' })],
     ['Small label', () => ({ kind: 'text', st: 'tag', text: 'NEW', x: .5, y: .2, size: 1, color: '#ffffff', fill: '#d62828', at: .1, anim: 'pop', loop: 'none', label: 'Small label' })],
     ['Counter', () => ({ kind: 'text', st: 'counter', text: '01/05', x: .5, y: .18, size: 1, color: '#ffd166', fill: '#000000', at: 0, anim: 'stamp', loop: 'none', label: 'Counter' })],
-    ['Typing text', () => ({ kind: 'text', st: 'pill', text: 'Typing this out…', x: .5, y: .4, size: .9, color: '#ffffff', fill: '#111111', at: .1, anim: 'type', loop: 'none', label: 'Typing text' })]
+    ['Typing text', () => ({ kind: 'text', st: 'pill', text: 'Typing this out…', x: .5, y: .4, size: .9, color: '#ffffff', fill: '#111111', at: .1, anim: 'type', loop: 'none', label: 'Typing text' })],
+    ['Word by word', () => ({ kind: 'text', st: 'big', text: 'ONE WORD AT A TIME', x: .5, y: .45, size: .8, color: '#ffffff', fill: '#7c3aed', at: .1, anim: 'words', gap: .18, loop: 'none', label: 'Word by word' })],
+    ['Word highlight captions', () => ({ kind: 'text', st: 'pill', text: 'each word lights up as you speak', x: .5, y: .78, size: .9, color: '#111111', fill: '#ffffff', hi: '#ffd166', at: .1, anim: 'karaoke', gap: .32, loop: 'none', label: 'Word highlight' })],
+    ['Hollow title', () => ({ kind: 'text', st: 'outline', text: 'HOLLOW', x: .5, y: .3, size: 1, color: '#ffffff', fill: null, at: .1, anim: 'zoom', loop: 'none', label: 'Hollow title' })],
+    ['Neon sign', () => ({ kind: 'text', st: 'neon', text: 'open late', x: .5, y: .3, size: 1, color: '#ff3ec8', at: .1, anim: 'flip', loop: 'none', label: 'Neon text' })],
+    ['Sticker text', () => ({ kind: 'text', st: 'sticker', text: 'POV: you found it', x: .5, y: .3, size: 1, color: '#111111', fill: '#ffffff', rot: -4, at: .1, anim: 'pop', loop: 'none', label: 'Sticker text' })],
+    ['Marker highlight', () => ({ kind: 'text', st: 'marker', text: 'the important part', x: .5, y: .5, size: 1, color: '#111111', fill: '#ffd166', at: .1, anim: 'rise', loop: 'none', label: 'Marker text' })],
+    ['Glitch title', () => ({ kind: 'text', st: 'big', text: 'BREAKING', x: .5, y: .3, size: 1, color: '#ffffff', fill: null, at: .1, anim: 'glitch', loop: 'glitch', label: 'Glitch title' })]
   ]);
   pillsAdd($('addPic'), [
     ['Photo print', () => ({ kind: 'pic', art: 'bauble', frame: 'polaroid', x: .5, y: .45, w: .55, rot: 4, size: 1, at: .1, anim: 'drop', loop: 'sway', label: 'Picture' })],
     ['Picture, no frame', () => ({ kind: 'pic', art: 'gift', frame: 'none', x: .5, y: .45, w: .4, rot: 0, size: 1, at: .1, anim: 'pop', loop: 'bounce', label: 'Picture' })],
     ['Checklist', () => ({ kind: 'list', items: ['First thing', 'Second thing', 'Third thing'], x: .5, y: .6, w: .82, size: 1, color: '#ffffff', fill: '#2ecc71', at: .3, gap: .45, anim: 'rise', loop: 'none', label: 'Checklist' })],
     ['Your video in a card', () => ({ kind: 'media', frame: 'card', x: .5, y: .35, w: .7, h: .36, rot: 0, size: 1, at: 0, anim: 'pop', loop: 'float', label: 'Your video (card)' })],
-    ['Your video in a phone', () => ({ kind: 'media', frame: 'phone', x: .5, y: .45, w: .55, h: .58, rot: 0, size: 1, at: 0, anim: 'rise', loop: 'none', label: 'Your video (phone)' })]
+    ['Your video in a phone', () => ({ kind: 'media', frame: 'phone', x: .5, y: .45, w: .55, h: .58, rot: 0, size: 1, at: 0, anim: 'rise', loop: 'none', label: 'Your video (phone)' })],
+    ['Paper cutout picture', () => ({ kind: 'pic', art: 'gift', frame: 'cutout', x: .5, y: .42, w: .5, ar: 1.15, rot: -6, size: 1, at: .1, anim: 'stamp', loop: 'sway', label: 'Paper cutout' })],
+    ['Your video breaking out of a frame', () => ({ kind: 'media', frame: 'break', x: .5, y: .45, w: .64, h: .36, rot: -3, size: 1, at: 0, anim: 'pop', loop: 'float', label: 'Your video (frame break)' })]
+  ]);
+  pillsAdd($('addBox'), [
+    ['Chat bubbles', () => ({ kind: 'chat', mode: 'stack', items: ['Did you see this?', 'No, send it!', 'Sending now'], x: .5, y: .5, w: .84, size: 1, fill: '#0a84ff', left: '#e9e9eb', gap: .8, at: 0, anim: 'fade', loop: 'none', label: 'Chat bubbles' })],
+    ['Chat going round', () => ({ kind: 'chat', mode: 'orbit', items: ['so good', 'how?!', 'need this', 'wow', 'teach me'], x: .5, y: .45, w: .84, size: 1, fill: '#0a84ff', left: '#ffffff', gap: .3, at: 0, anim: 'fade', loop: 'none', label: 'Chat going round' })],
+    ['Two logos linked', () => ({ kind: 'link', a: 'YOU', b: 'BRAND', mid: '\u00d7', c1: '#ffffff', c2: '#d62828', fill: '#ffd166', x: .5, y: .4, w: .82, size: 1, at: .1, anim: 'fade', loop: 'none', label: 'Two logos linked' })],
+    ['Glass card', () => ({ kind: 'glass', text: 'Your title', sub: 'A short line that explains it.', x: .5, y: .5, w: .8, size: 1, color: '#ffffff', at: .1, anim: 'rise', loop: 'float', label: 'Glass card' })],
+    ['Progress bar', () => ({ kind: 'bar', text: 'LOADING', done: 'DONE', to: 100, len: 2.2, x: .5, y: .55, w: .72, size: 1, fill: '#34d27b', color: '#ffffff', at: .2, anim: 'pop', loop: 'none', label: 'Progress bar' })],
+    ['Reel pile', () => ({ kind: 'pile', n: 5, gap: .3, x: .5, y: .5, size: 1, at: .1, anim: 'fade', loop: 'none', label: 'Reel pile' })],
+    ['Follow button', () => ({ kind: 'follow', text: 'Follow', done: 'Following', x: .5, y: .82, size: 1, fill: '#fe2c55', at: .3, anim: 'pop', loop: 'none', label: 'Follow button' })]
   ]);
   pillsAdd($('addFx'), [
     ['Snow', () => ({ kind: 'fx', fx: 'snow', size: 1, speed: 1, label: 'Snow' })],
     ['String lights', () => ({ kind: 'fx', fx: 'lights', y: .03, size: 1, speed: 1, label: 'String lights' })],
     ['Sparkles', () => ({ kind: 'fx', fx: 'sparkle', x: .5, y: .45, size: 1, speed: 1, at: .2, label: 'Sparkles' })],
-    ['Confetti', () => ({ kind: 'fx', fx: 'confetti', size: 1, speed: 1, at: .2, label: 'Confetti' })]
+    ['Confetti', () => ({ kind: 'fx', fx: 'confetti', size: 1, speed: 1, at: .2, label: 'Confetti' })],
+    ['Floating hearts', () => ({ kind: 'fx', fx: 'hearts', x: .82, size: 1, speed: 1, label: 'Floating hearts' })],
+    ['Light leaks', () => ({ kind: 'fx', fx: 'leak', size: .8, speed: 1, label: 'Light leaks' })],
+    ['Glitch', () => ({ kind: 'fx', fx: 'glitch', size: 1, speed: 1, label: 'Glitch' })],
+    ['Headline wall', () => ({ kind: 'fx', fx: 'wall', text: 'GO VIRAL', size: 1, speed: 1, op: .25, color: '#ffffff', at: 0, label: 'Headline wall', back: true })],
+    ['Magazine cover', () => ({ kind: 'fx', fx: 'mag', text: 'MY MAGAZINE', sub: 'ISSUE 01 \u00b7 DECEMBER 2026', items: ['Big news you need', 'Three tips inside', 'Best of the year'], color: '#d62828', fill: '#ffd166', size: 1, speed: 1, at: .1, label: 'Magazine cover' })],
+    ['Before and after', () => ({ kind: 'fx', fx: 'split', a: 'BEFORE', b: 'AFTER', pos: .5, size: 1, speed: 1, at: .2, label: 'Before and after' })]
   ]);
 }
 function pillsAdd(box, list) { box.innerHTML = ''; list.forEach(([label, mk]) => { const b = el('button', 'pill', '+ ' + label); b.onclick = () => addLayer(mk()); box.appendChild(b); }); }
@@ -942,7 +1467,7 @@ function renderTpl() {
     const j = el('button', 'btn', 'Add to the end'); j.onclick = () => { const n = S.scenes.length; loadTemplate(T, true); S.scene = n; seek(sceneStart(n) + .01, true); markScene(); toast('Joined. Its scenes are now at the end.'); };
     r.append(u, j); c.appendChild(r); box.appendChild(c);
   });
-  box.appendChild(el('p', 'note', 'More topics are coming: tech, health, football, farming, social media, travel, money, relationships and commentary.'));
+  box.appendChild(el('p', 'note', 'More topics are coming: tech, health, football, farming, social media, travel, money, relationships and commentary. Every effect is also in Add, so you can put it in any template.'));
 }
 
 /* ================= tap, drag and pinch on the preview ================= */
