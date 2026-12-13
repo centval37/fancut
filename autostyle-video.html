@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Bold Behind video test · Umacut</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bricolage+Grotesque:opsz,wght@12..96,800&display=swap">
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;background:#131110;color:#f5f1ec;font:16px/1.45 system-ui,-apple-system,sans-serif;padding:18px 16px calc(40px + env(safe-area-inset-bottom))}
+  h1{font-size:22px;margin:4px 0 2px}
+  .sub{color:#b9b1a8;margin:0 0 16px;font-size:14px}
+  .card{background:#1e1a18;border:1px solid #2e2825;border-radius:16px;padding:14px;margin:0 0 14px}
+  .card h2{font-size:15px;margin:0 0 8px;color:#e9e2da}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  button,.pick{border:0;border-radius:999px;padding:11px 16px;font:700 15px system-ui;cursor:pointer;background:#2d2724;color:#fff}
+  button.main,.pick{background:#22c55e;color:#06150b}
+  button:disabled{opacity:.45}
+  .chip[aria-pressed=true]{background:#4f7dff}
+  .sw{width:34px;height:34px;border-radius:50%;border:3px solid transparent;padding:0}
+  .sw[aria-pressed=true]{border-color:#4f7dff}
+  .pick{position:relative;display:inline-block}.pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+  textarea{width:100%;min-height:90px;font:16px system-ui;padding:10px 12px;border-radius:12px;border:1px solid #3a332f;background:#131110;color:#fff}
+  .bar{height:10px;background:#2d2724;border-radius:99px;overflow:hidden;margin:8px 0 4px}
+  .bar i{display:block;height:100%;width:0;background:#22c55e;transition:width .15s}
+  canvas,video.res{width:100%;max-width:300px;border-radius:12px;background:#000;display:block;margin:8px auto 0}
+  .note{font-size:13px;color:#b9b1a8}
+  .err{font-size:13px;color:#f87171}
+  p.label{margin:10px 0 6px;font-size:13px;color:#b9b1a8}
+  #words{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+  #words span{padding:3px 7px;border-radius:8px;background:#2d2724;font-size:14px;cursor:pointer;user-select:none}
+  #words span.big{background:#4f7dff;color:#fff;font-weight:700}
+  .hid{position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none}
+</style>
+</head>
+<body>
+<h1>Bold Behind video test</h1>
+<p class="sub">Pick a video of you talking. Umacut reads what you say, puts the key words big behind you, and adds word-by-word captions. The cutout happens on this phone. Only the sound is sent, to read the words.</p>
+
+<div class="card">
+  <h2>1. Pick a video</h2>
+  <p class="note">Up to 60 seconds, filmed upright, one person talking.</p>
+  <label class="pick">Choose video<input id="file" type="file" accept="video/*" aria-label="Choose video"></label>
+  <p class="note" id="fileInfo"></p>
+</div>
+
+<div class="card">
+  <h2>2. What you said</h2>
+  <p class="note" id="speechStatus">Waiting for a video.</p>
+  <div class="bar"><i id="scanProg"></i></div>
+  <p class="note" id="scanStatus"></p>
+  <div id="words"></div>
+  <p class="note" id="wordsHint" hidden>Blue words show big behind you. Tap any word to add it or take it off.</p>
+  <div id="typeBox" hidden>
+    <p class="label">Speech reading isn't switched on yet. Type what you say in the video, and Umacut spreads the words across it:</p>
+    <textarea id="typed" placeholder="Type the words you say in the video"></textarea>
+    <div class="row" style="margin-top:8px"><button id="useTyped">Use my words</button></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>3. Look</h2>
+  <p class="label">Big word colour</p>
+  <div class="row" id="colors">
+    <button class="sw" style="background:#ffffff" data-c="#ffffff" aria-pressed="true" aria-label="White"></button>
+    <button class="sw" style="background:#ffd400" data-c="#ffd400" aria-pressed="false" aria-label="Yellow"></button>
+    <button class="sw" style="background:#22c55e" data-c="#22c55e" aria-pressed="false" aria-label="Green"></button>
+    <button class="sw" style="background:#ff3b30" data-c="#ff3b30" aria-pressed="false" aria-label="Red"></button>
+    <button class="sw" style="background:#4f7dff" data-c="#4f7dff" aria-pressed="false" aria-label="Blue"></button>
+  </div>
+  <p class="label">Where the big word sits</p>
+  <div class="row" id="pos">
+    <button class="chip" data-p="0.30" aria-pressed="false">Higher</button>
+    <button class="chip" data-p="0.40" aria-pressed="true">Middle</button>
+    <button class="chip" data-p="0.52" aria-pressed="false">Lower</button>
+  </div>
+  <p class="label">Size</p>
+  <div class="row" id="sizes">
+    <button class="chip" data-w="1080" data-h="1920" aria-pressed="true">1080 x 1920</button>
+    <button class="chip" data-w="720" data-h="1280" aria-pressed="false">720 x 1280</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2>4. Make it</h2>
+  <canvas id="out" width="1080" height="1920"></canvas>
+  <div class="row" style="justify-content:center;margin-top:10px">
+    <button class="main" id="make" disabled>Make video</button>
+  </div>
+  <div class="bar"><i id="prog"></i></div>
+  <p class="note" id="status">Pick a video first.</p>
+  <p class="err" id="err" hidden></p>
+</div>
+
+<div class="card" id="doneCard" hidden>
+  <h2>5. Your video</h2>
+  <video class="res" id="result" controls playsinline></video>
+  <div class="row" style="justify-content:center;margin-top:10px"><button class="main" id="saveVid">Save video</button></div>
+  <p class="note" id="doneInfo"></p>
+</div>
+
+<script type="module">
+/* ------------------------------------------------------------------
+   Umacut Auto Style, step 3: "Bold Behind" on a talking video.
+   1. Reading the words: the sound is turned into a small file and sent
+      to /api/transcribe, which asks Groq's free Whisper for each word
+      and its time.
+   2. Finding you: the video plays once silently while MediaPipe makes
+      a small "mask" (white = person) for each moment. They are kept.
+   3. Making it: the video plays again and is recorded (the old way).
+      Each frame = the video, the big word, you on top (using the saved
+      mask), then captions at the bottom.
+   ------------------------------------------------------------------ */
+const MP_VER = '1.4.0';
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
+const MW = 144, MH = 256;            // mask size the cutout model works at
+const $ = id => document.getElementById(id);
+const S = { file: null, url: '', dur: 0, w: 1080, h: 1920, color: '#ffffff', pos: 0.40,
+            words: [], groups: [], masks: [], scanned: false, busy: false, blob: null };
+
+/* ---------- errors are shown on the page ---------- */
+function showErr(e) { const el = $('err'); el.hidden = false; el.textContent = 'Error: ' + ((e && e.name ? e.name + ': ' : '') + (e && e.message || e)); console.error(e); }
+window.addEventListener('unhandledrejection', e => showErr(e.reason));
+window.addEventListener('error', e => showErr(e.error || e.message));
+const status = t => { $('status').textContent = t; };
+const bar = (id, p) => { $(id).style.width = Math.round(Math.max(0, Math.min(1, p)) * 100) + '%'; };
+const ready = () => { $('make').disabled = S.busy || !(S.scanned && S.words.length); };
+
+/* ---------- settings ---------- */
+function group(id, set) {
+  $(id).querySelectorAll('button').forEach(b => b.onclick = () => {
+    $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    set(b.dataset); stillPreview();
+  });
+}
+group('colors', d => { S.color = d.c; });
+group('pos', d => { S.pos = +d.p; });
+group('sizes', d => { S.w = +d.w; S.h = +d.h; });
+
+/* ================= 1. READING THE WORDS ================= */
+// the sound, as one channel at 16,000 samples a second, packed as a WAV file
+async function soundAsWav(file) {
+  const ab = await file.arrayBuffer();
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const buf = await new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej));
+  ctx.close && ctx.close();
+  const n = buf.numberOfChannels, src = buf.sampleRate, len = buf.length;
+  const mono = new Float32Array(len);
+  for (let c = 0; c < n; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) mono[i] += d[i] / n; }
+  const rate = 16000, outLen = Math.floor(len * rate / src), pcm = new Int16Array(outLen);
+  for (let i = 0; i < outLen; i++) {
+    const x = i * src / rate, i0 = Math.floor(x), f = x - i0;
+    const v = (mono[i0] || 0) * (1 - f) + (mono[i0 + 1] || 0) * f;
+    pcm[i] = Math.max(-32768, Math.min(32767, Math.round(v * 32767)));
+  }
+  const head = new ArrayBuffer(44), dv = new DataView(head);
+  const str = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, 'RIFF'); dv.setUint32(4, 36 + pcm.byteLength, true); str(8, 'WAVE'); str(12, 'fmt ');
+  dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, rate, true); dv.setUint32(28, rate * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+  str(36, 'data'); dv.setUint32(40, pcm.byteLength, true);
+  return new Blob([head, pcm.buffer], { type: 'audio/wav' });
+}
+async function readWords(file) {
+  $('speechStatus').textContent = 'Getting the sound from your video…';
+  let wav;
+  try { wav = await soundAsWav(file); }
+  catch (e) { $('speechStatus').textContent = 'No sound could be read from this video. You can type your words instead.'; $('typeBox').hidden = false; return; }
+  $('speechStatus').textContent = 'Reading what you say…';
+  const r = await fetch('/api/transcribe', { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 503 && j.error === 'no_key') {
+    $('speechStatus').textContent = 'Speech reading needs the free Groq key in Vercel, which isn\'t added yet.';
+    $('typeBox').hidden = false; return;
+  }
+  if (!r.ok) {
+    $('speechStatus').textContent = j.error === 'busy' ? 'The speech reader is busy. Wait a minute and pick the video again, or type your words.' : `Speech reading failed (${j.error || r.status}). You can type your words instead.`;
+    $('typeBox').hidden = false; return;
+  }
+  if (!j.words || !j.words.length) { $('speechStatus').textContent = 'No words were heard. You can type your words instead.'; $('typeBox').hidden = false; return; }
+  setWords(j.words);
+  $('speechStatus').textContent = `Heard ${j.words.length} words.`;
+}
+// typed words: spread across the video, longer words get a little more time
+$('useTyped').onclick = () => {
+  const list = $('typed').value.trim().split(/\s+/).filter(Boolean);
+  if (!list.length || !S.dur) return;
+  const start = 0.3, end = Math.max(start + 1, S.dur - 0.3), total = list.reduce((a, w) => a + w.length + 2, 0);
+  let t = start; const words = list.map(w => { const d = (end - start) * (w.length + 2) / total; const o = { w, s: t, e: t + d * 0.9 }; t += d; return o; });
+  setWords(words);
+  $('speechStatus').textContent = `Using your ${words.length} typed words.`;
+};
+
+/* ---------- which words go big, and caption groups ---------- */
+const STOP = new Set(("a an the and or but so to of in on at for with is are was were be been being am i you he she it we they me him her us them my your his its our their this that these those do did does doing have has had not no yes just like very really then than there here what when where who whom how why which will would can could should shall may might must about from up down out over into onto as if by also too only even because while all any some more most much many such own same other each few both again once now get got go going gonna wanna let lets oh okay ok yeah um uh im ive id youre dont didnt doesnt cant wont isnt its thats theres").split(' '));
+const clean = w => w.replace(/[^\p{L}\p{N}%$£€₦'-]/gu, '').replace(/^'+|'+$/g, '');
+function score(w) {
+  const c = clean(w).toLowerCase().replace(/'/g, '');
+  if (!c || STOP.has(c)) return 0;
+  if (/\d/.test(c) || /[%$£€₦]/.test(w)) return 3;
+  return c.length >= 6 ? 2 : c.length >= 4 ? 1 : 0;
+}
+function pickBig(words) {
+  let last = -9;
+  words.forEach(w => { w.big = false; });
+  words.forEach(w => { if (score(w.w) >= 2 && w.s - last >= 1.5) { w.big = true; last = w.s; } });
+  // fill long gaps with the best shorter word
+  let prev = -9;
+  for (const w of words) {
+    if (w.big) { prev = w.s; continue; }
+    if (w.s - prev >= 3 && score(w.w) >= 1) { w.big = true; prev = w.s; }
+  }
+}
+function makeGroups(words) {
+  const g = []; let cur = [];
+  words.forEach((w, i) => {
+    cur.push(i);
+    const next = words[i + 1];
+    if (cur.length >= 3 || /[.,!?;:]$/.test(w.w) || !next || next.s - w.e > 0.6) { g.push(cur); cur = []; }
+  });
+  return g.map(ix => ({ ix, s: words[ix[0]].s, e: words[ix[ix.length - 1]].e }));
+}
+function setWords(words) {
+  S.words = words.map(w => ({ w: w.w, s: w.s, e: Math.max(w.e, w.s + 0.05) }));
+  pickBig(S.words);
+  S.groups = makeGroups(S.words);
+  renderWords(); ready(); stillPreview();
+}
+function renderWords() {
+  const box = $('words'); box.innerHTML = '';
+  S.words.forEach((w, i) => {
+    const sp = document.createElement('span'); sp.textContent = w.w; if (w.big) sp.className = 'big';
+    sp.onclick = () => { w.big = !w.big; sp.className = w.big ? 'big' : ''; stillPreview(w.s + 0.5); };
+    box.appendChild(sp);
+  });
+  $('wordsHint').hidden = !S.words.length;
+}
+
+/* ================= 2. FINDING YOU IN EACH MOMENT ================= */
+let segmenter = null, delegate = 'GPU', lastTs = 0;
+async function loadCutout() {
+  if (segmenter) return segmenter;
+  const { FilesetResolver, ImageSegmenter } = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/vision_bundle.mjs`);
+  const files = await FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/wasm`);
+  const opts = d => ({ baseOptions: { modelAssetPath: MODEL, delegate: d }, runningMode: 'VIDEO', outputConfidenceMasks: true, outputCategoryMask: false });
+  const probe = mk(MW, MH); probe.getContext('2d').fillRect(0, 0, MW, MH);
+  try { delegate = 'GPU'; segmenter = await ImageSegmenter.createFromOptions(files, opts('GPU')); segmenter.segmentForVideo(probe, ++lastTs).close(); }
+  catch (_) {
+    try { segmenter && segmenter.close(); } catch (__) {}
+    delegate = 'CPU'; segmenter = await ImageSegmenter.createFromOptions(files, opts('CPU')); segmenter.segmentForVideo(probe, ++lastTs).close();
+  }
+  return segmenter;
+}
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+function coverRect(sw, sh, W, H) { const k = Math.max(W / sw, H / sh), dw = sw * k, dh = sh * k; return [(W - dw) / 2, (H - dh) / 2, dw, dh]; }
+function hiddenVideo(muted) {
+  const v = document.createElement('video');
+  v.playsInline = true; v.muted = muted; v.preload = 'auto'; v.className = 'hid';
+  v.setAttribute('playsinline', ''); if (muted) v.setAttribute('muted', '');
+  v.src = S.url; document.body.appendChild(v); v.load(); return v;
+}
+// waits until the video knows its size (iPhones may not load more until it plays)
+const whenMeta = v => new Promise((res, rej) => {
+  if (v.readyState >= 1) return res();
+  v.addEventListener('loadedmetadata', () => res(), { once: true });
+  v.addEventListener('error', () => rej(new Error('Could not open the video')), { once: true });
+});
+function onFrames(v, cb) {   // call cb(time) for each new video frame while it plays
+  if ('requestVideoFrameCallback' in v) { const f = (_, m) => { cb(m.mediaTime); if (!v.ended && !v.paused) v.requestVideoFrameCallback(f); }; v.requestVideoFrameCallback(f); }
+  else { const f = () => { cb(v.currentTime); if (!v.ended && !v.paused) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+}
+async function scanPeople() {
+  $('scanStatus').textContent = 'Loading the cutout model (first time only)…';
+  await loadCutout();
+  $('scanStatus').textContent = 'Finding you in the video (it plays once, silently)…';
+  const v = hiddenVideo(true);
+  await whenMeta(v);
+  const small = mk(MW, MH), sctx = small.getContext('2d');
+  const masks = []; let lastT = -1;
+  const t0 = performance.now();
+  v.playbackRate = 1.5;
+  await v.play();
+  await new Promise(resolve => {
+    v.onended = resolve;
+    onFrames(v, t => {
+      if (t - lastT < 1 / 15) return;               // keep about 15 masks per second of video
+      lastT = t;
+      sctx.drawImage(v, ...coverRect(v.videoWidth, v.videoHeight, MW, MH));
+      lastTs = Math.max(lastTs + 1, Math.round(performance.now()));
+      const res = segmenter.segmentForVideo(small, lastTs);
+      const m = res.confidenceMasks[0].getAsFloat32Array(), a = new Uint8Array(m.length);
+      for (let i = 0; i < m.length; i++) a[i] = Math.min(255, Math.max(0, Math.round((m[i] - 0.35) / 0.3 * 255)));
+      res.close();
+      masks.push({ t, a });
+      bar('scanProg', t / S.dur);
+    });
+  });
+  v.remove();
+  S.masks = masks; S.scanned = true; bar('scanProg', 1);
+  $('scanStatus').textContent = `Found you in ${masks.length} moments in ${((performance.now() - t0) / 1000).toFixed(1)} s (cutout on ${delegate}).`;
+  ready(); stillPreview();
+}
+
+/* ================= 3. DRAWING ONE FRAME ================= */
+const out = $('out'); let octx = out.getContext('2d');
+let person = mk(1080, 1920), pctx = person.getContext('2d');
+const maskC = mk(MW, MH), mctx = maskC.getContext('2d'), maskImg = mctx.createImageData(MW, MH);
+let maskIdx = -1;
+function setMaskAt(t) {
+  const M = S.masks; if (!M.length) return;
+  let lo = 0, hi = M.length - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (M[mid].t <= t) lo = mid; else hi = mid - 1; }
+  if (lo === maskIdx) return; maskIdx = lo;
+  const a = M[lo].a, px = maskImg.data;
+  for (let i = 0; i < a.length; i++) { px[i * 4] = px[i * 4 + 1] = px[i * 4 + 2] = 255; px[i * 4 + 3] = a[i]; }
+  mctx.putImageData(maskImg, 0, 0);
+}
+const easeOutBack = x => { const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+function bigWordAt(t) {
+  let w = null, next = Infinity;
+  for (const x of S.words) { if (!x.big) continue; if (x.s <= t) w = x; else { next = x.s; break; } }
+  if (!w) return null;
+  const until = Math.min(next, w.e + 3);
+  if (t > until) return null;
+  return { text: clean(w.w).toUpperCase() || w.w.toUpperCase(), age: t - w.s, left: until - t };
+}
+function fitFont(ctx, text, family, maxW, maxSize) {
+  ctx.font = `100px ${family}`; const w = Math.max(1, ctx.measureText(text).width);
+  return Math.min(maxSize, 100 * maxW / w);
+}
+function drawFrame(v, t) {
+  const W = out.width, H = out.height, k = W / 1080;
+  const r = coverRect(v.videoWidth, v.videoHeight, W, H);
+  const big = bigWordAt(t);
+  const punch = big ? 1 + 0.035 * Math.max(0, 1 - big.age / 0.4) : 1;   // small zoom kick on each new big word
+  octx.save();
+  octx.translate(W / 2, H / 2); octx.scale(punch, punch); octx.translate(-W / 2, -H / 2);
+  // 1. the video, a little darker so the word stands out
+  octx.drawImage(v, ...r);
+  octx.fillStyle = 'rgba(0,0,0,0.25)'; octx.fillRect(0, 0, W, H);
+  // 2. the big word behind you
+  if (big) {
+    const fam = 'Anton, Impact, "Arial Black", sans-serif';
+    const size = fitFont(octx, big.text, fam, W * 0.94, H * 0.28);
+    const a = Math.min(1, big.age / 0.25), pop = 0.8 + 0.2 * easeOutBack(Math.min(1, big.age / 0.35));
+    octx.save();
+    octx.globalAlpha = Math.min(a, Math.max(0, big.left / 0.25));
+    octx.translate(W / 2, H * S.pos); octx.scale(pop, pop);
+    octx.font = `${size}px ${fam}`; octx.textAlign = 'center'; octx.textBaseline = 'middle';
+    octx.shadowColor = 'rgba(0,0,0,0.35)'; octx.shadowBlur = 30 * k; octx.shadowOffsetY = 8 * k;
+    octx.fillStyle = S.color; octx.fillText(big.text, 0, 0);
+    octx.restore();
+  }
+  // 3. you, in front of the word
+  if (S.masks.length) {
+    setMaskAt(t);
+    pctx.globalCompositeOperation = 'source-over';
+    pctx.clearRect(0, 0, W, H);
+    pctx.drawImage(v, ...r);
+    pctx.globalCompositeOperation = 'destination-in';
+    pctx.imageSmoothingQuality = 'high';
+    pctx.drawImage(maskC, 0, 0, W, H);
+    pctx.globalCompositeOperation = 'source-over';
+    octx.drawImage(person, 0, 0);
+  }
+  octx.restore();
+  // 4. captions: up to 3 words, the word being said in yellow
+  const g = S.groups.find((x, i) => t >= x.s - 0.05 && t <= Math.min(x.e + 0.4, (S.groups[i + 1] || { s: Infinity }).s));
+  if (g) {
+    const fam = '"Bricolage Grotesque", system-ui, sans-serif';
+    const parts = g.ix.map(i => S.words[i]);
+    const text = parts.map(p => p.w).join(' ');
+    let size = Math.min(78 * k, fitFont(octx, text, `800 ${fam}`.replace('800 ', ''), W * 0.88, 78 * k));
+    octx.font = `800 ${size}px ${fam}`;
+    const widths = parts.map(p => octx.measureText(p.w).width), space = octx.measureText(' ').width;
+    const total = widths.reduce((a, b) => a + b, 0) + space * (parts.length - 1);
+    let x = (W - total) / 2; const y = H * 0.8;
+    octx.textBaseline = 'middle'; octx.textAlign = 'left'; octx.lineJoin = 'round';
+    parts.forEach((p, i) => {
+      octx.lineWidth = 12 * k; octx.strokeStyle = 'rgba(0,0,0,0.85)'; octx.strokeText(p.w, x, y);
+      octx.fillStyle = (t >= p.s && t <= p.e + 0.05) ? '#ffd400' : '#ffffff'; octx.fillText(p.w, x, y);
+      x += widths[i] + space;
+    });
+  }
+}
+function setSize() {
+  if (out.width !== S.w) { out.width = S.w; out.height = S.h; octx = out.getContext('2d'); }
+  if (person.width !== S.w) { person = mk(S.w, S.h); pctx = person.getContext('2d'); }
+}
+// a still picture of one moment, so you can see the look before making it
+let stillV = null, stillReady = null, stillAt = null, stillRunning = false;
+async function stillPreview(at) {
+  if (!S.url || S.busy) return;
+  const first = S.words.find(w => w.big);
+  stillAt = Math.min(S.dur - 0.05, at != null ? at : first ? first.s + 0.6 : 0.5);
+  if (stillRunning) return;            // the newest request is picked up below
+  stillRunning = true;
+  try {
+    if (!stillV) {
+      stillV = hiddenVideo(true);
+      stillReady = whenMeta(stillV).then(() => stillV.play().then(() => stillV.pause()).catch(() => {}));
+    }
+    await stillReady;
+    while (stillAt != null && !S.busy) {
+      const t = stillAt; stillAt = null;
+      stillV.currentTime = Math.max(0, t);
+      await Promise.race([new Promise(r => stillV.addEventListener('seeked', r, { once: true })), new Promise(r => setTimeout(r, 1500))]);
+      if (S.busy) break;
+      setSize(); maskIdx = -1; drawFrame(stillV, t);
+    }
+  } catch (_) {}
+  stillRunning = false;
+}
+
+/* ================= pick a video ================= */
+$('file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  Object.assign(S, { file: f, words: [], groups: [], masks: [], scanned: false, blob: null });
+  if (S.url) URL.revokeObjectURL(S.url);
+  if (stillV) { stillV.remove(); stillV = null; }
+  S.url = URL.createObjectURL(f);
+  $('err').hidden = true; $('doneCard').hidden = true; $('typeBox').hidden = true; $('words').innerHTML = ''; $('wordsHint').hidden = true;
+  bar('scanProg', 0); bar('prog', 0); ready();
+  const v = document.createElement('video'); v.preload = 'metadata'; v.src = S.url;
+  await new Promise(r => { v.onloadedmetadata = r; v.onerror = r; });
+  S.dur = v.duration || 0;
+  $('fileInfo').textContent = `${(f.size / 1e6).toFixed(1)} MB · ${S.dur.toFixed(1)} s`;
+  if (S.dur > 61) { $('speechStatus').textContent = 'For this test, pick a video up to 60 seconds.'; return; }
+  status('Getting your video ready…');
+  // read the words and find you at the same time
+  const a = readWords(f).catch(err => { $('speechStatus').textContent = 'Speech reading failed. You can type your words instead.'; $('typeBox').hidden = false; showErr(err); });
+  const b = scanPeople().catch(err => { $('scanStatus').textContent = 'The cutout could not run on this video.'; showErr(err); });
+  await Promise.all([a, b]);
+  status(S.scanned && S.words.length ? 'Ready. Tap Make video.' : S.scanned ? 'Add your words above, then tap Make video.' : 'Something went wrong. See the red message.');
+};
+
+/* ================= make the video: play it and record ================= */
+$('make').onclick = async () => {
+  if (S.busy) return; S.busy = true; ready(); $('err').hidden = true;
+  let v, ac;
+  try {
+    if (!window.MediaRecorder || !out.captureStream) throw new Error('This browser cannot record video. Open the page in Safari or Chrome.');
+    // start the sound right away while the tap still counts (iPhones need this)
+    v = hiddenVideo(false);
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    const dest = ac.createMediaStreamDestination();
+    ac.createMediaElementSource(v).connect(dest);   // your voice goes into the recording
+    ac.resume();
+    const unlock = v.play().then(() => v.pause()).catch(() => {});
+    setSize();
+    await whenMeta(v); await unlock;
+    if (v.currentTime > 0) await new Promise(r => { v.addEventListener('seeked', r, { once: true }); v.currentTime = 0; });
+    maskIdx = -1; drawFrame(v, 0);
+    const stream = out.captureStream(30);
+    dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
+    const mt = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+    const rec = new MediaRecorder(stream, mt ? { mimeType: mt, videoBitsPerSecond: S.w >= 1080 ? 8e6 : 5e6 } : undefined), parts = [];
+    rec.ondataavailable = ev => ev.data.size && parts.push(ev.data);
+    status(`Making your video (${S.dur.toFixed(0)} s). Keep this page open…`);
+    const t0 = performance.now();
+    rec.start(500); await ac.resume(); await v.play();
+    onFrames(v, t => { drawFrame(v, t); bar('prog', t / S.dur); });
+    await new Promise(r => { v.onended = r; });
+    drawFrame(v, S.dur);
+    await new Promise(r => setTimeout(r, 150));
+    await new Promise(r => { rec.onstop = r; rec.stop(); });
+    stream.getVideoTracks().forEach(tr => tr.stop());
+    const took = (performance.now() - t0) / 1000, type = rec.mimeType || mt || 'video/mp4';
+    S.blob = new Blob(parts, { type });
+    $('result').src = URL.createObjectURL(S.blob); $('doneCard').hidden = false;
+    $('doneInfo').textContent = `Made in ${took.toFixed(1)} s · ${(S.blob.size / 1e6).toFixed(1)} MB · ${type.includes('mp4') ? 'MP4' : 'WebM'}`;
+    status('Done. Your video is below.'); bar('prog', 1);
+  } catch (err) { status('Something went wrong while making the video.'); showErr(err); }
+  try { ac && ac.close(); } catch (_) {}
+  v && v.remove();
+  S.busy = false; ready();
+};
+
+/* ---------- saving ---------- */
+$('saveVid').onclick = async () => {
+  if (!S.blob) return;
+  const name = `umacut-bold-behind.${S.blob.type.includes('mp4') ? 'mp4' : 'webm'}`, f = new File([S.blob], name, { type: S.blob.type });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (_) {} return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; a.click();
+};
+document.fonts.load('100px Anton').catch(() => {}); document.fonts.load('800 60px "Bricolage Grotesque"').catch(() => {});
+</script>
+</body>
+</html>
