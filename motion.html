@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
-<title>Video Templates · Umacut</title>
+<title>Motion videos · Umacut</title>
 <meta name="theme-color" content="#0d0f0e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -98,7 +98,7 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
 <div id="app">
   <div class="top">
     <a class="tb" href="/" aria-label="Back">‹</a>
-    <h1 id="tname">Video Templates</h1>
+    <h1 id="tname">Motion videos</h1>
     <span class="sp"></span>
     <button class="tb go" id="make">Make video</button>
   </div>
@@ -2577,7 +2577,7 @@ function replaceLayer(L, mk) {
   const N = prepare(mk()); delete N.back;
   if (N.kind !== 'fx') { N.x = L.x; N.y = L.y; }
   N.at = L.at || 0; if (L.dur) N.dur = L.dur; if (L.speed) N.speed = L.speed;
-  sc.layers[i] = N; S.sel = N; renderEdit(); toast('Replaced. Tap it to change the words or colours.');
+  sc.layers[i] = N; S.sel = N; renderEdit(); const sh = $('sh-edit'); if (sh) sh.scrollTop = 0; toast('Replaced. Tap it to change the words or colours.');
 }
 function pillsAdd(box, list) { box.innerHTML = ''; list.forEach(([label, mk]) => { const b = el('button', 'pill', '+ ' + label); b.onclick = () => addLayer(mk()); box.appendChild(b); }); }
 
