@@ -112,6 +112,7 @@ const checks = [
   ['Video reading (VideoDecoder)', 'VideoDecoder' in window],
   ['Sound packing (AudioEncoder)', 'AudioEncoder' in window],
   ['Old way recording (MediaRecorder)', 'MediaRecorder' in window],
+  ['Cutout graphics (WebGL2)', (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (_) { return false; } })()],
 ];
 $('checks').innerHTML = checks.map(([k, v]) => `<tr><td>${k}</td><td class="${v === true ? 'ok' : v === false ? 'no' : ''}">${v === true ? 'Yes' : v === false ? 'No' : v}</td></tr>`).join('');
 
@@ -165,8 +166,13 @@ async function loadCutout() {
   } catch (_) {
     try { segmenter && segmenter.close(); } catch (__) {}
     delegate = 'CPU';
-    segmenter = await ImageSegmenter.createFromOptions(files, opts('CPU'));
-    segmenter.segmentForVideo(probe, ++lastTs).close();
+    try {
+      segmenter = await ImageSegmenter.createFromOptions(files, opts('CPU'));
+      segmenter.segmentForVideo(probe, ++lastTs).close();
+    } catch (e) {
+      segmenter = null;
+      throw new Error('The cutout could not start in this browser (it needs WebGL2). Details: ' + (e && e.message || e));
+    }
   }
   modelMs = performance.now() - t0;
   return segmenter;
