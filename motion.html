@@ -2075,10 +2075,10 @@ function renderTpl() {
   const box = $('tplList'); box.innerHTML = ''; GAL.cells = [];
   const cats = ['All', ...new Set(TEMPLATES.map(T => T.cat)), 'Auto Style'];
   if (!cats.includes(S.tplCat)) S.tplCat = 'All';
-  const chips = el('div', 'opts'), chipBtns = [];
-  cats.forEach(c => { const b = el('button', 'pill', c); b.onclick = () => { S.tplCat = c; filter(); }; chips.appendChild(b); chipBtns.push(b); });
   const q = el('input', 'tsearch'); q.type = 'search'; q.placeholder = 'Search: football, money, Christmas, list…'; q.value = S.tplQ || '';
-  q.setAttribute('aria-label', 'Search templates'); q.oninput = () => { S.tplQ = q.value; filter(); };
+  q.setAttribute('aria-label', 'Search templates'); q.oninput = () => { S.tplQ = q.value; if (q.value.trim()) S.tplCat = 'All'; filter(); };
+  const chips = el('div', 'opts'), chipBtns = [];
+  cats.forEach(c => { const b = el('button', 'pill', c); b.onclick = () => { S.tplCat = c; S.tplQ = ''; q.value = ''; filter(); }; chips.appendChild(b); chipBtns.push(b); });
   const grid = el('div', 'tgrid'), none = el('p', 'note', 'No template matches that. Try another word, or tap All.');
   box.append(q, chips, grid, none);
   const cell = (name, meta, draw, len, cat, words, btns) => {
@@ -2104,6 +2104,7 @@ function renderTpl() {
     const words = (S.tplQ || '').toLowerCase().split(/\s+/).filter(Boolean); let shown = 0;
     GAL.cells.forEach(c => { const ok = (S.tplCat === 'All' || c.cat === S.tplCat) && words.every(w => c.words.includes(w)); c.el.hidden = !ok; if (ok) shown++; else c.start = null; });
     none.hidden = shown > 0;
+    requestAnimationFrame(fitCanvas);
   }
   filter();
   box.appendChild(el('p', 'note', 'Every template is a full video. Use it, then tap any text, picture or box to change it. Join adds its scenes to the end of yours.'));
