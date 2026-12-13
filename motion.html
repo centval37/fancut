@@ -154,6 +154,7 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
 <script src="/native.js"></script>
 <script src="/music.js"></script>
 <script src="/motion-pro.js"></script>
+<script src="/motion-overlay.js"></script>
 </head>
 <body>
 <div id="hub" hidden>
@@ -224,6 +225,9 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
 
   <div class="sheet" id="sh-add" hidden>
     <h3>Add to this scene <button data-close>Done</button></h3>
+    <h4>Video on top, like a commentary</h4>
+    <p class="note">It plays over every scene. You can remove its background, give it a shape, a border and a look.</p>
+    <div class="row" id="addOvl" style="flex-wrap:wrap"></div>
     <h4>Text</h4>
     <div class="opts" id="addText"></div>
     <h4>Pictures and lists</h4>
@@ -985,7 +989,7 @@ const COLORS = ['#ffffff', '#111111', '#ffd166', '#d62828', '#34d27b', '#3b82f6'
 const S = {
   tpl: null, scenes: [], main: null, sample: null, k: 1, fit: true, w: 1080, h: 1920,
   music: 'xmas', mvol: .5, musicBuf: null, musicKey: '',
-  t: 0, playing: true, scene: 0, sel: null, busy: false, exporting: false, blob: null, hits: []
+  t: 0, playing: true, scene: 0, sel: null, busy: false, exporting: false, blob: null, hits: [], ovls: []
 };
 const IMGK = ['img', 'img1', 'img2'];
 function prepare(L) { L.id = nid(); if (L.items) L.items = L.items.slice(); if (L.lines) L.lines = L.lines.slice(); if (L.kind === 'pic' && L.frame === 'cutout' && !L.ar) L.ar = 1.15; return L; }
@@ -2205,6 +2209,7 @@ function drawFrame(t, canvas, src) {
   } else {
     drawScene(sc, lt, src, record);
   }
+  if (canvas.id === 'c' && S.ovls.length) drawOverlays(t, record);   // videos on top, over every scene
   X.restore();
   if (!S.exporting) drawSelection();
 }
@@ -2295,7 +2300,7 @@ function tick(now) {
       if (S.main && S.main.kind === 'video' && !S.main.el.paused && Math.abs(S.main.el.currentTime - S.t) < .3) S.t = S.main.el.currentTime;
       if (S.t >= T) { S.t = 0; syncVideo(true); startMusic(); }
     }
-    syncVideo(false);
+    syncVideo(false); syncOverlays(false);
     if (!GAL.on) try { drawFrame(Math.min(S.t, T - .001), cv, mainSrc()); } catch (e) { console.error(e); }
     const sc = sceneAt(S.t).i;
     if (sc !== S.scene) { S.scene = sc; markScene(); if (!$('sh-scene').hidden) renderSceneSheet(); }
@@ -2307,13 +2312,15 @@ function tick(now) {
 function setPlaying(p) {
   S.playing = p;
   $('playIco').innerHTML = p ? '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>' : '<path d="M8 5v14l11-7z"/>';
-  syncVideo(true); if (p) startMusic(); else stopMusic();
+  syncVideo(true); syncOverlays(true); if (p) startMusic(); else stopMusic();
+  // a first tap lets each video on top play with sound later (phones need a tap for that)
+  if (p) S.ovls.forEach(O => { if (O.primed) return; O.primed = true; const v = O.el, live = S.t >= O.start && S.t < O.start + O.len; if (!live) { ovlAudio(O); v.play().then(() => { if (!(S.t >= O.start && S.t < O.start + O.len)) v.pause(); }).catch(() => {}); } });
 }
 $('play').onclick = () => setPlaying(!S.playing);
 let scrubbing = false;
-$('scrub').addEventListener('input', e => { scrubbing = true; S.t = e.target.value / 1000 * total(); if (S.playing) setPlaying(false); syncVideo(true); });
+$('scrub').addEventListener('input', e => { scrubbing = true; S.t = e.target.value / 1000 * total(); if (S.playing) setPlaying(false); syncVideo(true); syncOverlays(true); });
 $('scrub').addEventListener('change', () => { scrubbing = false; });
-function seek(t, play) { S.t = clamp(t, 0, total() - .01); syncVideo(true); if (play !== undefined) setPlaying(play); else if (S.playing) startMusic(); }
+function seek(t, play) { S.t = clamp(t, 0, total() - .01); syncVideo(true); syncOverlays(true); if (play !== undefined) setPlaying(play); else if (S.playing) startMusic(); }
 
 /* ================= scenes strip ================= */
 function renderScenes() {
@@ -2339,7 +2346,7 @@ function show(t) {
   if (t !== 'tpl') galStop();
   sheets.forEach(s => { $('sh-' + s).hidden = s !== t; });
   document.querySelectorAll('.dk').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t));
-  if (t === 'scene') renderSceneSheet(); if (t === 'edit') renderEdit(); if (t === 'media') renderMedia(); if (t === 'tpl') renderTpl();
+  if (t === 'scene') renderSceneSheet(); if (t === 'edit') renderEdit(); if (t === 'media') renderMedia(); if (t === 'tpl') renderTpl(); if (t === 'add') renderAddOvl();
   $('hint').hidden = !!t; requestAnimationFrame(fitCanvas);
 }
 function closeSheets() { show(null); }
@@ -2404,6 +2411,7 @@ $('mvL').onclick = () => moveScene(-1); $('mvR').onclick = () => moveScene(1);
 function select(L, open) {
   S.sel = L;
   const sc = S.scenes[S.scene];
+  if (L && L.kind === 'ovl' && (S.t < L.start || S.t > L.start + L.len)) seek(L.start + .05, false);
   if (L && sc && sc.layers.includes(L) && L.kind !== 'fx') { const ready = sceneStart(S.scene) + Math.min(sdur(sc) - .05, (L.at || 0) * S.k + .9 / (L.speed || 1)); seek(ready, false); }
   if (open) show('edit'); else if (!$('sh-edit').hidden) renderEdit();
 }
@@ -2424,6 +2432,7 @@ function renderEdit() {
   const sh = $('sh-edit'); sh.innerHTML = '';
   const L = S.sel, sc = S.scenes[S.scene];
   const h = el('h3'); h.append(el('span', null, L ? (L.label || 'Box') : 'Edit')); const d = el('button', null, 'Done'); d.dataset.close = ''; h.appendChild(d); sh.appendChild(h);
+  if (L && L.kind === 'ovl') { renderOvl(sh, L); return; }
   if (!L || !sc || !sc.layers.includes(L)) { sh.appendChild(el('p', 'note', 'Tap any text, picture or list on the video to edit it. To edit snow, lights and other effects, open Scene.')); return; }
   const refit = () => {};
   // the two things people look for first: swap this box for another one, or delete it
@@ -2680,7 +2689,7 @@ function addLists() {
   ]
   };
 }
-function renderAdd() { const A = addLists(); ['addText', 'addPic', 'addBox', 'addVir', 'addFx'].forEach(k => pillsAdd($(k), A[k])); }
+function renderAdd() { renderAddOvl(); const A = addLists(); ['addText', 'addPic', 'addBox', 'addVir', 'addFx'].forEach(k => pillsAdd($(k), A[k])); }
 // swap a box for another kind, keeping where and when it shows
 function replaceLayer(L, mk) {
   const sc = S.scenes[S.scene], i = sc.layers.indexOf(L); if (i < 0) return;
@@ -2889,11 +2898,13 @@ $('make').onclick = async () => {
       ac.createMediaElementSource(v).connect(dest);
       unlock = v.play().then(() => v.pause()).catch(() => {});   // iPhones need the tap to start the sound
     }
+    const ovlReady = ovlExportStart(ac, dest);   // videos on top, each with its own sound
     await ac.resume();
     let mbuf = null;
     if (S.music !== 'none') { $('making').querySelector('p').textContent = 'Preparing the music…'; mbuf = await musicBuffer(T); }
     $('making').querySelector('p').textContent = 'Keep this screen open. It takes about as long as the video.';
     if (v) { await whenMeta(v); await unlock; if (v.currentTime > 0) await new Promise(r => { v.addEventListener('seeked', r, { once: true }); v.currentTime = 0; }); }
+    await ovlReady;
     S.exporting = true; cv.width = S.w; cv.height = S.h;
     drawFrame(0, cv, v || mainSrc());
     const stream = cv.captureStream(30);
@@ -2908,6 +2919,7 @@ $('make').onclick = async () => {
       const f = () => {
         const t = (performance.now() - t0) / 1000;
         if (v && v.ended === false && t > S.main.dur) v.pause();
+        ovlExportStep(t);
         drawFrame(Math.min(t, T - .001), cv, v || mainSrc()); bar('prog', t / T);
         if (t >= T) resolve(); else requestAnimationFrame(f);
       };
@@ -2923,6 +2935,7 @@ $('make').onclick = async () => {
     $('doneInfo').textContent = `Made in ${took.toFixed(0)} s · ${(S.blob.size / 1e6).toFixed(1)} MB`;
     $('making').hidden = true; $('done').hidden = false;
   } catch (err) { $('making').hidden = true; showErr(err); }
+  ovlExportEnd();
   try { ac && ac.close(); } catch (_) {}
   v && v.remove();
   S.exporting = false; cv.width = 540; cv.height = 960; S.busy = false; last = performance.now();
