@@ -188,7 +188,7 @@ function setupCanvases() {
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   src = mk(S.w, S.h); sctx = src.getContext('2d');
   const mw = 144, mh = 256;                       // small size the model reads: fast
-  small = mk(mw, mh); smctx = small.getContext('2d', { willReadFrequently: true });
+  small = mk(mw, mh); smctx = small.getContext('2d');
   mask = mk(mw, mh); mctx = mask.getContext('2d'); maskImg = mctx.createImageData(mw, mh);
   out = mk(S.w, S.h); octx = out.getContext('2d');
   tsOffset = lastTs + 1; cutMs = 0; cutCount = 0; frameNo = 0; drawMs = 0; composeMs = 0;
@@ -197,13 +197,12 @@ function drawCover(draw, sw, sh, W = S.w, H = S.h) { // fill the 9:16 frame, cro
   const k = Math.max(W / sw, H / sh), dw = sw * k, dh = sh * k;
   draw((W - dw) / 2, (H - dh) / 2, dw, dh);
 }
-function composeFrame(tsMs, drawSmall) {
+function composeFrame(tsMs) {
   // 1. cut out the person (every frame, or every 2nd frame)
   if (frameNo % S.step === 0) {
     const t0 = performance.now();
-    // the model reads a small copy made straight from the video frame,
-    // so it doesn't have to wait for the big frame to finish drawing
-    drawSmall(smctx, small.width, small.height);
+    // the model reads a small copy of the frame (kept on the graphics chip)
+    smctx.drawImage(src, 0, 0, small.width, small.height);
     // the cutout model needs times that only ever go up, even across test runs
     const ts = Math.max(lastTs + 1, tsOffset + Math.round(tsMs)); lastTs = ts;
     const res = segmenter.segmentForVideo(small, ts);
@@ -254,7 +253,7 @@ $('fast').onclick = async () => {
           sctx.clearRect(0, 0, S.w, S.h);
           drawCover((x, y, w, h) => sample.draw(sctx, x, y, w, h), sample.displayWidth, sample.displayHeight);
           drawMs += performance.now() - d0;
-          return composeFrame(sample.timestamp * 1000, (c, W, H) => drawCover((x, y, w, h) => sample.draw(c, x, y, w, h), sample.displayWidth, sample.displayHeight, W, H));
+          return composeFrame(sample.timestamp * 1000);
         },
       },
     });
@@ -293,7 +292,7 @@ $('old').onclick = async () => {
     const draw = () => {
       sctx.clearRect(0, 0, S.w, S.h);
       drawCover((x, y, w, h) => sctx.drawImage(v, x, y, w, h), v.videoWidth, v.videoHeight);
-      composeFrame(v.currentTime * 1000, (c, W, H) => drawCover((x, y, w, h) => c.drawImage(v, x, y, w, h), v.videoWidth, v.videoHeight, W, H));
+      composeFrame(v.currentTime * 1000);
       prog(v.currentTime / (v.duration || 1));
     };
     const loop = 'requestVideoFrameCallback' in v
