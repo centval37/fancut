@@ -2839,7 +2839,7 @@ $('back').onclick = () => { $('done').hidden = true; };
 
 /* ================= start ================= */
 renderAdd();
-const want = TEMPLATES.find(T => '#' + T.id === location.hash) || TEMPLATES[0];
+const want = TEMPLATES.find(T => '#' + T.id === location.hash) || (location.hash === '#add=viral' && TEMPLATES.find(T => T.id === 'vir-hooks')) || TEMPLATES[0];
 loadTemplate(want);
 if (location.hash === '#add=viral') setTimeout(() => { show('add'); const h = $('addVirH'); if (h && h.scrollIntoView) h.scrollIntoView({ block: 'start' }); }, 300);
 const sImg = new Image(); sImg.onload = () => { S.sample = sImg; }; sImg.src = '/samples/person.jpg';
