@@ -182,6 +182,7 @@ async function loadCutout() {
    frame  -> drawn on "src" at the output size
    small copy -> MediaPipe -> a mask (white = person)
    out = background colour + the person, cut out with the mask */
+let drawMs = 0, composeMs = 0;
 let src, sctx, small, smctx, mask, mctx, maskImg, out, octx, tsOffset = 0, cutMs = 0, cutCount = 0, frameNo = 0;
 function setupCanvases() {
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -190,7 +191,7 @@ function setupCanvases() {
   small = mk(mw, mh); smctx = small.getContext('2d', { willReadFrequently: true });
   mask = mk(mw, mh); mctx = mask.getContext('2d'); maskImg = mctx.createImageData(mw, mh);
   out = mk(S.w, S.h); octx = out.getContext('2d');
-  tsOffset = lastTs + 1; cutMs = 0; cutCount = 0; frameNo = 0;
+  tsOffset = lastTs + 1; cutMs = 0; cutCount = 0; frameNo = 0; drawMs = 0; composeMs = 0;
 }
 function drawCover(draw, sw, sh) {               // fill the 9:16 frame, cropping the sides
   const k = Math.max(S.w / sw, S.h / sh), dw = sw * k, dh = sh * k;
@@ -214,6 +215,7 @@ function composeFrame(tsMs) {
     cutMs += performance.now() - t0; cutCount++;
   }
   frameNo++;
+  const c0 = performance.now();
   // 2. keep only the person on the full-size frame
   sctx.globalCompositeOperation = 'destination-in';
   sctx.imageSmoothingQuality = 'high';
@@ -224,6 +226,7 @@ function composeFrame(tsMs) {
   octx.drawImage(src, 0, 0);
   // small live preview every 10 frames
   if (frameNo % 10 === 1) $('preview').getContext('2d').drawImage(out, 0, 0, 270, 480);
+  composeMs += performance.now() - c0;
   return out;
 }
 
@@ -245,8 +248,10 @@ $('fast').onclick = async () => {
         codec: 'avc', bitrate: MB.QUALITY_HIGH, forceTranscode: true,
         processedWidth: S.w, processedHeight: S.h,
         process: sample => {
+          const d0 = performance.now();
           sctx.clearRect(0, 0, S.w, S.h);
           drawCover((x, y, w, h) => sample.draw(sctx, x, y, w, h), sample.displayWidth, sample.displayHeight);
+          drawMs += performance.now() - d0;
           return composeFrame(sample.timestamp * 1000);
         },
       },
@@ -312,7 +317,9 @@ function done(kind, secs, blob, hasSound) {
     video: S.dur.toFixed(1) + ' s', save: secs.toFixed(1) + ' s',
     speed: S.dur ? (S.dur / secs).toFixed(2) + 'x the video length' : '-',
     frames, cut: avgCut.toFixed(1) + ' ms per cutout (' + delegate + ')',
-    model: (modelMs / 1000).toFixed(1) + ' s', mb: (blob.size / 1e6).toFixed(1) + ' MB',
+    model: (modelMs / 1000).toFixed(1) + ' s (not counted in save time)',
+    split: `cutout ${(cutMs / 1000).toFixed(1)} s, drawing ${((drawMs + composeMs) / 1000).toFixed(1)} s, reading and packing video ${Math.max(0, secs - (cutMs + drawMs + composeMs) / 1000).toFixed(1)} s`,
+    mb: (blob.size / 1e6).toFixed(1) + ' MB',
     sound: hasSound === null ? 'unknown' : hasSound ? 'yes' : 'no',
   });
   renderResults();
@@ -323,7 +330,7 @@ function done(kind, secs, blob, hasSound) {
 function renderResults() {
   const r = S.results[S.results.length - 1];
   const rows = [['Method', r.kind], ['Size', r.size], ['Cutout on', r.step], ['Video length', r.video], ['Save took', r.save],
-    ['Speed', r.speed], ['Frames', r.frames], ['Cutout time', r.cut], ['Model load', r.model], ['File size', r.mb], ['Sound kept', r.sound]];
+    ['Speed', r.speed], ['Frames', r.frames], ['Cutout time', r.cut], ['Model load', r.model], ['Where the time went', r.split], ['File size', r.mb], ['Sound kept', r.sound]];
   $('results').innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
 }
 function fail(e) {
