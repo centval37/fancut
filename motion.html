@@ -90,11 +90,38 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
 #result{width:min(240px,60vw);max-height:46vh;border-radius:12px;background:#000}
 .toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:rgba(0,0,0,.9);border:1px solid var(--ln);padding:9px 14px;border-radius:14px;z-index:20;font-size:14px;text-align:center;max-width:86%}
 .hid{position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none}
+
+/* Motion videos home screen: a line of ready videos, then categories */
+#hub{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 32px)}
+#hub[hidden]{display:none}
+.hb-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 20px 12px;background:rgba(13,15,14,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--ln)}
+.hb-top h1{margin:0;font-size:20px;font-weight:800;letter-spacing:-.01em}
+.hb-intro{margin:18px 20px 0;color:var(--mu);font-size:14px;line-height:1.45}
+.hb-sec{margin-top:30px}
+.hb-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 20px 14px}
+.hb-h h2{margin:0;font-size:18px;font-weight:800;letter-spacing:-.01em}
+.hb-h span{font-size:12.5px;color:var(--mu)}
+.hb-row{display:flex;gap:14px;overflow-x:auto;padding:0 20px 6px;scroll-snap-type:x mandatory;scroll-padding:0 20px;scrollbar-width:none}
+.hb-row::-webkit-scrollbar{display:none}
+.hb-card{flex:none;width:118px;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px;text-align:left;color:var(--fg);background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hb-card .hb-pic{display:block;width:100%;aspect-ratio:9/16;border-radius:16px;overflow:hidden;background:var(--pn);border:1px solid var(--ln);box-shadow:0 8px 22px rgba(0,0,0,.35);transition:transform .18s cubic-bezier(.2,.8,.3,1.2)}
+.hb-card .hb-pic img,.hb-card .hb-pic canvas{width:100%;height:100%;object-fit:cover;display:block}
+.hb-card:active .hb-pic{transform:scale(.96)}
+.hb-card b{font-size:13px;font-weight:700;line-height:1.25}
+.hb-card small{font-size:11.5px;color:var(--mu);margin-top:-5px}
+.hb-line .hb-card{width:168px}
+.hb-line .hb-card b{font-size:14px}
+.hb-all .hb-pic{display:grid;place-items:center;background:linear-gradient(160deg,#f97316,#db2777);border:0;font-size:30px;font-weight:800;color:#fff}
 </style>
 <script src="/native.js"></script>
 <script src="/music.js"></script>
 </head>
 <body>
+<div id="hub" hidden>
+  <div class="hb-top"><a class="tb" href="/" aria-label="Back">‹</a><h1>Motion videos</h1></div>
+  <p class="hb-intro">Pick a ready-made video. It opens in the editor, where you tap any word, picture or box to change it.</p>
+  <div id="hubBody"></div>
+</div>
 <div id="app">
   <div class="top">
     <a class="tb" href="/" aria-label="Back">‹</a>
@@ -2837,10 +2864,80 @@ $('toEditor').onclick = async () => {
 };
 $('back').onclick = () => { $('done').hidden = true; };
 
+
+/* ================= Motion videos home screen ================= */
+const HUB_LINE = ['cs-papercut', 'cs-glow', 'vir-hooks', 'cs-rawedit', 'cs-code', 'cs-cards', 'fb-top3', 'cs-tilt', 'xmas-countdown', 'vir-react', 'cs-checklist', 'tech-review', 'social-pov', 'money-then-now', 'cs-collage'];
+const HUB = { on: false, raf: 0, cells: [], io: null, last: 0 };
+function hubPick(T) {
+  closeHub(); history.replaceState(null, '', '#' + T.id);
+  loadTemplate(T); seek(0, true); fitCanvas();
+}
+function hubCard(name, sub, pic, go, big) {
+  const b = el('button', 'hb-card'), f = el('span', 'hb-pic');
+  f.appendChild(pic); b.append(f, el('b', null, name)); if (sub) b.appendChild(el('small', null, sub));
+  b.onclick = go; return b;
+}
+function renderHub() {
+  const body = $('hubBody'); body.innerHTML = ''; HUB.cells = [];
+  const sec = (title, note, cls) => { const w = el('section', 'hb-sec'), h = el('div', 'hb-h'), r = el('div', 'hb-row' + (cls ? ' ' + cls : '')); h.append(el('h2', null, title)); if (note) h.appendChild(el('span', null, note)); w.append(h, r); body.appendChild(w); return r; };
+  // the video line: big cards that play
+  const line = sec('Ready to edit', 'Tap one to start', 'hb-line');
+  HUB_LINE.map(id => TEMPLATES.find(T => T.id === id)).filter(Boolean).forEach(T => {
+    const cv2 = document.createElement('canvas'); cv2.width = PV_W; cv2.height = PV_H;
+    const len = T.scenes.reduce((a, s) => a + s.dur, 0);
+    line.appendChild(hubCard(T.name, T.cat, cv2, () => hubPick(T)));
+    HUB.cells.push({ cv: cv2, len, T, vis: false, start: null });
+  });
+  // then the categories, each with its own templates
+  const img = id => { const i = new Image(); i.loading = 'lazy'; i.decoding = 'async'; i.alt = ''; i.src = '/motion-thumbs/' + id + '.jpg'; return i; };
+  const cats = [...new Set(TEMPLATES.map(T => T.cat))];
+  const order = ['Creator styles', 'Viral elements', ...cats.filter(c => !['Creator styles', 'Viral elements', 'All effects'].includes(c)), 'All effects'];
+  const auto = sec('Auto Style', 'Moves with your own video');
+  AUTO_STYLES.forEach(A => auto.appendChild(hubCard(A.name, null, img('as-' + A.id), () => { location.href = '/autostyle.html#style=' + A.id; })));
+  order.forEach(c => {
+    const list = TEMPLATES.filter(T => T.cat === c); if (!list.length) return;
+    const r = sec(c, list.length + (list.length === 1 ? ' template' : ' templates'));
+    list.forEach(T => r.appendChild(hubCard(T.name, null, img(T.id), () => hubPick(T))));
+    if (c === 'Viral elements') {
+      const p = el('span'); p.textContent = '40+';
+      const b = hubCard('All viral elements', 'Arrows, buttons, faces', p, () => { hubPick(TEMPLATES.find(T => T.id === 'vir-hooks')); setTimeout(() => { show('add'); const h = $('addVirH'); if (h && h.scrollIntoView) h.scrollIntoView({ block: 'start' }); }, 300); });
+      b.classList.add('hb-all'); r.appendChild(b);
+    }
+  });
+}
+function hubLoop(now) {
+  if (!HUB.on) return;
+  HUB.raf = requestAnimationFrame(hubLoop);
+  if (now - HUB.last < 60) return; HUB.last = now;
+  HUB.cells.forEach(c => {
+    if (!c.vis) return;
+    if (c.start == null) c.start = now;
+    const t = ((now - c.start) / 1000) % c.len;
+    try { drawPreview(c.T, Math.min(t, c.len - .001), c.cv); } catch (e) { console.error(e); }
+  });
+}
+function openHub() {
+  if (!HUB.cells.length) renderHub();
+  $('hub').hidden = false; setPlaying(false); closeSheets();
+  if (HUB.io) HUB.io.disconnect();
+  if (typeof IntersectionObserver === 'function') {
+    HUB.io = new IntersectionObserver(es => es.forEach(e => { const c = HUB.cells.find(x => x.cv === e.target); if (c) { c.vis = e.isIntersecting; if (!c.vis) c.start = null; } }), { root: $('hub'), rootMargin: '60px' });
+    HUB.cells.forEach(c => HUB.io.observe(c.cv));
+  } else HUB.cells.forEach(c => { c.vis = true; });
+  if (!HUB.on) { HUB.on = true; HUB.raf = requestAnimationFrame(hubLoop); }
+}
+function closeHub() {
+  $('hub').hidden = true; HUB.on = false;
+  if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(HUB.raf); if (HUB.io) HUB.io.disconnect();
+}
 /* ================= start ================= */
 renderAdd();
 const want = TEMPLATES.find(T => '#' + T.id === location.hash) || (location.hash === '#add=viral' && TEMPLATES.find(T => T.id === 'vir-hooks')) || TEMPLATES[0];
 loadTemplate(want);
+const fromHub = !location.hash || location.hash === '#hub';
+if (fromHub) openHub();
+// the editor's back arrow returns to the Motion videos screen
+const backA = document.querySelector && document.querySelector('#app .top a.tb'); if (backA) backA.onclick = e => { if (!$('hub').hidden) return; e.preventDefault(); history.replaceState(null, '', '#hub'); openHub(); };
 if (location.hash === '#add=viral') setTimeout(() => { show('add'); const h = $('addVirH'); if (h && h.scrollIntoView) h.scrollIntoView({ block: 'start' }); }, 300);
 const sImg = new Image(); sImg.onload = () => { S.sample = sImg; }; sImg.src = '/samples/person.jpg';
 fitCanvas();
