@@ -1,0 +1,1012 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>Auto Style · Umacut</title>
+<meta name="theme-color" content="#0d0f0e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bricolage+Grotesque:opsz,wght@12..96,800&display=swap">
+<style>
+:root{--g:#34d27b;--gi:#03140a;--bg:#0d0f0e;--pn:#161a18;--ln:#2a312d;--fg:#eef3f0;--mu:#93a09a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:15px system-ui,-apple-system,sans-serif;overflow:hidden;overscroll-behavior:none}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;border-bottom:1px solid var(--ln)}
+.top .sp{flex:1}
+.top h1{font-size:16px;margin:0 0 0 4px}
+.tb{height:40px;min-width:40px;padding:0 12px;border-radius:12px;background:var(--pn);border:1px solid var(--ln);font-weight:600;font-size:14px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--fg)}
+.tb:disabled{opacity:.35}
+.tb.go{background:var(--g);border-color:var(--g);color:var(--gi)}
+#stage{flex:1;min-height:0;display:grid;place-items:center;padding:10px;position:relative;touch-action:none}
+#c{touch-action:none;box-shadow:0 6px 30px rgba(0,0,0,.5);background:#000;border-radius:10px}
+.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+.empty h2{margin:0;font-size:20px}
+.empty p{margin:0;color:var(--mu);max-width:320px}
+.chipbar{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(0,0,0,.75);border:1px solid var(--ln);padding:7px 12px;border-radius:999px;font-size:13px;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis;z-index:3}
+.hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:5px 11px;border-radius:999px;font-size:12px;color:#cfd8d3;white-space:nowrap;pointer-events:none}
+.dock{display:flex;gap:2px;overflow-x:auto;padding:6px 8px calc(env(safe-area-inset-bottom,0px) + 8px);border-top:1px solid var(--ln);background:var(--pn);scrollbar-width:none}
+.dock::-webkit-scrollbar{display:none}
+.dk{flex:1 0 62px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 4px;border-radius:12px;font-size:11.5px;font-weight:600;color:var(--mu)}
+.dk svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dk[aria-pressed=true]{color:var(--g);background:rgba(52,210,123,.12)}
+.dk:disabled{opacity:.35}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:5;background:var(--pn);border-top:1px solid var(--ln);border-radius:20px 20px 0 0;padding:14px 14px calc(env(safe-area-inset-bottom,0px) + 10px);max-height:58%;overflow:auto;display:flex;flex-direction:column;gap:12px;box-shadow:0 -10px 30px rgba(0,0,0,.4)}
+.sheet h3{margin:0;font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--mu);display:flex;justify-content:space-between;align-items:center}
+.sheet h3 button{font-size:13px;color:var(--fg);text-transform:none;letter-spacing:0;padding:4px 8px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.pill{padding:9px 13px;border-radius:999px;background:#1d2420;border:1px solid var(--ln);font-size:14px;font-weight:600}
+.pill[aria-pressed=true]{border-color:var(--g);color:var(--g)}
+.btn{padding:12px;border-radius:12px;background:#1d2420;border:1px solid var(--ln);font-weight:600;text-align:center;flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;position:relative}
+.btn.pri{background:var(--g);border-color:var(--g);color:var(--gi)}
+.btn.bad{color:#ff7a70}
+.btn.sm{flex:0 0 auto;padding:8px 11px;font-size:13px;border-radius:10px}
+.btn input[type=file]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.row{display:flex;gap:8px;align-items:center}
+label.r{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mu)}
+label.r b{color:var(--fg);float:right;font-weight:600}
+label.tg{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;padding:4px 0}
+input[type=range]{width:100%;accent-color:var(--g)}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--g)}
+input[type=text],textarea{width:100%;background:#1d2420;color:var(--fg);border:1px solid var(--ln);border-radius:12px;padding:11px;font:16px system-ui}
+textarea{min-height:64px;resize:vertical}
+.cols{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sw{width:34px;height:34px;border-radius:50%;border:2px solid var(--ln);padding:0}
+.sw[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px var(--g)}
+input[type=color]{width:34px;height:34px;border:0;padding:0;background:none;border-radius:50%}
+.note{margin:0;color:var(--mu);font-size:13px}
+.err{margin:0;color:#ff8a80;font-size:13px}
+.stl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stl button{padding:12px 8px;border-radius:14px;background:#1d2420;border:1px solid var(--ln);text-align:left;display:flex;flex-direction:column;gap:3px}
+.stl button b{font-size:14px}.stl button span{font-size:12px;color:var(--mu)}
+.stl button[aria-pressed=true]{border-color:var(--g)}
+.stl button[aria-pressed=true] b{color:var(--g)}
+.box{border:1px solid var(--ln);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;background:#121614}
+.box .hd{display:flex;align-items:center;gap:8px}
+.box .th{width:46px;height:46px;border-radius:10px;background:#0d0f0e;border:1px solid var(--ln);overflow:hidden;flex:none;display:grid;place-items:center;color:var(--mu);font-size:11px}
+.box .th img{width:100%;height:100%;object-fit:cover}
+.box .hd b{flex:1;font-size:14px}
+.box textarea{min-height:44px}
+#words{display:flex;flex-wrap:wrap;gap:4px}
+#words span{padding:3px 7px;border-radius:8px;background:#1d2420;font-size:14px;cursor:pointer;user-select:none;-webkit-user-select:none}
+#words span.big{background:var(--g);color:var(--gi);font-weight:700}
+.bar{height:8px;background:#1d2420;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--g);transition:width .15s}
+.cover{position:absolute;inset:0;z-index:8;background:rgba(13,15,14,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+.cover .bar{width:min(320px,80%)}
+#result{width:min(240px,60vw);max-height:46vh;border-radius:12px;background:#000}
+.toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:rgba(0,0,0,.88);border:1px solid var(--ln);padding:9px 14px;border-radius:14px;z-index:20;font-size:14px;text-align:center;max-width:86%}
+.hid{position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none}
+</style>
+<script src="/native.js"></script>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <a class="tb" href="/" aria-label="Back">‹</a>
+    <h1>Auto Style</h1>
+    <span class="sp"></span>
+    <button class="tb go" id="make" disabled>Make video</button>
+  </div>
+  <div id="stage">
+    <canvas id="c" width="540" height="960"></canvas>
+    <div class="empty" id="empty">
+      <h2>Pick a video or photo</h2>
+      <p>Umacut cuts you out, then adds a style around you: big words behind you, boxes that circle you, or a news look.</p>
+      <div class="row" style="width:min(320px,100%)">
+        <label class="btn pri">Video<input type="file" accept="video/*" class="pickVideo" aria-label="Choose video"></label>
+        <label class="btn">Photo<input type="file" accept="image/*" class="pickPhoto" aria-label="Choose photo"></label>
+      </div>
+      <p class="note">Videos up to 60 seconds, filmed upright, one person talking.</p>
+    </div>
+    <div class="chipbar" id="prep" hidden></div>
+    <div class="hint" id="hint" hidden>Drag to move · pinch to resize · tap to edit</div>
+  </div>
+  <div class="dock" id="dock">
+    <button class="dk" data-t="media"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5v5l4-2.5z"/></svg>Media</button>
+    <button class="dk" data-t="style"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.5 6 .8-4.4 4.2 1.1 6L12 16.6 6.7 19.5l1.1-6L3.4 9.3l6-.8z"/></svg>Style</button>
+    <button class="dk" data-t="edit"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z"/></svg><span id="editLabel">Edit</span></button>
+    <button class="dk" data-t="words"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h13"/></svg>Words</button>
+    <button class="dk" data-t="look"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg>Look</button>
+  </div>
+
+  <!-- Media -->
+  <div class="sheet" id="sh-media" hidden>
+    <h3>Video or photo <button data-close>Done</button></h3>
+    <div class="row">
+      <label class="btn pri">Choose video<input type="file" accept="video/*" class="pickVideo" aria-label="Choose video"></label>
+      <label class="btn">Choose photo<input type="file" accept="image/*" class="pickPhoto" aria-label="Choose photo"></label>
+    </div>
+    <p class="note" id="mediaInfo">Nothing picked yet.</p>
+    <label class="r" id="photoLenBox" hidden>Video length from the photo <b id="photoLenV">8 s</b><input type="range" id="photoLen" min="4" max="15" step="1" value="8"></label>
+  </div>
+
+  <!-- Style -->
+  <div class="sheet" id="sh-style" hidden>
+    <h3>Style <button data-close>Done</button></h3>
+    <div class="stl" id="styles">
+      <button data-s="bold" aria-pressed="true"><b>Bold Behind</b><span>Your key words, big, behind you</span></button>
+      <button data-s="orbit" aria-pressed="false"><b>Orbit</b><span>Your boxes circle around you</span></button>
+      <button data-s="news" aria-pressed="false"><b>Breaking News</b><span>A news bar with your headline</span></button>
+    </div>
+  </div>
+
+  <!-- Edit: Bold Behind -->
+  <div class="sheet" id="sh-bold" hidden>
+    <h3>Bold Behind <button data-close>Done</button></h3>
+    <div id="boldPhoto" hidden>
+      <p class="note">Type what to show behind you. Put each word or short phrase on its own line, and they take turns.</p>
+      <textarea id="boldList" placeholder="BIG&#10;NEWS&#10;TODAY"></textarea>
+    </div>
+    <p class="note" id="boldVideoNote">The big words come from what you say. Pick which ones in Words.</p>
+    <label class="r">Height <b id="boldYV"></b><input type="range" id="boldY" min="0.2" max="0.6" step="0.01" value="0.38"></label>
+    <label class="r">Size <b id="boldSV"></b><input type="range" id="boldS" min="0.5" max="1.4" step="0.05" value="1"></label>
+  </div>
+
+  <!-- Edit: Orbit boxes -->
+  <div class="sheet" id="sh-orbit" hidden>
+    <h3>Orbit boxes <button data-close>Done</button></h3>
+    <p class="note">Each box holds your own text, a picture, or both. Empty boxes don't show in the video.</p>
+    <div id="boxes" style="display:flex;flex-direction:column;gap:10px"></div>
+    <button class="btn" id="addBox">+ Add a box</button>
+    <h3>The circle</h3>
+    <label class="r">Height <b id="orbYV"></b><input type="range" id="orbY" min="0.2" max="0.6" step="0.01" value="0.40"></label>
+    <label class="r">Width <b id="orbWV"></b><input type="range" id="orbW" min="0.25" max="0.48" step="0.01" value="0.40"></label>
+    <label class="r">Tilt <b id="orbTV"></b><input type="range" id="orbT" min="0.02" max="0.14" step="0.005" value="0.07"></label>
+    <label class="r">Speed <b id="orbSV"></b><input type="range" id="orbS" min="0" max="1.2" step="0.05" value="0.5"></label>
+  </div>
+
+  <!-- Edit: Breaking News -->
+  <div class="sheet" id="sh-news" hidden>
+    <h3>Breaking News <button data-close>Done</button></h3>
+    <label class="r">Headline<textarea id="nHead" placeholder="Type your headline"></textarea></label>
+    <label class="r">Small line under it (optional)<input type="text" id="nSub" placeholder="e.g. your name or the place"></label>
+    <div class="row">
+      <div class="box" style="flex:1;flex-direction:row;align-items:center;padding:8px">
+        <div class="th" id="nThumb">None</div>
+        <label class="btn sm">Add picture<input type="file" accept="image/*" id="nPic" aria-label="Add picture to the headline box"></label>
+        <button class="btn sm bad" id="nPicX" hidden>Remove</button>
+      </div>
+    </div>
+    <label class="r">Bar label<input type="text" id="nTag" value="BREAKING NEWS"></label>
+    <label class="r">Running line (optional)<input type="text" id="nTick" placeholder="Text that runs along the bottom"></label>
+    <label class="tg">Show the LIVE tag<input type="checkbox" id="nLive" checked></label>
+    <label class="r">Box size <b id="nSV"></b><input type="range" id="nS" min="0.6" max="1.6" step="0.05" value="1"></label>
+    <label class="r">Box width <b id="nWV"></b><input type="range" id="nW" min="0.55" max="0.96" step="0.01" value="0.92"></label>
+    <label class="r">Height <b id="nYV"></b><input type="range" id="nY" min="0.2" max="0.72" step="0.01" value="0.58"></label>
+  </div>
+
+  <!-- Words: what you said, captions -->
+  <div class="sheet" id="sh-words" hidden>
+    <h3>What you said <button data-close>Done</button></h3>
+    <p class="note" id="speechStatus">Pick a video first.</p>
+    <div id="words"></div>
+    <p class="note" id="wordsHint" hidden>Green words go big behind you in Bold Behind. Tap a word to add it or take it off.</p>
+    <div id="typeBox" hidden>
+      <p class="note">Type what you say in the video, and Umacut spreads the words across it:</p>
+      <textarea id="typed" placeholder="Type the words you say"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn" id="useTyped">Use my words</button></div>
+    </div>
+    <label class="tg">Captions (the words you say, as you say them)<input type="checkbox" id="capOn" checked></label>
+    <label class="r" id="capYBox">Caption height <b id="capYV"></b><input type="range" id="capY" min="0.5" max="0.78" step="0.01" value="0.68"></label>
+  </div>
+
+  <!-- Look -->
+  <div class="sheet" id="sh-look" hidden>
+    <h3>Look <button data-close>Done</button></h3>
+    <p class="note">Colour</p>
+    <div class="cols" id="colors">
+      <button class="sw" style="background:#ffffff" data-c="#ffffff" aria-label="White"></button>
+      <button class="sw" style="background:#ffd400" data-c="#ffd400" aria-label="Yellow"></button>
+      <button class="sw" style="background:#34d27b" data-c="#34d27b" aria-label="Green"></button>
+      <button class="sw" style="background:#ff3b30" data-c="#ff3b30" aria-label="Red"></button>
+      <button class="sw" style="background:#4f7dff" data-c="#4f7dff" aria-label="Blue"></button>
+      <button class="sw" style="background:#111111" data-c="#111111" aria-label="Black"></button>
+      <input type="color" id="colorPick" value="#ffffff" aria-label="Any colour">
+    </div>
+    <p class="note">Video size</p>
+    <div class="opts" id="sizes">
+      <button class="pill" data-w="1080" data-h="1920" aria-pressed="true">1080 × 1920</button>
+      <button class="pill" data-w="720" data-h="1280" aria-pressed="false">720 × 1280 (faster)</button>
+    </div>
+  </div>
+
+  <!-- Making / done -->
+  <div class="cover" id="making" hidden>
+    <b id="makeTitle">Making your video</b>
+    <div class="bar"><i id="prog"></i></div>
+    <p class="note" id="makeNote">Keep this screen open. It takes about as long as the video.</p>
+  </div>
+  <div class="cover" id="done" hidden>
+    <b>Your video is ready</b>
+    <video id="result" controls playsinline></video>
+    <div class="row" style="width:min(340px,100%)">
+      <button class="btn pri" id="save">Save</button>
+      <button class="btn" id="toEditor">Open in editor</button>
+    </div>
+    <button class="btn" id="back" style="width:min(340px,100%);flex:none">Keep changing it</button>
+    <p class="note" id="doneInfo"></p>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+</div>
+
+<script type="module">
+/* ------------------------------------------------------------------
+   Umacut Auto Style
+   1. You pick a video or a photo.
+   2. Umacut finds you in it (cutout runs on this phone) and, for a video,
+      reads what you say (only the sound is sent, to /api/transcribe).
+   3. You pick a style and fill it with your own text and pictures:
+        Bold Behind   – key words, big, behind you
+        Orbit         – your boxes (text, picture or both) circle around you
+        Breaking News – a news bar with your own headline
+   4. Make video plays it once and records it (the old way), then you can
+      save it or open it in the editor as a normal clip.
+   Layout follows short-video "safe zones": text stays out of the top 15%
+   and away from the bottom area where app buttons sit.
+   ------------------------------------------------------------------ */
+const MP_VER = '1.4.0';
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
+const MW = 144, MH = 256;
+const API = (window.UMA_NATIVE || window.UMA_ANDROID) ? 'https://umacut.online' : '';
+const $ = id => document.getElementById(id);
+const S = {
+  kind: null, file: null, url: '', img: null, dur: 0, photoLen: 8,
+  style: 'bold', color: '#ffffff', w: 1080, h: 1920,
+  words: [], groups: [], masks: [], scanned: false, busy: false, blob: null,
+  capOn: true, capY: 0.68,
+  bold: { y: 0.38, size: 1, list: '' },
+  orbit: { y: 0.40, rx: 0.40, ry: 0.07, speed: 0.5, items: [] },
+  news: { headline: '', sub: '', tag: 'BREAKING NEWS', ticker: '', live: true, size: 1, w: 0.92, y: 0.58, img: null, imgUrl: '' },
+  exporting: false,
+};
+let boxId = 0;
+const newBox = () => ({ id: ++boxId, text: '', img: null, imgUrl: '', size: 1 });
+S.orbit.items = [newBox(), newBox(), newBox()];
+
+/* ---------- small helpers ---------- */
+let toastT;
+function toast(t, ms = 2600) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, ms); }
+function showErr(e) { console.error(e); toast('Something went wrong: ' + ((e && e.message) || e), 5000); }
+window.addEventListener('unhandledrejection', e => showErr(e.reason));
+const bar = (id, p) => { $(id).style.width = Math.round(Math.max(0, Math.min(1, p)) * 100) + '%'; };
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const srcW = s => s.videoWidth || s.naturalWidth || s.width, srcH = s => s.videoHeight || s.naturalHeight || s.height;
+function coverRect(sw, sh, W, H) { const k = Math.max(W / sw, H / sh), dw = sw * k, dh = sh * k; return [(W - dw) / 2, (H - dh) / 2, dw, dh]; }
+const easeOut = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+const easeOutBack = x => { x = Math.min(1, Math.max(0, x)); const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+function rrect(ctx, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function inkOn(hex) { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? '#111111' : '#ffffff'; }
+const FAM_BIG = 'Anton, Impact, "Arial Black", sans-serif';
+const FAM_UI = '"Bricolage Grotesque", system-ui, sans-serif';
+function fitFont(ctx, text, family, maxW, maxSize, weight = '') {
+  ctx.font = `${weight} 100px ${family}`; const w = Math.max(1, ctx.measureText(text).width);
+  return Math.min(maxSize, 100 * maxW / w);
+}
+function wrapLines(ctx, text, maxW, maxLines) {
+  const out = [];
+  for (const para of String(text).split('\n')) {
+    const words = para.split(/\s+/).filter(Boolean); let line = '';
+    for (const w of words) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }
+    if (line) out.push(line);
+  }
+  if (out.length > maxLines) { const keep = out.slice(0, maxLines); keep[maxLines - 1] = keep[maxLines - 1].replace(/\s*\S*$/, '') + '…'; return keep; }
+  return out;
+}
+// a picture you add, kept small so drawing stays fast
+async function loadPic(file) {
+  const url = URL.createObjectURL(file);
+  const im = new Image(); im.src = url; await im.decode();
+  const k = Math.min(1, 640 / Math.max(im.naturalWidth, im.naturalHeight));
+  const c = mk(Math.round(im.naturalWidth * k), Math.round(im.naturalHeight * k));
+  c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+  return { c, url };
+}
+
+/* ================= reading the words (videos) ================= */
+async function soundAsWav(file) {
+  const ab = await file.arrayBuffer();
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const buf = await new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej));
+  ctx.close && ctx.close();
+  const n = buf.numberOfChannels, src = buf.sampleRate, len = buf.length;
+  const mono = new Float32Array(len);
+  for (let c = 0; c < n; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) mono[i] += d[i] / n; }
+  const rate = 16000, outLen = Math.floor(len * rate / src), pcm = new Int16Array(outLen);
+  for (let i = 0; i < outLen; i++) {
+    const x = i * src / rate, i0 = Math.floor(x), f = x - i0;
+    const v = (mono[i0] || 0) * (1 - f) + (mono[i0 + 1] || 0) * f;
+    pcm[i] = Math.max(-32768, Math.min(32767, Math.round(v * 32767)));
+  }
+  const head = new ArrayBuffer(44), dv = new DataView(head);
+  const str = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, 'RIFF'); dv.setUint32(4, 36 + pcm.byteLength, true); str(8, 'WAVE'); str(12, 'fmt ');
+  dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, rate, true); dv.setUint32(28, rate * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+  str(36, 'data'); dv.setUint32(40, pcm.byteLength, true);
+  return new Blob([head, pcm.buffer], { type: 'audio/wav' });
+}
+const speech = t => { $('speechStatus').textContent = t; };
+function askToType(t) { speech(t); $('typeBox').hidden = false; }
+async function readWords(file) {
+  speech('Getting the sound from your video…');
+  let wav;
+  try { wav = await soundAsWav(file); } catch (e) { return askToType('No sound could be read from this video. You can type your words instead.'); }
+  speech('Reading what you say…');
+  let r, j = {};
+  try { r = await fetch(API + '/api/transcribe', { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav }); j = await r.json().catch(() => ({})); }
+  catch (e) { return askToType('Could not reach the speech reader. Check your internet, or type your words.'); }
+  if (r.status === 503) return askToType('Speech reading is switched off right now. You can type your words instead.');
+  if (!r.ok) return askToType(j.error === 'busy' ? 'The speech reader is busy. Wait a minute and pick the video again, or type your words.' : 'Speech reading failed. You can type your words instead.');
+  if (!j.words || !j.words.length) return askToType('No words were heard. You can type your words instead.');
+  setWords(j.words, true);
+  speech(`Heard ${j.words.length} words.`);
+}
+$('useTyped').onclick = () => {
+  const list = $('typed').value.trim().split(/\s+/).filter(Boolean);
+  if (!list.length || !S.dur) return;
+  const start = 0.3, end = Math.max(start + 1, S.dur - 0.3), total = list.reduce((a, w) => a + w.length + 2, 0);
+  let t = start; const words = list.map(w => { const d = (end - start) * (w.length + 2) / total; const o = { w, s: t, e: t + d * 0.9 }; t += d; return o; });
+  setWords(words, true);
+  speech(`Using your ${words.length} typed words.`);
+};
+
+const STOP = new Set(("a an the and or but so to of in on at for with is are was were be been being am i you he she it we they me him her us them my your his its our their this that these those do did does doing have has had not no yes just like very really then than there here what when where who whom how why which will would can could should shall may might must about from up down out over into onto as if by also too only even because while all any some more most much many such own same other each few both again once now get got go going gonna wanna let lets oh okay ok yeah um uh im ive id youre dont didnt doesnt cant wont isnt its thats theres").split(' '));
+const clean = w => w.replace(/[^\p{L}\p{N}%$£€₦'-]/gu, '').replace(/^'+|'+$/g, '');
+function score(w) {
+  const c = clean(w).toLowerCase().replace(/'/g, '');
+  if (!c || STOP.has(c)) return 0;
+  if (/\d/.test(c) || /[%$£€₦]/.test(w)) return 3;
+  return c.length >= 6 ? 2 : c.length >= 4 ? 1 : 0;
+}
+function pickBig(words) {
+  let last = -9;
+  words.forEach(w => { w.big = false; });
+  words.forEach(w => { if (score(w.w) >= 2 && w.s - last >= 1.5) { w.big = true; last = w.s; } });
+  let prev = -9;
+  for (const w of words) { if (w.big) { prev = w.s; continue; } if (w.s - prev >= 3 && score(w.w) >= 1) { w.big = true; prev = w.s; } }
+}
+function makeGroups(words) {
+  const g = []; let cur = [];
+  words.forEach((w, i) => {
+    cur.push(i); const next = words[i + 1];
+    if (cur.length >= 3 || /[.,!?;:]$/.test(w.w) || !next || next.s - w.e > 0.6) { g.push(cur); cur = []; }
+  });
+  return g.map(ix => ({ ix, s: words[ix[0]].s, e: words[ix[ix.length - 1]].e }));
+}
+function setWords(words, auto) {
+  S.words = words.map(w => ({ w: w.w, s: w.s, e: Math.max(w.e, w.s + 0.05), big: !!w.big }));
+  if (auto) pickBig(S.words);
+  S.groups = makeGroups(S.words);
+  renderWords(); ready();
+}
+function renderWords() {
+  const box = $('words'); box.innerHTML = '';
+  if (S.kind !== 'video') return;
+  S.words.forEach(w => {
+    const sp = document.createElement('span'); sp.textContent = w.w; if (w.big) sp.className = 'big';
+    sp.onclick = () => { w.big = !w.big; sp.className = w.big ? 'big' : ''; seekPreview(w.s + 0.2); };
+    box.appendChild(sp);
+  });
+  $('wordsHint').hidden = !S.words.length;
+}
+// photos: the lines you type take turns behind you
+function photoWords() {
+  const list = S.bold.list.split(/\n|,/).map(x => x.trim()).filter(Boolean);
+  if (!list.length) { S.words = []; S.groups = []; return; }
+  const slot = Math.max(1.2, S.photoLen / list.length);
+  S.words = list.map((w, i) => ({ w, s: 0.3 + i * slot, e: 0.3 + (i + 1) * slot - 0.4, big: true, phrase: true }));
+  S.groups = [];
+}
+
+/* ================= finding you (cutout) ================= */
+let segmenter = null, delegate = 'GPU', lastTs = 0;
+async function loadCutout() {
+  if (segmenter) return segmenter;
+  const { FilesetResolver, ImageSegmenter } = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/vision_bundle.mjs`);
+  const files = await FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/wasm`);
+  const opts = d => ({ baseOptions: { modelAssetPath: MODEL, delegate: d }, runningMode: 'VIDEO', outputConfidenceMasks: true, outputCategoryMask: false });
+  const probe = mk(MW, MH); probe.getContext('2d').fillRect(0, 0, MW, MH);
+  try { delegate = 'GPU'; segmenter = await ImageSegmenter.createFromOptions(files, opts('GPU')); segmenter.segmentForVideo(probe, ++lastTs).close(); }
+  catch (_) {
+    try { segmenter && segmenter.close(); } catch (__) {}
+    delegate = 'CPU'; segmenter = await ImageSegmenter.createFromOptions(files, opts('CPU')); segmenter.segmentForVideo(probe, ++lastTs).close();
+  }
+  return segmenter;
+}
+const small = mk(MW, MH), sctx = small.getContext('2d', { willReadFrequently: true });
+// one mask: 0 = background, 255 = you. Soft edge between 0.35 and 0.65 of the model's confidence.
+function maskOf(src, prev) {
+  sctx.clearRect(0, 0, MW, MH);
+  sctx.drawImage(src, ...coverRect(srcW(src), srcH(src), MW, MH));
+  lastTs = Math.max(lastTs + 1, Math.round(performance.now()));
+  const res = segmenter.segmentForVideo(small, lastTs);
+  const m = res.confidenceMasks[0].getAsFloat32Array(), a = new Uint8Array(m.length);
+  for (let i = 0; i < m.length; i++) {
+    let v = Math.min(255, Math.max(0, (m[i] - 0.35) / 0.3 * 255));
+    if (prev) v = v * 0.65 + prev[i] * 0.35;          // smooth over time: less flicker at the edges
+    a[i] = Math.round(v);
+  }
+  res.close();
+  return a;
+}
+function hiddenVideo(muted) {
+  const v = document.createElement('video');
+  v.playsInline = true; v.muted = muted; v.preload = 'auto'; v.className = 'hid';
+  v.setAttribute('playsinline', ''); if (muted) v.setAttribute('muted', '');
+  v.src = S.url; document.body.appendChild(v); v.load(); return v;
+}
+const whenMeta = v => new Promise((res, rej) => {
+  if (v.readyState >= 1) return res();
+  v.addEventListener('loadedmetadata', () => res(), { once: true });
+  v.addEventListener('error', () => rej(new Error('Could not open the video')), { once: true });
+});
+function onFrames(v, cb) {
+  if ('requestVideoFrameCallback' in v) { const f = (_, m) => { cb(m.mediaTime); if (!v.ended && !v.paused) v.requestVideoFrameCallback(f); }; v.requestVideoFrameCallback(f); }
+  else { const f = () => { cb(v.currentTime); if (!v.ended && !v.paused) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+}
+const prep = { words: '', cut: '' };
+function showPrep() { const t = [prep.cut, prep.words].filter(Boolean).join(' · '); $('prep').textContent = t; $('prep').hidden = !t; }
+async function scanPeople(token) {
+  prep.cut = 'Loading the cutout…'; showPrep();
+  await loadCutout();
+  if (token !== scanToken) return;
+  if (S.kind === 'photo') {
+    S.masks = [{ t: 0, a: maskOf(S.img) }];
+  } else {
+    const v = hiddenVideo(true);
+    await whenMeta(v);
+    const masks = []; let lastT = -1, prev = null;
+    v.playbackRate = 1.5;
+    await v.play();
+    await new Promise(resolve => {
+      v.onended = resolve;
+      onFrames(v, t => {
+        if (token !== scanToken) { v.pause(); resolve(); return; }
+        if (t - lastT < 1 / 15) return;
+        lastT = t;
+        prev = maskOf(v, prev);
+        masks.push({ t, a: prev });
+        prep.cut = `Finding you ${Math.round(t / S.dur * 100)}%`; showPrep();
+      });
+    });
+    v.remove();
+    if (token !== scanToken) return;
+    S.masks = masks;
+  }
+  S.scanned = true; prep.cut = ''; showPrep(); ready();
+}
+
+/* ================= drawing one frame ================= */
+let X;                                    // the canvas being drawn on right now
+const persons = new Map();
+function personCanvas(W, H) { let p = persons.get(W); if (!p) { p = mk(W, H); persons.set(W, p); } return p; }
+const maskC = mk(MW, MH), mctx = maskC.getContext('2d'), maskImg = mctx.createImageData(MW, MH);
+let maskKey = '';
+// the mask for time t, blended between the two nearest saved masks so edges move smoothly
+function setMaskAt(t) {
+  const M = S.masks; if (!M.length) return false;
+  let lo = 0, hi = M.length - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (M[mid].t <= t) lo = mid; else hi = mid - 1; }
+  const A = M[lo], B = M[lo + 1];
+  let f = 0;
+  if (B && B.t - A.t < 0.3 && t > A.t) f = Math.min(1, (t - A.t) / (B.t - A.t));
+  f = Math.round(f * 8) / 8;
+  const key = lo + ':' + f; if (key === maskKey) return true; maskKey = key;
+  const a = A.a, b = B ? B.a : A.a, px = maskImg.data;
+  for (let i = 0; i < a.length; i++) { const j = i * 4; px[j] = px[j + 1] = px[j + 2] = 255; px[j + 3] = f ? a[i] + (b[i] - a[i]) * f : a[i]; }
+  mctx.putImageData(maskImg, 0, 0);
+  return true;
+}
+function drawPerson(src, r, t, W, H) {
+  if (!setMaskAt(t)) return;
+  const p = personCanvas(W, H), pc = p.getContext('2d');
+  pc.globalCompositeOperation = 'source-over';
+  pc.clearRect(0, 0, W, H);
+  pc.drawImage(src, ...r);
+  pc.globalCompositeOperation = 'destination-in';
+  pc.imageSmoothingEnabled = true; pc.imageSmoothingQuality = 'high';
+  pc.drawImage(maskC, ...coverRect(MW, MH, W, H));
+  pc.globalCompositeOperation = 'source-over';
+  X.drawImage(p, 0, 0);
+}
+function drawCaptions(t, W, H, yFrac, sizeMax) {
+  if (!S.capOn || !S.groups.length) return;
+  const k = W / 1080;
+  const g = S.groups.find((x, i) => t >= x.s - 0.05 && t <= Math.min(x.e + 0.4, (S.groups[i + 1] || { s: Infinity }).s));
+  if (!g) return;
+  const parts = g.ix.map(i => S.words[i]);
+  const text = parts.map(p => p.w).join(' ');
+  const size = fitFont(X, text, FAM_UI, W * 0.80, sizeMax * k, 800);   // 80% wide keeps clear of side buttons
+  X.font = `800 ${size}px ${FAM_UI}`;
+  const widths = parts.map(p => X.measureText(p.w).width), space = X.measureText(' ').width;
+  const total = widths.reduce((a, b) => a + b, 0) + space * (parts.length - 1);
+  let x = (W - total) / 2; const y = H * yFrac;
+  X.textBaseline = 'middle'; X.textAlign = 'left'; X.lineJoin = 'round';
+  parts.forEach((p, i) => {
+    X.lineWidth = 12 * k; X.strokeStyle = 'rgba(0,0,0,0.85)'; X.strokeText(p.w, x, y);
+    X.fillStyle = (t >= p.s && t <= p.e + 0.05) ? '#ffd400' : '#ffffff'; X.fillText(p.w, x, y);
+    x += widths[i] + space;
+  });
+}
+
+/* ---------- Bold Behind ---------- */
+function bigWordAt(t) {
+  let w = null, next = Infinity;
+  for (const x of S.words) { if (!x.big) continue; if (x.s <= t) w = x; else { next = x.s; break; } }
+  if (!w) return null;
+  const until = Math.min(next, w.phrase ? w.e + 0.4 : w.e + 3);
+  if (t > until) return null;
+  const text = (w.phrase ? w.w : (clean(w.w) || w.w)).toUpperCase();
+  return { text, age: t - w.s, left: until - t };
+}
+function drawBold(src, t, W, H, r) {
+  const k = W / 1080, big = bigWordAt(t);
+  const punch = big ? 1 + 0.035 * Math.max(0, 1 - big.age / 0.4) : 1;
+  X.save();
+  X.translate(W / 2, H / 2); X.scale(punch, punch); X.translate(-W / 2, -H / 2);
+  X.drawImage(src, ...r);
+  X.fillStyle = 'rgba(0,0,0,0.22)'; X.fillRect(0, 0, W, H);
+  if (big) {
+    const size = fitFont(X, big.text, FAM_BIG, W * 0.94, H * 0.26 * S.bold.size);
+    const a = Math.min(1, big.age / 0.25), pop = 0.8 + 0.2 * easeOutBack(big.age / 0.35);
+    X.save();
+    X.globalAlpha = Math.min(a, Math.max(0, big.left / 0.25));
+    X.translate(W / 2, H * S.bold.y); X.scale(pop, pop);
+    X.font = `${size}px ${FAM_BIG}`; X.textAlign = 'center'; X.textBaseline = 'middle';
+    X.shadowColor = 'rgba(0,0,0,0.35)'; X.shadowBlur = 30 * k; X.shadowOffsetY = 8 * k;
+    X.fillStyle = S.color; X.fillText(big.text, 0, 0);
+    X.restore();
+  } else if (!S.exporting && !S.words.some(w => w.big)) {
+    X.save(); X.globalAlpha = 0.5; X.font = `${90 * k}px ${FAM_BIG}`; X.textAlign = 'center'; X.textBaseline = 'middle';
+    X.fillStyle = S.color; X.fillText(S.kind === 'photo' ? 'TYPE WORDS IN EDIT' : 'WORDS GO HERE', W / 2, H * S.bold.y); X.restore();
+  }
+  drawPerson(src, r, t, W, H);
+  X.restore();
+  drawCaptions(t, W, H, S.capY, 74);
+}
+
+/* ---------- Orbit: your boxes circle around you ----------
+   Boxes always face you; depth is shown by size, height on the ring and
+   a little shade on the far side. Far side is drawn behind you, near side in front. */
+function boxSize(it, k) {
+  const s = it.size, txt = it.text.trim(), hasImg = !!it.img;
+  const font = 50 * k * s, pad = 26 * k * s, maxW = 420 * k * s;
+  X.font = `800 ${font}px ${FAM_UI}`;
+  const lines = txt ? wrapLines(X, txt, maxW, 3) : [];
+  const tw = lines.length ? Math.max(...lines.map(l => X.measureText(l).width)) : 0;
+  const lh = font * 1.15, th = lines.length * lh;
+  if (hasImg && lines.length) {
+    const iw = Math.max(240 * k * s, tw + pad * 2), ih = iw * Math.min(1.2, it.img.c.height / it.img.c.width);
+    return { w: iw, h: ih + th + pad * 1.2, iw, ih, lines, font, lh, pad, mode: 'both' };
+  }
+  if (hasImg) { const ar = it.img.c.height / it.img.c.width, w = 250 * k * s * (ar > 1 ? 1 / Math.sqrt(ar) : 1); return { w, h: w * Math.min(1.5, Math.max(0.6, ar)), mode: 'img' }; }
+  if (lines.length) return { w: tw + pad * 2.2, h: th + pad * 1.2, lines, font, lh, pad, mode: 'text' };
+  return { w: 220 * k * s, h: 110 * k * s, mode: 'empty' };
+}
+function drawImgCover(c, x, y, w, h) { const r = coverRect(c.width, c.height, w, h); X.save(); X.clip(); X.drawImage(c, x + r[0], y + r[1], r[2], r[3]); X.restore(); }
+function drawBox(it, k, shade) {
+  const b = boxSize(it, k), col = S.color, ink = inkOn(col), x = -b.w / 2, y = -b.h / 2, rad = 22 * k * it.size;
+  if (b.mode === 'empty') {
+    if (S.exporting) return;
+    X.save(); X.setLineDash([12 * k, 10 * k]); X.lineWidth = 4 * k; X.strokeStyle = 'rgba(255,255,255,0.8)';
+    rrect(X, x, y, b.w, b.h, rad); X.fillStyle = 'rgba(0,0,0,0.35)'; X.fill(); X.stroke();
+    X.fillStyle = '#fff'; X.font = `700 ${34 * k * it.size}px ${FAM_UI}`; X.textAlign = 'center'; X.textBaseline = 'middle';
+    X.fillText('+ Add', 0, 0); X.restore(); return;
+  }
+  X.save();
+  X.shadowColor = 'rgba(0,0,0,0.35)'; X.shadowBlur = 24 * k; X.shadowOffsetY = 8 * k;
+  if (b.mode === 'img') {
+    rrect(X, x, y, b.w, b.h, rad); X.fillStyle = col; X.fill();
+    X.shadowColor = 'transparent';
+    const bw = 7 * k * it.size; rrect(X, x + bw, y + bw, b.w - bw * 2, b.h - bw * 2, rad - bw); drawImgCover(it.img.c, x + bw, y + bw, b.w - bw * 2, b.h - bw * 2);
+  } else if (b.mode === 'both') {
+    rrect(X, x, y, b.w, b.h, rad); X.fillStyle = col; X.fill();
+    X.shadowColor = 'transparent';
+    const bw = 7 * k * it.size; rrect(X, x + bw, y + bw, b.w - bw * 2, b.ih - bw, rad - bw); drawImgCover(it.img.c, x + bw, y + bw, b.w - bw * 2, b.ih - bw);
+    X.fillStyle = ink; X.font = `800 ${b.font}px ${FAM_UI}`; X.textAlign = 'center'; X.textBaseline = 'top';
+    b.lines.forEach((l, i) => X.fillText(l, 0, y + b.ih + b.pad * 0.5 + i * b.lh));
+  } else {
+    rrect(X, x, y, b.w, b.h, b.lines.length > 1 ? rad : b.h / 2); X.fillStyle = col; X.fill();
+    X.shadowColor = 'transparent';
+    X.fillStyle = ink; X.font = `800 ${b.font}px ${FAM_UI}`; X.textAlign = 'center'; X.textBaseline = 'top';
+    b.lines.forEach((l, i) => X.fillText(l, 0, y + b.pad * 0.6 + i * b.lh));
+  }
+  if (shade > 0) { rrect(X, x, y, b.w, b.h, b.mode === 'text' && b.lines.length < 2 ? b.h / 2 : rad); X.fillStyle = `rgba(0,0,0,${shade})`; X.fill(); }
+  X.restore();
+}
+function drawOrbit(src, t, W, H, r) {
+  const k = W / 1080, O = S.orbit;
+  X.drawImage(src, ...r);
+  X.fillStyle = 'rgba(0,0,0,0.22)'; X.fillRect(0, 0, W, H);
+  const items = O.items.filter(it => !S.exporting || it.text.trim() || it.img);
+  const n = items.length;
+  const cx = W / 2, cy = H * O.y, rx = W * O.rx, ry = H * O.ry;
+  const placed = items.map((it, i) => {
+    const a = (i / Math.max(1, n)) * Math.PI * 2 + t * O.speed + Math.PI / 2;   // spread evenly so boxes don't pile up
+    const depth = Math.sin(a);                                                  // -1 far side, 1 near side
+    const pop = easeOutBack((t - 0.2 - i * 0.25) / 0.45);
+    return { it, x: cx + Math.cos(a) * rx, y: cy + depth * ry, depth, pop };
+  });
+  const draw = c => {
+    const near = (c.depth + 1) / 2, scale = (0.72 + 0.36 * near) * c.pop;
+    if (scale <= 0.02) return;
+    X.save(); X.translate(c.x, c.y); X.scale(scale, scale);
+    drawBox(c.it, k, (1 - near) * 0.35);
+    X.restore();
+  };
+  placed.filter(c => c.depth < 0).sort((a, b) => a.depth - b.depth).forEach(draw);
+  drawPerson(src, r, t, W, H);
+  placed.filter(c => c.depth >= 0).sort((a, b) => a.depth - b.depth).forEach(draw);
+  drawCaptions(t, W, H, S.capY, 70);
+}
+
+/* ---------- Breaking News: your own headline ---------- */
+function newsLayout(W, H) {
+  const k = W / 1080, N = S.news, s = N.size;
+  const bw = W * N.w, bx = (W - bw) / 2, by = H * N.y;
+  X.font = `${46 * k * s}px ${FAM_BIG}`;
+  const tag = (N.tag || '').toUpperCase().trim(), tagW = tag ? X.measureText(tag).width + 44 * k * s : 0, tagH = tag ? 72 * k * s : 0;
+  const hs = 54 * k * s, ss = 32 * k * s, pad = 26 * k * s;
+  X.font = `800 ${hs}px ${FAM_UI}`;
+  const head = N.headline.trim() || (S.exporting ? '' : 'Type your headline in Edit');
+  const textX = 34 * k * s;
+  let imgSide = 0;
+  // the picture sits on the left of the headline box, as tall as the box
+  const lines0 = wrapLines(X, head.toUpperCase(), bw - textX - pad, 3);
+  X.font = `600 ${ss}px ${FAM_UI}`;
+  const sub = N.sub.trim();
+  const h0 = lines0.length * hs * 1.15 + (sub ? ss * 1.5 : 0) + pad * 1.4;
+  if (N.img) imgSide = Math.max(h0, 150 * k * s);
+  X.font = `800 ${hs}px ${FAM_UI}`;
+  const lines = N.img ? wrapLines(X, head.toUpperCase(), bw - imgSide - textX - pad, 3) : lines0;
+  const hh = Math.max(imgSide, lines.length * hs * 1.15 + (sub ? ss * 1.5 : 0) + pad * 1.4);
+  return { k, s, bx, by, bw, tag, tagW, tagH, hs, ss, pad, lines, sub, hh, imgSide, textX, top: by, bottom: by + tagH + hh };
+}
+function drawNews(src, t, W, H, r) {
+  const k = W / 1080, N = S.news, accent = S.color;
+  X.drawImage(src, ...r);
+  const L = newsLayout(W, H);
+  // a soft dark band behind the lower third so the text reads on any video
+  const gy = Math.max(0, L.top - 160 * k), gr = X.createLinearGradient(0, gy, 0, L.bottom + 120 * k);
+  gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, 'rgba(0,0,0,0.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  X.fillStyle = gr; X.fillRect(0, gy, W, L.bottom + 120 * k - gy);
+  if (N.live) {                      // LIVE tag, inside the top safe line
+    const lx = 60 * k, ly = H * 0.155;
+    X.font = `800 ${34 * k}px ${FAM_UI}`;
+    const lw = X.measureText('LIVE').width + 74 * k;
+    rrect(X, lx, ly, lw, 58 * k, 10 * k); X.fillStyle = accent; X.fill();
+    X.fillStyle = inkOn(accent); X.globalAlpha = (Math.sin(t * 6) + 1) / 2 * 0.7 + 0.3;
+    X.beginPath(); X.arc(lx + 28 * k, ly + 29 * k, 9 * k, 0, Math.PI * 2); X.fill();
+    X.globalAlpha = 1; X.textBaseline = 'middle'; X.textAlign = 'left';
+    X.fillText('LIVE', lx + 48 * k, ly + 31 * k);
+  }
+  // lower third slides in, with a smooth ease
+  const slide = easeOut(t / 0.6), off = (1 - slide) * -W;
+  const bx = L.bx + off;
+  if (L.tag) {
+    X.fillStyle = accent; X.fillRect(bx, L.by, L.tagW, L.tagH);
+    X.font = `${46 * k * L.s}px ${FAM_BIG}`; X.fillStyle = inkOn(accent); X.textBaseline = 'middle'; X.textAlign = 'left';
+    X.fillText(L.tag, bx + 22 * k * L.s, L.by + L.tagH / 2 + 2 * k);
+  }
+  const hy = L.by + L.tagH;
+  X.fillStyle = '#ffffff'; X.fillRect(bx, hy, L.bw, L.hh);
+  X.fillStyle = accent; X.fillRect(bx, hy, 10 * k * L.s, L.hh);
+  let tx = bx + L.textX;
+  if (N.img) { X.save(); X.beginPath(); X.rect(bx + 10 * k * L.s, hy, L.imgSide, L.hh); drawImgCover(N.img.c, bx + 10 * k * L.s, hy, L.imgSide, L.hh); X.restore(); tx = bx + 10 * k * L.s + L.imgSide + 24 * k * L.s; }
+  X.save(); X.beginPath(); X.rect(bx, hy, L.bw, L.hh); X.clip();
+  X.textBaseline = 'top'; X.textAlign = 'left';
+  X.fillStyle = N.headline.trim() ? '#111111' : '#9aa3a0'; X.font = `800 ${L.hs}px ${FAM_UI}`;
+  const textH = L.lines.length * L.hs * 1.15 + (L.sub ? L.ss * 1.5 : 0);
+  let y = hy + (L.hh - textH) / 2;
+  L.lines.forEach(ln => { X.fillText(ln, tx, y); y += L.hs * 1.15; });
+  if (L.sub) { X.fillStyle = '#4b5563'; X.font = `600 ${L.ss}px ${FAM_UI}`; X.fillText(L.sub, tx, y + L.ss * 0.3); }
+  X.restore();
+  // running line, right under the box (kept above the app buttons at the bottom)
+  let below = hy + L.hh;
+  if (N.ticker.trim()) {
+    const ty = below + 8 * k, th = 60 * k * L.s;
+    X.fillStyle = 'rgba(10,14,30,0.92)'; X.fillRect(bx, ty, L.bw, th);
+    X.font = `700 ${30 * k * L.s}px ${FAM_UI}`;
+    const tick = N.ticker.trim() + '   •   ', tw = Math.max(1, X.measureText(tick).width);
+    X.save(); X.beginPath(); X.rect(bx, ty, L.bw, th); X.clip();
+    X.fillStyle = '#ffffff'; X.textBaseline = 'middle'; X.textAlign = 'left';
+    let x = bx + 20 * k - ((t * 130 * k) % tw);
+    while (x < bx + L.bw) { X.fillText(tick, x, ty + th / 2); x += tw; }
+    X.restore();
+    below = ty + th;
+  }
+  // captions sit just above the news bar
+  drawCaptions(t, W, H, Math.max(0.2, (L.top - 70 * k) / H), 62);
+}
+
+function drawFrame(src, t, canvas) {
+  const W = canvas.width, H = canvas.height;
+  X = canvas.getContext('2d');
+  X.save();
+  const r = coverRect(srcW(src), srcH(src), W, H);
+  if (S.style === 'orbit') drawOrbit(src, t, W, H, r);
+  else if (S.style === 'news') drawNews(src, t, W, H, r);
+  else drawBold(src, t, W, H, r);
+  X.restore();
+}
+
+/* ================= live preview ================= */
+const cv = $('c');
+let pv = null, loopOn = false, photoT0 = 0;
+function fitCanvas() {
+  const st = $('stage'), aw = st.clientWidth - 20, ah = st.clientHeight - 20;
+  const s = Math.min(aw / 9, ah / 16);
+  cv.style.width = Math.max(10, Math.floor(9 * s)) + 'px'; cv.style.height = Math.max(10, Math.floor(16 * s)) + 'px';
+}
+addEventListener('resize', fitCanvas);
+function previewTime() { return S.kind === 'photo' ? ((performance.now() - photoT0) / 1000) % S.photoLen : (pv ? pv.currentTime : 0); }
+function loop() {
+  if (!loopOn) return;
+  if (!S.busy && S.kind && (S.kind === 'photo' ? S.img : pv && pv.readyState >= 2)) {
+    try { drawFrame(S.kind === 'photo' ? S.img : pv, previewTime(), cv); } catch (e) { console.error(e); }
+  }
+  requestAnimationFrame(loop);
+}
+function startLoop() { if (!loopOn) { loopOn = true; requestAnimationFrame(loop); } }
+function seekPreview(t) { if (S.kind === 'video' && pv) { pv.currentTime = Math.max(0, Math.min(S.dur - 0.05, t)); pv.play().catch(() => {}); } }
+
+/* drag on the preview to move the style; pinch to make it bigger or smaller */
+const ptr = new Map(); let gesture = null;
+function target() {
+  if (S.style === 'orbit') return { get y() { return S.orbit.y; }, set y(v) { S.orbit.y = v; }, get s() { return S.orbit.rx; }, set s(v) { S.orbit.rx = v; }, ymin: 0.2, ymax: 0.6, smin: 0.25, smax: 0.48 };
+  if (S.style === 'news') return { get y() { return S.news.y; }, set y(v) { S.news.y = v; }, get s() { return S.news.size; }, set s(v) { S.news.size = v; }, ymin: 0.2, ymax: 0.72, smin: 0.6, smax: 1.6 };
+  return { get y() { return S.bold.y; }, set y(v) { S.bold.y = v; }, get s() { return S.bold.size; }, set s(v) { S.bold.size = v; }, ymin: 0.2, ymax: 0.6, smin: 0.5, smax: 1.4 };
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+cv.addEventListener('pointerdown', e => { if (!S.kind) return; cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); const T = target(); gesture = { y0: T.y, s0: T.s, d0: dist(), cy0: avgY() }; });
+cv.addEventListener('pointermove', e => {
+  if (!ptr.has(e.pointerId) || !gesture) return;
+  ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const T = target(), h = cv.getBoundingClientRect().height;
+  T.y = clamp(gesture.y0 + (avgY() - gesture.cy0) / h, T.ymin, T.ymax);
+  if (ptr.size >= 2 && gesture.d0) T.s = clamp(gesture.s0 * dist() / gesture.d0, T.smin, T.smax);
+  syncSliders();
+});
+let downAt = null;
+cv.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+const up = e => {
+  if (downAt && ptr.size === 1 && e.type === 'pointerup' && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 8 && performance.now() - downAt.t < 400) show('edit');
+  downAt = null; ptr.delete(e.pointerId); const T = target(); gesture = ptr.size ? { y0: T.y, s0: T.s, d0: dist(), cy0: avgY() } : null; };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+function dist() { const p = [...ptr.values()]; return p.length < 2 ? 0 : Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); }
+function avgY() { const p = [...ptr.values()]; return p.reduce((a, b) => a + b.y, 0) / Math.max(1, p.length); }
+
+/* ================= the sheets ================= */
+let openSheet = null;
+function sheetFor(t) { return t === 'edit' ? ({ bold: 'sh-bold', orbit: 'sh-orbit', news: 'sh-news' })[S.style] : 'sh-' + t; }
+function show(t) {
+  document.querySelectorAll('.sheet').forEach(s => s.hidden = true);
+  document.querySelectorAll('.dk').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t && openSheet !== t));
+  if (openSheet === t) { openSheet = null; return; }
+  openSheet = t; $(sheetFor(t)).hidden = false;
+  if (t === 'edit' && S.style === 'orbit') renderBoxes();
+}
+function closeSheets() { openSheet = null; document.querySelectorAll('.sheet').forEach(s => s.hidden = true); document.querySelectorAll('.dk').forEach(b => b.setAttribute('aria-pressed', 'false')); }
+document.querySelectorAll('.dk').forEach(b => b.onclick = () => show(b.dataset.t));
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheets);
+$('stage').addEventListener('pointerdown', e => { if (e.target === $('stage')) closeSheets(); });
+
+const STYLE_COLOR = { bold: '#ffffff', orbit: '#ffd400', news: '#ff3b30' };
+const EDIT_LABEL = { bold: 'Big words', orbit: 'Boxes', news: 'Headline' };
+function setStyle(s) {
+  S.style = s; S.color = STYLE_COLOR[s];
+  $('styles').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === s));
+  $('editLabel').textContent = EDIT_LABEL[s];
+  markColor(); $('capYBox').hidden = s === 'news';
+}
+$('styles').querySelectorAll('button').forEach(b => b.onclick = () => setStyle(b.dataset.s));
+function markColor() { $('colors').querySelectorAll('.sw').forEach(x => x.setAttribute('aria-pressed', x.dataset.c === S.color)); $('colorPick').value = S.color; }
+$('colors').querySelectorAll('.sw').forEach(b => b.onclick = () => { S.color = b.dataset.c; markColor(); });
+$('colorPick').oninput = e => { S.color = e.target.value; markColor(); };
+$('sizes').querySelectorAll('.pill').forEach(b => b.onclick = () => { S.w = +b.dataset.w; S.h = +b.dataset.h; $('sizes').querySelectorAll('.pill').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+
+// sliders: each one is tied to a value in S
+const pct = v => Math.round(v * 100) + '%';
+const SL = [
+  ['boldY', () => S.bold.y, v => S.bold.y = v, pct], ['boldS', () => S.bold.size, v => S.bold.size = v, pct],
+  ['orbY', () => S.orbit.y, v => S.orbit.y = v, pct], ['orbW', () => S.orbit.rx, v => S.orbit.rx = v, v => pct(v * 2)],
+  ['orbT', () => S.orbit.ry, v => S.orbit.ry = v, pct], ['orbS', () => S.orbit.speed, v => S.orbit.speed = v, v => v ? v.toFixed(2) + '×' : 'Still'],
+  ['nS', () => S.news.size, v => S.news.size = v, pct], ['nW', () => S.news.w, v => S.news.w = v, pct], ['nY', () => S.news.y, v => S.news.y = v, pct],
+  ['capY', () => S.capY, v => S.capY = v, pct],
+];
+SL.forEach(([id, get, set, fmt]) => { $(id).oninput = e => { set(+e.target.value); $(id + 'V').textContent = fmt(+e.target.value); }; });
+function syncSliders() { SL.forEach(([id, get, , fmt]) => { $(id).value = get(); $(id + 'V').textContent = fmt(get()); }); }
+syncSliders();
+$('capOn').onchange = e => { S.capOn = e.target.checked; };
+$('photoLen').oninput = e => { S.photoLen = +e.target.value; $('photoLenV').textContent = S.photoLen + ' s'; if (S.kind === 'photo') { S.dur = S.photoLen; photoWords(); } };
+$('boldList').oninput = e => { S.bold.list = e.target.value; if (S.kind === 'photo') photoWords(); ready(); };
+
+// Breaking News fields
+$('nHead').oninput = e => { S.news.headline = e.target.value; ready(); };
+$('nSub').oninput = e => { S.news.sub = e.target.value; };
+$('nTag').oninput = e => { S.news.tag = e.target.value; };
+$('nTick').oninput = e => { S.news.ticker = e.target.value; };
+$('nLive').onchange = e => { S.news.live = e.target.checked; };
+$('nPic').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { S.news.img = await loadPic(f); $('nThumb').innerHTML = `<img alt="" src="${S.news.img.url}">`; $('nPicX').hidden = false; } catch (err) { toast('That picture could not be opened.'); }
+};
+$('nPicX').onclick = () => { S.news.img = null; $('nThumb').textContent = 'None'; $('nPicX').hidden = true; };
+
+// Orbit boxes: your own text and pictures
+function renderBoxes() {
+  const wrap = $('boxes'); wrap.innerHTML = '';
+  S.orbit.items.forEach((it, i) => {
+    const d = document.createElement('div'); d.className = 'box';
+    d.innerHTML = `<div class="hd"><div class="th">${it.img ? `<img alt="" src="${it.img.url}">` : 'No picture'}</div><b>Box ${i + 1}</b>
+      <label class="btn sm">${it.img ? 'Change picture' : 'Add picture'}<input type="file" accept="image/*" aria-label="Picture for box ${i + 1}"></label>
+      ${it.img ? '<button class="btn sm bad" data-a="nopic">Remove picture</button>' : ''}</div>
+      <textarea placeholder="Text for this box (optional)" aria-label="Text for box ${i + 1}"></textarea>
+      <label class="r">Box size <b>${pct(it.size)}</b><input type="range" min="0.5" max="2" step="0.05" value="${it.size}"></label>
+      <div class="row"><button class="btn sm bad" data-a="del">Delete box</button></div>`;
+    const ta = d.querySelector('textarea'); ta.value = it.text; ta.oninput = () => { it.text = ta.value; ready(); };
+    const rg = d.querySelector('input[type=range]'); rg.oninput = () => { it.size = +rg.value; rg.previousElementSibling.textContent = pct(it.size); };
+    d.querySelector('input[type=file]').onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      try { it.img = await loadPic(f); renderBoxes(); ready(); } catch (err) { toast('That picture could not be opened.'); }
+    };
+    const np = d.querySelector('[data-a=nopic]'); if (np) np.onclick = () => { it.img = null; renderBoxes(); ready(); };
+    d.querySelector('[data-a=del]').onclick = () => { S.orbit.items.splice(i, 1); renderBoxes(); ready(); };
+    wrap.appendChild(d);
+  });
+  $('addBox').hidden = S.orbit.items.length >= 8;
+}
+$('addBox').onclick = () => { S.orbit.items.push(newBox()); renderBoxes(); };
+
+/* ================= picking a video or photo ================= */
+let scanToken = 0;
+function ready() {
+  let ok = !!S.kind && S.scanned && !S.busy;
+  $('make').disabled = !ok;
+}
+async function pickVideo(f) {
+  const v = document.createElement('video'); v.preload = 'metadata'; v.src = URL.createObjectURL(f);
+  await new Promise(r => { v.onloadedmetadata = r; v.onerror = r; });
+  const dur = v.duration || 0; URL.revokeObjectURL(v.src);
+  if (!dur) return toast('That video could not be opened.');
+  if (dur > 61) return toast('Pick a video up to 60 seconds for now.', 4000);
+  reset('video', f);
+  S.dur = dur;
+  $('mediaInfo').textContent = `Video · ${dur.toFixed(1)} s · ${(f.size / 1e6).toFixed(1)} MB`;
+  pv = hiddenVideo(true); pv.loop = true;
+  await whenMeta(pv).catch(() => {});
+  pv.play().catch(() => {});
+  $('capOn').checked = S.capOn = true;
+  begin();
+  const token = scanToken;
+  prep.words = 'Reading your words…'; showPrep();
+  readWords(f).catch(err => askToType('Speech reading failed. You can type your words instead.')).finally(() => { if (token === scanToken) { prep.words = ''; showPrep(); } });
+  scanPeople(token).catch(err => { prep.cut = ''; showPrep(); toast('The cutout could not run here, so you stay under the effects.', 5000); S.masks = []; S.scanned = true; ready(); console.error(err); });
+}
+async function pickPhoto(f, url) {
+  const im = new Image(); im.src = url || URL.createObjectURL(f);
+  try { await im.decode(); } catch (e) { return toast('That photo could not be opened.'); }
+  reset('photo', f); S.img = im; S.dur = S.photoLen;
+  $('mediaInfo').textContent = `Photo · ${im.naturalWidth} × ${im.naturalHeight}`;
+  $('capOn').checked = S.capOn = false;
+  photoWords(); begin();
+  scanPeople(scanToken).catch(err => { prep.cut = ''; showPrep(); toast('The cutout could not run here, so you stay under the effects.', 5000); S.masks = []; S.scanned = true; ready(); console.error(err); });
+}
+function reset(kind, f) {
+  scanToken++;
+  if (pv) { pv.pause(); pv.remove(); pv = null; }
+  if (S.url) URL.revokeObjectURL(S.url);
+  Object.assign(S, { kind, file: f, url: kind === 'video' ? URL.createObjectURL(f) : '', img: null, words: [], groups: [], masks: [], scanned: false, blob: null });
+  maskKey = ''; prep.words = prep.cut = ''; showPrep();
+  $('typeBox').hidden = true; $('words').innerHTML = ''; $('wordsHint').hidden = true;
+  speech(kind === 'video' ? 'Reading what you say…' : 'Photos have no speech. In Bold Behind, type your words in Big words.');
+  $('photoLenBox').hidden = kind !== 'photo';
+  $('boldPhoto').hidden = kind !== 'photo'; $('boldVideoNote').hidden = kind === 'photo';
+  ready();
+}
+function begin() {
+  $('empty').hidden = true; $('hint').hidden = false; setTimeout(() => $('hint').hidden = true, 5000);
+  photoT0 = performance.now(); fitCanvas(); startLoop(); closeSheets();
+}
+document.querySelectorAll('.pickVideo').forEach(inp => inp.onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) pickVideo(f).catch(showErr); });
+document.querySelectorAll('.pickPhoto').forEach(inp => inp.onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) pickPhoto(f).catch(showErr); });
+
+/* ================= make the video: play it and record (the old way) ================= */
+function recorderFor(stream) {
+  const mt = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+  const rec = new MediaRecorder(stream, mt ? { mimeType: mt, videoBitsPerSecond: S.w >= 1080 ? 8e6 : 5e6 } : undefined);
+  return { rec, mt };
+}
+$('make').onclick = async () => {
+  if (S.busy || !S.kind) return;
+  if (!window.MediaRecorder || !cv.captureStream) return toast('This browser cannot record video. Open Umacut in Safari or Chrome.', 5000);
+  const empty = S.style === 'orbit' ? !S.orbit.items.some(it => it.text.trim() || it.img)
+    : S.style === 'news' ? !S.news.headline.trim()
+    : !S.words.some(w => w.big);
+  if (empty) { show('edit'); return toast(S.style === 'orbit' ? 'Add text or a picture to a box first.' : S.style === 'news' ? 'Type your headline first.' : S.kind === 'photo' ? 'Type the words to show first.' : 'Pick at least one big word in Words first.', 4000); }
+  S.busy = true; S.exporting = true; ready(); closeSheets();
+  $('making').hidden = false; bar('prog', 0);
+  const outC = cv; cv.width = S.w; cv.height = S.h;
+  let v, ac;
+  try {
+    let stream, rec, mt, parts = [];
+    const t0 = performance.now();
+    if (S.kind === 'video') {
+      if (pv) pv.pause();
+      v = hiddenVideo(false);
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      const dest = ac.createMediaStreamDestination();
+      ac.createMediaElementSource(v).connect(dest);
+      ac.resume();
+      const unlock = v.play().then(() => v.pause()).catch(() => {});   // iPhones need the tap to start the sound
+      await whenMeta(v); await unlock;
+      if (v.currentTime > 0) await new Promise(r => { v.addEventListener('seeked', r, { once: true }); v.currentTime = 0; });
+      maskKey = ''; drawFrame(v, 0, outC);
+      stream = outC.captureStream(30);
+      dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
+      ({ rec, mt } = recorderFor(stream));
+      rec.ondataavailable = ev => ev.data.size && parts.push(ev.data);
+      rec.start(500); await ac.resume(); await v.play();
+      onFrames(v, t => { drawFrame(v, t, outC); bar('prog', t / S.dur); });
+      await new Promise(r => { v.onended = r; });
+      drawFrame(v, S.dur, outC);
+    } else {
+      maskKey = ''; drawFrame(S.img, 0, outC);
+      stream = outC.captureStream(30);
+      ({ rec, mt } = recorderFor(stream));
+      rec.ondataavailable = ev => ev.data.size && parts.push(ev.data);
+      rec.start(500);
+      const start = performance.now(), len = S.photoLen;
+      await new Promise(resolve => {
+        const f = () => { const t = (performance.now() - start) / 1000; drawFrame(S.img, Math.min(t, len), outC); bar('prog', t / len); if (t >= len) resolve(); else requestAnimationFrame(f); };
+        requestAnimationFrame(f);
+      });
+    }
+    await new Promise(r => setTimeout(r, 150));
+    await new Promise(r => { rec.onstop = r; rec.stop(); });
+    stream.getVideoTracks().forEach(tr => tr.stop());
+    const took = (performance.now() - t0) / 1000, type = rec.mimeType || mt || 'video/mp4';
+    S.blob = new Blob(parts, { type });
+    $('result').src = URL.createObjectURL(S.blob);
+    $('doneInfo').textContent = `Made in ${took.toFixed(0)} s · ${(S.blob.size / 1e6).toFixed(1)} MB`;
+    $('making').hidden = true; $('done').hidden = false;
+  } catch (err) { $('making').hidden = true; showErr(err); }
+  try { ac && ac.close(); } catch (_) {}
+  v && v.remove();
+  cv.width = 540; cv.height = 960;
+  S.busy = false; S.exporting = false; maskKey = ''; ready();
+  if (pv && $('done').hidden) pv.play().catch(() => {});
+};
+const fileName = () => `umacut-${S.style}-${Date.now()}.${S.blob.type.includes('mp4') ? 'mp4' : 'webm'}`;
+async function deliver(blob, name) {
+  if (window.toPhotosBlob && await toPhotosBlob(blob)) return 'photos';
+  const f = new File([blob], name, { type: blob.type });
+  try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return 'shared'; } } catch (e) { if (e.name === 'AbortError') return 'cancelled'; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); return 'downloaded';
+}
+$('save').onclick = async () => {
+  if (!S.blob) return;
+  const r = await deliver(S.blob, fileName());
+  toast(r === 'photos' ? 'Saved to Photos' : r === 'shared' ? 'Choose "Save Video" to keep it' : r === 'downloaded' ? 'Saved to your Downloads' : 'Not saved');
+};
+// hand the finished video to the editor, where it opens as a normal clip
+function handoff(items) { return new Promise((res, rej) => { const r = indexedDB.open('umacut-handoff', 1); r.onupgradeneeded = () => r.result.createObjectStore('q'); r.onsuccess = () => { const tx = r.result.transaction('q', 'readwrite'); tx.objectStore('q').put(items, 'pending'); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }; r.onerror = () => rej(r.error); }); }
+$('toEditor').onclick = async () => {
+  if (!S.blob) return;
+  try { await handoff([{ blob: S.blob, name: 'autostyle-' + S.style, type: S.blob.type }]); location.href = '/#handoff'; }
+  catch (e) { toast('Could not open the editor. Save the video and add it there.', 4000); }
+};
+$('back').onclick = () => { $('done').hidden = true; if (pv) pv.play().catch(() => {}); };
+
+/* ---------- start ---------- */
+setStyle('bold'); fitCanvas();
+document.fonts.load('100px Anton').catch(() => {}); document.fonts.load('800 60px "Bricolage Grotesque"').catch(() => {});
+if (location.hash === '#demo') fetch('/samples/person.jpg').then(r => r.blob()).then(b => pickPhoto(new File([b], 'person.jpg', { type: b.type })));
+</script>
+</body>
+</html>

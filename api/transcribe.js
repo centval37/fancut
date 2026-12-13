@@ -4,6 +4,15 @@
 // that is saved in Vercel, so the key never reaches the phone.
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
+  // the iPhone and Android apps call this from their own built-in pages
+  const origin = req.headers.origin || '';
+  if (/^(capacitor|ionic):\/\/localhost$|^https?:\/\/localhost$/.test(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  }
+  if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
   const send = (code, obj) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(obj)); };
   const key = process.env.GROQ_API_KEY;
   // GET ?check=1 only says whether the key works (it never shows the key)
