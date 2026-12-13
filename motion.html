@@ -2800,7 +2800,7 @@ cv.addEventListener('pointerdown', e => {
     const p = toCanvas(e), L = hitAt(p);
     gest = { kind: 'tap', p0: p, t0: performance.now(), L, moved: false, ox: L ? L.x : 0, oy: L ? L.y : 0 };
     if (L && L !== S.sel) { S.sel = L; if (!$('sh-edit').hidden) renderEdit(); }
-  } else if (ptr.size === 2 && S.sel) {
+  } else if (ptr.size === 2 && S.sel && S.sel.kind !== 'pro') {
     const [a, b] = [...ptr.values()]; gest = { kind: 'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y), s0: S.sel.size || 1, L: S.sel };
   }
 });
@@ -2811,7 +2811,7 @@ cv.addEventListener('pointermove', e => {
   if (gest.kind === 'tap' && gest.L) {
     const p = toCanvas(e), dx = p.x - gest.p0.x, dy = p.y - gest.p0.y;
     if (Math.hypot(dx, dy) > 8) { gest.moved = true; if (S.playing) setPlaying(false); }
-    if (gest.moved && gest.L.x != null) { gest.L.x = clamp(gest.ox + dx / cv.width, .02, .98); gest.L.y = clamp(gest.oy + dy / cv.height, .02, .98); }
+    if (gest.moved && gest.L.x != null && gest.L.kind !== 'pro') { gest.L.x = clamp(gest.ox + dx / cv.width, .02, .98); gest.L.y = clamp(gest.oy + dy / cv.height, .02, .98); }
   }
 });
 function endPtr(e) {
