@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Playfair+Display:ital,wght@1,900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Playfair+Display:ital,wght@1,900&family=JetBrains+Mono:wght@600;700&display=swap">
 <style>
 :root{--g:#34d27b;--gi:#03140a;--bg:#0d0f0e;--pn:#161a18;--ln:#2a312d;--fg:#eef3f0;--mu:#93a09a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -162,6 +162,8 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
     <div class="opts" id="addPic"></div>
     <h4>Boxes and graphics</h4>
     <div class="opts" id="addBox"></div>
+    <h4 id="addVirH">Viral elements: arrows, buttons, stickers and faces</h4>
+    <div class="opts" id="addVir"></div>
     <h4>Effects over the whole screen</h4>
     <div class="opts" id="addFx"></div>
   </div>
@@ -207,7 +209,7 @@ const E = {
   bounce: t => { const n = 7.5625, d = 2.75; if (t < 1 / d) return n * t * t; if (t < 2 / d) return n * (t -= 1.5 / d) * t + .75; if (t < 2.5 / d) return n * (t -= 2.25 / d) * t + .9375; return n * (t -= 2.625 / d) * t + .984375; }
 };
 const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-const FONT = { anton: 'Anton', brico: '"Bricolage Grotesque"', serif: '"Playfair Display"' };
+const FONT = { anton: 'Anton', brico: '"Bricolage Grotesque"', serif: '"Playfair Display"', mono: '"JetBrains Mono", ui-monospace, Menlo, monospace' };
 let uid = 1; const nid = () => 'n' + (uid++);
 
 /* ================= templates =================
@@ -233,6 +235,175 @@ const followEnd = (bg, line, fill, extra = []) => scn('Ending', 3.2, 'spin', bg,
   tx('big', line, .5, .58, { size: 1.05, fill, anim: 'words', gap: .18, label: 'Ending line' }),
   { kind: 'follow', text: 'Follow', done: 'Following', x: .5, y: .78, size: 1.4, fill: '#fe2c55', at: 1.2, anim: 'pop', loop: 'none', label: 'Follow button' },
   ...extra]);
+
+/* ---------- viral elements list (drawn by drawViral further down) ---------- */
+const VIRAL = [
+  ['arrow', 'Curved arrow', '', '#ff2d55'], ['circle', 'Circle it', '', '#ff2d55'], ['swoosh', 'Underline swoosh', '', '#ffd166'],
+  ['subscribe', 'Subscribe button', 'SUBSCRIBE', '#ff0033'], ['like', 'Like heart', '12.4K', '#fe2c55'], ['comment', 'Comment prompt', 'Comment "GUIDE"', '#ffffff'],
+  ['share', 'Share button', 'Share', '#ffffff'], ['save', 'Save this', 'Save this for later', '#ffd166'], ['wait', 'Wait for it', 'WAIT FOR IT', '#ffd166'],
+  ['part2', 'Part 2 tag', 'PART 2', '#ff2d55'], ['count', 'Countdown 3 2 1', '', '#ffffff'], ['watch', 'Watch to the end bar', 'Watch to the end', '#34d27b'],
+  ['boom', 'Comic BOOM', 'BOOM!', '#ffd166'], ['bubble', 'Comic speech bubble', 'WOW!', '#ffffff'], ['new', 'NEW badge', 'NEW', '#ff2d55'],
+  ['hundred', '100 stamp', '100', '#ff2d55'], ['fire', 'Fire', '', '#ff7a1a'], ['bolt', 'Lightning bolt', '', '#ffd166'],
+  ['stars', 'Twinkle stars', '', '#fff8dc'], ['question', 'Question marks', '', '#ffd166'], ['tick', 'Big tick', '', '#34d27b'],
+  ['cross', 'Big cross', '', '#ff2d55'], ['notify', 'Phone notification', 'New follower', '#7c3aed'], ['followers', 'Follower counter', '10000', '#ffffff'],
+  ['bio', 'Link in bio', 'LINK IN BIO', '#ffffff'], ['coin', 'Spinning coin', '$', '#facc15'], ['notes', 'Music notes', '', '#ffffff'],
+  ['scribble', 'Pen scribbles', '', '#3b82f6'], ['tape', 'Tape strip', '', '#f3e3b5'], ['zoomring', 'Zoom ring', '', '#ffffff'],
+  ['shock', 'Shocked face', '', '#ffcc33'], ['laugh', 'Laughing face', '', '#ffcc33'], ['love', 'Heart eyes face', '', '#ffcc33'],
+  ['cool', 'Cool face', '', '#ffcc33'], ['cry', 'Crying face', '', '#ffcc33'], ['think', 'Thinking face', '', '#ffcc33'],
+  ['angry', 'Angry face', '', '#ff6b4a'], ['buddy', 'Buddy waving', '', '#7c3aed'], ['buddypoint', 'Buddy pointing', '', '#14b8a6'],
+  ['reacts', 'Reactions floating up', '', '#ffcc33']
+];
+const VIRAL_BY = Object.fromEntries(VIRAL.map(v => [v[0], v]));
+const viralLayer = (v, o = {}) => { const d = VIRAL_BY[v] || VIRAL[0]; return Object.assign({ kind: 'vir', v: d[0], text: d[2], fill: d[3], x: .5, y: .5, size: 1, rot: 0, at: .1, anim: 'pop', loop: 'none', label: d[1] }, o); };
+/* ---------- creator styles: looks seen in popular creator videos, rebuilt as Umacut's own designs ---------- */
+const DARK_PILL = 'rgba(18,18,22,.86)';
+const CREATOR_TEMPLATES = [
+  { id: 'cs-code', name: 'Code to Video', cat: 'Creator styles', music: 'house',
+    about: 'A code card types itself out, a slim RENDERING bar counts frames and your words light up in a dark pill.',
+    scenes: [
+      scn('Code card', 4.2, 'cut', 'media', 'in', 'none', [
+        { kind: 'code', file: 'index.html', text: '<!-- this video -->\n<div data-video="my-clip"\n  width="1080" height="1920">\n  <video src="me.mp4"/>\n  <h1 class="title">Umacut</h1>\n</div>', x: .5, y: .2, w: .9, size: 1, at: .1, anim: 'rise', loop: 'none', label: 'Code card' },
+        { kind: 'bar', st: 'slim', text: 'RENDERING', to: 100, len: 3.4, frames: 571, x: .5, y: .425, w: .84, size: 1, fill: '#ff3b3b', color: '#ffffff', at: .4, anim: 'pop', loop: 'none', label: 'Rendering bar' },
+        tx('pill', 'made with Umacut', .5, .5, { size: .85, fill: DARK_PILL, at: .5, anim: 'reveal', gap: .26, label: 'Caption' })], { dim: .1 }),
+      scn('Result', 3.2, 'flash', 'media', { type: 'punch', amt: .12, punch: [.4] }, 'pop', [
+        tx('pill', 'and it looks THIS good', .5, .5, { size: .85, fill: DARK_PILL, anim: 'reveal', gap: .24, label: 'Caption' }),
+        viralLayer('tick', { x: .5, y: .3, size: .8, at: .9, label: 'Big tick' })]),
+      followEnd(['#0b0b10', '#1d1b2e'], 'FOLLOW FOR PART 2', '#7c3aed')
+    ] },
+  { id: 'cs-glow', name: 'Glow App Window', cat: 'Creator styles', music: 'ambient',
+    about: 'A glowing app window floats above you while typewriter words come in.',
+    scenes: [
+      scn('Glow window', 3.8, 'cut', 'media', 'in', 'none', [
+        { kind: 'ui', text: 'welcome back', x: .5, y: .24, w: .76, size: 1, fill: '#2ef2c8', tilt: 0, at: .1, anim: 'zoom', loop: 'none', label: 'Glow window' },
+        tx('mono', 'for free', .5, .55, { size: 1, at: .6, anim: 'type', label: 'Typewriter words' })], { dim: .12 }),
+      scn('Close up', 3.4, 'zoom', ['#021a1c', '#000000', 'none'], 'in', 'none', [
+        { kind: 'ui', text: 'your new dashboard', x: .5, y: .38, w: .9, size: 1, fill: '#2ef2c8', tilt: 14, at: .1, anim: 'flip', loop: 'none', label: 'Glow window' },
+        tx('mono', 'set up in 2 minutes', .5, .7, { size: .9, at: .5, anim: 'type', label: 'Typewriter words' })]),
+      followEnd(['#021a1c', '#063b38'], 'TRY IT TODAY', '#14b8a6')
+    ] },
+  { id: 'cs-cards', name: 'Cards Pop In', cat: 'Creator styles', music: 'funny',
+    about: 'Bright cards drop into place above you, one by one, with a caption that lights up word by word.',
+    scenes: [
+      scn('Cards', 3.6, 'cut', 'media', 'none', 'none', [
+        { kind: 'cards', items: ['bulb', 'chip', 'play', 'pin'], x: .5, y: .17, w: .94, size: 1, gap: .22, at: .1, anim: 'fade', loop: 'none', label: 'Card row' },
+        tx('pill', 'popping into place?', .5, .45, { size: .85, fill: DARK_PILL, at: .4, anim: 'reveal', gap: .26, label: 'Caption' })]),
+      scn('More cards', 3.6, 'whip', 'media', 'in', 'none', [
+        { kind: 'cards', items: ['coin', 'chart', 'phone', 'heart'], cols: ['#14b8a6', '#facc15', '#3b82f6', '#ff7ac6'], x: .5, y: .17, w: .94, size: 1, gap: .22, at: .1, anim: 'fade', loop: 'none', label: 'Card row' },
+        tx('pill', 'every idea gets a card', .5, .45, { size: .85, fill: DARK_PILL, at: .4, anim: 'reveal', gap: .24, label: 'Caption' })]),
+      followEnd(['#2a1b5e', '#0b0b10'], 'SAVE THIS IDEA', '#7c3aed')
+    ] },
+  { id: 'cs-checklist', name: 'Checklist Counter', cat: 'Creator styles', music: 'corp',
+    about: 'A small checklist in the corner, a step counter like 07/17 and one big yellow word per step.',
+    scenes: [
+      scn('Step 7', 3, 'cut', 'media', 'in', 'none', [
+        { kind: 'list', items: ['Drop your clips', 'Pick a style', 'Post it'], x: .3, y: .1, w: .52, size: .55, color: '#ffffff', fill: '#34d27b', at: .2, gap: .35, anim: 'slideL', loop: 'none', label: 'Checklist' },
+        tx('head', '07/17', .5, .665, { size: .6, at: .1, anim: 'stamp', label: 'Step counter' }),
+        tx('head', 'checklist', .5, .73, { size: 1.6, color: '#ffd166', at: .25, anim: 'stamp', label: 'Big word' })], { dim: .1 }),
+      scn('Step 8', 3, 'whip', 'media', 'punch', 'none', [
+        tx('head', '08/17', .5, .665, { size: .6, anim: 'stamp', label: 'Step counter' }),
+        tx('head', 'the hook', .5, .73, { size: 1.6, color: '#ffd166', at: .15, anim: 'stamp', label: 'Big word' })], { dim: .1 }),
+      scn('Step 9', 3, 'whip', 'media', 'in', 'none', [
+        tx('head', '09/17', .5, .665, { size: .6, anim: 'stamp', label: 'Step counter' }),
+        tx('head', 'the payoff', .5, .73, { size: 1.6, color: '#ffd166', at: .15, anim: 'stamp', label: 'Big word' })], { dim: .1 }),
+      followEnd(['#111111', '#2b2b2b'], 'GET ALL 17 STEPS', '#d97706')
+    ] },
+  { id: 'cs-tilt', name: '3D Screen Tilt', cat: 'Creator styles', music: 'house',
+    about: 'An app screen turns in 3D on a soft purple background, with a share button and a word-by-word caption.',
+    scenes: [
+      scn('Screen turns', 3.8, 'cut', ['#3b2a7a', '#120a2a'], 'in', 'none', [
+        { kind: 'ui', text: 'Design without limits', x: .5, y: .38, w: .86, ar: .66, size: 1, fill: '#a78bfa', tilt: 24, at: .1, anim: 'slideR', loop: 'none', label: 'Tilted screen' },
+        viralLayer('share', { x: .2, y: .56, size: .9, at: .8, label: 'Share button' }),
+        tx('pill', 'you see in', .5, .74, { size: .85, fill: DARK_PILL, at: .5, anim: 'reveal', gap: .3, label: 'Caption' })]),
+      scn('You and the screen', 3.6, 'slide', 'media', 'in', 'none', [
+        { kind: 'ui', text: 'made in Umacut', x: .5, y: .2, w: .66, size: 1, fill: '#a78bfa', tilt: -18, at: .1, anim: 'flip', loop: 'float', label: 'Tilted screen' },
+        tx('pill', 'every single video', .5, .5, { size: .85, fill: DARK_PILL, at: .4, anim: 'reveal', gap: .26, label: 'Caption' })]),
+      followEnd(['#3b2a7a', '#120a2a'], 'FOLLOW FOR MORE', '#a78bfa')
+    ] },
+  { id: 'cs-collage', name: 'Screenshot Collage Guide', cat: 'Creator styles', music: 'vlog',
+    about: 'A white title banner, screenshot cards floating around you and bold outlined captions.',
+    scenes: [
+      scn('Collage', 4, 'cut', 'media', 'in', 'none', [
+        { kind: 'cards', mode: 'float', n: 6, x: .5, y: .3, w: .95, size: 1, gap: .18, at: .3, anim: 'fade', loop: 'none', label: 'Floating cards' },
+        tx('pill', 'Full set-up guide for my AI video editor', .5, .07, { size: .7, color: '#111111', fill: '#ffffff', maxW: .8, anim: 'pop', label: 'Title banner' }),
+        tx('cap', "so I'm gonna give you all the new", .5, .76, { size: .85, at: .5, anim: 'reveal', gap: .22, label: 'Caption' })]),
+      scn('Close', 3.2, 'zoom', 'media', 'punch', 'none', [
+        tx('pill', 'Step by step', .5, .07, { size: .7, color: '#111111', fill: '#ffffff', anim: 'pop', label: 'Title banner' }),
+        tx('cap', 'it takes five minutes to set up', .5, .76, { size: .85, at: .2, anim: 'reveal', gap: .22, label: 'Caption' }),
+        viralLayer('arrow', { x: .72, y: .58, size: .7, rot: 15, at: .6, label: 'Curved arrow' })]),
+      followEnd(['#0f172a', '#1e293b'], 'COMMENT GUIDE', '#3b82f6')
+    ] },
+  { id: 'cs-rawedit', name: 'Raw vs Edited', cat: 'Creator styles', music: 'hiphop',
+    about: 'A two-part headline, then your plain video beside the edited one, then a full-screen before and after.',
+    scenes: [
+      scn('Side by side', 4.2, 'cut', ['#1c1915', '#0b0a09', 'none'], 'none', 'none', [
+        tx('head', 'How Umacut edits', .5, .1, { size: 1, anim: 'rise', label: 'Headline' }),
+        tx('serif', 'my videos.', .5, .175, { size: 1.15, at: .3, anim: 'rise', loop: 'none', label: 'Headline second line' }),
+        { kind: 'duo', a: 'RAW', b: 'EDITED BY AI', fill: '#ffd166', x: .5, y: .55, w: .92, size: 1, at: .5, anim: 'fade', loop: 'none', label: 'Raw and edited' }]),
+      scn('Swipe', 3.4, 'whip', 'media', 'none', 'none', [
+        fxl('split', { a: 'RAW', b: 'EDITED', pos: .5, at: .2, label: 'Before and after' }),
+        tx('cap', 'no editing skills needed', .5, .8, { size: .85, at: .9, anim: 'reveal', gap: .22, label: 'Caption' })]),
+      followEnd(['#1c1915', '#3a2f22'], 'COMMENT EDIT', '#d97706')
+    ] },
+  { id: 'cs-papercut', name: 'Paper Cut Collage', cat: 'Creator styles', music: 'funny',
+    about: 'Ransom-note letters, you as a paper cutout with a white edge, tape, pen scribbles and a step counter.',
+    scenes: [
+      scn('Paper cut', 4, 'cut', ['#f4efe4', '#e6dcc6', 'paper'], 'in', 'none', [
+        tx('ransom', 'PAPER', .5, .08, { size: 1.05, anim: 'fade', label: 'Paper letters' }),
+        tx('ransom', 'CUT', .56, .17, { size: 1.15, seed: 3, at: .45, anim: 'fade', label: 'Paper letters' }),
+        medl('cutout', .5, .56, { w: .8, h: .52, rot: -3, at: .2, anim: 'stamp', loop: 'none', label: 'You, cut out' }),
+        viralLayer('tape', { x: .5, y: .29, size: .9, at: .5, label: 'Tape strip' }),
+        viralLayer('scribble', { x: .82, y: .74, size: .7, fill: '#3b82f6', at: .8, label: 'Pen scribbles' }),
+        tx('counter', '13/17', .26, .74, { size: .45, color: '#ffffff', fill: '#111111', at: .7, anim: 'stamp', label: 'Step counter' })]),
+      scn('Tip', 3.6, 'whip', ['#f4efe4', '#e6dcc6', 'paper'], 'none', 'none', [
+        tx('ransom', 'TIP 14', .5, .1, { size: 1, seed: 5, anim: 'fade', label: 'Paper letters' }),
+        picl('bulb', .5, .45, { frame: 'cutout', w: .56, ar: 1, rot: 5, anim: 'stamp', label: 'Paper cutout' }),
+        tx('marker', 'cut out the boring parts', .5, .72, { size: .9, color: '#111111', fill: '#ffd166', at: .6, anim: 'rise', label: 'Marker text' }),
+        viralLayer('arrow', { x: .2, y: .6, size: .6, rot: -20, at: 1, label: 'Curved arrow' })]),
+      followEnd(['#f4efe4', '#d9cbb0'], 'FOLLOW FOR 15', '#d62828')
+    ] }
+];
+const VIRAL_TEMPLATES = [
+  { id: 'vir-hooks', name: 'Viral Hooks Pack', cat: 'Viral elements', music: 'trap',
+    about: 'Wait for it banner, arrows, a shocked face, subscribe and like buttons, a comic BOOM, a countdown and a follower counter.',
+    scenes: [
+      scn('Hook', 3, 'cut', 'media', { type: 'punch', amt: .14, punch: [.5] }, 'none', [
+        viralLayer('wait', { y: .16, size: 1, at: .1, anim: 'slideL' }),
+        viralLayer('shock', { x: .2, y: .42, size: .9, at: .5, loop: 'shake' }),
+        viralLayer('arrow', { x: .7, y: .55, size: .8, rot: 25, at: .8 })]),
+      scn('Buttons', 3.4, 'whip', 'media', 'in', 'none', [
+        viralLayer('comment', { y: .2, size: .9, text: 'Comment "VIRAL"', at: .1 }),
+        viralLayer('like', { x: .85, y: .45, size: 1, at: .3 }),
+        viralLayer('subscribe', { y: .72, size: 1, at: .3 })]),
+      scn('Boom', 2.6, 'flash', 'media', { type: 'punch', amt: .16, punch: [.3] }, 'pop', [
+        viralLayer('boom', { x: .5, y: .3, size: 1.1, at: .2, anim: 'zoom' }),
+        viralLayer('count', { x: .5, y: .66, size: .9, at: .4 })]),
+      scn('Results', 3.2, 'slide', ['#1d1b2e', '#0b0b10'], 'none', 'none', [
+        viralLayer('notify', { y: .18, at: .1, anim: 'fade' }),
+        viralLayer('followers', { y: .45, size: 1.1, at: .6, text: '25000' }),
+        viralLayer('fire', { x: .2, y: .7, size: .9, at: 1, loop: 'pulse' }),
+        viralLayer('hundred', { x: .72, y: .7, size: .9, at: 1.2, anim: 'stamp' })]),
+      followEnd(['#2a0f1a', '#0b0b10'], 'FOLLOW FOR MORE', '#ff2d55')
+    ] },
+  { id: 'vir-react', name: 'Reaction Faces', cat: 'Viral elements', music: 'funny',
+    about: 'Floating reaction faces, a comic speech bubble, Umacut Buddy waving and right way or wrong way ticks.',
+    scenes: [
+      scn('Reactions', 3.4, 'cut', 'media', 'in', 'none', [
+        viralLayer('reacts', { x: .84, y: .5, size: 1, at: 0, anim: 'fade' }),
+        viralLayer('bubble', { x: .35, y: .2, size: .9, text: 'NO WAY!', at: .3 }),
+        viralLayer('laugh', { x: .2, y: .55, size: .8, at: .7, loop: 'bounce' })]),
+      scn('Right or wrong', 3.6, 'whip', ['#0f172a', '#111827'], 'none', 'none', [
+        tx('head', 'Wrong way', .28, .2, { size: .8, color: '#ff6b81', anim: 'rise' }),
+        viralLayer('cross', { x: .28, y: .38, size: 1, at: .3 }),
+        tx('head', 'Right way', .72, .2, { size: .8, color: '#5ee08f', at: .6, anim: 'rise' }),
+        viralLayer('tick', { x: .72, y: .38, size: 1, at: .9 }),
+        viralLayer('think', { x: .5, y: .68, size: 1, at: 1.2, loop: 'float' })]),
+      scn('Buddy', 3, 'zoom', ['#2a1b5e', '#120a2a'], 'none', 'none', [
+        viralLayer('buddy', { y: .42, size: 1.4, at: .1, anim: 'drop' }),
+        viralLayer('part2', { y: .7, size: 1, at: .6 }),
+        viralLayer('stars', { x: .75, y: .22, size: .9, at: .4 })]),
+      followEnd(['#2a1b5e', '#120a2a'], 'WHICH ONE ARE YOU?', '#7c3aed')
+    ] }
+];
 
 const TOPIC_TEMPLATES = [
   /* ---------- Christmas ---------- */
@@ -700,10 +871,13 @@ const TEMPLATES = [{
       { kind: 'text', st: 'marker', text: 'Follow for more', x: .5, y: .67, size: 1, color: '#111111', fill: '#ffd166', at: .6, anim: 'rise', loop: 'none', label: 'Marker text' },
       { kind: 'follow', text: 'Follow', done: 'Following', x: .5, y: .82, size: 1, fill: '#fe2c55', at: 1, anim: 'pop', loop: 'none', label: 'Follow button' }] }
   ]
-}, ...TOPIC_TEMPLATES];
+}, ...TOPIC_TEMPLATES, ...CREATOR_TEMPLATES, ...VIRAL_TEMPLATES];
 
-const ANIMS = [['pop', 'Pop'], ['rise', 'Rise'], ['drop', 'Drop'], ['slideL', 'From left'], ['slideR', 'From right'], ['slideU', 'From below'], ['zoom', 'Zoom'], ['stamp', 'Stamp'], ['flip', 'Flip'], ['spinIn', 'Spin in'], ['glitch', 'Glitch'], ['fade', 'Fade'], ['type', 'Type'], ['words', 'Word by word'], ['karaoke', 'Word highlight']];
-const TEXT_ONLY = ['type', 'words', 'karaoke'];
+const ANIMS = [['pop', 'Pop'], ['rise', 'Rise'], ['drop', 'Drop'], ['slideL', 'From left'], ['slideR', 'From right'], ['slideU', 'From below'], ['zoom', 'Zoom'], ['stamp', 'Stamp'], ['flip', 'Flip'], ['spinIn', 'Spin in'], ['glitch', 'Glitch'], ['fade', 'Fade'], ['type', 'Type'], ['words', 'Word by word'], ['karaoke', 'Word highlight'], ['reveal', 'Words light up']];
+const TEXT_ONLY = ['type', 'words', 'karaoke', 'reveal'];
+// speed works like a video player: 1x is normal, 2x is twice as fast
+const SPEEDS = [[.25, '0.25x'], [.5, '0.5x'], [.75, '0.75x'], [1, '1x'], [1.5, '1.5x'], [2, '2x'], [3, '3x']];
+const STAYS = [[0, 'Whole scene'], [1, '1 s'], [2, '2 s'], [3, '3 s'], [5, '5 s'], [8, '8 s']];
 const LOOPS = [['none', 'Still'], ['float', 'Float'], ['pulse', 'Pulse'], ['heart', 'Heartbeat'], ['sway', 'Sway'], ['bounce', 'Bounce'], ['shake', 'Shake'], ['spin', 'Spin'], ['blink', 'Blink'], ['glitch', 'Glitch']];
 const TRANS = [['cut', 'Cut'], ['fade', 'Fade'], ['zoom', 'Zoom'], ['whip', 'Whip'], ['slide', 'Slide up'], ['flash', 'Flash'], ['spin', 'Spin']];
 const CAMS = [['none', 'Still'], ['in', 'Slow zoom in'], ['out', 'Slow zoom out'], ['punch', 'Snap zooms'], ['beat', 'Cuts on the beat'], ['dolly', 'Dolly zoom'], ['shake', 'Handheld shake'], ['pan', 'Slow pan']];
@@ -911,6 +1085,8 @@ function twinkle(x, y, r, a) {
   X.moveTo(x, y - r); X.quadraticCurveTo(x, y, x + r, y); X.quadraticCurveTo(x, y, x, y + r); X.quadraticCurveTo(x, y, x - r, y); X.quadraticCurveTo(x, y, x, y - r); X.fill(); X.restore();
 }
 
+/* ---------- how long a box stays: 0 = the whole scene, otherwise it fades out after that many seconds ---------- */
+function stayFade(L, lt) { if (!L.dur) return 1; const end = ((L.at || 0) + L.dur) * S.k; return lt <= end ? 1 : clamp(1 - (lt - end) / .3); }
 /* ---------- animation state of one layer ---------- */
 function animOf(L, lt) {
   const sp = L.speed || 1, at = (L.at || 0) * S.k, inDur = .55 / sp, p = clamp((lt - at) / inDur), live = lt - at;
@@ -930,7 +1106,7 @@ function animOf(L, lt) {
     case 'flip': o.sy = Math.max(.02, E.back(p)); o.a = clamp(p * 3); break;
     case 'spinIn': o.r = (1 - E.out(p)) * -Math.PI; o.s = Math.max(.01, E.out(p)); o.a = clamp(p * 3); break;
     case 'glitch': o.a = clamp(p * 4); o.gl = 1 - p; if (p < 1) o.dx = (rnd(Math.floor(lt * 30)) - .5) * W * .05 * (1 - p); break;
-    case 'words': case 'karaoke': break;
+    case 'words': case 'karaoke': case 'reveal': break;
   }
   if (p >= .999 || TEXT_ONLY.includes(L.anim)) {
     const tt = live * sp;
@@ -946,6 +1122,7 @@ function animOf(L, lt) {
       case 'glitch': { const ph = (tt * .8) % 1; if (ph < .08) { o.gl = 1; o.dx += (rnd(Math.floor(tt * 40)) - .5) * W * .04; } break; }
     }
   }
+  o.a *= stayFade(L, lt);
   return o;
 }
 
@@ -962,7 +1139,11 @@ function textMetrics(L) {
     outline: { f: `${FONT.anton}`, w: '', px: 170, lh: 1.02, up: true },
     neon: { f: `${FONT.brico}`, w: '800 ', px: 110, lh: 1.1 },
     sticker: { f: `${FONT.brico}`, w: '800 ', px: 92, lh: 1.12 },
-    marker: { f: `${FONT.brico}`, w: '800 ', px: 76, lh: 1.32 }
+    marker: { f: `${FONT.brico}`, w: '800 ', px: 76, lh: 1.32 },
+    ransom: { f: `${FONT.brico}`, w: '800 ', px: 110, lh: 1.3, up: true },
+    mono: { f: FONT.mono, w: '700 ', px: 64, lh: 1.2 },
+    head: { f: `${FONT.brico}`, w: '800 ', px: 92, lh: 1.08 },
+    cap: { f: `${FONT.brico}`, w: '800 ', px: 70, lh: 1.15 }
   }[st] || { f: FONT.brico, w: '800 ', px: 60, lh: 1.15 };
   const px = cfg.px * sz;
   X.font = `${cfg.w}${px}px ${cfg.f}`;
@@ -979,10 +1160,10 @@ function drawText(L, o) {
   const top = -m.ht / 2 + m.lh / 2;
   let hw = m.wd / 2, hh = m.ht / 2;
   // word by word, or one word highlighted at a time (like captions)
-  const mode = L.anim === 'words' ? 'w' : L.anim === 'karaoke' ? 'k' : '';
-  const sp = L.speed || 1, gap = L.gap || (mode === 'k' ? .32 : .16), live = Math.max(0, o.live || 0);
+  const mode = L.anim === 'words' ? 'w' : L.anim === 'karaoke' ? 'k' : L.anim === 'reveal' ? 'r' : '';
+  const sp = L.speed || 1, gap = L.gap || (mode === 'k' ? .32 : mode === 'r' ? .28 : .16), live = Math.max(0, o.live || 0);
   const nWords = mode ? shown.join(' ').split(/\s+/).filter(Boolean).length : 0;
-  const active = mode === 'k' ? Math.min(nWords - 1, Math.floor(live * sp / gap)) : -1;
+  const active = (mode === 'k' || mode === 'r') ? Math.min(nWords - 1, Math.floor(live * sp / gap)) : -1;
   let wi = 0;
   const fc = on => on ? (L.hiText || '#111111') : col;
   const emit = (l, y, paint) => {
@@ -997,6 +1178,7 @@ function drawText(L, o) {
         const q = clamp((live * sp - i * gap) / .22);
         if (q > 0) { X.save(); X.globalAlpha *= clamp(q * 2.5); X.translate(x + ww / 2, y); const s = Math.max(.01, E.back(q)); X.scale(s, s); paint(w, -ww / 2, 0, false); X.restore(); }
       } else {
+        if (mode === 'r') { X.save(); X.translate(x + ww / 2, y); if (i > active) X.globalAlpha *= .38; paint(w, -ww / 2, 0, false); X.restore(); x += ww + space; return; }
         const on = i === active;
         X.save(); X.translate(x + ww / 2, y);
         if (on) { X.scale(1.05, 1.05); X.save(); X.fillStyle = L.hi || '#ffd166'; rr(-ww / 2 - px * .12, -px * .56, ww + px * .24, px * 1.08, px * .24); X.fill(); X.restore(); }
@@ -1040,6 +1222,34 @@ function drawText(L, o) {
       X.save(); X.shadowColor = 'rgba(0,0,0,.4)'; X.shadowBlur = 14 * U; X.shadowOffsetY = 6 * U; X.lineWidth = px * .34; X.strokeStyle = L.fill || '#ffffff'; X.strokeText(t, x, y); X.restore();
       X.fillStyle = fc(on); X.fillText(t, x, y);
     });
+  } else if (st === 'ransom') {
+    // every letter cut from a different bit of paper, like a ransom note
+    const pal = [['#ffffff', '#111111'], ['#111111', '#ffffff'], ['#ffd166', '#111111'], ['#d62828', '#ffffff'], ['#e9dcc0', '#1d1d1d'], ['#3b82f6', '#ffffff']];
+    const seed = L.seed || 0, fonts = [`${px}px ${FONT.anton}`, `italic 900 ${px * .95}px ${FONT.serif}`, `800 ${px * .95}px ${FONT.brico}`];
+    let k = 0; hw = 0;
+    shown.forEach((l, li) => {
+      const y = top + li * m.lh, chars = [...l], fi = i => (i * 7 + li * 3 + seed) % 3;
+      const ws = chars.map((ch, i) => { X.font = fonts[fi(i)]; return ch === ' ' ? px * .35 : X.measureText(ch).width + px * .28; });
+      const tot = ws.reduce((a, b) => a + b, 0) + Math.max(0, chars.length - 1) * px * .06; hw = Math.max(hw, tot / 2 + px * .1);
+      let x = -tot / 2;
+      chars.forEach((ch, i) => {
+        const cw = ws[i], id = k++;
+        if (ch !== ' ') {
+          const q = clamp((live * sp - id * .07) / .25);
+          if (q > 0) {
+            const [bg, fg] = pal[(id * 5 + seed) % pal.length];
+            X.save(); X.translate(x + cw / 2, y + (rnd(id + 3) - .5) * px * .12); X.rotate((rnd(id + 11) - .5) * .22); const s = Math.max(.01, E.back(q)); X.scale(s, s);
+            X.shadowColor = 'rgba(0,0,0,.35)'; X.shadowBlur = 8 * U; X.shadowOffsetY = 3 * U; X.fillStyle = bg; X.fillRect(-cw / 2, -px * .55, cw, px * 1.1); X.shadowBlur = 0; X.shadowOffsetY = 0;
+            X.font = fonts[fi(i)]; X.fillStyle = fg; X.textAlign = 'center'; X.fillText(ch, 0, px * .04); X.restore();
+          }
+        }
+        x += cw + px * .06;
+      });
+    });
+    hh = m.ht / 2 + px * .1;
+  } else if (st === 'cap') {
+    X.lineJoin = 'round';
+    each((t, x, y, on) => { X.lineWidth = px * .17; X.strokeStyle = L.fill || '#000000'; X.strokeText(t, x, y); X.fillStyle = fc(on); X.fillText(t, x, y); });
   } else if (st === 'marker') {
     const wipe = clamp(live * sp / .45);
     shown.forEach((l, i) => { const lw = X.measureText(l).width, y = top + i * m.lh; X.save(); X.fillStyle = L.fill || '#ffd166'; X.translate(-lw / 2 - px * .18, y); X.transform(1, -.03, 0, 1, 0, 0); rr(0, -px * .44, (lw + px * .36) * wipe, px * .88, px * .14); X.fill(); X.restore(); });
@@ -1052,6 +1262,293 @@ function drawText(L, o) {
   }
   return { hw, hh };
 }
+/* ================= creator styles: code card, glowing app window, card row, side by side ================= */
+// colours for a few kinds of code words, so the code card reads like a real editor
+function codeColor(tok) {
+  if (/^(<!--|\/\/)/.test(tok)) return '#7b8496';
+  if (/^["']/.test(tok)) return '#a6e3a1';
+  if (/^<\/?[\w-]+/.test(tok) || tok === '>' || tok === '/>') return '#89b4fa';
+  if (/^\d/.test(tok)) return '#fab387';
+  if (/^(const|let|var|function|return|import|from|if|else|await|async|new)$/.test(tok)) return '#cba6f7';
+  return '#e6e9ef';
+}
+function drawCode(L, o, lt) {
+  const live = Math.max(0, o.live) * (L.speed || 1), w = W * (L.w || .86), px = 31 * U, lh = px * 1.6, pad = 34 * U, head = 64 * U;
+  const lines = String(L.text || '').split('\n'), h = head + pad * 2 + lines.length * lh, rad = 28 * U;
+  X.save(); X.shadowColor = 'rgba(0,0,0,.5)'; X.shadowBlur = 40 * U; X.shadowOffsetY = 14 * U; rr(-w / 2, -h / 2, w, h, rad); X.fillStyle = L.fill || 'rgba(17,18,26,.94)'; X.fill(); X.restore();
+  rr(-w / 2, -h / 2, w, h, rad); X.lineWidth = 2 * U; X.strokeStyle = 'rgba(255,255,255,.12)'; X.stroke();
+  ['#ff5f57', '#febc2e', '#28c840'].forEach((c, i) => { X.fillStyle = c; X.beginPath(); X.arc(-w / 2 + pad + i * 30 * U, -h / 2 + head / 2, 9 * U, 0, Math.PI * 2); X.fill(); });
+  X.font = `600 ${px * .8}px ${FONT.mono}`; X.textAlign = 'left'; X.textBaseline = 'middle'; X.fillStyle = '#9aa3b5'; X.fillText(L.file || 'index.html', -w / 2 + pad + 110 * U, -h / 2 + head / 2);
+  X.font = `600 ${px}px ${FONT.mono}`;
+  let left = Math.floor(live * 32), cx = -w / 2 + pad, cy = -h / 2 + head + pad + lh * .5;
+  for (let i = 0; i < lines.length && left > 0; i++) {
+    const y = -h / 2 + head + pad + lh * (i + .5); let x = -w / 2 + pad;
+    const toks = lines[i].match(/(<!--.*?-->|\/\/.*$|"[^"]*"?|'[^']*'?|<\/?[\w-]+|\/?>|\d+|[A-Za-z_$][\w$-]*|\s+|.)/g) || [];
+    for (const tk of toks) { if (left <= 0) break; const part = tk.slice(0, left); left -= tk.length; X.fillStyle = codeColor(tk); X.fillText(part, x, y); x += X.measureText(part).width; }
+    cx = x; cy = y; left -= 1;
+  }
+  if (Math.sin(live * 7) > -.2) { X.fillStyle = L.color || '#f5c2e7'; X.fillRect(cx + 3 * U, cy - px * .55, 4 * U, px * 1.1); }
+  return { hw: w / 2, hh: h / 2 };
+}
+// a glowing app window; "tilt" turns it in 3D like a screen floating in the air
+function drawUI(L, o, lt) {
+  const live = Math.max(0, o.live) * (L.speed || 1), w = W * (L.w || .66), h = w * (L.ar || .62), rad = 30 * U, glow = L.fill || '#2ef2c8';
+  const tilt = ((L.tilt || 0) + Math.sin(live * .9) * (L.tilt ? 4 : 1.5)) * Math.PI / 180;
+  X.save();
+  X.transform(Math.cos(tilt), Math.sin(tilt) * .28, 0, 1, 0, 0);
+  X.shadowColor = glow; X.shadowBlur = 60 * U; rr(-w / 2, -h / 2, w, h, rad); X.fillStyle = '#04161a'; X.fill(); X.shadowBlur = 0;
+  X.save(); rr(-w / 2, -h / 2, w, h, rad); X.clip();
+  const g = X.createLinearGradient(0, -h / 2, 0, h / 2); g.addColorStop(0, '#0d4a46'); g.addColorStop(1, '#03181b'); X.fillStyle = g; X.fillRect(-w / 2, -h / 2, w, h);
+  X.globalAlpha *= .14; X.strokeStyle = glow; X.lineWidth = 1 * U;
+  for (let gx = -w / 2; gx < w / 2; gx += 40 * U) { X.beginPath(); X.moveTo(gx, -h / 2); X.lineTo(gx, h / 2); X.stroke(); }
+  for (let gy = -h / 2; gy < h / 2; gy += 40 * U) { X.beginPath(); X.moveTo(-w / 2, gy); X.lineTo(w / 2, gy); X.stroke(); }
+  X.globalAlpha /= .14;
+  const px = 26 * U; X.font = `800 ${px}px ${FONT.brico}`; X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillStyle = 'rgba(255,255,255,.75)'; X.fillText(L.text || 'welcome back', 0, -h / 2 + px * 1.3);
+  for (let i = 0; i < 5; i++) { const q = E.back(clamp((live - .2 - i * .12) / .35)); if (q <= 0) continue; X.fillStyle = i === Math.floor(live * 1.2) % 5 ? glow : '#ffffff'; X.beginPath(); X.arc((i - 2) * w * .1, -h * .2, w * .03 * q, 0, Math.PI * 2); X.fill(); }
+  const n = 7, bw = w * .05, base = h * .36;
+  for (let i = 0; i < n; i++) { const q = E.out(clamp((live - .5 - i * .08) / .5)), bh = h * (.12 + rnd(i + 3) * .22) * q; X.fillStyle = i === 4 ? '#ffd166' : 'rgba(46,242,200,.55)'; rr(-w * .4 + i * bw * 1.6, base - bh, bw, bh, 4 * U); X.fill(); }
+  const lq = clamp((live - .6) / 1.2); X.strokeStyle = glow; X.lineWidth = 4 * U; X.beginPath(); let lx = 0, ly = 0;
+  for (let k = 0; k <= 24 * lq; k++) { const f = k / 24; lx = w * .05 + f * w * .38; ly = h * .25 - (Math.sin(f * 5 + 1) * .5 + .5 + f) * h * .14; k ? X.lineTo(lx, ly) : X.moveTo(lx, ly); }
+  X.stroke(); if (lq > 0) { X.fillStyle = '#ffffff'; X.beginPath(); X.arc(lx, ly, 8 * U, 0, Math.PI * 2); X.fill(); }
+  const sw = ((live * .4) % 1.8 - .4) * w * 2 - w, sg = X.createLinearGradient(sw, -h / 2, sw + w * .4, h / 2);
+  sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(.5, 'rgba(255,255,255,.12)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); X.fillStyle = sg; X.fillRect(-w / 2, -h / 2, w, h);
+  X.restore();
+  rr(-w / 2, -h / 2, w, h, rad); X.lineWidth = 4 * U; X.strokeStyle = glow; X.stroke(); X.lineWidth = 1.5 * U; X.strokeStyle = 'rgba(255,255,255,.8)'; X.stroke();
+  X.restore();
+  return { hw: w / 2, hh: h / 2 + Math.abs(Math.sin(tilt)) * w * .14 };
+}
+// coloured cards that pop into place one by one, or screenshot cards scattered around
+const CARD_SPOTS = [[-.36, -.32, -10], [.02, -.42, 6], [.37, -.26, 12], [-.4, .06, 8], [.4, .12, -9], [-.06, -.12, -4], [.18, .28, 7], [-.24, .32, -6]];
+function drawCards(L, o, lt, src) {
+  const live = Math.max(0, o.live) * (L.speed || 1), gap = L.gap || .22, w = W * (L.w || .92);
+  const items = L.items && L.items.length ? L.items : ['bulb', 'play', 'chip', 'pin'], cols = L.cols || ['#7c3aed', '#d62828', '#facc15', '#14b8a6', '#3b82f6', '#f97316'];
+  if (L.mode === 'float') {
+    const n = Math.max(2, Math.min(8, L.n || 6)), cw = W * .27, ch = cw * 1.25, b = 7 * U;
+    for (let i = 0; i < n; i++) {
+      const q = clamp((live - i * gap) / .45); if (q <= 0) continue;
+      const [sx, sy, r] = CARD_SPOTS[i], x = sx * w, y = sy * H * .55 + Math.sin(live * 1.3 + i) * 10 * U;
+      X.save(); X.translate(x, y); X.rotate((r + Math.sin(live + i * 2) * 2) * Math.PI / 180); const s = Math.max(.01, E.back(q)); X.scale(s, s); X.globalAlpha *= clamp(q * 3);
+      X.shadowColor = 'rgba(0,0,0,.4)'; X.shadowBlur = 26 * U; X.shadowOffsetY = 10 * U; X.fillStyle = '#ffffff'; rr(-cw / 2 - b, -ch / 2 - b, cw + b * 2, ch + b * 2, 18 * U); X.fill(); X.shadowBlur = 0; X.shadowOffsetY = 0;
+      X.save(); rr(-cw / 2, -ch / 2, cw, ch, 12 * U); X.clip();
+      if (src && i % 2 === 0) cover(src, -cw / 2, -ch / 2, cw, ch, 1.1 + (i % 3) * .2, .3 + rnd(i + 5) * .4, .35);
+      else { X.fillStyle = '#f4f5f8'; X.fillRect(-cw / 2, -ch / 2, cw, ch); X.fillStyle = cols[i % cols.length]; X.fillRect(-cw / 2, -ch / 2, cw, ch * .22); X.fillStyle = '#c9ced8'; for (let k = 0; k < 4; k++) { rr(-cw * .38, -ch * .12 + k * ch * .14, cw * (.76 - (k % 2) * .25), ch * .06, 4 * U); X.fill(); } X.save(); X.translate(cw * .22, ch * .3); drawArt(items[i % items.length], cw * .4, cw * .4, lt); X.restore(); }
+      X.restore(); X.restore();
+    }
+    return { hw: w / 2, hh: H * .33 };
+  }
+  const n = items.length, g = 16 * U, cw = (w - g * (n - 1)) / n, ch = cw * 1.5;
+  items.forEach((art, i) => {
+    const q = clamp((live - i * gap) / .55); if (q <= 0) return;
+    const x = -w / 2 + cw / 2 + i * (cw + g), drop = (1 - E.bounce(q)) * -H * .25, r = (1 - q) * (i % 2 ? .5 : -.5) + Math.sin(live * 1.4 + i) * .02;
+    X.save(); X.translate(x, drop + Math.sin(live * 1.6 + i) * 4 * U); X.rotate(r);
+    X.shadowColor = 'rgba(0,0,0,.45)'; X.shadowBlur = 24 * U; X.shadowOffsetY = 10 * U; X.fillStyle = cols[i % cols.length]; rr(-cw / 2, -ch / 2, cw, ch, 16 * U); X.fill(); X.shadowBlur = 0; X.shadowOffsetY = 0;
+    X.save(); rr(-cw / 2, -ch / 2, cw, ch, 16 * U); X.clip(); X.globalAlpha *= .25; X.fillStyle = '#fff'; X.beginPath(); X.arc(-cw * .3, -ch * .45, cw * .7, 0, Math.PI * 2); X.fill(); X.restore();
+    drawArt(art, cw * .85, cw * .85, live);
+    X.restore();
+  });
+  return { hw: w / 2, hh: ch / 2 };
+}
+// two copies of your video side by side: plain on the left, edited on the right
+function drawDuo(L, o, lt, src) {
+  const live = Math.max(0, o.live) * (L.speed || 1), w = W * (L.w || .9), g = 18 * U, pw = (w - g) / 2, ph = pw * 1.6, r = 16 * U;
+  const panel = (x, edited, q) => {
+    X.save(); X.translate(x, 0); X.globalAlpha *= clamp(q * 2); X.translate(0, (1 - E.out(q)) * H * .1);
+    X.shadowColor = 'rgba(0,0,0,.5)'; X.shadowBlur = 30 * U; X.fillStyle = '#000'; rr(-pw / 2, -ph / 2, pw, ph, r); X.fill(); X.shadowBlur = 0;
+    X.save(); rr(-pw / 2, -ph / 2, pw, ph, r); X.clip();
+    if (src) cover(src, -pw / 2, -ph / 2, pw, ph, edited ? 1.12 : 1.02, .5, .35); else { X.fillStyle = '#333'; X.fillRect(-pw / 2, -ph / 2, pw, ph); }
+    if (!edited) { X.globalCompositeOperation = 'saturation'; X.fillStyle = '#808080'; X.fillRect(-pw / 2, -ph / 2, pw, ph); X.globalCompositeOperation = 'source-over'; X.fillStyle = 'rgba(0,0,0,.18)'; X.fillRect(-pw / 2, -ph / 2, pw, ph); }
+    else { X.globalCompositeOperation = 'soft-light'; X.fillStyle = 'rgba(255,170,60,.45)'; X.fillRect(-pw / 2, -ph / 2, pw, ph); X.globalCompositeOperation = 'source-over'; const v = X.createRadialGradient(0, 0, pw * .3, 0, 0, ph * .7); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.35)'); X.fillStyle = v; X.fillRect(-pw / 2, -ph / 2, pw, ph); }
+    X.restore();
+    const t = String(edited ? (L.b || 'EDITED BY AI') : (L.a || 'RAW')), fp = 24 * U; X.font = `700 ${fp}px ${FONT.mono}`; X.textAlign = 'left'; X.textBaseline = 'middle';
+    const tw = X.measureText(t).width + fp; X.fillStyle = edited ? (L.fill || '#ffd166') : 'rgba(0,0,0,.65)'; X.fillRect(-pw / 2 + 12 * U, -ph / 2 + 14 * U, tw, fp * 1.5);
+    X.fillStyle = edited ? '#111' : '#fff'; X.fillText(t, -pw / 2 + 12 * U + fp / 2, -ph / 2 + 14 * U + fp * .78);
+    if (edited && q >= 1) { const s = 1 + .08 * Math.sin(live * 5); X.save(); X.translate(0, -ph * .18); X.scale(s, s); twinkle(0, 0, 30 * U, 1); X.restore(); }
+    X.restore();
+  };
+  panel(-pw / 2 - g / 2, false, clamp(live / .4));
+  panel(pw / 2 + g / 2, true, clamp((live - .5) / .45));
+  return { hw: w / 2, hh: ph / 2 };
+}
+
+/* ================= viral elements: arrows, buttons, stickers and little characters ================= */
+// draws a path a bit at a time, like a pen
+function penLine(pts, prog, col, lw) {
+  if (prog <= 0 || pts.length < 2) return;
+  let len = 0; for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  let left = len * prog; X.save(); X.strokeStyle = col; X.lineWidth = lw; X.lineCap = 'round'; X.lineJoin = 'round'; X.beginPath(); X.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length && left > 0; i++) { const [ax, ay] = pts[i - 1], [bx, by] = pts[i], d = Math.hypot(bx - ax, by - ay), f = Math.min(1, left / d); X.lineTo(ax + (bx - ax) * f, ay + (by - ay) * f); left -= d; }
+  X.stroke(); X.restore();
+}
+function face(kind, r, live, col) {
+  X.save(); X.shadowColor = 'rgba(0,0,0,.35)'; X.shadowBlur = 18 * U; X.shadowOffsetY = 6 * U;
+  const g = X.createRadialGradient(-r * .3, -r * .35, r * .1, 0, 0, r); g.addColorStop(0, '#fff3a0'); g.addColorStop(1, col); X.fillStyle = g; X.beginPath(); X.arc(0, 0, r, 0, Math.PI * 2); X.fill(); X.restore();
+  X.save(); X.lineWidth = r * .08; X.lineCap = 'round'; X.strokeStyle = '#3d2a12'; X.fillStyle = '#3d2a12';
+  const eye = (x, y, s) => { X.beginPath(); X.ellipse(x, y, r * .09 * s, r * .14 * s, 0, 0, Math.PI * 2); X.fill(); };
+  const blink = (live % 3) < .12 ? .15 : 1;
+  if (kind === 'shock') { X.fillStyle = '#fff'; [-1, 1].forEach(s => { X.beginPath(); X.arc(s * r * .33, -r * .18, r * .2, 0, Math.PI * 2); X.fill(); }); X.fillStyle = '#3d2a12'; [-1, 1].forEach(s => { X.beginPath(); X.arc(s * r * .33, -r * .16, r * .09, 0, Math.PI * 2); X.fill(); }); const m = 1 + .1 * Math.sin(live * 8); X.beginPath(); X.ellipse(0, r * .42, r * .16, r * .22 * m, 0, 0, Math.PI * 2); X.fill(); X.beginPath(); X.moveTo(-r * .55, -r * .5); X.lineTo(-r * .2, -r * .58); X.moveTo(r * .55, -r * .5); X.lineTo(r * .2, -r * .58); X.stroke(); }
+  else if (kind === 'laugh') { [-1, 1].forEach(s => { X.beginPath(); X.moveTo(s * r * .5, -r * .12); X.lineTo(s * r * .25, -r * .25); X.lineTo(s * r * .5, -r * .36); X.stroke(); }); X.beginPath(); X.moveTo(-r * .55, r * .1); X.quadraticCurveTo(0, r * .9, r * .55, r * .1); X.closePath(); X.fill(); X.fillStyle = '#fff'; X.fillRect(-r * .42, r * .12, r * .84, r * .1); X.fillStyle = '#5ac8fa'; [-1, 1].forEach(s => { const d = (live * 1.5) % 1; X.beginPath(); X.ellipse(s * r * (.72 + d * .15), r * (-.05 + d * .5), r * .1, r * .16, 0, 0, Math.PI * 2); X.fill(); }); }
+  else if (kind === 'love') { [-1, 1].forEach(s => { X.fillStyle = '#ff2d55'; const p = 1 + .15 * Math.sin(live * 6); X.save(); X.translate(s * r * .33, -r * .15); X.scale(p, p); heartPath(0, 0, r * .2); X.fill(); X.restore(); }); X.beginPath(); X.moveTo(-r * .4, r * .3); X.quadraticCurveTo(0, r * .65, r * .4, r * .3); X.stroke(); }
+  else if (kind === 'cool') { X.fillStyle = '#111'; rr(-r * .7, -r * .32, r * .62, r * .32, r * .1); X.fill(); rr(r * .08, -r * .32, r * .62, r * .32, r * .1); X.fill(); X.fillRect(-r * .1, -r * .28, r * .2, r * .06); X.fillStyle = 'rgba(255,255,255,.5)'; X.fillRect(-r * .6, -r * .27, r * .15, r * .06); X.beginPath(); X.moveTo(-r * .3, r * .35); X.quadraticCurveTo(r * .1, r * .55, r * .4, r * .25); X.stroke(); }
+  else if (kind === 'cry') { [-1, 1].forEach(s => { X.beginPath(); X.moveTo(s * r * .5, -r * .15); X.quadraticCurveTo(s * r * .33, -r * .3, s * r * .16, -r * .15); X.stroke(); }); X.beginPath(); X.moveTo(-r * .35, r * .5); X.quadraticCurveTo(0, r * .2, r * .35, r * .5); X.stroke(); X.fillStyle = '#5ac8fa'; [-1, 1].forEach(s => { const d = (live * .9 + (s > 0 ? .5 : 0)) % 1; X.globalAlpha *= 1; X.beginPath(); X.ellipse(s * r * .33, -r * .05 + d * r * .8, r * .07, r * .12, 0, 0, Math.PI * 2); X.fill(); }); }
+  else if (kind === 'think') { eye(-r * .3, -r * .2, blink); eye(r * .3, -r * .25, blink); X.beginPath(); X.moveTo(-r * .2, r * .38); X.lineTo(r * .3, r * .3); X.stroke(); X.fillStyle = col; X.strokeStyle = '#3d2a12'; X.lineWidth = r * .05; X.beginPath(); X.ellipse(-r * .1, r * .72, r * .28, r * .16, -.3, 0, Math.PI * 2); X.fill(); X.stroke(); X.fillStyle = '#3d2a12'; const q = live % 2 < 1; X.font = `${r * .55}px ${FONT.anton}`; X.textAlign = 'center'; X.fillText(q ? '?' : '', r * .95, -r * .8); }
+  else if (kind === 'angry') { X.beginPath(); X.moveTo(-r * .55, -r * .45); X.lineTo(-r * .15, -r * .25); X.moveTo(r * .55, -r * .45); X.lineTo(r * .15, -r * .25); X.stroke(); eye(-r * .3, -r * .1, 1); eye(r * .3, -r * .1, 1); X.beginPath(); X.moveTo(-r * .35, r * .45); X.quadraticCurveTo(0, r * .2, r * .35, r * .45); X.stroke(); if ((live * 2) % 1 < .5) { X.strokeStyle = '#d62828'; X.lineWidth = r * .07; X.beginPath(); X.moveTo(r * .7, -r * .9); X.lineTo(r * .95, -r * .65); X.moveTo(r * .95, -r * .9); X.lineTo(r * .7, -r * .65); X.stroke(); } }
+  X.restore();
+}
+function buddy(r, live, col, point) {
+  // Umacut's own little round helper
+  const bob = Math.sin(live * 3) * r * .05;
+  X.save(); X.translate(0, bob);
+  X.strokeStyle = col; X.lineWidth = r * .16; X.lineCap = 'round';
+  const wave = Math.sin(live * 7) * .6;
+  X.beginPath(); X.moveTo(-r * .8, 0); X.lineTo(-r * 1.25, r * .35); X.stroke();
+  X.save(); X.translate(r * .8, -r * .05); X.rotate(point ? -.1 : -1.1 + wave); X.beginPath(); X.moveTo(0, 0); X.lineTo(r * .55, 0); X.stroke(); if (point) { X.fillStyle = col; X.beginPath(); X.moveTo(r * .55, -r * .14); X.lineTo(r * .85, 0); X.lineTo(r * .55, r * .14); X.fill(); } X.restore();
+  X.lineWidth = r * .14; X.beginPath(); X.moveTo(-r * .35, r * .85); X.lineTo(-r * .4, r * 1.2); X.moveTo(r * .35, r * .85); X.lineTo(r * .4, r * 1.2); X.stroke();
+  X.shadowColor = 'rgba(0,0,0,.35)'; X.shadowBlur = 18 * U; X.fillStyle = col; X.beginPath(); X.ellipse(0, 0, r * .95, r, 0, 0, Math.PI * 2); X.fill(); X.shadowBlur = 0;
+  X.fillStyle = 'rgba(255,255,255,.25)'; X.beginPath(); X.ellipse(-r * .35, -r * .45, r * .3, r * .18, -.5, 0, Math.PI * 2); X.fill();
+  const bl = (live % 2.6) < .12 ? .15 : 1; X.fillStyle = '#fff';
+  [-1, 1].forEach(s => { X.beginPath(); X.ellipse(s * r * .32, -r * .1, r * .2, r * .24 * bl, 0, 0, Math.PI * 2); X.fill(); });
+  X.fillStyle = '#111'; [-1, 1].forEach(s => { X.beginPath(); X.ellipse(s * r * .32 + r * .05, -r * .07, r * .09, r * .11 * bl, 0, 0, Math.PI * 2); X.fill(); });
+  X.strokeStyle = '#111'; X.lineWidth = r * .07; X.beginPath(); X.arc(0, r * .25, r * .25, .2, Math.PI - .2); X.stroke();
+  X.fillStyle = 'rgba(255,120,150,.6)'; [-1, 1].forEach(s => { X.beginPath(); X.ellipse(s * r * .58, r * .2, r * .12, r * .07, 0, 0, Math.PI * 2); X.fill(); });
+  X.restore();
+}
+function burst(n, rIn, rOut, rot) { X.beginPath(); for (let i = 0; i < n * 2; i++) { const a = rot + i * Math.PI / n, r = i % 2 ? rIn : rOut * (.9 + rnd(i) * .2); X.lineTo(Math.cos(a) * r, Math.sin(a) * r); } X.closePath(); }
+function drawViral(L, o, lt) {
+  const live = Math.max(0, o.live) * (L.speed || 1), c = L.fill || '#ff2d55', v = L.v, b = 125 * U, txt = String(L.text == null ? '' : L.text);
+  X.textAlign = 'center'; X.textBaseline = 'middle';
+  const pillText = (t, px, bg, fg, padX = .7, padY = .42) => { X.font = `800 ${px}px ${FONT.brico}`; const tw = X.measureText(t).width; const hw = tw / 2 + px * padX, hh = px * (.5 + padY); X.save(); X.shadowColor = 'rgba(0,0,0,.35)'; X.shadowBlur = 16 * U; X.shadowOffsetY = 5 * U; X.fillStyle = bg; rr(-hw, -hh, hw * 2, hh * 2, hh); X.fill(); X.restore(); X.fillStyle = fg; X.fillText(t, 0, px * .04); return { hw, hh }; };
+  switch (v) {
+    case 'arrow': {
+      const p = clamp(live / .5), wig = Math.sin(live * 6) * 6 * U * (p >= 1 ? 1 : 0), pts = [];
+      for (let k = 0; k <= 20; k++) { const f = k / 20; pts.push([-b * 1.3 + f * b * 2.4 + wig * f, b * .9 - f * b * 1.6 - Math.sin(f * Math.PI) * b * .7]); }
+      penLine(pts, p, '#ffffff', 26 * U); penLine(pts, p, c, 16 * U);
+      if (p >= .95) { const [ex, ey] = pts[20], [px2, py2] = pts[17], a = Math.atan2(ey - py2, ex - px2); X.save(); X.translate(ex, ey); X.rotate(a); X.lineCap = 'round'; X.lineJoin = 'round'; [['#ffffff', 26], [c, 16]].forEach(([cc, lw]) => { X.strokeStyle = cc; X.lineWidth = lw * U; X.beginPath(); X.moveTo(-b * .42, -b * .3); X.lineTo(0, 0); X.lineTo(-b * .42, b * .3); X.stroke(); }); X.restore(); }
+      return { hw: b * 1.4, hh: b * 1.1 };
+    }
+    case 'circle': {
+      const p = clamp(live / .6), pts = []; for (let k = 0; k <= 40; k++) { const a = -2.2 + k / 40 * Math.PI * 2.25; pts.push([Math.cos(a) * b * 1.5 * (1 + k / 400), Math.sin(a) * b * .9 * (1 + k / 300)]); }
+      penLine(pts, p, c, 14 * U); return { hw: b * 1.6, hh: b };
+    }
+    case 'swoosh': {
+      const p = clamp(live / .45), pts = []; for (let k = 0; k <= 30; k++) { const f = k / 30; pts.push([-b * 1.8 + f * b * 3.6, Math.sin(f * Math.PI * 1.1) * b * .18 - f * b * .1]); }
+      penLine(pts, p, c, 22 * U); return { hw: b * 1.8, hh: b * .3 };
+    }
+    case 'subscribe': {
+      const click = 1.3, done = live > click, press = live > click - .08 && live < click + .14 ? .92 : 1, px = 44 * U, t = done ? 'SUBSCRIBED' : (txt || 'SUBSCRIBE');
+      X.save(); X.scale(press, press); X.font = `800 ${px}px ${FONT.brico}`; const tw = X.measureText('SUBSCRIBED').width, hw = tw / 2 + px * 1.6, hh = px * .95;
+      X.shadowColor = 'rgba(0,0,0,.35)'; X.shadowBlur = 16 * U; X.fillStyle = done ? '#3a3a3f' : c; rr(-hw, -hh, hw * 2, hh * 2, px * .25); X.fill(); X.shadowBlur = 0;
+      X.fillStyle = '#fff'; X.fillText(t, -px * .4, px * .04);
+      X.save(); X.translate(hw - px * .85, 0); X.rotate(done && live < click + 1 ? Math.sin((live - click) * 30) * .35 * (click + 1 - live) : 0); X.beginPath(); X.moveTo(-px * .32, px * .22); X.quadraticCurveTo(-px * .32, -px * .45, 0, -px * .45); X.quadraticCurveTo(px * .32, -px * .45, px * .32, px * .22); X.closePath(); X.fill(); X.beginPath(); X.arc(0, px * .32, px * .1, 0, Math.PI * 2); X.fill(); X.restore();
+      X.restore();
+      if (live > .3 && live < click + .8) { const q = E.inOut(clamp((live - .4) / (click - .4))); X.save(); X.globalAlpha *= clamp((click + .8 - live) / .4); pointer(lerp(hw * .9, 0, q), lerp(hh * 3, hh * .2, q), 1.6 * U); X.restore(); }
+      return { hw: hw, hh: hh };
+    }
+    case 'like': {
+      const click = .8, on = live > click, s = on ? 1 + .25 * Math.exp(-(live - click) * 8) : 1, r = b * .55;
+      X.save(); X.scale(s, s); X.shadowColor = 'rgba(0,0,0,.4)'; X.shadowBlur = 14 * U; heartPath(0, -r * .15, r); X.fillStyle = on ? c : 'rgba(255,255,255,.95)'; X.fill(); X.restore();
+      if (on && live < click + .6) { const q = (live - click) / .6; for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; X.save(); X.globalAlpha *= 1 - q; X.fillStyle = k % 2 ? c : '#ffd166'; X.beginPath(); X.arc(Math.cos(a) * r * (1 + q * 1.2), Math.sin(a) * r * (1 + q * 1.2) - r * .15, 7 * U, 0, Math.PI * 2); X.fill(); X.restore(); } }
+      X.font = `800 ${34 * U}px ${FONT.brico}`; X.lineWidth = 6 * U; X.strokeStyle = 'rgba(0,0,0,.6)'; X.strokeText(txt, 0, r * 1.25); X.fillStyle = '#fff'; X.fillText(txt, 0, r * 1.25);
+      return { hw: r * 1.3, hh: r * 1.5 };
+    }
+    case 'comment': {
+      X.font = `800 ${44 * U}px ${FONT.brico}`; const tw = X.measureText(txt).width, hw = tw / 2 + 40 * U, hh = 48 * U;
+      X.save(); X.shadowColor = 'rgba(0,0,0,.35)'; X.shadowBlur = 16 * U; X.fillStyle = c; rr(-hw, -hh, hw * 2, hh * 2, 28 * U); X.fill(); X.beginPath(); X.moveTo(-hw + 40 * U, hh - 2); X.lineTo(-hw + 30 * U, hh + 30 * U); X.lineTo(-hw + 76 * U, hh - 2); X.fill(); X.restore();
+      X.fillStyle = inkFor(c); const n = Math.floor(live * 22); X.fillText(txt.slice(0, n), 0, 2 * U); return { hw, hh: hh + 15 * U };
+    }
+    case 'share': case 'save': {
+      const px = 40 * U, r = px * 1.1; X.save(); X.translate(0, -px * .9); const bob = 1 + .06 * Math.sin(live * 5); X.scale(bob, bob); X.shadowColor = 'rgba(0,0,0,.35)'; X.shadowBlur = 14 * U; X.fillStyle = 'rgba(0,0,0,.55)'; X.beginPath(); X.arc(0, 0, r, 0, Math.PI * 2); X.fill(); X.shadowBlur = 0; X.fillStyle = c;
+      if (v === 'share') { X.beginPath(); X.moveTo(r * .55, -r * .05); X.lineTo(0, -r * .5); X.lineTo(0, -r * .25); X.quadraticCurveTo(-r * .55, -r * .2, -r * .55, r * .45); X.quadraticCurveTo(-r * .3, r * .05, 0, r * .12); X.lineTo(0, r * .38); X.closePath(); X.fill(); }
+      else { X.beginPath(); X.moveTo(-r * .38, -r * .5); X.lineTo(r * .38, -r * .5); X.lineTo(r * .38, r * .52); X.lineTo(0, r * .22); X.lineTo(-r * .38, r * .52); X.closePath(); X.fill(); }
+      X.restore(); X.font = `800 ${px * .85}px ${FONT.brico}`; X.lineWidth = 6 * U; X.strokeStyle = 'rgba(0,0,0,.6)'; X.strokeText(txt, 0, r * .9); X.fillStyle = '#fff'; X.fillText(txt, 0, r * .9);
+      X.font = `800 ${px * .85}px ${FONT.brico}`; return { hw: Math.max(r, X.measureText(txt).width / 2), hh: r * 1.6 };
+    }
+    case 'wait': {
+      const px = 60 * U; X.font = `${px}px ${FONT.anton}`; const tw = X.measureText(txt + '...').width, hw = tw / 2 + px * .7, hh = px * .8;
+      X.save(); X.rotate(-.05); X.shadowColor = 'rgba(0,0,0,.4)'; X.shadowBlur = 18 * U; X.fillStyle = c; X.fillRect(-hw, -hh, hw * 2, hh * 2); X.shadowBlur = 0;
+      X.save(); X.beginPath(); X.rect(-hw, -hh, hw * 2, hh * 2); X.clip(); X.fillStyle = '#111'; const off = (live * 60 * U) % (px * .9); for (let x = -hw - px + off; x < hw + px; x += px * .9) { X.beginPath(); X.moveTo(x, -hh); X.lineTo(x + px * .3, -hh); X.lineTo(x + px * .3 - hh * .5, -hh + px * .22); X.lineTo(x - hh * .5, -hh + px * .22); X.fill(); X.beginPath(); X.moveTo(x, hh - px * .22); X.lineTo(x + px * .3, hh - px * .22); X.lineTo(x + px * .3 - hh * .5, hh); X.lineTo(x - hh * .5, hh); X.fill(); } X.restore();
+      X.fillStyle = '#111'; const d = '.'.repeat(1 + Math.floor(live * 3) % 3); X.textAlign = 'left'; X.fillText(txt + d, -tw / 2, px * .05); X.restore(); return { hw, hh };
+    }
+    case 'part2': { X.save(); X.rotate(-.04); const r = pillText(txt + '  →', 54 * U, c, inkFor(c)); X.restore(); return r; }
+    case 'bio': { const r = pillText(txt, 44 * U, c, inkFor(c)); const bob = Math.abs(Math.sin(live * 4)) * 18 * U; X.save(); X.translate(-r.hw * .1, r.hh + 10 * U + bob); X.rotate(-.6); pointer(0, 0, 1.6 * U); X.restore(); return { hw: r.hw, hh: r.hh * 2.2 }; }
+    case 'count': {
+      const n = 3 - Math.floor(live % 3), f = live % 1, r = b * 1.05;
+      X.save(); X.fillStyle = 'rgba(0,0,0,.5)'; X.beginPath(); X.arc(0, 0, r, 0, Math.PI * 2); X.fill(); X.strokeStyle = 'rgba(255,255,255,.25)'; X.lineWidth = 12 * U; X.stroke();
+      X.strokeStyle = c; X.lineWidth = 12 * U; X.beginPath(); X.arc(0, 0, r, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); X.stroke();
+      const s = 1 + .35 * Math.exp(-f * 9); X.scale(s, s); X.font = `${r * 1.2}px ${FONT.anton}`; X.fillStyle = c; X.fillText(String(n), 0, r * .06); X.restore(); return { hw: r, hh: r };
+    }
+    case 'watch': {
+      const w = W * .8, bh = 16 * U, f = clamp(live / (L.len || 6)), px = 32 * U;
+      X.font = `800 ${px}px ${FONT.brico}`; X.lineWidth = 6 * U; X.strokeStyle = 'rgba(0,0,0,.6)'; X.strokeText(txt, 0, -bh - px * .5); X.fillStyle = '#fff'; X.fillText(txt, 0, -bh - px * .5);
+      X.fillStyle = 'rgba(255,255,255,.25)'; rr(-w / 2, -bh / 2, w, bh, bh / 2); X.fill(); X.fillStyle = c; rr(-w / 2, -bh / 2, Math.max(bh, w * f), bh, bh / 2); X.fill();
+      X.fillStyle = '#fff'; X.beginPath(); X.arc(-w / 2 + Math.max(bh, w * f), 0, bh * .9, 0, Math.PI * 2); X.fill(); return { hw: w / 2, hh: bh + px };
+    }
+    case 'boom': case 'new': {
+      const isNew = v === 'new', r = b * (isNew ? .85 : 1.3), sh = isNew ? 0 : Math.sin(live * 40) * 4 * U * Math.max(0, 1 - live);
+      X.save(); X.translate(sh, 0); X.rotate(isNew ? live * .6 : 0); X.shadowColor = 'rgba(0,0,0,.4)'; X.shadowBlur = 18 * U; burst(isNew ? 14 : 11, r * .72, r, 0); X.fillStyle = c; X.fill(); X.shadowBlur = 0; X.lineWidth = 8 * U; X.strokeStyle = isNew ? '#ffffff' : '#ff2d55'; X.stroke(); X.restore();
+      X.save(); X.translate(sh, 0); X.rotate(isNew ? -.15 : -.08); let px = r * (isNew ? .55 : .5); X.font = `${px}px ${FONT.anton}`; const tw = X.measureText(txt).width; if (tw > r * 1.5) { px *= r * 1.5 / tw; X.font = `${px}px ${FONT.anton}`; }
+      X.lineJoin = 'round'; X.lineWidth = px * .16; X.strokeStyle = isNew ? 'rgba(0,0,0,.3)' : '#111'; X.strokeText(txt, 0, px * .05); X.fillStyle = isNew ? '#fff' : '#ff2d55'; X.fillText(txt, 0, px * .05); X.restore();
+      return { hw: r, hh: r };
+    }
+    case 'bubble': {
+      X.font = `${70 * U}px ${FONT.anton}`; const tw = X.measureText(txt).width, rx = tw / 2 + 70 * U, ry = 90 * U;
+      X.save(); X.shadowColor = 'rgba(0,0,0,.35)'; X.shadowBlur = 16 * U; X.fillStyle = c; X.beginPath(); X.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); X.fill(); X.beginPath(); X.moveTo(-rx * .3, ry * .7); X.lineTo(-rx * .65, ry * 1.5); X.lineTo(-rx * .05, ry * .85); X.fill(); X.restore();
+      X.lineWidth = 6 * U; X.strokeStyle = '#111'; X.beginPath(); X.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); X.stroke(); X.fillStyle = inkFor(c); X.fillText(txt, 0, 4 * U); return { hw: rx, hh: ry * 1.3 };
+    }
+    case 'hundred': {
+      const px = 130 * U; X.save(); X.rotate(-.12); X.font = `italic 900 ${px}px ${FONT.serif}`; X.fillStyle = c; X.fillText(txt, 0, 0); const tw = X.measureText(txt).width;
+      const p = clamp((live - .3) / .3); X.fillRect(-tw / 2, px * .42, tw * p, 12 * U); X.fillRect(-tw / 2, px * .6, tw * p, 12 * U); X.restore(); return { hw: tw / 2, hh: px * .7 };
+    }
+    case 'fire': {
+      const s = b * .9; X.save(); X.globalCompositeOperation = 'source-over';
+      [[c, 1], ['#ffcc33', .66], ['#fff3b0', .36]].forEach(([cc, k], j) => { const f = 1 + .08 * Math.sin(live * 14 + j * 2); X.fillStyle = cc; X.beginPath(); X.moveTo(0, s * .9 * k); X.bezierCurveTo(-s * .9 * k, s * .6 * k, -s * .6 * k, -s * .3 * k, 0, -s * 1.1 * k * f); X.bezierCurveTo(s * .2 * k, -s * .4 * k, s * .9 * k, -s * .2 * k, s * .55 * k, s * .55 * k); X.closePath(); X.translate(0, s * .1 * (1 - k)); X.fill(); });
+      X.restore(); return { hw: s * .9, hh: s };
+    }
+    case 'bolt': {
+      const s = b, fl = (live * 3) % 1 < .12 ? 1.25 : 1; X.save(); X.scale(fl, fl); X.shadowColor = c; X.shadowBlur = 40 * U * fl; X.fillStyle = c; X.beginPath(); X.moveTo(s * .2, -s); X.lineTo(-s * .45, s * .1); X.lineTo(0, s * .1); X.lineTo(-s * .2, s); X.lineTo(s * .5, -s * .15); X.lineTo(s * .05, -s * .15); X.closePath(); X.fill(); X.restore(); return { hw: s * .6, hh: s };
+    }
+    case 'stars': { [[-1, -.4, 1], [.9, -.7, .6], [.5, .6, .75]].forEach(([x, y, k], i) => twinkle(x * b, y * b, b * .55 * k * (.6 + .4 * Math.abs(Math.sin(live * 3 + i * 2))), 1)); return { hw: b * 1.4, hh: b * 1.1 }; }
+    case 'question': { X.font = `${b * 1.1}px ${FONT.anton}`; X.fillStyle = c; X.lineWidth = 8 * U; X.strokeStyle = '#111'; [[-1, .2, -.25], [0, -.3, 0], [1, .15, .25]].forEach(([x, y, r], i) => { X.save(); X.translate(x * b * .8, y * b - Math.abs(Math.sin(live * 4 + i)) * b * .25); X.rotate(r); X.strokeText('?', 0, 0); X.fillText('?', 0, 0); X.restore(); }); return { hw: b * 1.3, hh: b * .9 }; }
+    case 'tick': case 'cross': {
+      const r = b * .95, p = clamp((live - .15) / .35); X.save(); X.shadowColor = 'rgba(0,0,0,.35)'; X.shadowBlur = 16 * U; X.fillStyle = c; X.beginPath(); X.arc(0, 0, r, 0, Math.PI * 2); X.fill(); X.restore();
+      if (v === 'tick') penLine([[-r * .45, 0], [-r * .12, r * .35], [r * .5, -r * .35]], p, '#fff', 20 * U); else { penLine([[-r * .4, -r * .4], [r * .4, r * .4]], clamp(p * 2), '#fff', 20 * U); penLine([[r * .4, -r * .4], [-r * .4, r * .4]], clamp(p * 2 - 1), '#fff', 20 * U); }
+      return { hw: r, hh: r };
+    }
+    case 'notify': {
+      const w = W * .86, h = 150 * U, q = E.out(clamp(live / .4)), px = 34 * U; X.save(); X.translate(0, -(1 - q) * H * .2);
+      X.shadowColor = 'rgba(0,0,0,.35)'; X.shadowBlur = 30 * U; X.fillStyle = 'rgba(245,245,247,.95)'; rr(-w / 2, -h / 2, w, h, 36 * U); X.fill(); X.shadowBlur = 0;
+      X.fillStyle = c; rr(-w / 2 + 26 * U, -h / 2 + 30 * U, 90 * U, 90 * U, 22 * U); X.fill(); X.fillStyle = '#fff'; X.font = `${56 * U}px ${FONT.anton}`; X.fillText('U', -w / 2 + 71 * U, -h / 2 + 77 * U);
+      X.textAlign = 'left'; X.fillStyle = '#111'; X.font = `800 ${px}px ${FONT.brico}`; X.fillText(txt, -w / 2 + 140 * U, -h / 2 + 55 * U); X.fillStyle = '#555'; X.font = `600 ${px * .85}px ${FONT.brico}`; X.fillText(L.sub || 'Tap to see who it is', -w / 2 + 140 * U, -h / 2 + 100 * U);
+      X.textAlign = 'right'; X.fillStyle = '#888'; X.fillText('now', w / 2 - 30 * U, -h / 2 + 55 * U); X.restore(); return { hw: w / 2, hh: h / 2 };
+    }
+    case 'followers': {
+      const to = parseFloat(txt.replace(/[^\d.]/g, '')) || 10000, f = E.out(clamp(live / (L.len || 2))), n = Math.round(to * f), px = 70 * U;
+      const show = n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : n.toLocaleString('en-US');
+      X.font = `${px}px ${FONT.anton}`; const tw = Math.max(X.measureText('000.0K').width, X.measureText(show).width), hw = tw / 2 + px * 1.2, hh = px * .85;
+      X.save(); X.shadowColor = 'rgba(0,0,0,.35)'; X.shadowBlur = 16 * U; X.fillStyle = 'rgba(0,0,0,.6)'; rr(-hw, -hh, hw * 2, hh * 2, hh); X.fill(); X.restore();
+      X.fillStyle = c; X.beginPath(); X.arc(-hw + px * .8, -px * .15, px * .2, 0, Math.PI * 2); X.fill(); X.beginPath(); X.arc(-hw + px * .8, px * .38, px * .36, Math.PI, 0); X.fill();
+      X.fillText(show, px * .35, px * .05); X.font = `800 ${px * .32}px ${FONT.brico}`; X.fillStyle = 'rgba(255,255,255,.8)'; X.fillText('FOLLOWERS', px * .35, hh + px * .35); return { hw, hh: hh + px * .4 };
+    }
+    case 'coin': {
+      const r = b * .8, sx = Math.cos(live * 4); X.save(); X.scale(Math.max(.08, Math.abs(sx)), 1); X.shadowColor = 'rgba(0,0,0,.35)'; X.shadowBlur = 14 * U; X.fillStyle = '#b8860b'; X.beginPath(); X.arc(4 * U, 4 * U, r, 0, Math.PI * 2); X.fill(); X.shadowBlur = 0; X.fillStyle = c; X.beginPath(); X.arc(0, 0, r, 0, Math.PI * 2); X.fill(); X.strokeStyle = 'rgba(255,255,255,.6)'; X.lineWidth = 5 * U; X.beginPath(); X.arc(0, 0, r * .8, 0, Math.PI * 2); X.stroke();
+      if (sx > 0) { X.font = `${r}px ${FONT.anton}`; X.fillStyle = '#8a5a00'; X.fillText(txt || '$', 0, r * .05); } X.restore(); return { hw: r, hh: r };
+    }
+    case 'notes': { X.fillStyle = c; [[-1, 0], [0, -.6], [1, -.1]].forEach(([x, y], i) => { X.save(); X.translate(x * b * .8, y * b - ((live * .6 + i * .33) % 1) * b * .5); X.rotate(Math.sin(live * 3 + i) * .3); X.beginPath(); X.ellipse(0, b * .3, b * .2, b * .15, -.4, 0, Math.PI * 2); X.fill(); X.fillRect(b * .14, -b * .35, b * .07, b * .65); X.fillRect(b * .14, -b * .35, b * .3, b * .1); X.restore(); }); return { hw: b * 1.2, hh: b }; }
+    case 'scribble': { const p = clamp(live / .8); [0, 1, 2].forEach(k => { const pts = []; for (let i = 0; i <= 26; i++) { const f = i / 26; pts.push([-b * 1.5 + f * b * 3 + (rnd(k * 50 + i) - .5) * b * .3, (k - 1) * b * .5 + (i % 2 ? -1 : 1) * b * .25 + (rnd(k * 70 + i) - .5) * b * .2]); } penLine(pts, clamp(p * 1.5 - k * .25), c, 9 * U); }); return { hw: b * 1.6, hh: b }; }
+    case 'tape': { X.save(); X.rotate(-.1); X.globalAlpha *= .82; X.fillStyle = c; torn(-b * 1.1, -b * .3, b * 2.2, b * .6, 3, 6 * U); X.fill(); X.globalAlpha *= .3; X.fillStyle = '#fff'; X.fillRect(-b * 1.1, -b * .3, b * 2.2, b * .12); X.restore(); return { hw: b * 1.1, hh: b * .4 }; }
+    case 'zoomring': { const r = b * 1.1 * (1 + .04 * Math.sin(live * 4)); X.save(); X.shadowColor = 'rgba(0,0,0,.5)'; X.shadowBlur = 20 * U; X.strokeStyle = c; X.lineWidth = 14 * U; X.beginPath(); X.arc(0, 0, r, 0, Math.PI * 2); X.stroke(); X.lineWidth = 22 * U; X.lineCap = 'round'; X.beginPath(); X.moveTo(r * .72, r * .72); X.lineTo(r * 1.35, r * 1.35); X.stroke(); X.restore(); return { hw: r * 1.3, hh: r * 1.3 }; }
+    case 'shock': case 'laugh': case 'love': case 'cool': case 'cry': case 'think': case 'angry': {
+      const r = b * .9, k = v === 'laugh' ? 1 + .05 * Math.sin(live * 16) : 1; X.save(); X.scale(k, 1 / k); face(v, r, live, c); X.restore(); return { hw: r, hh: r };
+    }
+    case 'buddy': case 'buddypoint': { buddy(b * .8, live, c, v === 'buddypoint'); return { hw: b * 1.4, hh: b * 1.1 }; }
+    case 'reacts': {
+      const kinds = ['laugh', 'love', 'shock', 'cool', 'cry'];
+      for (let i = 0; i < 7; i++) { const f = ((live * .45 + i / 7) % 1), x = (rnd(i + 2) - .5) * b * 1.4 + Math.sin(live * 2 + i) * b * .2, y = b * 1.6 - f * b * 3.2; X.save(); X.globalAlpha *= Math.sin(f * Math.PI); X.translate(x, y); face(kinds[i % 5], b * (.3 + rnd(i + 9) * .15), live, c); X.restore(); }
+      return { hw: b, hh: b * 1.6 };
+    }
+  }
+  return { hw: b, hh: b };
+}
+
 /* ---------- shared helpers for the effects pack ---------- */
 const scr = {};
 function scratch(name, w, h, read) {
@@ -1265,6 +1762,20 @@ function drawGlass(L, o, lt) {
 function drawBar(L, o, lt) {
   const live = Math.max(0, o.live) * (L.speed || 1), w = W * (L.w || .72), bh = 30 * U, pad = 34 * U, lpx = 34 * U;
   const len = L.len || 2.2, to = L.to == null ? 100 : L.to, f = E.inOut(clamp((live - .2) / len)) * to / 100, full = to >= 100 && f >= .999;
+  if (L.st === 'slim') {
+    // one slim pill: a blinking dot, the words, a thin bar and a frame counter
+    const sw = W * (L.w || .86), sh = 76 * U, fp = 30 * U, col2 = L.fill || '#ff3b3b';
+    X.save(); X.shadowColor = 'rgba(0,0,0,.4)'; X.shadowBlur = 20 * U; rr(-sw / 2, -sh / 2, sw, sh, sh / 2); X.fillStyle = 'rgba(20,20,26,.88)'; X.fill(); X.restore();
+    rr(-sw / 2, -sh / 2, sw, sh, sh / 2); X.lineWidth = 2 * U; X.strokeStyle = 'rgba(255,255,255,.14)'; X.stroke();
+    X.save(); X.globalAlpha *= full ? 1 : .35 + .65 * Math.abs(Math.sin(live * 4)); X.fillStyle = full ? '#34d27b' : col2; X.beginPath(); X.arc(-sw / 2 + sh * .5, 0, 9 * U, 0, Math.PI * 2); X.fill(); X.restore();
+    X.font = `700 ${fp}px ${FONT.mono}`; X.textBaseline = 'middle'; X.textAlign = 'left'; X.fillStyle = L.color || '#fff';
+    const lab = full && L.done ? L.done : String(L.text || ''), lw = X.measureText(lab).width; X.fillText(lab, -sw / 2 + sh * .85, 2 * U);
+    const cnt = String(Math.round(f * (L.frames || 900))).padStart(4, '0'), cw2 = X.measureText('0000').width;
+    X.textAlign = 'right'; X.fillStyle = 'rgba(255,255,255,.75)'; X.fillText(cnt, sw / 2 - sh * .45, 2 * U);
+    const bx0 = -sw / 2 + sh * .85 + lw + 26 * U, bx1 = sw / 2 - sh * .45 - cw2 - 26 * U, bw2 = Math.max(10 * U, bx1 - bx0), th = 8 * U;
+    rr(bx0, -th / 2, bw2, th, th / 2); X.fillStyle = 'rgba(255,255,255,.16)'; X.fill(); if (f > 0) { rr(bx0, -th / 2, Math.max(th, bw2 * f), th, th / 2); X.fillStyle = full ? '#34d27b' : '#5ee08f'; X.fill(); }
+    return { hw: sw / 2, hh: sh / 2 };
+  }
   const h = pad * 2 + lpx * 1.5 + bh;
   X.save(); rr(-w / 2 - pad, -h / 2, w + pad * 2, h, 26 * U); X.fillStyle = 'rgba(10,10,14,.74)'; X.fill(); X.lineWidth = 2 * U; X.strokeStyle = 'rgba(255,255,255,.14)'; X.stroke(); X.restore();
   const ly = -h / 2 + pad + lpx * .5, col = L.fill || '#34d27b';
@@ -1461,6 +1972,17 @@ function drawBg(sc, lt, src) {
     if (sc.look === 'halftone') halftone();
   } else {
     const g = X.createLinearGradient(0, 0, 0, H); g.addColorStop(0, sc.bg.c1 || '#222'); g.addColorStop(1, sc.bg.c2 || '#000'); X.fillStyle = g; X.fillRect(0, 0, W, H);
+    if (sc.bg.deco === 'paper') {
+      // squared paper with a few painted scraps, for the paper cut look
+      X.save(); X.strokeStyle = 'rgba(60,90,160,.13)'; X.lineWidth = 2 * U;
+      for (let x = 0; x < W; x += 54 * U) { X.beginPath(); X.moveTo(x, 0); X.lineTo(x, H); X.stroke(); }
+      for (let y = 0; y < H; y += 54 * U) { X.beginPath(); X.moveTo(0, y); X.lineTo(W, y); X.stroke(); }
+      X.globalAlpha = .85; X.fillStyle = '#f6e05e'; torn(W * .5, H * .3, W * .6, H * .2, 4, 14 * U); X.fill();
+      X.globalAlpha = .4; X.fillStyle = '#3b82f6'; torn(-W * .06, H * .14, W * .45, H * .14, 8, 16 * U); X.fill();
+      X.globalAlpha = .5; X.strokeStyle = '#3b82f6'; X.lineWidth = 3 * U; for (let k = 0; k < 18; k++) { const y = H * .15 + k * H * .007; X.beginPath(); X.moveTo(W * .02, y); X.lineTo(W * .36, y - H * .03 + Math.sin(k) * H * .01); X.stroke(); }
+      X.globalAlpha = .6; X.fillStyle = '#ff6b81'; torn(W * .74, H * .64, W * .3, H * .12, 6, 12 * U); X.fill();
+      X.restore();
+    }
     if (sc.bg.deco === 'bokeh') {
       for (let i = 0; i < 14; i++) {
         const x = (rnd(i) * 1.2 - .1) * W + Math.sin(lt * .4 + i) * 20 * U, y = (rnd(i + 40) * 1.1 - .05) * H - lt * 12 * U, r = (40 + rnd(i + 2) * 110) * U;
@@ -1518,7 +2040,10 @@ function drawScene(sc, lt, src, record) {
   sc.layers.forEach(L => {
     if (L.hidden) return;
     if (L.kind === 'fx') {
+      const fa = stayFade(L, lt); if (fa <= 0) return;
+      X.save(); X.globalAlpha *= fa;
       if (L.fx === 'sparkle') drawSparkle(L, lt); else drawFxFull(L, lt, src);
+      X.restore();
       return;
     }
     const o = animOf(L, lt); if (o.a <= 0) return;
@@ -1536,6 +2061,11 @@ function drawScene(sc, lt, src, record) {
     else if (L.kind === 'bar') half = drawBar(L, o, lt);
     else if (L.kind === 'pile') half = drawPile(L, o, lt, src);
     else if (L.kind === 'follow') half = drawFollow(L, o, lt, src);
+    else if (L.kind === 'code') half = drawCode(L, o, lt);
+    else if (L.kind === 'ui') half = drawUI(L, o, lt);
+    else if (L.kind === 'cards') half = drawCards(L, o, lt, src);
+    else if (L.kind === 'duo') half = drawDuo(L, o, lt, src);
+    else if (L.kind === 'vir') half = drawViral(L, o, lt);
     X.restore();
     if (record && half) S.hits.push({ L, cx, cy, rot, s, hw: half.hw, hh: half.hh });
   });
@@ -1798,15 +2328,27 @@ function renderEdit() {
   const h = el('h3'); h.append(el('span', null, L ? (L.label || 'Box') : 'Edit')); const d = el('button', null, 'Done'); d.dataset.close = ''; h.appendChild(d); sh.appendChild(h);
   if (!L || !sc || !sc.layers.includes(L)) { sh.appendChild(el('p', 'note', 'Tap any text, picture or list on the video to edit it. To edit snow, lights and other effects, open Scene.')); return; }
   const refit = () => {};
+  // the two things people look for first: swap this box for another one, or delete it
+  const top = el('div', 'row');
+  const rb = el('button', 'btn pri', 'Replace'), db = el('button', 'btn bad', 'Delete');
+  db.onclick = () => { sc.layers.splice(sc.layers.indexOf(L), 1); S.sel = null; renderEdit(); toast('Deleted.'); };
+  top.append(rb, db); sh.appendChild(top);
+  const rbox = el('div'); rbox.hidden = true; sh.appendChild(rbox);
+  rb.onclick = () => {
+    rbox.hidden = !rbox.hidden; if (rbox.hidden || rbox.children.length) return;
+    rbox.appendChild(el('p', 'note', 'Pick what goes here instead. It keeps the same place and timing.'));
+    const A = addLists(), groups = L.kind === 'fx' ? [['Effects', A.addFx]] : [['Text', A.addText], ['Pictures and lists', A.addPic], ['Boxes and graphics', A.addBox], ['Viral elements', A.addVir]];
+    groups.forEach(([name, list]) => { rbox.appendChild(el('h4', null, name)); const box = el('div', 'opts'); list.forEach(([label, mk]) => { const b = el('button', 'pill', label); b.onclick = () => replaceLayer(L, mk); box.appendChild(b); }); rbox.appendChild(box); });
+  };
   if (L.kind === 'text') {
     const ta = el('textarea'); ta.value = L.text; ta.oninput = () => { L.text = ta.value; }; sh.appendChild(ta);
     sh.appendChild(el('h4', null, 'Text style'));
     const sb = el('div', 'opts'); sh.appendChild(sb);
-    pills(sb, [['big', 'Big bold'], ['outline', 'Hollow'], ['serif', 'Elegant'], ['pill', 'Box'], ['tag', 'Label'], ['counter', 'Counter'], ['glow', 'Glow'], ['neon', 'Neon'], ['sticker', 'Sticker'], ['marker', 'Marker']], L.st, v => { L.st = v; });
+    pills(sb, [['big', 'Big bold'], ['outline', 'Hollow'], ['serif', 'Elegant'], ['pill', 'Box'], ['tag', 'Label'], ['counter', 'Counter'], ['glow', 'Glow'], ['neon', 'Neon'], ['sticker', 'Sticker'], ['marker', 'Marker'], ['ransom', 'Paper letters'], ['mono', 'Typewriter'], ['head', 'Headline'], ['cap', 'Outlined caption']], L.st, v => { L.st = v; });
     sh.appendChild(el('h4', null, 'Text colour')); sh.appendChild(colorRow(L.color, c => { L.color = c || '#fff'; }));
     sh.appendChild(el('h4', null, 'Box, shadow or marker colour')); sh.appendChild(colorRow(L.fill, c => { L.fill = c; }, true));
-    if (L.anim === 'words' || L.anim === 'karaoke') {
-      sh.appendChild(rangeRow('Time per word', .05, 1, .01, L.gap || (L.anim === 'karaoke' ? .32 : .16), v => v.toFixed(2) + ' s', v => { L.gap = v; }));
+    if (L.anim === 'words' || L.anim === 'karaoke' || L.anim === 'reveal') {
+      sh.appendChild(rangeRow('Time per word', .05, 1, .01, L.gap || (L.anim === 'karaoke' ? .32 : L.anim === 'reveal' ? .28 : .16), v => v.toFixed(2) + ' s', v => { L.gap = v; }));
       if (L.anim === 'karaoke') { sh.appendChild(el('h4', null, 'Highlight colour')); sh.appendChild(colorRow(L.hi || '#ffd166', c => { L.hi = c || '#ffd166'; })); }
     }
   }
@@ -1830,7 +2372,39 @@ function renderEdit() {
     sh.appendChild(el('h4', null, 'Text colour')); sh.appendChild(colorRow(L.color, c => { L.color = c || '#fff'; }));
     sh.appendChild(el('h4', null, 'Glass tint')); sh.appendChild(colorRow(L.fill, c => { L.fill = c; }, true));
   }
+  if (L.kind === 'code') {
+    textBox(sh, 'Code (it types itself out)', L.text, v => { L.text = v; }); textBox(sh, 'File name at the top', L.file, v => { L.file = v; }, 1);
+    sh.appendChild(el('h4', null, 'Cursor colour')); sh.appendChild(colorRow(L.color || '#f5c2e7', c => { L.color = c || '#f5c2e7'; }));
+  }
+  if (L.kind === 'ui') {
+    textBox(sh, 'Words at the top of the window', L.text, v => { L.text = v; }, 1);
+    sh.appendChild(el('h4', null, 'Glow colour')); sh.appendChild(colorRow(L.fill || '#2ef2c8', c => { L.fill = c || '#2ef2c8'; }));
+    sh.appendChild(rangeRow('3D tilt', -35, 35, 1, L.tilt || 0, v => v + '°', v => { L.tilt = v; }));
+  }
+  if (L.kind === 'cards') {
+    const mb = el('div', 'opts'); sh.appendChild(mb); pills(mb, [['row', 'In a row'], ['float', 'Scattered around']], L.mode || 'row', v => { L.mode = v; renderEdit(); });
+    if (L.mode === 'float') { sh.appendChild(el('p', 'note', 'Some cards show your video, the others show drawings.')); sh.appendChild(rangeRow('Number of cards', 2, 8, 1, L.n || 6, v => String(v), v => { L.n = v; })); }
+    else { sh.appendChild(el('h4', null, 'Drawing on each card (tap to add or take away)')); const ab = el('div', 'opts'); sh.appendChild(ab);
+      const items = L.items || (L.items = ['bulb', 'chip', 'play', 'pin']);
+      ART_NAMES.forEach(([v, lab]) => { const b = el('button', 'pill', lab); b.setAttribute('aria-pressed', items.includes(v)); b.onclick = () => { const i = items.indexOf(v); if (i >= 0) { if (items.length > 1) items.splice(i, 1); } else if (items.length < 6) items.push(v); else toast('Up to 6 cards.'); b.setAttribute('aria-pressed', items.includes(v)); }; ab.appendChild(b); }); }
+    sh.appendChild(rangeRow('Time between cards', .05, 1, .01, L.gap || .22, v => v.toFixed(2) + ' s', v => { L.gap = v; }));
+  }
+  if (L.kind === 'duo') {
+    sh.appendChild(el('p', 'note', 'Both sides show your video. The right one gets the edited look.'));
+    textBox(sh, 'Left label', L.a, v => { L.a = v; }, 1); textBox(sh, 'Right label', L.b, v => { L.b = v; }, 1);
+    sh.appendChild(el('h4', null, 'Right label colour')); sh.appendChild(colorRow(L.fill || '#ffd166', c => { L.fill = c || '#ffd166'; }));
+  }
+  if (L.kind === 'vir') {
+    const d = VIRAL_BY[L.v];
+    if (d && d[2]) textBox(sh, L.v === 'followers' ? 'Count up to' : 'Words', L.text, v => { L.text = v; }, 1);
+    if (L.v === 'notify') textBox(sh, 'Small line', L.sub || 'Tap to see who it is', v => { L.sub = v; }, 1);
+    sh.appendChild(el('h4', null, 'Colour')); sh.appendChild(colorRow(L.fill, c => { L.fill = c || (d ? d[3] : '#ffffff'); }));
+    if (L.v === 'watch' || L.v === 'followers') sh.appendChild(rangeRow(L.v === 'watch' ? 'Time to fill' : 'Time to count', .5, 15, .1, L.len || (L.v === 'watch' ? 6 : 2), v => v.toFixed(1) + ' s', v => { L.len = v; }));
+    sh.appendChild(el('h4', null, 'Swap to another viral element')); const vb = el('div', 'opts'); sh.appendChild(vb);
+    pills(vb, VIRAL.map(x => [x[0], x[1]]), L.v, v => { const n = VIRAL_BY[v]; L.v = v; L.text = n[2]; L.fill = n[3]; L.label = n[1]; renderEdit(); });
+  }
   if (L.kind === 'bar') {
+    const bs = el('div', 'opts'); sh.appendChild(bs); pills(bs, [['box', 'Box'], ['slim', 'Slim pill']], L.st || 'box', v => { L.st = v; });
     textBox(sh, 'Words', L.text, v => { L.text = v; }, 1); textBox(sh, 'Words when full (leave empty to keep)', L.done, v => { L.done = v; }, 1);
     sh.appendChild(rangeRow('Fills up to', 5, 100, 1, L.to == null ? 100 : L.to, v => v + '%', v => { L.to = v; }));
     sh.appendChild(rangeRow('Time to fill', .3, 8, .1, L.len || 2.2, v => v.toFixed(1) + ' s', v => { L.len = v; }));
@@ -1881,7 +2455,10 @@ function renderEdit() {
       sh.appendChild(rangeRow('Line stops at', .1, .9, .01, L.pos == null ? .5 : L.pos, v => Math.round(v * 100) + '%', v => { L.pos = v; }));
     }
     sh.appendChild(rangeRow(L.fx === 'sparkle' ? 'Size' : L.fx === 'wall' ? 'Rows' : 'Amount', .2, 2.5, .05, L.size || 1, v => Math.round(v * 100) + '%', v => { L.size = v; }));
-    sh.appendChild(rangeRow('Speed', .2, 3, .05, L.speed || 1, v => v.toFixed(2) + '×', v => { L.speed = v; }));
+    sh.appendChild(el('h4', null, 'Speed')); const spb = el('div', 'opts'); sh.appendChild(spb);
+    pills(spb, SPEEDS, L.speed || 1, v => { L.speed = v; });
+    sh.appendChild(el('h4', null, 'Stays on screen')); const dub = el('div', 'opts'); sh.appendChild(dub);
+    pills(dub, STAYS, L.dur || 0, v => { L.dur = v; });
     if (L.fx === 'lights') sh.appendChild(rangeRow('Height', 0, .9, .01, L.y || .03, v => Math.round(v * 100) + '%', v => { L.y = v; }));
     if (L.fx === 'hearts') sh.appendChild(rangeRow('Across', 0, 1, .01, L.x == null ? .82 : L.x, v => Math.round(v * 100) + '%', v => { L.x = v; }));
     if (['sparkle', 'confetti', 'mag', 'split', 'wall'].includes(L.fx)) sh.appendChild(rangeRow('Starts at', 0, sc.dur, .05, L.at || 0, v => v.toFixed(2) + ' s', v => { L.at = v; }));
@@ -1892,7 +2469,10 @@ function renderEdit() {
     sh.appendChild(el('h4', null, 'Movement after')); const lb = el('div', 'opts'); sh.appendChild(lb);
     pills(lb, LOOPS, L.loop || 'none', v => { L.loop = v; });
     sh.appendChild(rangeRow('Size', .3, 2.5, .05, L.size || 1, v => Math.round(v * 100) + '%', v => { L.size = v; }));
-    sh.appendChild(rangeRow('Speed', .25, 3, .05, L.speed || 1, v => v.toFixed(2) + '×', v => { L.speed = v; }));
+    sh.appendChild(el('h4', null, 'Speed')); const spb = el('div', 'opts'); sh.appendChild(spb);
+    pills(spb, SPEEDS, L.speed || 1, v => { L.speed = v; replay(L); });
+    sh.appendChild(el('h4', null, 'Stays on screen')); const dub = el('div', 'opts'); sh.appendChild(dub);
+    pills(dub, STAYS, L.dur || 0, v => { L.dur = v; });
     sh.appendChild(rangeRow('Starts at', 0, sc.dur, .05, L.at || 0, v => v.toFixed(2) + ' s', v => { L.at = v; }));
     sh.appendChild(rangeRow('Turn', -30, 30, 1, L.rot || 0, v => v + '°', v => { L.rot = v; }));
     sh.appendChild(rangeRow('Across', 0, 1, .01, L.x, v => Math.round(v * 100) + '%', v => { L.x = v; }));
@@ -1901,8 +2481,7 @@ function renderEdit() {
   const r = el('div', 'row');
   const rp = el('button', 'btn', 'Play it again'); rp.onclick = () => replay(L);
   const dp = el('button', 'btn', 'Duplicate'); dp.onclick = () => { const c = JSON.parse(JSON.stringify(L, (k, v) => IMGK.includes(k) ? undefined : v)); c.id = nid(); IMGK.forEach(k => { if (L[k]) c[k] = L[k]; }); if (c.y != null) c.y = clamp(c.y + .06); c.label = (L.label || 'Box') + ' copy'; sc.layers.push(c); select(c); toast('Copied. Drag it where you want it.'); };
-  const dl = el('button', 'btn bad', 'Delete'); dl.onclick = () => { sc.layers.splice(sc.layers.indexOf(L), 1); S.sel = null; renderEdit(); };
-  r.append(rp, dp, dl); sh.appendChild(r);
+  r.append(rp, dp); sh.appendChild(r);
   const r2 = el('div', 'row');
   const fr = el('button', 'btn', 'Bring to front'); fr.onclick = () => { sc.layers.splice(sc.layers.indexOf(L), 1); sc.layers.push(L); toast('Now in front of everything.'); };
   const bk = el('button', 'btn', 'Send to back'); bk.onclick = () => { sc.layers.splice(sc.layers.indexOf(L), 1); sc.layers.unshift(L); toast('Now behind everything.'); };
@@ -1929,8 +2508,9 @@ function addLayer(L) {
   select(L, true);
   if (L.kind === 'fx') toast('Added. To change it later, open Scene and tap it in the list.', 3200);
 }
-function renderAdd() {
-  pillsAdd($('addText'), [
+function addLists() {
+  return {
+  addText: [
     ['Big title', () => ({ kind: 'text', st: 'big', text: 'BIG TITLE', x: .5, y: .5, size: 1, color: '#ffffff', fill: '#d62828', at: .1, anim: 'zoom', loop: 'none', label: 'Big title' })],
     ['Elegant line', () => ({ kind: 'text', st: 'serif', text: 'your words here', x: .5, y: .5, size: 1, color: '#ffffff', at: .1, anim: 'rise', loop: 'float', label: 'Elegant line' })],
     ['Box caption', () => ({ kind: 'text', st: 'pill', text: 'Your caption', x: .5, y: .62, size: 1, color: '#111111', fill: '#ffffff', at: .1, anim: 'pop', loop: 'none', label: 'Box caption' })],
@@ -1943,9 +2523,14 @@ function renderAdd() {
     ['Neon sign', () => ({ kind: 'text', st: 'neon', text: 'open late', x: .5, y: .3, size: 1, color: '#ff3ec8', at: .1, anim: 'flip', loop: 'none', label: 'Neon text' })],
     ['Sticker text', () => ({ kind: 'text', st: 'sticker', text: 'POV: you found it', x: .5, y: .3, size: 1, color: '#111111', fill: '#ffffff', rot: -4, at: .1, anim: 'pop', loop: 'none', label: 'Sticker text' })],
     ['Marker highlight', () => ({ kind: 'text', st: 'marker', text: 'the important part', x: .5, y: .5, size: 1, color: '#111111', fill: '#ffd166', at: .1, anim: 'rise', loop: 'none', label: 'Marker text' })],
+    ['Paper letters', () => ({ kind: 'text', st: 'ransom', text: 'PAPER CUT', x: .5, y: .15, size: 1, color: '#111111', at: .1, anim: 'fade', loop: 'none', label: 'Paper letters' })],
+    ['Typewriter words', () => ({ kind: 'text', st: 'mono', text: 'for free', x: .5, y: .5, size: 1, color: '#ffffff', at: .1, anim: 'type', loop: 'none', label: 'Typewriter words' })],
+    ['Headline', () => ({ kind: 'text', st: 'head', text: 'How I edit my videos', x: .5, y: .12, size: 1, color: '#ffffff', at: .1, anim: 'rise', loop: 'none', label: 'Headline' })],
+    ['Caption, words light up', () => ({ kind: 'text', st: 'pill', text: 'popping into place?', x: .5, y: .62, size: .85, color: '#ffffff', fill: 'rgba(18,18,22,.86)', at: .1, anim: 'reveal', gap: .26, loop: 'none', label: 'Caption' })],
+    ['Outlined caption', () => ({ kind: 'text', st: 'cap', text: 'so here is the trick', x: .5, y: .76, size: .85, color: '#ffffff', fill: '#000000', at: .1, anim: 'reveal', gap: .22, loop: 'none', label: 'Caption' })],
     ['Glitch title', () => ({ kind: 'text', st: 'big', text: 'BREAKING', x: .5, y: .3, size: 1, color: '#ffffff', fill: null, at: .1, anim: 'glitch', loop: 'glitch', label: 'Glitch title' })]
-  ]);
-  pillsAdd($('addPic'), [
+  ],
+  addPic: [
     ['Photo print', () => ({ kind: 'pic', art: 'bauble', frame: 'polaroid', x: .5, y: .45, w: .55, rot: 4, size: 1, at: .1, anim: 'drop', loop: 'sway', label: 'Picture' })],
     ['Picture, no frame', () => ({ kind: 'pic', art: 'gift', frame: 'none', x: .5, y: .45, w: .4, rot: 0, size: 1, at: .1, anim: 'pop', loop: 'bounce', label: 'Picture' })],
     ['Checklist', () => ({ kind: 'list', items: ['First thing', 'Second thing', 'Third thing'], x: .5, y: .6, w: .82, size: 1, color: '#ffffff', fill: '#2ecc71', at: .3, gap: .45, anim: 'rise', loop: 'none', label: 'Checklist' })],
@@ -1953,17 +2538,25 @@ function renderAdd() {
     ['Your video in a phone', () => ({ kind: 'media', frame: 'phone', x: .5, y: .45, w: .55, h: .58, rot: 0, size: 1, at: 0, anim: 'rise', loop: 'none', label: 'Your video (phone)' })],
     ['Paper cutout picture', () => ({ kind: 'pic', art: 'gift', frame: 'cutout', x: .5, y: .42, w: .5, ar: 1.15, rot: -6, size: 1, at: .1, anim: 'stamp', loop: 'sway', label: 'Paper cutout' })],
     ['Your video breaking out of a frame', () => ({ kind: 'media', frame: 'break', x: .5, y: .45, w: .64, h: .36, rot: -3, size: 1, at: 0, anim: 'pop', loop: 'float', label: 'Your video (frame break)' })]
-  ]);
-  pillsAdd($('addBox'), [
+  ],
+  addBox: [
     ['Chat bubbles', () => ({ kind: 'chat', mode: 'stack', items: ['Did you see this?', 'No, send it!', 'Sending now'], x: .5, y: .5, w: .84, size: 1, fill: '#0a84ff', left: '#e9e9eb', gap: .8, at: 0, anim: 'fade', loop: 'none', label: 'Chat bubbles' })],
     ['Chat going round', () => ({ kind: 'chat', mode: 'orbit', items: ['so good', 'how?!', 'need this', 'wow', 'teach me'], x: .5, y: .45, w: .84, size: 1, fill: '#0a84ff', left: '#ffffff', gap: .3, at: 0, anim: 'fade', loop: 'none', label: 'Chat going round' })],
     ['Two logos linked', () => ({ kind: 'link', a: 'YOU', b: 'BRAND', mid: '\u00d7', c1: '#ffffff', c2: '#d62828', fill: '#ffd166', x: .5, y: .4, w: .82, size: 1, at: .1, anim: 'fade', loop: 'none', label: 'Two logos linked' })],
     ['Glass card', () => ({ kind: 'glass', text: 'Your title', sub: 'A short line that explains it.', x: .5, y: .5, w: .8, size: 1, color: '#ffffff', at: .1, anim: 'rise', loop: 'float', label: 'Glass card' })],
     ['Progress bar', () => ({ kind: 'bar', text: 'LOADING', done: 'DONE', to: 100, len: 2.2, x: .5, y: .55, w: .72, size: 1, fill: '#34d27b', color: '#ffffff', at: .2, anim: 'pop', loop: 'none', label: 'Progress bar' })],
     ['Reel pile', () => ({ kind: 'pile', n: 5, gap: .3, x: .5, y: .5, size: 1, at: .1, anim: 'fade', loop: 'none', label: 'Reel pile' })],
+    ['Code card', () => ({ kind: 'code', file: 'index.html', text: '<h1>Hello</h1>\n<p>Made with Umacut</p>', x: .5, y: .3, w: .86, size: 1, at: .1, anim: 'rise', loop: 'none', label: 'Code card' })],
+    ['Slim rendering bar', () => ({ kind: 'bar', st: 'slim', text: 'RENDERING', to: 100, len: 3, frames: 900, x: .5, y: .45, w: .84, size: 1, fill: '#ff3b3b', color: '#ffffff', at: .2, anim: 'pop', loop: 'none', label: 'Rendering bar' })],
+    ['Glowing app window', () => ({ kind: 'ui', text: 'welcome back', x: .5, y: .3, w: .72, size: 1, fill: '#2ef2c8', tilt: 0, at: .1, anim: 'zoom', loop: 'none', label: 'Glow window' })],
+    ['3D tilted screen', () => ({ kind: 'ui', text: 'Design without limits', x: .5, y: .35, w: .82, ar: .66, size: 1, fill: '#a78bfa', tilt: 22, at: .1, anim: 'slideR', loop: 'none', label: 'Tilted screen' })],
+    ['Cards popping in', () => ({ kind: 'cards', items: ['bulb', 'chip', 'play', 'pin'], x: .5, y: .2, w: .94, size: 1, gap: .22, at: .1, anim: 'fade', loop: 'none', label: 'Card row' })],
+    ['Floating screenshot cards', () => ({ kind: 'cards', mode: 'float', n: 6, x: .5, y: .3, w: .95, size: 1, gap: .18, at: .1, anim: 'fade', loop: 'none', label: 'Floating cards' })],
+    ['Raw and edited side by side', () => ({ kind: 'duo', a: 'RAW', b: 'EDITED', fill: '#ffd166', x: .5, y: .5, w: .92, size: 1, at: .1, anim: 'fade', loop: 'none', label: 'Raw and edited' })],
     ['Follow button', () => ({ kind: 'follow', text: 'Follow', done: 'Following', x: .5, y: .82, size: 1, fill: '#fe2c55', at: .3, anim: 'pop', loop: 'none', label: 'Follow button' })]
-  ]);
-  pillsAdd($('addFx'), [
+  ],
+  addVir: VIRAL.map(d => [d[1], () => viralLayer(d[0], { y: .45 })]),
+  addFx: [
     ['Snow', () => ({ kind: 'fx', fx: 'snow', size: 1, speed: 1, label: 'Snow' })],
     ['String lights', () => ({ kind: 'fx', fx: 'lights', y: .03, size: 1, speed: 1, label: 'String lights' })],
     ['Sparkles', () => ({ kind: 'fx', fx: 'sparkle', x: .5, y: .45, size: 1, speed: 1, at: .2, label: 'Sparkles' })],
@@ -1974,7 +2567,17 @@ function renderAdd() {
     ['Headline wall', () => ({ kind: 'fx', fx: 'wall', text: 'GO VIRAL', size: 1, speed: 1, op: .25, color: '#ffffff', at: 0, label: 'Headline wall', back: true })],
     ['Magazine cover', () => ({ kind: 'fx', fx: 'mag', text: 'MY MAGAZINE', sub: 'ISSUE 01 \u00b7 DECEMBER 2026', items: ['Big news you need', 'Three tips inside', 'Best of the year'], color: '#d62828', fill: '#ffd166', size: 1, speed: 1, at: .1, label: 'Magazine cover' })],
     ['Before and after', () => ({ kind: 'fx', fx: 'split', a: 'BEFORE', b: 'AFTER', pos: .5, size: 1, speed: 1, at: .2, label: 'Before and after' })]
-  ]);
+  ]
+  };
+}
+function renderAdd() { const A = addLists(); ['addText', 'addPic', 'addBox', 'addVir', 'addFx'].forEach(k => pillsAdd($(k), A[k])); }
+// swap a box for another kind, keeping where and when it shows
+function replaceLayer(L, mk) {
+  const sc = S.scenes[S.scene], i = sc.layers.indexOf(L); if (i < 0) return;
+  const N = prepare(mk()); delete N.back;
+  if (N.kind !== 'fx') { N.x = L.x; N.y = L.y; }
+  N.at = L.at || 0; if (L.dur) N.dur = L.dur; if (L.speed) N.speed = L.speed;
+  sc.layers[i] = N; S.sel = N; renderEdit(); toast('Replaced. Tap it to change the words or colours.');
 }
 function pillsAdd(box, list) { box.innerHTML = ''; list.forEach(([label, mk]) => { const b = el('button', 'pill', '+ ' + label); b.onclick = () => addLayer(mk()); box.appendChild(b); }); }
 
@@ -2238,6 +2841,7 @@ $('back').onclick = () => { $('done').hidden = true; };
 renderAdd();
 const want = TEMPLATES.find(T => '#' + T.id === location.hash) || TEMPLATES[0];
 loadTemplate(want);
+if (location.hash === '#add=viral') setTimeout(() => { show('add'); const h = $('addVirH'); if (h && h.scrollIntoView) h.scrollIntoView({ block: 'start' }); }, 300);
 const sImg = new Image(); sImg.onload = () => { S.sample = sImg; }; sImg.src = '/samples/person.jpg';
 fitCanvas();
 Promise.all([document.fonts.load('100px Anton'), document.fonts.load('800 60px "Bricolage Grotesque"'), document.fonts.load('italic 900 60px "Playfair Display"')]).catch(() => {});
