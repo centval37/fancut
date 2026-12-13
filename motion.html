@@ -2918,7 +2918,7 @@ function hubLoop(now) {
 }
 function openHub() {
   if (!HUB.cells.length) renderHub();
-  $('hub').hidden = false; setPlaying(false); closeSheets();
+  $('hub').hidden = false; HUB.openedAt = Date.now(); setPlaying(false); closeSheets();
   if (HUB.io) HUB.io.disconnect();
   if (typeof IntersectionObserver === 'function') {
     HUB.io = new IntersectionObserver(es => es.forEach(e => { const c = HUB.cells.find(x => x.cv === e.target); if (c) { c.vis = e.isIntersecting; if (!c.vis) c.start = null; } }), { root: $('hub'), rootMargin: '60px' });
@@ -2937,7 +2937,11 @@ loadTemplate(want);
 const fromHub = !location.hash || location.hash === '#hub';
 if (fromHub) openHub();
 // the editor's back arrow returns to the Motion videos screen
-const backA = document.querySelector && document.querySelector('#app .top a.tb'); if (backA) backA.onclick = e => { if (!$('hub').hidden) return; e.preventDefault(); history.replaceState(null, '', '#hub'); openHub(); };
+const backA = document.querySelector && document.querySelector('#app .top a.tb');
+if (backA) { backA.setAttribute('href', '#hub'); backA.onclick = e => { e.preventDefault(); e.stopPropagation(); history.replaceState(null, '', '#hub'); openHub(); }; }
+const hubBack = document.querySelector && document.querySelector('#hub .hb-top a.tb');
+if (hubBack) hubBack.onclick = e => { if (Date.now() - (HUB.openedAt || 0) < 600) e.preventDefault(); };
+if (typeof addEventListener === 'function') addEventListener('hashchange', () => { if (location.hash === '#hub' && $('hub').hidden) openHub(); });
 if (location.hash === '#add=viral') setTimeout(() => { show('add'); const h = $('addVirH'); if (h && h.scrollIntoView) h.scrollIntoView({ block: 'start' }); }, 300);
 const sImg = new Image(); sImg.onload = () => { S.sample = sImg; }; sImg.src = '/samples/person.jpg';
 fitCanvas();
