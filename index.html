@@ -1204,6 +1204,7 @@ const IC={quiet:'<path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6M16 9l6 6"/>'
   flt:'<circle cx="9" cy="9" r="5"/><circle cx="15" cy="9" r="5"/><circle cx="12" cy="15" r="5"/>',
   adj:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   ratio:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v3M15 18v3"/>',
+  motion:'<rect x="3" y="6" width="15" height="13" rx="2.5"/><path d="M9 10v5l4-2.5z"/><path d="M20 2.5v4M18 4.5h4"/>',
   bg:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="8.5" r="1.5"/>',
   speed:'<path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="M12 13l4-4"/><circle cx="12" cy="13" r="1"/>',
   vol:'<path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7"/>',
@@ -1242,7 +1243,7 @@ const tb=(id,label,icon,acc,dis)=>`<button class="tool${acc?' acc':''}" data-act
 const curMain=()=>mains().find(i=>activeAt(i,E.t))||mains()[mains().length-1];
 function renderTools(){
   const it=byId(E.sel);let h='';
-  if(!it){h=[['editc','Edit','split'],['addAu','Audio','au'],['addText','Text','text'],['ratio','Aspect ratio','ratio'],['capt','Auto captions','cc'],['stk','Stickers','stk'],['pfx','Effects','fx'],['addOv','Overlay','ov'],['pflt','Filters','flt'],['padj','Adjust','adj'],['bg','Background','bg'],['sfx','Sounds','sfx'],['voice','Voiceover','mic'],['addClip','Add clip','clip']].map(x=>tb(...x)).join('')}
+  if(!it){h=[['editc','Edit','split'],['addAu','Audio','au'],['addText','Text','text'],['ratio','Aspect ratio','ratio'],['motion','Motion video','motion'],['capt','Auto captions','cc'],['stk','Stickers','stk'],['pfx','Effects','fx'],['addOv','Overlay','ov'],['pflt','Filters','flt'],['padj','Adjust','adj'],['bg','Background','bg'],['sfx','Sounds','sfx'],['voice','Voiceover','mic'],['addClip','Add clip','clip']].map(x=>tb(...x)).join('')}
   else{const can=activeAt(it,E.t)&&E.t-it.start>0.1&&it.start+it.dur-E.t>0.1,v=it.kind==='video',ms=mains();
     h=`<button class="tb-back" data-act="desel" aria-label="Back">${svg(IC.back,20)}</button>`;
     if(it.track==='main')h+=tb('split','Split','split',0,!can)+(v?tb('pspeed','Speed','speed')+tb('pvol','Volume','vol'):tb('pdur','Duration','dur'))+tb('del','Delete','del')+(ms.indexOf(it)>0?tb('trans','Transition','anim'):'')+tb('panim','Animations','anim')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+tb('pvq','Video quality','vq')+tb('pfx','Effects','fx')+tb('pcrop','Crop','crop')+tb('pmask','Mask','mask')+tb('pop','Opacity','op')+tb('dup','Duplicate','dup')+tb('rep','Replace','rep')+(v?tb('freeze','Freeze','freeze',0,!can)+tb('acut','Auto cut','split')+tb('scut','Cut silence','quiet'):'')+tb('mvL','Move left','left',0,ms[0]===it)+tb('mvR','Move right','right',0,ms[ms.length-1]===it);
@@ -1263,6 +1264,7 @@ function act(a){
   else if(a==='stk')openStickers();
   else if(a==='editc')selectMain();
   else if(a==='ratio')openPanel([['ratio','Aspect ratio']],'ratio',null);
+  else if(a==='motion')openMotion();
   else if(a==='ocrop'&&it)openCropper(it);
   else if(a==='oanim'&&it)openPanel([['ovIn','Way in'],['ovLoop','Loop']],'ovIn',it);
   else if(a==='trans'&&it)openPanel([['animIn','Transition']],'animIn',it);
@@ -1782,8 +1784,11 @@ $('expBtn').onclick=()=>{if(!E.items.length)return;pause();const sh=$('sheet');s
 
 setCanvasSize();renderTools();updBtns();
 if(window.ResizeObserver)new ResizeObserver(()=>{if(!$('edit').hidden)fitCanvas()}).observe($('pv'));
-let restored=false;
-async function openEditor(){if(restored)return;restored=true;await DB.open();if(!E.items.length)await restoreProject()}
+let restored=false,openP=null;
+function openEditor(){if(openP)return openP;if(restored)return Promise.resolve();restored=true;return openP=(async()=>{await DB.open();if(!E.items.length)await restoreProject()})()}
+/* Motion video: keep this project, pick or make a motion video, and it comes back as a clip at the end */
+function openMotion(){if(E.items.length)saveProject();try{sessionStorage.setItem('umaFromEd',String(Date.now()))}catch(e){}
+  toast('Opening Motion videos…');setTimeout(()=>{location.href='/motion.html?from=editor'},500)}
 
 /* ---------- Get the audio ---------- */
 let actx2=null,buf=null,asrc=null,aName='audio';
@@ -1816,15 +1821,21 @@ $('export').onclick=async()=>{
   $('status').textContent=doneMsg[await deliver(new Blob(parts,{type:'audio/mpeg'}),aName+'.mp3')]||'Done.';$('export').disabled=false;
 };
 
+/* Back from Motion videos without a new video: open the same project again */
+(function(){if(location.hash!=='#editor')return;document.documentElement.dataset.side='edit';history.replaceState(null,'','/');
+  try{sessionStorage.removeItem('umaFromEd')}catch(e){}setTimeout(()=>go('edit'),0)})();
 /* Hand-off from the Camera: open the clip straight in the editor */
 (async function(){if(location.hash!=='#handoff')return;document.documentElement.dataset.side='edit';
   try{const db=await new Promise((res,rej)=>{const r=indexedDB.open('umacut-handoff',1);r.onupgradeneeded=()=>r.result.createObjectStore('q');r.onsuccess=()=>res(r.result);r.onerror=rej});
     let items=await new Promise(res=>{const q=db.transaction('q').objectStore('q').get('pending');q.onsuccess=()=>res(q.result)});let wantVoice=false;
     if(items&&!Array.isArray(items)&&items.items){wantVoice=!!items.voice;items=items.items}
     history.replaceState(null,'','/');if(!items||!items.length)return;
-    go('edit');await new Promise(r=>setTimeout(r,500));
+    go('edit');await new Promise(r=>setTimeout(r,500));try{await openEditor()}catch(e){}
+    let fromMotion=false;try{fromMotion=!!sessionStorage.getItem('umaFromEd');sessionStorage.removeItem('umaFromEd')}catch(e){}
     const mv=items.filter(i=>i.as!=='audio'),au=items.filter(i=>i.as==='audio');
+    const had=mains().length;
     if(mv.length)await addMainFiles(mv.map(i=>new File([i.blob],i.name,{type:i.type})));
+    if(mv.length&&had){const nw=mains()[had];if(nw){E.t=nw.start+0.01;scrollToT(E.t);syncMedia(false);draw()}if(fromMotion)setTimeout(()=>toast('Motion video added after your last clip'),900)}
     for(const a of au){await addAudio(new File([a.blob],a.name+'.wav',{type:a.type}),a.name,0);if(a.mute){E.muteMain=true;try{renderTimeline();draw()}catch(e){}}}
     if(au.length)toast(mv.length?'Voice added · original muted':'Voice added');
     if(wantVoice){mains().forEach((it,i)=>{if(i)it.tr=['slide','zoom','wipe'][i%3]});try{renderTimeline();draw()}catch(e){}toast('Story ready · add your voice-over');setTimeout(()=>{try{openVoice()}catch(e){}},700)}

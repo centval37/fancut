@@ -33,43 +33,50 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 #c{touch-action:none;box-shadow:0 6px 30px rgba(0,0,0,.5);background:#000;border-radius:10px}
 .hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(0,0,0,.65);padding:5px 11px;border-radius:999px;font-size:12px;color:#cfd8d3;white-space:nowrap;pointer-events:none}
 .chipbar{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:rgba(0,0,0,.78);border:1px solid var(--ln);padding:7px 12px;border-radius:999px;font-size:13px;white-space:nowrap;z-index:3}
-.transport{order:2;display:flex;align-items:center;gap:10px;padding:6px 12px}
-.transport button{width:38px;height:38px;border-radius:50%;background:var(--pn);border:1px solid var(--ln);display:grid;place-items:center;flex:none}
-.transport svg{width:18px;height:18px;fill:currentColor}
-.transport input{flex:1}
-.transport span{font-size:12.5px;color:var(--fg);font-variant-numeric:tabular-nums;min-width:74px;text-align:left}
-.transport .tlsp{flex:1;min-width:0}
-.transport .tlz{width:34px;height:34px;border-radius:10px;font-size:20px;font-weight:600;line-height:1;color:var(--fg)}
-/* the timeline: the green line in the middle is "now" */
-.tl{order:2;position:relative;flex:none;border-top:1px solid var(--ln);background:#0c0f0d}
-.tlview{overflow:auto;max-height:min(34vh,250px);scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.transport{order:2;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:2px 10px}
+.transport #play{width:44px;height:40px;border:0;background:none;color:var(--fg);display:grid;place-items:center}
+.transport svg{width:22px;height:22px;fill:currentColor}
+.transport .trr{display:flex;gap:2px;justify-content:flex-end}
+.transport .tlz{width:38px;height:38px;border-radius:10px;font-size:22px;font-weight:500;line-height:1;color:var(--fg);background:none;border:0}
+/* the timeline, the same as the main editor: the white line in the middle is "now" */
+.tl{order:2;position:relative;flex:none;height:min(236px,31vh);overflow:hidden;background:#0d0c0b}
+.sheeton .tl{height:118px}
+.tlview{height:100%;overflow:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x pan-y}
 .tlview::-webkit-scrollbar{display:none}
-.sheeton .tlview{max-height:104px}
 .tlinner{position:relative}
-.tlph{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--g);pointer-events:none;z-index:4;box-shadow:0 0 6px rgba(52,210,123,.6)}
-.tlph::before{content:"";position:absolute;left:-5px;top:0;border:6px solid transparent;border-top-color:var(--g)}
-.tlr{position:absolute;top:3px;font-size:10.5px;color:var(--mu);transform:translateX(-50%);font-variant-numeric:tabular-nums;pointer-events:none}
-.tld{position:absolute;top:9px;width:3px;height:3px;margin-left:-1.5px;border-radius:50%;background:#3a443e;pointer-events:none}
-.tlsc{position:absolute;border-radius:9px;border:1px solid #2c3530;background:#1a201c;background-size:auto 100%;background-repeat:repeat-x;overflow:visible;text-align:left;padding:0;color:#fff}
-.tlsc b,.tlsc span{position:absolute;left:5px;font-size:11px;text-shadow:0 1px 3px #000,0 0 2px #000;white-space:nowrap;overflow:hidden;max-width:calc(100% - 10px);text-overflow:ellipsis;pointer-events:none}
-.tlsc b{top:4px;background:rgba(0,0,0,.55);border-radius:5px;padding:0 5px;text-shadow:none}
-.tlsc span{bottom:4px;font-weight:600}
-.tlsc.sel,.tls.sel{border:2px solid #fff;z-index:3}
-.tls em,.tlsc em{position:absolute;right:4px;top:-17px;font-style:normal;font-size:10.5px;background:#fff;color:#000;border-radius:5px;padding:0 4px;pointer-events:none;font-weight:700}
-.tltr{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:4px;transform:rotate(45deg);background:#0c0f0d;border:2px solid #6b7770;z-index:2;padding:0}
-.tltr::before{content:"";position:absolute;inset:-10px}
-.tltr.on{border-color:var(--g);background:#123d26}
-.tladd{position:absolute;width:36px;height:36px;border-radius:10px;background:var(--pn);border:1px dashed var(--g);color:var(--g);font-size:22px;padding:0}
-.tls{position:absolute;height:24px;border-radius:7px;border:1px solid transparent;padding:0 7px;font-size:11.5px;font-weight:600;color:#fff;text-align:left;overflow:visible;display:flex;align-items:center}
+.tc{position:absolute;left:max(10px,env(safe-area-inset-left,0px));top:4px;z-index:5;font:500 11px ui-monospace,"JetBrains Mono",monospace;color:#8b847b;font-variant-numeric:tabular-nums;pointer-events:none}
+.tc b{color:var(--fg);font-weight:500}
+.tlph{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;pointer-events:none;z-index:6;box-shadow:0 0 4px rgba(0,0,0,.6)}
+.tlhead{position:absolute;left:0;top:0;width:66px;z-index:4;pointer-events:none}
+.tlhead::before{content:"";position:absolute;left:0;top:0;width:66px;height:3000px;background:linear-gradient(90deg,#0d0c0b 80%,rgba(13,12,11,0))}
+.tlhead span{position:absolute;left:8px;width:50px;color:#6f6961;font:500 9px/1.15 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center}
+.tlhead span.on{color:var(--fg)}
+.tlr{position:absolute;top:5px;font:500 10px ui-monospace,"JetBrains Mono",monospace;color:#8b847b;transform:translateX(-50%);font-variant-numeric:tabular-nums;pointer-events:none}
+.tld{position:absolute;top:11px;width:2px;height:2px;margin-left:-1px;border-radius:1px;background:#4a453f;pointer-events:none}
+.tlsc{position:absolute;border-radius:4px;border:0;background:#2d3b48;background-size:auto 100%;background-repeat:repeat-x;background-position:left center;overflow:hidden;text-align:left;padding:0;color:#fff;touch-action:pan-x;user-select:none;-webkit-user-select:none}
+.tlsc em{position:absolute;left:6px;top:4px;z-index:1;font:600 10px ui-monospace,"JetBrains Mono",monospace;font-style:normal;color:#fff;background:rgba(0,0,0,.55);padding:1px 5px;border-radius:4px;pointer-events:none}
+.tlsc span{position:absolute;left:6px;bottom:4px;max-width:calc(100% - 12px);font-size:10.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #000,0 0 2px #000;pointer-events:none}
+.tlsc.sel,.tls.sel{outline:3px solid #fff;outline-offset:-3px;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 14px rgba(255,255,255,.45);z-index:3;overflow:visible}
+.tltr{position:absolute;margin-top:-13px;width:28px;height:26px;border-radius:7px;border:0;background:#fff;color:#111;font:700 13px/1 system-ui;z-index:4;box-shadow:0 1px 6px rgba(0,0,0,.5);padding:0}
+.tltr.on{background:var(--g);color:#03140a}
+.tladd{position:absolute;right:10px;z-index:7;width:44px;height:44px;border-radius:9px;border:0;background:#fff;color:#0d0c0b;font:500 28px/1 system-ui;display:grid;place-items:center;box-shadow:0 2px 10px rgba(0,0,0,.45);padding:0}
+.tls{position:absolute;height:30px;border-radius:4px;border:0;padding:0 8px;font:600 11px system-ui,sans-serif;color:#fff;text-align:left;overflow:hidden;display:flex;align-items:center;user-select:none;-webkit-user-select:none;touch-action:pan-x}
 .tls span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.tls em{position:absolute;right:6px;top:50%;transform:translateY(-50%);font:600 10px ui-monospace,monospace;font-style:normal;background:rgba(0,0,0,.55);color:#fff;border-radius:4px;padding:1px 4px;pointer-events:none}
 .tls.off{opacity:.4}
 .tls.sel{touch-action:none}
-.k-text{background:#7c4dff}.k-pro{background:#2c7be5}.k-fx{background:#b8860b}.k-vir{background:#e0567a}.k-pic{background:#16a08a}.k-other{background:#5d6863}.k-ovl{background:#d9622b}.k-mus{background:#2b6b45}
-.tlh{position:absolute;top:-2px;bottom:-2px;width:16px;background:#fff;border-radius:6px;touch-action:none;z-index:2}
+.tls.k-ovrow{height:34px}
+.k-text{background:#3b3226;color:#ffd9a0}
+.k-pic,.k-vir,.k-ovl{background:#5a3f1d;color:#ffd99a}
+.k-pro{background:#2f2a4a;color:#cfc4ff}
+.k-fx{background:#34284a;color:#dcc8ff}
+.k-mus{background:#183a2c;color:#8fe3b5}
+.k-other{background:#333;color:#ddd}
+.tllane{position:absolute;height:30px;border-radius:4px;background:#1b1917;color:#8b847b;font:500 12px system-ui,sans-serif;display:flex;align-items:center;padding:0 10px;border:0;text-align:left}
+.tlh{position:absolute;top:0;bottom:0;width:16px;background:#fff;touch-action:none;z-index:2}
 .tlh::before{content:"";position:absolute;left:-12px;right:-12px;top:-8px;bottom:-8px}
-.tlh::after{content:"";position:absolute;left:6px;top:30%;bottom:30%;width:2px;border-radius:1px;background:#000}
-.tlh.l{left:-15px;border-radius:6px 2px 2px 6px}.tlh.r{right:-15px;border-radius:2px 6px 6px 2px}
-.tlsc .tlh.r{top:-2px;bottom:-2px}
+.tlh::after{content:"";position:absolute;left:7px;top:32%;bottom:32%;width:2px;border-radius:1px;background:#0d0c0b}
+.tlh.l{left:-14px;border-radius:5px 0 0 5px}.tlh.r{right:-14px;border-radius:0 5px 5px 0}
 .scenes{order:2;display:flex;gap:6px;overflow-x:auto;padding:2px 12px 8px;scrollbar-width:none}
 .scenes::-webkit-scrollbar{display:none}
 .sc{flex:none;padding:7px 11px;border-radius:12px;background:var(--pn);border:1px solid var(--ln);font-size:13px;font-weight:600;white-space:nowrap;color:var(--mu)}
@@ -220,14 +227,17 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
     <div class="hint" id="hint">Tap a box to edit it · drag to move · pinch to resize</div>
   </div>
   <div class="transport">
+    <div class="trl"><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Time" hidden></div>
     <button id="play" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="playIco"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
-    <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Time" hidden>
-    <span id="tm">0:00 / 0:00</span>
-    <span class="tlsp"></span>
-    <button id="tlZo" class="tlz" aria-label="Zoom out">−</button>
-    <button id="tlZi" class="tlz" aria-label="Zoom in">+</button>
+    <div class="trr"><button id="tlZo" class="tlz" aria-label="Zoom out">−</button><button id="tlZi" class="tlz" aria-label="Zoom in">+</button></div>
   </div>
-  <div class="tl" id="tl"><div class="tlview" id="tlView"><div class="tlinner" id="tlInner"></div></div><i class="tlph" aria-hidden="true"></i></div>
+  <div class="tl" id="tl">
+    <span class="tc" id="tm"><b>00:00</b> / 00:00</span>
+    <div class="tlhead" id="tlHead"></div>
+    <div class="tlview" id="tlView"><div class="tlinner" id="tlInner"></div></div>
+    <i class="tlph" aria-hidden="true"></i>
+    <button type="button" class="tladd" id="tlAdd" aria-label="Add a scene from a template">+</button>
+  </div>
   <div class="scenes" id="scenes" hidden></div>
 
   <div class="sheet" id="sh-media" hidden>
@@ -2453,7 +2463,7 @@ function tick(now) {
     const sc = sceneAt(S.t).i;
     if (sc !== S.scene) { S.scene = sc; markScene(); if (!$('sh-scene').hidden) renderSceneSheet(); }
     if (!scrubbing) $('scrub').value = Math.round(S.t / T * 1000);
-    $('tm').textContent = fmt(S.t) + ' / ' + fmt(T);
+    if (!window.tlTick) $('tm').textContent = fmt(S.t) + ' / ' + fmt(T);
     if (window.tlTick) try { tlTick(); } catch (e) { console.error(e); }
   }
   requestAnimationFrame(tick);
@@ -3110,6 +3120,13 @@ $('save').onclick = async () => {
   toast(r === 'photos' ? 'Saved to Photos' : r === 'shared' ? 'Choose "Save Video" to keep it' : r === 'downloaded' ? 'Saved to your Downloads' : 'Not saved');
 };
 function handoff(items) { return new Promise((res, rej) => { const r = indexedDB.open('umacut-handoff', 1); r.onupgradeneeded = () => r.result.createObjectStore('q'); r.onsuccess = () => { const tx = r.result.transaction('q', 'readwrite'); tx.objectStore('q').put(items, 'pending'); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }; r.onerror = () => rej(r.error); }); }
+/* opened from the main editor's Motion video button: the back arrow returns to that project,
+   and the finished video goes straight back into it */
+const FROM_ED = (() => { try { if (/[?&]from=editor\b/.test(location.search)) return true; const t = +sessionStorage.getItem('umaFromEd'); return t > 0 && Date.now() - t < 3 * 3600e3; } catch (e) { return false; } })();
+if (FROM_ED) {
+  document.querySelectorAll('a[href="/"]').forEach(a => { a.href = '/#editor'; });
+  $('toEditor').textContent = 'Add to my video'; $('toEditor').classList.add('pri'); $('save').classList.remove('pri');
+}
 $('toEditor').onclick = async () => {
   if (!S.blob) return;
   try { await handoff([{ blob: S.blob, name: 'template-' + (S.tpl ? S.tpl.id : 'video'), type: S.blob.type }]); location.href = '/#handoff'; }
