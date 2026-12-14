@@ -1,6 +1,14 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>/* ?dbg shows errors on screen, for testing only */
+if (/[?&]dbg\b/.test(location.search)) (function () {
+  var box, add = function (k, a) { try { if (!box) { box = document.createElement('pre'); box.id = 'dbgLog'; box.style.cssText = 'position:fixed;left:0;right:0;top:0;max-height:40vh;overflow:auto;z-index:99999;margin:0;padding:6px;font:11px monospace;background:#300;color:#fdd;white-space:pre-wrap'; document.documentElement.appendChild(box); } box.textContent += k + ': ' + Array.prototype.map.call(a, function (x) { return x && x.stack ? x.stack.split('\n').slice(0, 3).join(' | ') : String(x); }).join(' ') + '\n'; } catch (e) {} };
+  ['error', 'warn'].forEach(function (k) { var o = console[k]; console[k] = function () { add(k, arguments); return o.apply(console, arguments); }; });
+  addEventListener('error', function (e) { add('onerror', [e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno]); }, true);
+  addEventListener('unhandledrejection', function (e) { add('reject', [e.reason]); });
+})();</script>
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <title>Motion videos · Umacut</title>
