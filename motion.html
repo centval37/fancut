@@ -156,6 +156,7 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
 <script src="/motion-pro.js"></script>
 <script src="/motion-pro2.js"></script>
 <script src="/motion-overlay.js"></script>
+<script src="/fx-gl.js"></script>
 </head>
 <body>
 <div id="hub" hidden>
@@ -279,6 +280,9 @@ const E = {
   out: t => 1 - Math.pow(1 - t, 3),
   inOut: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
   back: t => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); },
+  elastic: t => t <= 0 ? 0 : t >= 1 ? 1 : Math.pow(2, -10 * t) * Math.sin((t * 10 - .75) * 2.0944) + 1,
+  spring: t => t >= 1 ? 1 : 1 - Math.exp(-6 * t) * Math.cos(t * 12),
+  smooth: t => t * t * t * (t * (t * 6 - 15) + 10),
   bounce: t => { const n = 7.5625, d = 2.75; if (t < 1 / d) return n * t * t; if (t < 2 / d) return n * (t -= 1.5 / d) * t + .75; if (t < 2.5 / d) return n * (t -= 2.25 / d) * t + .9375; return n * (t -= 2.625 / d) * t + .984375; }
 };
 const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -1040,15 +1044,18 @@ const TEMPLATES = [{
   ]
 }, ...PRO_TEMPLATES, ...PRO2_TEMPLATES, ...TOPIC_TEMPLATES, ...CREATOR_TEMPLATES, ...VIRAL_TEMPLATES];
 
-const ANIMS = [['pop', 'Pop'], ['rise', 'Rise'], ['drop', 'Drop'], ['slideL', 'From left'], ['slideR', 'From right'], ['slideU', 'From below'], ['zoom', 'Zoom'], ['stamp', 'Stamp'], ['flip', 'Flip'], ['spinIn', 'Spin in'], ['glitch', 'Glitch'], ['fade', 'Fade'], ['type', 'Type'], ['words', 'Word by word'], ['karaoke', 'Word highlight'], ['reveal', 'Words light up']];
+const ANIMS = [['pop', 'Pop'], ['rise', 'Rise'], ['drop', 'Drop'], ['slideL', 'From left'], ['slideR', 'From right'], ['slideU', 'From below'], ['zoom', 'Zoom'], ['stamp', 'Stamp'], ['flip', 'Flip'], ['spinIn', 'Spin in'], ['glitch', 'Glitch'], ['fade', 'Fade'], ['spring', 'Spring'], ['elastic', 'Elastic up'], ['swoop', 'Swoop'], ['unfold', 'Unfold'], ['tiltIn', 'Tilt in'], ['shrink', 'Shrink in'], ['type', 'Type'], ['words', 'Word by word'], ['karaoke', 'Word highlight'], ['reveal', 'Words light up']];
 const TEXT_ONLY = ['type', 'words', 'karaoke', 'reveal'];
+const SLOW_IN = ['spring', 'elastic', 'swoop', 'unfold', 'tiltIn', 'shrink'];
 // speed works like a video player: 1x is normal, 2x is twice as fast
 const SPEEDS = [[.25, '0.25x'], [.5, '0.5x'], [.75, '0.75x'], [1, '1x'], [1.5, '1.5x'], [2, '2x'], [3, '3x']];
 const STAYS = [[0, 'Whole scene'], [1, '1 s'], [2, '2 s'], [3, '3 s'], [5, '5 s'], [8, '8 s']];
-const LOOPS = [['none', 'Still'], ['float', 'Float'], ['pulse', 'Pulse'], ['heart', 'Heartbeat'], ['sway', 'Sway'], ['bounce', 'Bounce'], ['shake', 'Shake'], ['spin', 'Spin'], ['blink', 'Blink'], ['glitch', 'Glitch']];
+const LOOPS = [['none', 'Still'], ['float', 'Float'], ['pulse', 'Pulse'], ['heart', 'Heartbeat'], ['sway', 'Sway'], ['bounce', 'Bounce'], ['shake', 'Shake'], ['spin', 'Spin'], ['blink', 'Blink'], ['glitch', 'Glitch'], ['drift', 'Drift'], ['breathe', 'Breathe'], ['wobble', 'Wobble'], ['orbit', 'Orbit'], ['jelly', 'Jelly'], ['swing', 'Swing'], ['flicker', 'Flicker']];
 const TRANS = [['cut', 'Cut'], ['fade', 'Fade'], ['zoom', 'Zoom'], ['whip', 'Whip'], ['slide', 'Slide up'], ['flash', 'Flash'], ['spin', 'Spin']];
+if (window.UGL) { TRANS.push(...UGL.TRANS); }
 const CAMS = [['none', 'Still'], ['in', 'Slow zoom in'], ['out', 'Slow zoom out'], ['punch', 'Snap zooms'], ['beat', 'Cuts on the beat'], ['dolly', 'Dolly zoom'], ['shake', 'Handheld shake'], ['pan', 'Slow pan']];
 const LOOKS = [['none', 'None'], ['warm', 'Warm'], ['cool', 'Cool'], ['film', 'Film'], ['bw', 'Black & white'], ['pop', 'Bright'], ['halftone', 'Halftone print'], ['neon', 'Neon night'], ['vhs', 'Old tape']];
+if (window.UGL) { LOOKS.push(...UGL.LOOKS.map(([k, n]) => ['g:' + k, n])); }
 const COLORS = ['#ffffff', '#111111', '#ffd166', '#d62828', '#34d27b', '#3b82f6', '#ff7ac6', '#f97316'];
 
 /* ================= state ================= */
@@ -1274,8 +1281,18 @@ function animOf(L, lt) {
     case 'spinIn': o.r = (1 - E.out(p)) * -Math.PI; o.s = Math.max(.01, E.out(p)); o.a = clamp(p * 3); break;
     case 'glitch': o.a = clamp(p * 4); o.gl = 1 - p; if (p < 1) o.dx = (rnd(Math.floor(lt * 30)) - .5) * W * .05 * (1 - p); break;
     case 'words': case 'karaoke': case 'reveal': break;
+    default: if (SLOW_IN.includes(L.anim)) {
+      const q = clamp((lt - at) / (.9 / sp));
+      if (L.anim === 'spring') { o.s = Math.max(.01, E.spring(q)); o.a = clamp(q * 4); }
+      else if (L.anim === 'elastic') { o.dy = (1 - E.elastic(q)) * H * .35; o.a = clamp(q * 4); }
+      else if (L.anim === 'swoop') { const e = E.smooth(q); o.dx = -(1 - e) * W * .45; o.dy = (1 - e) * H * .18; o.r = (1 - e) * -.5; o.s = .7 + .3 * e; o.a = clamp(q * 2.5); }
+      else if (L.anim === 'unfold') { o.sy = Math.max(.02, E.spring(q)); o.a = clamp(q * 3); }
+      else if (L.anim === 'tiltIn') { o.r = (1 - E.spring(q)) * .55; o.dy = (1 - E.out(q)) * H * .05; o.a = clamp(q * 3); }
+      else if (L.anim === 'shrink') { o.s = lerp(3.2, 1, E.smooth(q)); o.a = clamp(q * 2); }
+    }
   }
-  if (p >= .999 || TEXT_ONLY.includes(L.anim)) {
+  const inDone = SLOW_IN.includes(L.anim) ? clamp((lt - at) / (.9 / sp)) : p;
+  if (inDone >= .999 || TEXT_ONLY.includes(L.anim)) {
     const tt = live * sp;
     switch (L.loop) {
       case 'float': o.dy += Math.sin(tt * 1.7) * H * .007; break;
@@ -1286,6 +1303,13 @@ function animOf(L, lt) {
       case 'shake': { const k = Math.floor(tt * 24); o.dx += (rnd(k) - .5) * W * .012; o.dy += (rnd(k + 7) - .5) * H * .006; break; }
       case 'spin': o.r += tt * 1.4; break;
       case 'blink': o.a *= .55 + .45 * Math.cos(tt * 6); break;
+      case 'drift': o.dx += (Math.sin(tt * .53) + Math.sin(tt * .91 + 1.3) * .6) * W * .012; o.dy += (Math.sin(tt * .71 + 2.1) + Math.sin(tt * 1.13) * .5) * H * .008; o.r += Math.sin(tt * .37) * .02; break;
+      case 'breathe': { const b = .5 - .5 * Math.cos(tt * 1.6); o.s *= 1 + .05 * b; o.a *= .85 + .15 * b; break; }
+      case 'wobble': o.r += Math.sin(tt * 7) * .045; o.sy *= 1 + Math.sin(tt * 7 + 1.2) * .035; break;
+      case 'orbit': o.dx += Math.cos(tt * 1.5) * W * .02; o.dy += Math.sin(tt * 1.5) * H * .012; break;
+      case 'jelly': { const j = Math.sin(tt * 5.5); o.sy *= 1 + .07 * j; o.s *= 1 - .03 * j; break; }
+      case 'swing': o.r += Math.sin(tt * 2.6) * .14; break;
+      case 'flicker': { const k = Math.floor(tt * 14); o.a *= rnd(k) < .12 ? .25 + rnd(k + 3) * .4 : 1; break; }
       case 'glitch': { const ph = (tt * .8) % 1; if (ph < .08) { o.gl = 1; o.dx += (rnd(Math.floor(tt * 40)) - .5) * W * .04; } break; }
     }
   }
@@ -2173,6 +2197,11 @@ function halftone() {
   X.fill();
 }
 function applyLook(look, lt) {
+  if (look && look.startsWith('g:')) {
+    const r = window.UGL && UGL.look(look.slice(2), X.canvas, 1, lt);
+    if (r) { X.save(); X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 1; X.globalCompositeOperation = 'source-over'; X.drawImage(r, 0, 0, W, H); X.restore(); }
+    return;
+  }
   X.save();
   if (look === 'warm') { X.globalCompositeOperation = 'soft-light'; X.fillStyle = 'rgba(255,140,40,.45)'; X.fillRect(0, 0, W, H); }
   else if (look === 'cool') { X.globalCompositeOperation = 'soft-light'; X.fillStyle = 'rgba(40,120,255,.45)'; X.fillRect(0, 0, W, H); }
@@ -2271,6 +2300,9 @@ function drawFrame(t, canvas, src) {
     else if (ty === 'spin') {
       X.save(); X.translate(W / 2, H / 2); X.rotate(u * Math.PI * .5); X.scale(1 - u * .5, 1 - u * .5); X.globalAlpha = 1 - u; X.drawImage(a, -W / 2, -H / 2); X.restore();
       X.save(); X.translate(W / 2, H / 2); X.rotate((u - 1) * Math.PI * .5); X.scale(.5 + u * .5, .5 + u * .5); X.globalAlpha = u; X.drawImage(b, -W / 2, -H / 2); X.restore();
+    } else if (window.UGL && UGL.isT(ty)) {
+      const r = UGL.transition(ty, a, b, u, sc.trans.accent);
+      if (r) X.drawImage(r, 0, 0, W, H); else { X.drawImage(a, 0, 0); X.globalAlpha = u; X.drawImage(b, 0, 0); }
     } else X.drawImage(b, 0, 0);
   } else {
     drawScene(sc, lt, src, record);
@@ -2445,7 +2477,7 @@ function renderSceneSheet() {
   const sc = S.scenes[S.scene]; if (!sc) return;
   $('scTitle').textContent = `Scene ${S.scene + 1}: ${sc.name}`;
   slider('dur', sc.dur, v => v.toFixed(1) + ' s', v => { sc.dur = v; updateK(); S.musicBuf = null; });
-  pills($('transOpts'), TRANS, sc.trans.type, v => { sc.trans.type = v; seek(sceneStart(S.scene) - .3, true); });
+  pills($('transOpts'), TRANS, sc.trans.type, v => { sc.trans.type = v; if (window.UGL && UGL.isT(v) && (sc.trans.dur || .4) < .6) { sc.trans.dur = .8; $('td').value = .8; $('tdV').textContent = '0.80 s'; } seek(sceneStart(S.scene) - .3, true); });
   slider('td', sc.trans.dur || .4, v => v.toFixed(2) + ' s', v => { sc.trans.dur = v; });
   pills($('camOpts'), CAMS, sc.cam.type, v => { sc.cam.type = v; if (!sc.cam.amt) sc.cam.amt = .12; $('za').value = sc.cam.amt; $('zaV').textContent = Math.round(sc.cam.amt * 100) + '%'; seek(sceneStart(S.scene) + .01, true); });
   slider('za', sc.cam.amt || 0, v => Math.round(v * 100) + '%', v => { sc.cam.amt = v; });
