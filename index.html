@@ -655,8 +655,40 @@ const LOOKS={normal:{n:'None',f:'',c:'#3a3631',cat:'x'},
 const CATS={all:'All',feat:'Featured',film:'Film',mood:'Mood',story:'Story',pro:'Pro FX'};
 if(window.UGL){const PC=['#1e6f7a','#6b6f78','#c98a3a','#3b4fa8','#7a6a55','#a83b6b','#d0602a','#8a8f99','#222222','#b07bc4','#7a2bd0','#2f7a4f'];UGL.LOOKS.forEach(([k,n],i)=>{LOOKS['gl_'+k]={n,f:'',c:PC[i%PC.length],cat:'pro',gl:k}})}
 const TSTYLES={classic:'Classic',box:'Black box',yellow:'Yellow',red:'Red box'};try{if(document.fonts)document.fonts.addEventListener('loadingdone',()=>{try{draw()}catch(e){}});}catch(e){}
-const TANIMS={none:'None',pop:'Pop',fade:'Fade',type:'Typewriter',slide:'Slide up'};
-const FX={zoom:'Slow zoom',pulse:'Pulse',shake:'Shake',vignette:'Dark edges',grain:'Film grain',glitch:'Glitch',bars:'Cinema bars'};
+const TANIMS={none:'None',pop:'Pop',fade:'Fade',type:'Typewriter',slide:'Slide up',rise:'Rise',drop:'Drop',slideL:'From left',slideR:'From right',zoom:'Zoom',stamp:'Stamp',flip:'Flip',spinIn:'Spin in',glitch:'Glitch',spring:'Spring',elastic:'Elastic up',swoop:'Swoop',unfold:'Unfold',tiltIn:'Tilt in',shrink:'Shrink in'};
+const OANIMS=Object.fromEntries(Object.entries(TANIMS).filter(([k])=>k!=='type'));
+const MLOOPS={none:'Still',float:'Float',pulse:'Pulse',heart:'Heartbeat',sway:'Sway',bounce:'Bounce',shake:'Shake',spin:'Spin',blink:'Blink',glitch:'Glitch',drift:'Drift',breathe:'Breathe',wobble:'Wobble',orbit:'Orbit',jelly:'Jelly',swing:'Swing',flicker:'Flicker'};
+/* Ways in and loops from Motion videos, for text and overlays in the editor (ideas from FreeCut, MIT) */
+const MEZ={out:k=>1-Math.pow(1-k,3),back:k=>{const c=1.7;return 1+(c+1)*Math.pow(k-1,3)+c*Math.pow(k-1,2)},elastic:t=>t<=0?0:t>=1?1:Math.pow(2,-10*t)*Math.sin((t*10-.75)*2.0944)+1,spring:t=>t>=1?1:1-Math.exp(-6*t)*Math.cos(t*12),smooth:t=>t*t*t*(t*(t*6-15)+10)};
+const NEW_IN=['rise','drop','slideL','slideR','zoom','stamp','flip','spinIn','glitch','spring','elastic','swoop','unfold','tiltIn','shrink'],SLOW_IN=['spring','elastic','swoop','unfold','tiltIn','shrink'];
+const inLen=a=>SLOW_IN.includes(a)?.9:a==='glitch'?.5:.4;
+const mrnd=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+function moveOf(it,t,W,H){const o={dx:0,dy:0,s:1,sx:1,sy:1,r:0,a:1},l=t-it.start,an=it.anim||'none';
+  if(NEW_IN.includes(an)){const q=clamp(l/inLen(an),0,1),e=MEZ.out(q);
+    switch(an){case 'rise':o.dy=(1-e)*H*.08;o.a=q;break;case 'drop':o.dy=-(1-MEZ.back(q))*H*.1;o.a=clamp(q*3,0,1);break;
+      case 'slideL':o.dx=-(1-e)*W*.6;break;case 'slideR':o.dx=(1-e)*W*.6;break;case 'zoom':o.s=.2+.8*e;o.a=q;break;
+      case 'stamp':o.s=1+(1-MEZ.back(q))*1.2;o.a=clamp(q*4,0,1);break;case 'flip':o.sx=Math.max(.02,Math.abs(Math.cos((1-e)*Math.PI/2)));o.a=clamp(q*2,0,1);break;
+      case 'spinIn':o.r=(1-e)*-Math.PI;o.s=.3+.7*e;o.a=q;break;case 'glitch':if(q<1){const k=Math.floor(l*30);o.dx=(mrnd(k)-.5)*W*.06;o.a=mrnd(k+5)<.3?.2:1}break;
+      case 'spring':o.s=Math.max(.01,MEZ.spring(q));o.a=clamp(q*4,0,1);break;case 'elastic':o.dy=(1-MEZ.elastic(q))*H*.35;o.a=clamp(q*4,0,1);break;
+      case 'swoop':{const m=MEZ.smooth(q);o.dx=-(1-m)*W*.45;o.dy=(1-m)*H*.18;o.r=(1-m)*-.5;o.s=.7+.3*m;o.a=clamp(q*2.5,0,1);break}
+      case 'unfold':o.sy=Math.max(.02,MEZ.spring(q));o.a=clamp(q*3,0,1);break;case 'tiltIn':o.r=(1-MEZ.spring(q))*.55;o.dy=(1-e)*H*.05;o.a=clamp(q*3,0,1);break;
+      case 'shrink':o.s=3.2+(1-3.2)*MEZ.smooth(q);o.a=clamp(q*2,0,1);break}}
+  const lp=it.loop||'none';if(lp!=='none'){const tt=Math.max(0,l),U=Math.min(W,H);
+    switch(lp){case 'float':o.dy+=Math.sin(tt*2)*U*.012;break;case 'pulse':o.s*=1+.06*Math.sin(tt*5);break;
+      case 'heart':{const p=tt%1.1;o.s*=1+.12*Math.max(0,Math.sin(p*Math.PI/.25))*(p<.25?1:0)+.08*(p>.3&&p<.5?Math.sin((p-.3)*Math.PI/.2):0);break}
+      case 'sway':o.r+=Math.sin(tt*2)*.06;break;case 'bounce':o.dy-=Math.abs(Math.sin(tt*3.2))*U*.03;break;
+      case 'shake':o.dx+=(Math.sin(tt*41)+Math.sin(tt*27)*.6)*U*.006;o.dy+=Math.cos(tt*33)*U*.004;break;case 'spin':o.r+=tt*1.6;break;
+      case 'blink':o.a*=(tt%1.2)<.9?1:.15;break;case 'glitch':{const k=Math.floor(tt*12);if(k%7===0||k%11===0){o.dx+=(mrnd(k)-.5)*U*.05;o.a*=.75}break}
+      case 'drift':o.dx+=(Math.sin(tt*.53)+Math.sin(tt*.91+1.3)*.6)*W*.012;o.dy+=(Math.sin(tt*.71+2.1)+Math.sin(tt*1.13)*.5)*H*.008;o.r+=Math.sin(tt*.37)*.02;break;
+      case 'breathe':{const b=.5-.5*Math.cos(tt*1.6);o.s*=1+.05*b;o.a*=.85+.15*b;break}
+      case 'wobble':o.r+=Math.sin(tt*7)*.045;o.sy*=1+Math.sin(tt*7+1.2)*.035;break;case 'orbit':o.dx+=Math.cos(tt*1.5)*W*.02;o.dy+=Math.sin(tt*1.5)*H*.012;break;
+      case 'jelly':{const j=Math.sin(tt*5.5);o.sy*=1+.07*j;o.s*=1-.03*j;break}case 'swing':o.r+=Math.sin(tt*2.6)*.14;break;
+      case 'flicker':{const k=Math.floor(tt*14);o.a*=mrnd(k)<.12?.25+mrnd(k+3)*.4:1;break}}}
+  return o}
+/* overlays (photos, stickers, videos on top): one drawing path for the preview and the export */
+function drawOv(it,W,H,t,still){const [sw,sh]=srcSize(it);const w=it.scale*W,h=w*sh/sw,cx=it.x*W,cy=it.y*H,x=cx-w/2,y=cy-h/2,o=still?{dx:0,dy:0,s:1,sx:1,sy:1,r:0,a:1}:moveOf(it,t,W,H);
+  g.globalAlpha=clamp(it.op*fadeAmt(it,t)*o.a,0,1);g.save();g.translate(cx+o.dx,cy+o.dy);g.rotate((it.rot||0)*Math.PI/180+o.r);g.scale(o.s*o.sx,o.s*o.sy);g.translate(-cx,-cy);try{dimg(it,x,y,w,h)}catch(e){}g.restore();g.globalAlpha=1;return [x,y,w,h]}
+const FX={zoom:'Slow zoom',drift:'Drift',breathe:'Breathe',pulse:'Pulse',shake:'Shake',vignette:'Dark edges',grain:'Film grain',glitch:'Glitch',bars:'Cinema bars'};
 const FITS={fill:'Fill',fit:'Fit',blur:'Blur fill'};
 const SPEEDS=[0.25,0.5,0.75,1,1.5,2,3,4];
 const TRANS={none:'None',slide:'Slide in',zoom:'Zoom in',spin:'Spin in',wipe:'Wipe',flash:'Flash'};
@@ -840,8 +872,7 @@ function draw(){
     drawMain(m,t,W,H);const trd=m.trd||.8,tl0=t-m.start;
     if(glT&&tl0>=0&&tl0<trd){const r=UGL.transition(m.tr.slice(2),glSt.from,cv,tl0/trd);if(r)g.drawImage(r,0,0,W,H)}
     else{const l=glSt.last;if(l.width!==W||l.height!==H){l.width=W;l.height=H}l.getContext('2d').drawImage(cv,0,0)}}
-  for(const it of E.items){if(it.track!=='overlay'||!activeAt(it,t))continue;const [sw,sh]=srcSize(it);const w=it.scale*W,h=w*sh/sw,x=it.x*W-w/2,y=it.y*H-h/2;
-    g.globalAlpha=it.op*fadeAmt(it,t);g.save();if(it.rot){g.translate(it.x*W,it.y*H);g.rotate(it.rot*Math.PI/180);g.translate(-it.x*W,-it.y*H)}try{dimg(it,x,y,w,h)}catch(e){}g.restore();g.globalAlpha=1;it._box=[x,y,w,h];
+  for(const it of E.items){if(it.track!=='overlay'||!activeAt(it,t))continue;const [x,y,w,h]=drawOv(it,W,H,t,!E.playing&&!E.exporting&&it.id===E.sel);it._box=[x,y,w,h];
     if(!E.exporting&&E.sel===it.id){selBox(x,y,w,h);ovHandle(x+w,y+h)}}
   for(const it of E.items){if(it.track!=='text'||!activeAt(it,t))continue;drawText(it,W,H,t)}
   const tcs=`<b>${fmt2(t)}</b> / ${fmt2(total())}`;if(tcs!==lastTc){lastTc=tcs;$('tc').innerHTML=tcs}
@@ -862,6 +893,8 @@ function drawMain(m,t,W,H){
   const [sw0,sh0]=srcSize(m),rt=((m.rot||0)%360+360)%360,sw=rt%180?sh0:sw0,sh=rt%180?sw0:sh0,a=fadeAmt(m,t)*(m.op==null?1:m.op);if(a<=0)return;const fx=m.fx||{},A=m.adj||{},p=clamp((t-m.start)/Math.max(0.01,m.dur),0,1);
   let z=fx.zoom?1+0.14*p:1;if(fx.pulse)z*=1+0.04*Math.pow(Math.max(0,Math.sin(t*Math.PI*2)),6);
   let ox=0,oy=0;if(fx.shake){ox=(Math.sin(t*37)+Math.sin(t*23)*.7)*W*0.006;oy=(Math.cos(t*29)+Math.sin(t*17)*.6)*H*0.005}
+  if(fx.drift){const tt=t-m.start;z*=1.06;ox+=(Math.sin(tt*.53)+Math.sin(tt*.91+1.3)*.6)*W*.012;oy+=(Math.sin(tt*.71+2.1)+Math.sin(tt*1.13)*.5)*H*.01}
+  if(fx.breathe)z*=1.02+.03*(.5-.5*Math.cos((t-m.start)*1.6));
   g.save();if(m.mask&&m.mask!=='none')maskPath(m.mask,W,H,m.msz||100,m.minv);
   g.globalAlpha=a;
   if(m.fit==='blur'){blurC.width=Math.max(8,Math.round(W/24));blurC.height=Math.max(8,Math.round(H/24));const s2=Math.max(blurC.width/sw0,blurC.height/sh0);
@@ -902,11 +935,12 @@ function drawText(it,W,H,t){
   else if(it.anim==='fade'){alpha=clamp(Math.min(l,r)/0.35,0,1)}
   else if(it.anim==='type'){const k=clamp(l/Math.max(0.4,text.length*0.045),0,1);text=text.slice(0,Math.max(1,Math.ceil(text.length*k)))}
   else if(it.anim==='slide'){const k=clamp(l/0.32,0,1);dy=(1-easeOut(k))*H*0.05;alpha=k}
+  const mo=still?null:moveOf(it,t,W,H);
   if(!still)alpha*=fadeAmt(it,t);
   const lk=TK.look(it),fs=Math.round(Math.min(W,H)*it.size/100);g.font=TK.fontStr(lk,fs);
   let src=it.text||' ';if(lk.caps){src=src.toUpperCase();text=text.toUpperCase()}
   const ww=W*(it.bw||84)/100,full=wrapLines(src,ww),lines=it.anim==='type'?wrapLines(text,ww):full,cx=it.x*W,cy=it.y*H;
-  g.save();g.globalAlpha=alpha;g.translate(cx,cy+dy);if(it.rot)g.rotate(it.rot*Math.PI/180);g.scale(sc,sc);
+  g.save();g.globalAlpha=clamp(alpha*(mo?mo.a:1),0,1);g.translate(cx+(mo?mo.dx:0),cy+dy+(mo?mo.dy:0));g.rotate((it.rot||0)*Math.PI/180+(mo?mo.r:0));g.scale(sc*(mo?mo.s*mo.sx:1),sc*(mo?mo.s*mo.sy:1));
   const [bw,bh]=TK.paint(g,lk,fs,full,lines);g.restore();
   it._box=[cx-bw/2,cy-bh/2,bw,bh];if(!E.exporting&&E.sel===it.id)selBox(...it._box,true);
 }
@@ -1123,7 +1157,7 @@ tl.addEventListener('touchend',e=>{if(pinch&&e.touches.length<2){pinch=null;setT
 addEventListener('resize',()=>{if(!$('edit').hidden){fitCanvas();renderTimeline()}});
 
 /* ---------- Tools ---------- */
-const IC={quiet:'<path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6M16 9l6 6"/>',hook:'<path d="M15 3v11a5 5 0 0 1-10 0v-3l3 3"/><circle cx="15" cy="3" r="1"/>',cc:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.5 10.2a2.3 2.3 0 1 0 0 3.6M16.5 10.2a2.3 2.3 0 1 0 0 3.6"/>',stk:'<circle cx="12" cy="12" r="9"/><path d="M8 14c1 2 7 2 8 0M9 9.5v.5M15 9.5v.5"/>',freeze:'<path d="M12 3v18M4.5 7.5l15 9M19.5 7.5l-15 9"/>',
+const IC={quiet:'<path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6M16 9l6 6"/>',cc:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.5 10.2a2.3 2.3 0 1 0 0 3.6M16.5 10.2a2.3 2.3 0 1 0 0 3.6"/>',stk:'<circle cx="12" cy="12" r="9"/><path d="M8 14c1 2 7 2 8 0M9 9.5v.5M15 9.5v.5"/>',freeze:'<path d="M12 3v18M4.5 7.5l15 9M19.5 7.5l-15 9"/>',
   clip:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
   text:'<path d="M4 7V5h16v2M9 19h6M12 5v14"/>',
   ov:'<rect x="3" y="3" width="13" height="13" rx="2"/><rect x="8" y="8" width="13" height="13" rx="2"/>',
@@ -1171,11 +1205,11 @@ const tb=(id,label,icon,acc,dis)=>`<button class="tool${acc?' acc':''}" data-act
 const curMain=()=>mains().find(i=>activeAt(i,E.t))||mains()[mains().length-1];
 function renderTools(){
   const it=byId(E.sel);let h='';
-  if(!it){h=[['editc','Edit','split'],['addAu','Audio','au'],['addText','Text','text'],['ratio','Aspect ratio','ratio'],['capt','Auto captions','cc'],['hook','Hook','hook'],['stk','Stickers','stk'],['pfx','Effects','fx'],['addOv','Overlay','ov'],['pflt','Filters','flt'],['padj','Adjust','adj'],['bg','Background','bg'],['sfx','Sounds','sfx'],['voice','Voiceover','mic'],['addClip','Add clip','clip']].map(x=>tb(...x)).join('')}
+  if(!it){h=[['editc','Edit','split'],['addAu','Audio','au'],['addText','Text','text'],['ratio','Aspect ratio','ratio'],['capt','Auto captions','cc'],['stk','Stickers','stk'],['pfx','Effects','fx'],['addOv','Overlay','ov'],['pflt','Filters','flt'],['padj','Adjust','adj'],['bg','Background','bg'],['sfx','Sounds','sfx'],['voice','Voiceover','mic'],['addClip','Add clip','clip']].map(x=>tb(...x)).join('')}
   else{const can=activeAt(it,E.t)&&E.t-it.start>0.1&&it.start+it.dur-E.t>0.1,v=it.kind==='video',ms=mains();
     h=`<button class="tb-back" data-act="desel" aria-label="Back">${svg(IC.back,20)}</button>`;
     if(it.track==='main')h+=tb('split','Split','split',0,!can)+(v?tb('pspeed','Speed','speed')+tb('pvol','Volume','vol'):tb('pdur','Duration','dur'))+tb('del','Delete','del')+(ms.indexOf(it)>0?tb('trans','Transition','anim'):'')+tb('panim','Animations','anim')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+tb('pvq','Video quality','vq')+tb('pfx','Effects','fx')+tb('pcrop','Crop','crop')+tb('pmask','Mask','mask')+tb('pop','Opacity','op')+tb('dup','Duplicate','dup')+tb('rep','Replace','rep')+(v?tb('freeze','Freeze','freeze',0,!can)+tb('acut','Auto cut','split')+tb('scut','Cut silence','quiet'):'')+tb('mvL','Move left','left',0,ms[0]===it)+tb('mvR','Move right','right',0,ms[ms.length-1]===it);
-    else if(it.track==='overlay')h+=tb('edit','Edit','edit',1)+tb('split','Split','split',0,!can)+tb('del','Delete','del')+tb('ocrop','Crop','crop')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+(v?tb('pvol','Volume','vol'):'')+tb('dup','Duplicate','dup');
+    else if(it.track==='overlay')h+=tb('edit','Edit','edit',1)+tb('oanim','Animations','anim')+tb('split','Split','split',0,!can)+tb('del','Delete','del')+tb('ocrop','Crop','crop')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+(v?tb('pvol','Volume','vol'):'')+tb('dup','Duplicate','dup');
     else if(it.track==='text')h+=tb('edit','Edit','edit',1)+tb('del','Delete','del')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup');
     else h+=tb('pvol','Volume','vol',1)+tb('pspeed','Speed','speed')+tb('del','Delete','del')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup')}
   const tk=it?it.id:'none',keep=renderTools._k===tk?$('tools').scrollLeft:0;renderTools._k=tk;$('tools').innerHTML=h;$('tools').scrollLeft=keep;
@@ -1193,12 +1227,12 @@ function act(a){
   else if(a==='editc')selectMain();
   else if(a==='ratio')openPanel([['ratio','Aspect ratio']],'ratio',null);
   else if(a==='ocrop'&&it)openCropper(it);
+  else if(a==='oanim'&&it)openPanel([['ovIn','Way in'],['ovLoop','Loop']],'ovIn',it);
   else if(a==='trans'&&it)openPanel([['animIn','Transition']],'animIn',it);
   else if(a==='bg')openPanel([['bg','Background']],'bg',null);
   else if(a==='freeze'&&it)freezeFrame(it);
   else if(a==='acut'&&it)autoCut(it);
   else if(a==='scut'&&it)silenceCut(it);
-  else if(a==='hook')addHook();
   else if(a==='addText')addText();
   else if(a==='capt')autoCaptions();
   else if(a==='desel'){E.sel=null;closeSheet();renderTimeline();renderTools();draw()}
@@ -1285,6 +1319,10 @@ const PANES={
   animIn(it,b,once){const render=()=>{b.innerHTML=`<div class="rrow" style="flex-wrap:wrap;row-gap:14px">${Object.entries(ANIN).map(([k,l])=>rt(k,l,k==='none'?'none':'anim',(it.tr||'none')===k)).join('')}</div>`+((it.tr||'none')!=='none'?sl('tdV','Duration',2,20,Math.round((it.trd||.55)*10),v=>(v/10).toFixed(1)+'s'):'');
       b.querySelectorAll('.rt').forEach(x=>x.onclick=()=>{once();it.tr=x.dataset.k;if(it.tr.startsWith('g:')&&!it.trd)it.trd=.8;render();if(it.tr!=='none')previewFrom(it,it.start);else draw()});
       bindSl('tdV',v=>it.trd=v/10,v=>(v/10).toFixed(1)+'s',once)};render()},
+  ovIn(it,b,once){const render=()=>{b.innerHTML=`<div class="rrow" style="flex-wrap:wrap;row-gap:14px">${Object.entries(OANIMS).map(([k,l])=>rt(k,l,k==='none'?'none':'anim',(it.anim||'none')===k)).join('')}</div><p class="hint2">How it comes on screen.</p>`;
+      b.querySelectorAll('.rt').forEach(x=>x.onclick=()=>{once();it.anim=x.dataset.k;if(it.anim==='none')delete it.anim;render();previewFrom(it,it.start)})};render()},
+  ovLoop(it,b,once){const render=()=>{b.innerHTML=`<div class="rrow" style="flex-wrap:wrap;row-gap:14px">${Object.entries(MLOOPS).map(([k,l])=>rt(k,l,k==='none'?'none':'anim',(it.loop||'none')===k)).join('')}</div><p class="hint2">Keeps it moving while it is on screen.</p>`;
+      b.querySelectorAll('.rt').forEach(x=>x.onclick=()=>{once();it.loop=x.dataset.k;if(it.loop==='none')delete it.loop;render();previewFrom(it,Math.max(it.start,E.t))})};render()},
   animOut(it,b,once){const render=()=>{b.innerHTML=`<div class="rrow" style="flex-wrap:wrap;row-gap:14px">${Object.entries(ANOUT).map(([k,l])=>rt(k,l,k==='none'?'none':'anim',(it.to||'none')===k)).join('')}</div>`+((it.to||'none')!=='none'?sl('odV','Duration',2,20,Math.round((it.tod||.55)*10),v=>(v/10).toFixed(1)+'s'):'');
       b.querySelectorAll('.rt').forEach(x=>x.onclick=()=>{once();it.to=x.dataset.k;render();if(it.to!=='none')previewFrom(it,Math.max(it.start,it.start+it.dur-(it.tod||.55)-.6));else draw()});
       bindSl('odV',v=>it.tod=v/10,v=>(v/10).toFixed(1)+'s',once)};render()},
@@ -1380,7 +1418,7 @@ function openTextSheet(it,tab){if(tab)ttab=tab;TK.loadFonts();const lk=TK.look(i
   if(ttab==='fmt')h+=`<div class="seg"><button data-al="left" aria-pressed="${lk.align==='left'}">Left</button><button data-al="center" aria-pressed="${lk.align==='center'}">Centre</button><button data-al="right" aria-pressed="${lk.align==='right'}">Right</button></div>
     <div class="pills"><button data-tg="wt" aria-pressed="${lk.wt>=800}">Heavy</button><button data-tg="thin" aria-pressed="${lk.wt&&lk.wt<500}">Light</button><button data-tg="ital" aria-pressed="${lk.ital}">Italic</button><button data-tg="caps" aria-pressed="${lk.caps}">ALL CAPS</button></div>`+
     rng('sSize','Size',3,30,it.size)+rng('sRot','Turn',-180,180,it.rot||0,(it.rot||0)+'°')+rng('sOw','Outline thickness',0,40,lk.ow)+rng('sLs','Letter spacing',-10,60,lk.ls)+rng('sLh','Line height',80,200,lk.lh)+rng('sBw','Text box width',30,96,it.bw||84,(it.bw||84)+'%')+rng('sOp2','Opacity',10,100,lk.op,lk.op+'%');
-  if(ttab==='motion')h+=`<span class="lbl">Animation</span>`+pillsHtml('sAnim',TANIMS,it.anim||'none')+rng('sDur','Show for',5,150,Math.round(it.dur*10),secs(it.dur*10));
+  if(ttab==='motion')h+=`<span class="lbl">Way in</span>`+pillsHtml('sAnim',TANIMS,it.anim||'none')+`<span class="lbl">Loop</span>`+pillsHtml('sLoop',MLOOPS,it.loop||'none')+rng('sDur','Show for',5,150,Math.round(it.dur*10),secs(it.dur*10));
   h+='</div>';sh.innerHTML=h;showSheet();$('shDone').onclick=closeSheet;
   let pushed=false;const once=()=>{if(!pushed){pushHist();pushed=true}},upd=()=>{draw();scheduleSave()},re=()=>openTextSheet(it);
   sh.querySelectorAll('.ttabs button').forEach(b=>b.onclick=()=>{ttab=b.dataset.t;re()});
@@ -1401,6 +1439,7 @@ function openTextSheet(it,tab){if(tab)ttab=tab;TK.loadFonts();const lk=TK.look(i
   const bind=(id,fn,f)=>{const el=$(id);if(!el)return;el.addEventListener('input',()=>{once();fn(+el.value);const v=$(id+'V');if(v)v.textContent=f?f(+el.value):el.value;draw()});el.addEventListener('change',scheduleSave)};
   bind('sSize',v=>it.size=v);bind('sRot',v=>{if(Math.abs(v)<4)v=0;it.rot=v},v=>v+'°');bind('sOw',v=>it.ow=v);bind('sLs',v=>it.ls=v);bind('sLh',v=>it.lh=v);bind('sBw',v=>it.bw=v,v=>v+'%');bind('sOp2',v=>it.op2=v,v=>v+'%');
   bind('sDur',v=>it.dur=v/10,secs);
+  const lpE=$('sLoop');if(lpE)lpE.querySelectorAll('button').forEach(b=>b.onclick=()=>{once();it.loop=b.dataset.v;if(it.loop==='none')delete it.loop;lpE.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));E.t=it.start;scrollToT(E.t);play();scheduleSave()});
   const an=$('sAnim');if(an)an.querySelectorAll('button').forEach(b=>b.onclick=()=>{once();it.anim=b.dataset.v;an.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));E.t=it.start;scrollToT(E.t);play();scheduleSave()});
   const tb1=sh.querySelector('.tbody');if(same){if(tb1)tb1.scrollTop=keepY;sh.scrollTop=keepS}else{const sel=sh.querySelector('.tbody [aria-pressed="true"]');if(sel&&ttab!=='fmt'&&ttab!=='build')sel.scrollIntoView({block:'nearest'})}}
 const LEGACYC={classic:1,box:1,yellow:1,red:1};
@@ -1562,15 +1601,10 @@ function wavOf(f32,sr){const n=f32.length,b=new ArrayBuffer(44+n*2),v=new DataVi
 async function webWords(it,busy){const buf=await clipAudio(it),sp=it.speed||1,a=it.in||0,b=Math.min(a+it.dur*sp,buf.duration),SR=16000,CH=45,words=[];
   for(let c0=a,k=0;c0<b-.1;c0+=CH,k++){const len=Math.min(CH,b-c0),oc=new OfflineAudioContext(1,Math.ceil(len*SR),SR),s=oc.createBufferSource();s.buffer=buf;s.connect(oc.destination);s.start(0,c0,len);
     const pcm=(await oc.startRendering()).getChannelData(0);if(busy&&b-a>CH)busy('Creating captions… '+Math.min(99,Math.round((c0-a)/(b-a)*100))+'%');
-    let r,j;for(let t=0;t<3;t++){r=await fetch('/api/transcribe',{method:'POST',headers:{'Content-Type':'audio/wav'},body:wavOf(pcm,SR)});j=await r.json().catch(()=>({}));if(r.status!==429)break;await new Promise(q=>setTimeout(q,2500*(t+1)))}
+    let r,j;for(let t=0;t<3;t++){r=await fetch((window.UMA_ANDROID?'https://umacut.online':'')+'/api/transcribe',{method:'POST',headers:{'Content-Type':'audio/wav'},body:wavOf(pcm,SR)});j=await r.json().catch(()=>({}));if(r.status!==429)break;await new Promise(q=>setTimeout(q,2500*(t+1)))}
     if(r.status===503)throw new Error('no_key');if(!r.ok)throw new Error('failed');
     (j.words||[]).filter(w=>/[\p{L}\p{N}]/u.test(w.w||'')).forEach(w=>words.push({s:w.w,t:c0+w.s,d:Math.max(.05,w.e-w.s)}))}
   return {words}}
-/* Hook: the text part of the "triple hook" idea (a striking first shot, a short promise on screen,
-   and a different line spoken out loud), placed big at the top for the first 3 seconds. */
-function addHook(){pushHist();E.items.push({...base(),id:uid++,track:'text',kind:'text',hook:1,text:'Your hook here',style:'outline',anim:'pop',size:8,x:.5,y:.2,start:0,dur:Math.min(3,Math.max(1.5,total()||3)),srcDur:Infinity});
-  E.sel=E.items[E.items.length-1].id;E.t=0;afterChange();openTextSheet(E.items[E.items.length-1],'edit');setTimeout(()=>{const t=$('sTxt');if(t){t.focus();t.select()}},80);
-  toast('Hook tip: open on your most surprising shot, put the promise here, and say a different line out loud')}
 async function autoCut(it){
   if(!it||it.kind!=='video'||it.track!=='main'||autoCut.busy)return;const src=it.el&&(it.el.currentSrc||it.el.src);if(!src){toast('This clip cannot be scanned');return}
   autoCut.busy=true;const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.src=src;
@@ -1599,7 +1633,8 @@ async function autoCut(it){
   }catch(e){toast('Auto cut could not read this clip')}
   finally{autoCut.busy=false;v.removeAttribute('src');try{v.load()}catch(e){}}
 }
-function natEligible(){return mains().length>0&&!mains().some(it=>String(it.tr||'').startsWith('g:')||(LOOKS[it.look]||{}).gl)&&E.items.every(it=>it.track==='text'||!!it.fk)&&!E.items.some(it=>it.track==='overlay'&&it.kind==='video'&&(it.cr||it.rot))}
+const loopSecs=()=>E.items.filter(i=>i.loop&&i.loop!=='none').reduce((a,i)=>a+i.dur,0);
+function natEligible(){return mains().length>0&&loopSecs()<=20&&!E.items.some(it=>it.track==='overlay'&&it.kind==='video'&&((it.loop&&it.loop!=='none')||NEW_IN.includes(it.anim||'')))&&!mains().some(it=>it.fx&&(it.fx.drift||it.fx.breathe))&&!mains().some(it=>String(it.tr||'').startsWith('g:')||(LOOKS[it.look]||{}).gl)&&E.items.every(it=>it.track==='text'||!!it.fk)&&!E.items.some(it=>it.track==='overlay'&&it.kind==='video'&&(it.cr||it.rot))}
 function natExt(t,kind){t=t||'';if(/webm|ogg/.test(t))return null;if(kind==='image'){if(/png/.test(t))return 'png';if(/heic|heif/.test(t))return 'heic';if(/webp/.test(t))return 'webp';if(/gif/.test(t))return 'gif';return 'jpg'}
   if(t.includes('quicktime'))return 'mov';if(/mpeg|mp3/.test(t))return 'mp3';if(/wav|wave/.test(t))return 'wav';
   if(/m4a|aac|audio\/mp4/.test(t))return 'm4a';if(t.includes('video/mp4'))return 'mp4';return kind==='audio'?'m4a':'mp4'}
@@ -1614,13 +1649,13 @@ async function natMask(it,W,H){g.save();g.setTransform(1,0,0,1,0,0);g.globalAlph
 /* text, stickers and photo overlays: drawn by the editor itself, only as often as they change */
 const layerItems=()=>E.items.filter(i=>i.track==='text'||(i.track==='overlay'&&i.kind==='image'));
 function animWins(it){const w=[],s=it.start,e=it.start+it.dur;if(it.fi>0)w.push([s,s+it.fi]);if(it.fo>0)w.push([e-it.fo,e]);
+  if(NEW_IN.includes(it.anim))w.push([s,s+inLen(it.anim)]);if(it.loop&&it.loop!=='none')w.push([s,e]);
   if(it.track==='text'){const a=it.anim;if(a==='pop')w.push([s,s+.3]);else if(a==='fade'){w.push([s,s+.35]);w.push([e-.35,e])}else if(a==='type')w.push([s,s+Math.max(.4,(it.text||' ').length*.045)]);else if(a==='slide')w.push([s,s+.32])}return w}
 function drawLayer(t,W,H){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.filter='none';g.clearRect(0,0,W,H);let any=false;
-  for(const it of E.items){if(it.track!=='overlay'||it.kind!=='image'||!activeAt(it,t)||(E.skipIds&&E.skipIds.has(it.id)))continue;any=true;const [sw,sh]=srcSize(it);const w=it.scale*W,h=w*sh/sw;
-    g.globalAlpha=it.op*fadeAmt(it,t);g.save();if(it.rot){g.translate(it.x*W,it.y*H);g.rotate(it.rot*Math.PI/180);g.translate(-it.x*W,-it.y*H)}try{dimg(it,it.x*W-w/2,it.y*H-h/2,w,h)}catch(e){}g.restore();g.globalAlpha=1}
+  for(const it of E.items){if(it.track!=='overlay'||it.kind!=='image'||!activeAt(it,t)||(E.skipIds&&E.skipIds.has(it.id)))continue;any=true;drawOv(it,W,H,t,false)}
   for(const it of E.items){if(it.track!=='text'||!activeAt(it,t)||(E.skipIds&&E.skipIds.has(it.id)))continue;any=true;drawText(it,W,H,t)}return any}
 /* items whose movement the engine can do itself: drawn once, moved natively */
-const natMoves=it=>it.track==='text'?it.anim!=='type':true;
+const natMoves=it=>!(it.loop&&it.loop!=='none')&&(it.track==='text'?['none','pop','fade','slide'].includes(it.anim||'none'):!NEW_IN.includes(it.anim||''));
 async function natSolo(it,W,H){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.filter='none';g.clearRect(0,0,W,H);
   if(it.track==='text'){E.noAnim=true;try{drawText(it,W,H,it.start+it.dur/2)}finally{E.noAnim=false}}
   else{const [sw,sh]=srcSize(it);const w=it.scale*W,h=w*sh/sw;g.globalAlpha=it.op;g.save();if(it.rot){g.translate(it.x*W,it.y*H);g.rotate(it.rot*Math.PI/180);g.translate(-it.x*W,-it.y*H)}try{dimg(it,it.x*W-w/2,it.y*H-h/2,w,h)}catch(e){}g.restore();g.globalAlpha=1}
