@@ -3120,6 +3120,18 @@ function hubPick(T) {
   closeHub(); history.replaceState(null, '', '#' + T.id);
   loadTemplate(T); seek(0, true); fitCanvas();
 }
+// a template with no saved picture gets one drawn from its own first scene
+function thumbFallback(im, id) {
+  im.onerror = () => {
+    im.onerror = null;
+    const T = TEMPLATES.find(x => x.id === id); if (!T || typeof drawPreview !== 'function') return;
+    try {
+      const cv = document.createElement('canvas'); cv.width = PV_W; cv.height = PV_H;
+      drawPreview(T, Math.min(1.5, tplLen(T) * .3), cv);
+      im.src = cv.toDataURL('image/jpeg', .82);
+    } catch (e) { console.warn(e); }
+  };
+}
 function hubCard(name, sub, pic, go, T) {
   const w = el('div', 'hb-card'), b = el('button', 'hb-tap'), f = el('span', 'hb-pic');
   f.appendChild(pic); b.append(f, el('b', null, name)); if (sub) b.appendChild(el('small', null, sub));
@@ -3153,7 +3165,7 @@ function renderLine() {
   $('hbEdSub').textContent = HUB.ed ? (list.length ? 'On. Keep adding from any category below, then open them together.' : 'On. Tap Add on any motion video below, or tap the video itself.') : 'Tap here to collect motion videos from any category and join them in the editor.';
   const st = $('hbStrip'); st.innerHTML = '';
   list.forEach((T, i) => {
-    const c = el('div', 'hb-clip'), im = new Image(); im.alt = ''; im.src = '/motion-thumbs/' + T.id + '.jpg';
+    const c = el('div', 'hb-clip'), im = new Image(); im.alt = ''; thumbFallback(im, T.id); im.src = '/motion-thumbs/' + T.id + '.jpg';
     const n = el('i', null, String(i + 1)), x = el('button', null, '×'); x.setAttribute('aria-label', 'Take ' + T.name + ' out');
     x.onclick = e => { e.stopPropagation(); HUB.line.splice(i, 1); saveLine(); renderLine(); };
     c.append(im, n, x); c.onclick = () => hubView(T); st.appendChild(c);
@@ -3204,7 +3216,7 @@ function renderHub() {
     HUB.cells.push({ cv: cv2, len, T, vis: false, start: null });
   });
   // then the categories, each with its own templates
-  const img = id => { const i = new Image(); i.loading = 'lazy'; i.decoding = 'async'; i.alt = ''; i.src = '/motion-thumbs/' + id + '.jpg'; return i; };
+  const img = id => { const i = new Image(); i.loading = 'lazy'; i.decoding = 'async'; i.alt = ''; thumbFallback(i, id); i.src = '/motion-thumbs/' + id + '.jpg'; return i; };
   const cats = [...new Set(TEMPLATES.map(T => T.cat))];
   const TOP = ['Pro motion', 'Creator styles', 'Talking head', 'Business', 'Tech', 'Documentary', 'Explainer', 'Transitions', 'Animation styles', 'Viral elements'].filter(c => cats.includes(c));
   const order = [...TOP, ...cats.filter(c => !TOP.includes(c) && c !== 'All effects'), 'All effects'];
