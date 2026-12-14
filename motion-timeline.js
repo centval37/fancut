@@ -12,7 +12,7 @@
   const RULER = 20, SCENE_H = 48, LANE = 28, GAP = 4;
   const KIND = { text: ['Text', 'k-text'], pro: ['Motion design', 'k-pro'], fx: ['Effect', 'k-fx'], vir: ['Sticker', 'k-vir'], pic: ['Picture', 'k-pic'], media: ['Your video', 'k-pic'], cards: ['Cards', 'k-pic'], duo: ['Before and after', 'k-pic'], pile: ['Photo pile', 'k-pic'], follow: ['Follow card', 'k-pic'] };
   const sec1 = s => (Math.round(s * 10) / 10).toFixed(1);
-  const fmt2 = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') + '.' + Math.floor((s * 10) % 10);
+  const fmt2 = s => { const d = Math.round(Math.max(0, s) * 10), m = Math.floor(d / 600), r = d - m * 600; return m + ':' + String(Math.floor(r / 10)).padStart(2, '0') + '.' + (r % 10); };
   const pad = () => Math.round(view.clientWidth / 2);
 
   function labelOf(L) {
@@ -150,6 +150,16 @@
   });
 
   /* ---------- drag a picked strip to move it, or its ends to change its time ---------- */
+  view.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('button.sel')) return;
+    TL.pan = { x0: e.clientX, s0: view.scrollLeft, moved: false };
+  });
+  addEventListener('pointermove', e => {
+    const P = TL.pan; if (!P) return;
+    if (Math.abs(e.clientX - P.x0) > 4) P.moved = true;
+    if (P.moved) view.scrollLeft = P.s0 - (e.clientX - P.x0);
+  });
+  addEventListener('pointerup', () => { if (TL.pan && TL.pan.moved) { TL.moved = true; setTimeout(() => { TL.moved = false; }, 350); } TL.pan = null; });
   inner.addEventListener('pointerdown', e => {
     const hnd = e.target.closest('.tlh'), b = e.target.closest('button.sel'); if (!b) return;
     const d = { id: e.pointerId, x0: e.clientX, kind: hnd ? hnd.dataset.h : 'move', b };
@@ -218,7 +228,7 @@
     if (!on && TL.selScene >= 0 && !TL.drag) TL.selScene = -1; // the panel closed: let go of the picked scene
     const now = performance.now();
     if (now - (TL.sigAt || 0) > 250) { TL.sigAt = now; if (signature() !== TL.sig && !TL.drag) render(); }
-    if (now - TL.thumbAt > 2500 && !S.exporting && !TL.drag && !S.playing) {
+    if (now - TL.thumbAt > 2500 && !S.exporting && !S.busy && !TL.drag) {
       TL.thumbAt = now;
       let ts; try { ts = JSON.stringify(S.scenes, (k, v) => (IMGK.includes(k) || (v && typeof v === 'object' && (v.nodeType || v instanceof HTMLCanvasElement)) ? undefined : v)); } catch (e) { ts = signature(); }
       ts += (S.main ? S.main.url || S.main.kind : '') + S.k;
