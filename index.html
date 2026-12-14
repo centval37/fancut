@@ -784,12 +784,12 @@ async function addAudio(f,name,at){try{const m=await loadMedia(f,'audio');pushHi
     E.sel=E.items[E.items.length-1].id;afterChange();return true}catch(e){toast('That sound could not be opened.');return false}}
 /* ---------- Auto captions (Apple speech recognition, iPhone app) ---------- */
 async function autoCaptions(){
-  if(!window.UMA_NATIVE){toast('Auto captions work in the Umacut iPhone app');return}
+  const web=!window.UMA_NATIVE;
   const srcs=E.items.filter(i=>(i.track==='main'&&i.kind==='video')||(i.track==='overlay'&&i.kind==='video')||i.track==='audio').filter(i=>i.fk);
   if(!srcs.length){toast('Add a video or voiceover first');return}
   const old=E.items.filter(i=>i.track==='text'&&i.auto);
   showBusy('Creating captions…');let made=[],errs=0;
-  try{for(const it of srcs){let r;try{const id=await natSend(it);r=await Capacitor.nativePromise('SaveMedia','transcribe',{id,lang:navigator.language||'en-US'})}catch(e){errs++;if(/denied/.test(String(e&&e.message||e))){toast('Speech Recognition access needed');break}continue}
+  try{for(const it of srcs){let r;try{if(web)r=await webWords(it,m=>showBusy(m));else{const id=await natSend(it);r=await Capacitor.nativePromise('SaveMedia','transcribe',{id,lang:navigator.language||'en-US'})}}catch(e){errs++;if(e&&e.message==='no_key'){toast('Auto captions are not set up on the website yet');break}if(e&&e.message==='no_audio'){errs--;continue}if(/denied/.test(String(e&&e.message||e))){toast('Speech Recognition access needed');break}continue}
     const sp=it.speed||1,a=it.in||0,b=a+it.dur*sp;let cur=null;
     (r.words||[]).filter(w=>w.t+w.d>a&&w.t<b).forEach(w=>{const t=it.start+(w.t-a)/sp,d=w.d/sp;
       if(!cur||cur.n>=3||t-(cur.e)>0.6||t+d-cur.s>1.8||/[.?!]$/.test(cur.txt)){if(cur)made.push(cur);cur={s:t,e:t+d,txt:w.s,n:1}}
@@ -1123,7 +1123,7 @@ tl.addEventListener('touchend',e=>{if(pinch&&e.touches.length<2){pinch=null;setT
 addEventListener('resize',()=>{if(!$('edit').hidden){fitCanvas();renderTimeline()}});
 
 /* ---------- Tools ---------- */
-const IC={cc:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.5 10.2a2.3 2.3 0 1 0 0 3.6M16.5 10.2a2.3 2.3 0 1 0 0 3.6"/>',stk:'<circle cx="12" cy="12" r="9"/><path d="M8 14c1 2 7 2 8 0M9 9.5v.5M15 9.5v.5"/>',freeze:'<path d="M12 3v18M4.5 7.5l15 9M19.5 7.5l-15 9"/>',
+const IC={quiet:'<path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6M16 9l6 6"/>',hook:'<path d="M15 3v11a5 5 0 0 1-10 0v-3l3 3"/><circle cx="15" cy="3" r="1"/>',cc:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.5 10.2a2.3 2.3 0 1 0 0 3.6M16.5 10.2a2.3 2.3 0 1 0 0 3.6"/>',stk:'<circle cx="12" cy="12" r="9"/><path d="M8 14c1 2 7 2 8 0M9 9.5v.5M15 9.5v.5"/>',freeze:'<path d="M12 3v18M4.5 7.5l15 9M19.5 7.5l-15 9"/>',
   clip:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
   text:'<path d="M4 7V5h16v2M9 19h6M12 5v14"/>',
   ov:'<rect x="3" y="3" width="13" height="13" rx="2"/><rect x="8" y="8" width="13" height="13" rx="2"/>',
@@ -1171,10 +1171,10 @@ const tb=(id,label,icon,acc,dis)=>`<button class="tool${acc?' acc':''}" data-act
 const curMain=()=>mains().find(i=>activeAt(i,E.t))||mains()[mains().length-1];
 function renderTools(){
   const it=byId(E.sel);let h='';
-  if(!it){h=[['editc','Edit','split'],['addAu','Audio','au'],['addText','Text','text'],['ratio','Aspect ratio','ratio'],['capt','Auto captions','cc'],['stk','Stickers','stk'],['pfx','Effects','fx'],['addOv','Overlay','ov'],['pflt','Filters','flt'],['padj','Adjust','adj'],['bg','Background','bg'],['sfx','Sounds','sfx'],['voice','Voiceover','mic'],['addClip','Add clip','clip']].map(x=>tb(...x)).join('')}
+  if(!it){h=[['editc','Edit','split'],['addAu','Audio','au'],['addText','Text','text'],['ratio','Aspect ratio','ratio'],['capt','Auto captions','cc'],['hook','Hook','hook'],['stk','Stickers','stk'],['pfx','Effects','fx'],['addOv','Overlay','ov'],['pflt','Filters','flt'],['padj','Adjust','adj'],['bg','Background','bg'],['sfx','Sounds','sfx'],['voice','Voiceover','mic'],['addClip','Add clip','clip']].map(x=>tb(...x)).join('')}
   else{const can=activeAt(it,E.t)&&E.t-it.start>0.1&&it.start+it.dur-E.t>0.1,v=it.kind==='video',ms=mains();
     h=`<button class="tb-back" data-act="desel" aria-label="Back">${svg(IC.back,20)}</button>`;
-    if(it.track==='main')h+=tb('split','Split','split',0,!can)+(v?tb('pspeed','Speed','speed')+tb('pvol','Volume','vol'):tb('pdur','Duration','dur'))+tb('del','Delete','del')+(ms.indexOf(it)>0?tb('trans','Transition','anim'):'')+tb('panim','Animations','anim')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+tb('pvq','Video quality','vq')+tb('pfx','Effects','fx')+tb('pcrop','Crop','crop')+tb('pmask','Mask','mask')+tb('pop','Opacity','op')+tb('dup','Duplicate','dup')+tb('rep','Replace','rep')+(v?tb('freeze','Freeze','freeze',0,!can)+tb('acut','Auto cut','split'):'')+tb('mvL','Move left','left',0,ms[0]===it)+tb('mvR','Move right','right',0,ms[ms.length-1]===it);
+    if(it.track==='main')h+=tb('split','Split','split',0,!can)+(v?tb('pspeed','Speed','speed')+tb('pvol','Volume','vol'):tb('pdur','Duration','dur'))+tb('del','Delete','del')+(ms.indexOf(it)>0?tb('trans','Transition','anim'):'')+tb('panim','Animations','anim')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+tb('pvq','Video quality','vq')+tb('pfx','Effects','fx')+tb('pcrop','Crop','crop')+tb('pmask','Mask','mask')+tb('pop','Opacity','op')+tb('dup','Duplicate','dup')+tb('rep','Replace','rep')+(v?tb('freeze','Freeze','freeze',0,!can)+tb('acut','Auto cut','split')+tb('scut','Cut silence','quiet'):'')+tb('mvL','Move left','left',0,ms[0]===it)+tb('mvR','Move right','right',0,ms[ms.length-1]===it);
     else if(it.track==='overlay')h+=tb('edit','Edit','edit',1)+tb('split','Split','split',0,!can)+tb('del','Delete','del')+tb('ocrop','Crop','crop')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+(v?tb('pvol','Volume','vol'):'')+tb('dup','Duplicate','dup');
     else if(it.track==='text')h+=tb('edit','Edit','edit',1)+tb('del','Delete','del')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup');
     else h+=tb('pvol','Volume','vol',1)+tb('pspeed','Speed','speed')+tb('del','Delete','del')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup')}
@@ -1197,6 +1197,8 @@ function act(a){
   else if(a==='bg')openPanel([['bg','Background']],'bg',null);
   else if(a==='freeze'&&it)freezeFrame(it);
   else if(a==='acut'&&it)autoCut(it);
+  else if(a==='scut'&&it)silenceCut(it);
+  else if(a==='hook')addHook();
   else if(a==='addText')addText();
   else if(a==='capt')autoCaptions();
   else if(a==='desel'){E.sel=null;closeSheet();renderTimeline();renderTools();draw()}
@@ -1523,6 +1525,52 @@ async function openSfx(){
 const natFiles={};
 /* Auto cut by scene: samples the clip, compares colour histograms of frames
    (idea from FreeCut's scene detection, MIT) and splits the clip at each shot change. */
+/* ---------- Clip sound helpers (silence cut + website captions) ----------
+   Silence cut follows the idea of auto-editor (public domain): keep the loud parts,
+   keep a short margin around them, drop the quiet gaps. The code here is Umacut's own. */
+const audCache=new Map();
+async function clipAudio(it){const src=it.el&&(it.el.currentSrc||it.el.src);if(!src)throw new Error('no_src');
+  if(audCache.has(src))return audCache.get(src);
+  const ab=await (await fetch(src)).arrayBuffer();if(ab.byteLength>400e6)throw new Error('too_big');
+  const AC=window.AudioContext||window.webkitAudioContext,ac=new AC();
+  let buf;try{buf=await new Promise((ok,no)=>{const p=ac.decodeAudioData(ab,ok,no);if(p&&p.then)p.then(ok,no)})}catch(e){throw new Error('no_audio')}finally{try{ac.close()}catch(e){}}
+  if(audCache.size>3)audCache.delete(audCache.keys().next().value);audCache.set(src,buf);return buf}
+function rmsFrames(buf,a,b,fr){const sr=buf.sampleRate,ch=[];for(let c=0;c<buf.numberOfChannels;c++)ch.push(buf.getChannelData(c));
+  const n=Math.max(0,Math.floor((b-a)/fr)),out=new Float32Array(n),len=Math.floor(sr*fr),st=Math.max(1,len>>7);
+  for(let i=0;i<n;i++){const i0=Math.floor((a+i*fr)*sr);let sum=0,k=0;for(let j=0;j<len;j+=st){const ix=i0+j;if(ix>=ch[0].length)break;let v=0;for(const d of ch)v+=d[ix];v/=ch.length;sum+=v*v;k++}out[i]=k?Math.sqrt(sum/k):0}return out}
+async function silenceCut(it){
+  if(!it||it.kind!=='video'||it.track!=='main'||silenceCut.busy)return;silenceCut.busy=true;showBusy('Listening for quiet parts…');
+  try{let buf;try{buf=await clipAudio(it)}catch(e){toast(e.message==='too_big'?'This clip is too big to scan here':'This clip has no sound to check');return}
+    const sp=it.speed||1,a=it.in||0,b=Math.min(a+it.dur*sp,buf.duration),fr=.02,rm=rmsFrames(buf,a,b,fr),n=rm.length;if(n<10){toast('This clip is too short');return}
+    const srt=Array.from(rm).sort((x,y)=>x-y),p95=srt[Math.floor(n*.95)],thr=Math.max(.004,p95*.12);
+    if(p95<.004){toast('No speech found in this clip');return}
+    const loud=new Uint8Array(n),mg=Math.round(.15/fr);for(let i=0;i<n;i++)if(rm[i]>thr)for(let j=Math.max(0,i-mg);j<=Math.min(n-1,i+mg);j++)loud[j]=1;
+    const minGap=Math.round(.35/fr);let i=0;while(i<n){if(!loud[i]){let j=i;while(j<n&&!loud[j])j++;if(j-i<minGap&&i>0&&j<n)for(let k=i;k<j;k++)loud[k]=1;i=j}else i++}
+    const segs=[];i=0;while(i<n){if(loud[i]){let j=i;while(j<n&&loud[j])j++;segs.push([a+i*fr,Math.min(b,a+j*fr)]);i=j}else i++}
+    const keep=segs.filter(s=>s[1]-s[0]>=.1);if(!keep.length){toast('No speech found in this clip');return}
+    const kept=keep.reduce((p,s)=>p+s[1]-s[0],0),cut=(b-a)-kept;if(cut<.2){toast('No quiet gaps found in this clip');return}
+    pushHist();const last={to:it.to,fo:it.fo},pos=E.items.indexOf(it),parts=[];
+    keep.forEach((s,k)=>{const p=k?{...it,id:uid++,fi:0,tr:'none'}:it;p.in=s[0];p.dur=(s[1]-s[0])/sp;if(k<keep.length-1){p.to='none';p.fo=0}else Object.assign(p,last);parts.push(p)});
+    E.items.splice(pos,1,...parts);E.sel=null;afterChange();toast('Removed '+(cut/sp).toFixed(1)+'s of quiet gaps · '+parts.length+' parts left')}
+  catch(e){toast('Cut silence could not read this clip')}
+  finally{silenceCut.busy=false;hideBusy()}}
+function wavOf(f32,sr){const n=f32.length,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const x=Math.max(-1,Math.min(1,f32[i]));v.setInt16(44+i*2,x<0?x*32768:x*32767,true)}return new Blob([b],{type:'audio/wav'})}
+/* Website captions: the clip's sound goes in short pieces to /api/transcribe
+   (Groq's free Whisper, key kept in Vercel), which sends back each word with its time. */
+async function webWords(it,busy){const buf=await clipAudio(it),sp=it.speed||1,a=it.in||0,b=Math.min(a+it.dur*sp,buf.duration),SR=16000,CH=45,words=[];
+  for(let c0=a,k=0;c0<b-.1;c0+=CH,k++){const len=Math.min(CH,b-c0),oc=new OfflineAudioContext(1,Math.ceil(len*SR),SR),s=oc.createBufferSource();s.buffer=buf;s.connect(oc.destination);s.start(0,c0,len);
+    const pcm=(await oc.startRendering()).getChannelData(0);if(busy&&b-a>CH)busy('Creating captions… '+Math.min(99,Math.round((c0-a)/(b-a)*100))+'%');
+    let r,j;for(let t=0;t<3;t++){r=await fetch('/api/transcribe',{method:'POST',headers:{'Content-Type':'audio/wav'},body:wavOf(pcm,SR)});j=await r.json().catch(()=>({}));if(r.status!==429)break;await new Promise(q=>setTimeout(q,2500*(t+1)))}
+    if(r.status===503)throw new Error('no_key');if(!r.ok)throw new Error('failed');
+    (j.words||[]).forEach(w=>words.push({s:w.w,t:c0+w.s,d:Math.max(.05,w.e-w.s)}))}
+  return {words}}
+/* Hook: the text part of the "triple hook" idea (a striking first shot, a short promise on screen,
+   and a different line spoken out loud), placed big at the top for the first 3 seconds. */
+function addHook(){pushHist();E.items.push({...base(),id:uid++,track:'text',kind:'text',hook:1,text:'Your hook here',style:'outline',anim:'pop',size:8,x:.5,y:.2,start:0,dur:Math.min(3,Math.max(1.5,total()||3)),srcDur:Infinity});
+  E.sel=E.items[E.items.length-1].id;E.t=0;afterChange();openTextSheet(E.items[E.items.length-1],'edit');setTimeout(()=>{const t=$('sTxt');if(t){t.focus();t.select()}},80);
+  toast('Hook tip: open on your most surprising shot, put the promise here, and say a different line out loud')}
 async function autoCut(it){
   if(!it||it.kind!=='video'||it.track!=='main'||autoCut.busy)return;const src=it.el&&(it.el.currentSrc||it.el.src);if(!src){toast('This clip cannot be scanned');return}
   autoCut.busy=true;const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.src=src;
