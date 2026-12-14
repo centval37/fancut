@@ -850,10 +850,10 @@ function p2Tile(x, y, w, h, k, title, val, t, s = 1) {
   X.save(); X.translate(x + w / 2, y + h / 2); X.scale(s, s); X.translate(-w / 2, -h / 2);
   pShadow('rgba(0,0,0,.3)', 30, 12); X.fillStyle = c2; pRR(0, 0, w, h, w * .16); X.fill(); pNoShadow();
   X.textAlign = 'left'; X.textBaseline = 'alphabetic';
-  pFit(String(title || ''), w * .11, PF.sans, 600, w * .8); X.fillStyle = 'rgba(255,255,255,.72)'; X.fillText(String(title || ''), w * .1, h * .22);
-  pFit(String(val || ''), w * .24, PF.tight, 800, w * .8); X.fillStyle = c1; X.fillText(String(val || ''), w * .1, h * .52);
+  pFit(String(title || ''), Math.min(w * .1, h * .13), PF.sans, 600, w * .8); X.fillStyle = 'rgba(255,255,255,.72)'; X.fillText(String(title || ''), w * .1, h * .22);
+  pFit(String(val || ''), Math.min(w * .22, h * .3), PF.tight, 800, w * .8); X.fillStyle = c1; X.fillText(String(val || ''), w * .1, h * .56);
   X.strokeStyle = c1; X.lineWidth = Math.max(2, w * .03); X.lineJoin = 'round'; X.lineCap = 'round'; X.beginPath();
-  for (let j = 0; j <= 16; j++) { const xx = w * .1 + j * w * .05, yy = h * .82 - (Math.sin(j * .7 + t * 2 + k) * .4 + j / 16) * h * .16; j ? X.lineTo(xx, yy) : X.moveTo(xx, yy); } X.stroke();
+  for (let j = 0; j <= 16; j++) { const xx = w * .1 + j * w * .05, yy = h * .86 - (Math.sin(j * .7 + t * 2 + k) * .4 + j / 16) * h * .12; j ? X.lineTo(xx, yy) : X.moveTo(xx, yy); } X.stroke();
   X.restore();
 }
 function proPhonePromo(L, t, src) {
@@ -910,20 +910,21 @@ function proPhonePromo(L, t, src) {
     // chat asks on the left; each one adds a card to the home screen on the right
     const n = Math.max(1, chats.length), per = (seg[3] - seg[2] - .6) / n;
     const pin = PE.expo(pp(lt, 0, .6));
-    p2Phone(lerp(540, 760, pin), 960, lerp(560, 420, pin), (x, y, w, h) => {
+    p2Phone(lerp(540, 800, pin), 960, lerp(560, 400, pin), (x, y, w, h) => {
       p2Wall(x, y, w, h, acc);
       pFont(w * .16, PF.tight, 300); X.fillStyle = 'rgba(255,255,255,.92)'; X.textAlign = 'center'; X.textBaseline = 'alphabetic'; X.fillText('9:41', x + w / 2, y + h * .16);
       const tw = w * .84, th = h * .2;
-      tiles.forEach(([a, b], k) => { const q = PE.spring(pp(lt, .5 + k * per + per * .55, .5 + k * per + per * .55 + .8)); if (q <= 0) return; X.globalAlpha = Math.min(1, q * 1.5); p2Tile(x + w * .08, y + h * .22 + k * (th + h * .03), tw, th, k, a, b, t, q); X.globalAlpha = 1; });
+      tiles.forEach(([a, b], k) => { const q = PE.spring(pp(lt, .4 + k * per + per * .45, .4 + k * per + per * .45 + .8)); if (q <= 0) return; X.globalAlpha = Math.min(1, q * 1.5); p2Tile(x + w * .08, y + h * .22 + k * (th + h * .03), tw, th, k, a, b, t, q); X.globalAlpha = 1; });
       for (let k = 0; k < 4; k++) { X.fillStyle = 'rgba(255,255,255,.18)'; pRR(x + w * .1 + k * w * .21, y + h * .88, w * .16, w * .16, w * .045); X.fill(); }
     });
     chats.forEach((c, k) => {
-      const t0 = .5 + k * per, q = PE.expo(pp(lt, t0, t0 + .5)); if (q <= 0) return;
+      const t0 = .4 + k * per, q = PE.expo(pp(lt, t0, t0 + .5)); if (q <= 0) return;
       const nch = Math.floor(pp(lt, t0 + .1, t0 + per * .5) * c.length), shown = c.slice(0, Math.max(1, nch));
       pFont(38, PF.sans, 500); const lines = []; let line = '';
-      c.split(/\s+/).forEach(wd => { const tr = line ? line + ' ' + wd : wd; if (pTW(tr) > 420 && line) { lines.push(line); line = wd; } else line = tr; }); if (line) lines.push(line);
-      const bh = 40 + lines.length * 50, by = 560 + k * 300, bx = 60, bw = 500;
-      X.save(); X.globalAlpha = q * (k < chats.length - 1 && lt > .5 + (k + 1) * per + per * .9 ? .55 : 1); X.translate(0, (1 - q) * 30);
+      c.split(/\s+/).forEach(wd => { const tr = line ? line + ' ' + wd : wd; if (pTW(tr) > 380 && line) { lines.push(line); line = wd; } else line = tr; }); if (line) lines.push(line);
+      const bh = 40 + lines.length * 50, by = 560 + k * 300, bx = 50, bw = 460;
+      pFont(38, PF.sans, 500);
+      X.save(); X.globalAlpha = q * (k < chats.length - 1 && lt > .4 + (k + 1) * per + per * .9 ? .55 : 1); X.translate(0, (1 - q) * 30);
       pShadow('rgba(30,20,10,.12)', 24, 8); X.fillStyle = '#ffffff'; pRR(bx, by, bw, bh, 34); X.fill(); pNoShadow();
       X.strokeStyle = '#e3ded7'; X.lineWidth = 2; pRR(bx, by, bw, bh, 34); X.stroke();
       X.fillStyle = ink; X.textAlign = 'left'; X.textBaseline = 'alphabetic'; let left = shown.length;
