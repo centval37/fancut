@@ -328,5 +328,81 @@ function look(name,src,amt,t){
   try{const w=src.width||src.videoWidth,h=src.height||src.videoHeight;size(w,h);gl.useProgram(P);up(texA,0,src);
     const u=n=>gl.getUniformLocation(P,n);gl.uniform1i(u('u_tex'),0);gl.uniform1f(u('u_amt'),amt==null?1:amt);gl.uniform1f(u('u_time'),t||0);gl.uniform2f(u('u_res'),w,h);
     drawQuad(P);return cv}catch(e){console.warn('[fx-gl]',e);return null}}
-window.UGL={TRANS,LOOKS,isT:n=>!!shaders[n],isL:n=>!!looks[n],ok:()=>init(),transition,look};
+/* ---- Creator enhance: sharpen, clarity, glow, halation, face smooth, face light (Umacut's own code) ----
+   Runs in 4 passes: shrink + blur (small textures) then one full-size pass, so the output keeps the full resolution. */
+const HP="#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n";
+const vertNF="attribute vec2 a_pos; varying vec2 v_uv; void main(){v_uv=a_pos*0.5+0.5; gl_Position=vec4(a_pos,0,1);}";
+const EN={
+ down:HP+"varying vec2 v_uv;uniform sampler2D u_tex;uniform vec2 u_px;void main(){vec2 d=u_px*1.0;"+
+  "gl_FragColor=(texture2D(u_tex,v_uv+vec2(-d.x,-d.y))+texture2D(u_tex,v_uv+vec2(d.x,-d.y))+texture2D(u_tex,v_uv+vec2(-d.x,d.y))+texture2D(u_tex,v_uv+vec2(d.x,d.y)))*0.25;}",
+ blur:HP+"varying vec2 v_uv;uniform sampler2D u_tex;uniform vec2 u_dir;void main(){"+
+  "vec4 c=texture2D(u_tex,v_uv)*0.2270;"+
+  "c+=(texture2D(u_tex,v_uv+u_dir*1.3846)+texture2D(u_tex,v_uv-u_dir*1.3846))*0.3162;"+
+  "c+=(texture2D(u_tex,v_uv+u_dir*3.2308)+texture2D(u_tex,v_uv-u_dir*3.2308))*0.0703;gl_FragColor=c;}",
+ fin:HP+"varying vec2 v_uv;uniform sampler2D u_tex,u_blur;uniform vec2 u_px;uniform float u_sh,u_cl,u_gw,u_ha,u_sm,u_lt,u_nf,u_asp;"+
+  "uniform vec4 u_face[4];uniform vec4 u_eyes[4];uniform vec4 u_mouth[4];"+
+  "float lum(vec3 c){return dot(c,vec3(0.299,0.587,0.114));}"+
+  "float skin(vec3 c){float y=lum(c);float cb=-0.1687*c.r-0.3313*c.g+0.5*c.b;float cr=0.5*c.r-0.4187*c.g-0.0813*c.b;"+
+   "return smoothstep(0.0,0.035,cr)*(1.0-smoothstep(0.17,0.21,cr))*smoothstep(-0.26,-0.20,cb)*(1.0-smoothstep(0.02,0.06,cb))*smoothstep(0.04,0.10,y)*(1.0-smoothstep(0.93,0.99,y));}"+
+  "float ell(vec2 p,vec2 c,vec2 r){vec2 q=(p-c)/r;return 1.0-smoothstep(0.75,1.0,length(q));}"+
+  "void main(){vec2 uv=v_uv;vec3 c=texture2D(u_tex,uv).rgb;vec3 b=texture2D(u_blur,uv).rgb;vec2 p=vec2(uv.x,uv.y*u_asp);"+
+  "float face=0.0,keep=0.0;for(int i=0;i<4;i++){if(float(i)<u_nf){vec4 f=u_face[i];face=max(face,ell(p,f.xy,f.zw));"+
+   "vec4 e=u_eyes[i];float er=f.z*0.22;keep=max(keep,ell(p,e.xy,vec2(er,er*0.75)));keep=max(keep,ell(p,e.zw,vec2(er,er*0.75)));"+
+   "vec4 m=u_mouth[i];keep=max(keep,ell(p,m.xy,vec2(f.z*0.42,f.z*0.22)));}}"+
+  "float sk=skin(c);float fm=u_nf>0.5?face*(0.35+0.65*sk):sk*0.6;fm*=1.0-keep;"+
+  /* face smooth: edge-preserving average of 16 nearby pixels, only where colours are close (keeps eyes, brows, edges) */
+  "if(u_sm>0.0&&fm>0.01){vec3 acc=c;float wsum=1.0;"+
+   "float sg=mix(260.0,80.0,u_sm);for(int k=0;k<24;k++){float a=float(k)*0.7854+(k<8?0.0:(k<16?0.3927:0.1963));float rr=(k<8?1.0:(k<16?2.1:3.4))*0.0042;vec2 o=vec2(cos(a)*rr,sin(a)*rr/u_asp);"+
+    "vec3 s=texture2D(u_tex,uv+o).rgb;vec3 dd=s-c;float w=exp(-dot(dd,dd)*sg)*(k<8?1.0:(k<16?0.8:0.55));acc+=s*w;wsum+=w;}"+
+   "vec3 sm=acc/wsum;float k2=clamp(u_sm*fm,0.0,1.0);c=mix(c,sm,k2*0.92);"+
+   "c=mix(c,mix(c,b,0.35),k2*0.25);}"+
+  /* face light: soft lift and a touch of warmth on the face */
+  "if(u_lt>0.0){float lm=(u_nf>0.5?face:sk*0.6)*u_lt;c=c+(1.0-c)*lm*0.16;c.r+=lm*0.012;c.b-=lm*0.008;}"+
+  "float protect=1.0-clamp(fm*2.0,0.0,1.0)*(u_sm>0.0?0.95:0.6);"+
+  /* clarity: midtone local contrast against the blurred copy */
+  "if(u_cl>0.0){float d=lum(c)-lum(b);float mid=1.0-abs(lum(c)*2.0-1.0);c+=d*u_cl*1.1*(0.35+0.65*mid)*protect;}"+
+  /* sharpen: small unsharp mask, detail limited so edges do not get white halos */
+  "if(u_sh>0.0){vec3 n=(texture2D(u_tex,uv+vec2(u_px.x,0.0)).rgb+texture2D(u_tex,uv-vec2(u_px.x,0.0)).rgb+texture2D(u_tex,uv+vec2(0.0,u_px.y)).rgb+texture2D(u_tex,uv-vec2(0.0,u_px.y)).rgb)*0.25;"+
+   "vec3 det=clamp(texture2D(u_tex,uv).rgb-n,-0.09,0.09);c+=det*u_sh*2.2*protect;}"+
+  /* soft glow: bright parts of the blurred copy screened on top, plus a little Orton softness */
+  "if(u_gw>0.0){float bl=lum(b);vec3 hi=b*smoothstep(0.42,0.95,bl);vec3 gl2=hi*u_gw*1.2+b*u_gw*0.08;c=1.0-(1.0-c)*(1.0-clamp(gl2,0.0,1.0));}"+
+  /* halation: warm red bloom around the brightest parts, like film */
+  "if(u_ha>0.0){float hl=smoothstep(0.55,0.98,lum(b));vec3 hv=vec3(1.0,0.32,0.12)*hl*u_ha*0.75;c=1.0-(1.0-c)*(1.0-clamp(hv,0.0,1.0));}"+
+  "gl_FragColor=vec4(clamp(c,0.0,1.0),1.0);}"
+};
+const fb={};
+function fbo(key,w,h){let o=fb[key];if(o&&o.w===w&&o.h===h)return o;
+  if(!o){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);o=fb[key]={t,f:gl.createFramebuffer()}}
+  gl.bindTexture(gl.TEXTURE_2D,o.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,o.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,o.t,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);o.w=w;o.h=h;return o}
+function prog2(key,vs,frag){if(progs[key]!==undefined)return progs[key];
+  const sh=(src,type)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){console.warn('[fx-gl]',key,gl.getShaderInfoLog(s));return null}return s};
+  const v=sh(vs,gl.VERTEX_SHADER),f=sh(frag,gl.FRAGMENT_SHADER);let p=null;if(v&&f){p=gl.createProgram();gl.attachShader(p,v);gl.attachShader(p,f);gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))p=null}
+  progs[key]=p;return p}
+/* src: canvas. o: {sh,cl,gw,ha,sm,lt} each 0..1, faces: [{x,y,w,h,eyes:[[x,y],[x,y]],mouth:[x,y]}] in 0..1 of the frame.
+   Returns the GL canvas (same size as src) or null when WebGL is missing. */
+function enhance(src,o,faces){
+  if(!init())return null;const Pd=prog2('e:down',vertNF,EN.down),Pb=prog2('e:blur',vertNF,EN.blur),Pf=prog2('e:fin',vertSrc,EN.fin);if(!Pd||!Pb||!Pf)return null;
+  try{const w=src.width,h=src.height,sw=Math.max(32,Math.round(w/4)),shh=Math.max(32,Math.round(h/4));
+    const A=fbo('a',sw,shh),B=fbo('b',sw,shh);up(texA,0,src);
+    const U=(P,n)=>gl.getUniformLocation(P,n);
+    gl.useProgram(Pd);gl.bindFramebuffer(gl.FRAMEBUFFER,A.f);gl.viewport(0,0,sw,shh);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texA);gl.uniform1i(U(Pd,'u_tex'),0);gl.uniform2f(U(Pd,'u_px'),1/w,1/h);drawQuad(Pd);
+    const R=Math.max(1,Math.min(w,h)/1080*1.6);
+    for(let i=0;i<2;i++){gl.useProgram(Pb);gl.uniform1i(U(Pb,'u_tex'),0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,B.f);gl.bindTexture(gl.TEXTURE_2D,A.t);gl.uniform2f(U(Pb,'u_dir'),R*(i+1)/sw,0);drawQuad(Pb);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,A.f);gl.bindTexture(gl.TEXTURE_2D,B.t);gl.uniform2f(U(Pb,'u_dir'),0,R*(i+1)/shh);drawQuad(Pb)}
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);size(w,h);gl.useProgram(Pf);
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texA);gl.uniform1i(U(Pf,'u_tex'),0);
+    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,A.t);gl.uniform1i(U(Pf,'u_blur'),1);gl.activeTexture(gl.TEXTURE0);
+    const asp=h/w,f1=k=>Math.max(0,Math.min(1,o[k]||0));
+    gl.uniform2f(U(Pf,'u_px'),1/w,1/h);gl.uniform1f(U(Pf,'u_asp'),asp);
+    ['sh','cl','gw','ha','sm','lt'].forEach(k=>gl.uniform1f(U(Pf,'u_'+k),f1(k)));
+    const F=(faces||[]).slice(0,4),fa=new Float32Array(16),ea=new Float32Array(16),ma=new Float32Array(16);
+    F.forEach((f,i)=>{const cx=f.x+f.w/2,cy=(f.y+f.h*0.42)*asp;fa.set([cx,cy,f.w*0.62,f.h*0.78*asp],i*4);
+      const e=f.eyes||[[f.x+f.w*.3,f.y+f.h*.38],[f.x+f.w*.7,f.y+f.h*.38]],m=f.mouth||[cx,f.y+f.h*.78];
+      ea.set([e[0][0],e[0][1]*asp,e[1][0],e[1][1]*asp],i*4);ma.set([m[0],m[1]*asp,0,0],i*4)});
+    gl.uniform4fv(U(Pf,'u_face'),fa);gl.uniform4fv(U(Pf,'u_eyes'),ea);gl.uniform4fv(U(Pf,'u_mouth'),ma);gl.uniform1f(U(Pf,'u_nf'),F.length);
+    drawQuad(Pf);return cv}catch(e){console.warn('[fx-gl]',e);gl&&gl.bindFramebuffer(gl.FRAMEBUFFER,null);return null}}
+
+window.UGL={TRANS,LOOKS,isT:n=>!!shaders[n],isL:n=>!!looks[n],ok:()=>init(),transition,look,enhance};
 })();
