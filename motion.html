@@ -154,6 +154,7 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
 <script src="/native.js"></script>
 <script src="/music.js"></script>
 <script src="/motion-pro.js"></script>
+<script src="/motion-pro2.js"></script>
 <script src="/motion-overlay.js"></script>
 </head>
 <body>
@@ -899,6 +900,71 @@ const PRO_TEMPLATES = [
     about: 'A board of live phone widgets seen in 3D, with the camera flying over a battery, clock, calendar, map, call, flight and charging card.',
     scenes: [proScene('Widgets', 9.4, '#c9c9cd', proLayer('widgets', { label: 'Widget flight', battery: '57', contact: 'Mom', time: '08:22', from: 'Lagos', to: 'London', car: 'Phone charging', brand: 'Umacut' }))] }
 ];
+/* Pro motion set 2 (see motion-pro2.js): our own designs in the styles creators sent */
+const PRO2_TEMPLATES = [
+  { id: 'pro2-styles', name: 'Animation Styles List', cat: 'Animation styles', music: 'funny',
+    about: 'A numbered list fills in while one scene changes look each time: pixel art, comic, chalkboard, glow sketch, clay and more.',
+    scenes: [proScene('Styles', 13.4, '#f4f4f6', proLayer('styles', { label: 'Animation styles', count: '9', brand: 'Umacut', title: 'animation styles', sub: '( to go viral )',
+      items: ['Pixel art', 'Comic book', 'Chalkboard', 'Glow sketch', 'Brick toy', 'Flat vector', 'Retro VHS', 'Clay', 'Neon'] }))] },
+  { id: 'pro2-sports', name: 'Match Breakdown', cat: 'Football', music: 'hiphop',
+    about: 'Stats on top, you on the bottom: a league table, a live scoreboard with scorers, then your hot take with two labels.',
+    scenes: [proScene('Match', 12.4, '#0b1020', proLayer('sports', { label: 'Match breakdown', league: 'Your League', title: 'Who wins the title?',
+      rows: ['Lions | 17 | 41', 'Eagles | 17 | 38', 'Rangers | 17 | 36', 'United | 17 | 33', 'City | 17 | 31'], note: 'Top of the table',
+      home: 'Lions', away: 'Eagles', score: '2-1', scorers: ["Okafor 23'", "Bello 67'", "> Mensah 81'"], title3: 'My hot take', take1: 'Title race over?', take2: 'Not yet',
+      caption: 'This match changed the whole title race' }))] },
+  { id: 'pro2-techdesk', name: 'Tech Explainer Split', cat: 'Tech', music: 'house',
+    about: 'A dark neon panel on top of you: a prompt that types, a sound wave, wrong and right cards, a timer ring, a checklist and a folder.',
+    scenes: [proScene('Explainer', 14, '#05080d', proLayer('techdesk', { label: 'Tech explainer', hook: 'Make a voiceover in 10 seconds?', promptLabel: 'Prompt', prompt: 'Read my script in a calm voice',
+      output: 'voiceover.mp3', badTitle: 'Old way', badText: 'Record 20 takes', goodTitle: 'Umacut', goodText: 'One tap, done', ring: '10', ringLabel: 'seconds',
+      checks: ['Script written', 'Voice picked', 'Captions added'], folder: 'My videos', tag: 'ready to post',
+      caps: ['Stop recording twenty takes', 'Type your script once', 'Pick a voice you like', 'Post it the same day'] }))] },
+  { id: 'pro2-brand', name: 'Money Brand Story', cat: 'Business', music: 'corp',
+    about: 'Clean white editorial story: a badge, flying notes and a case, a counting amount, coins on a curve and bold black shapes.',
+    scenes: [proScene('Story', 12, '#ffffff', proLayer('brand', { label: 'Brand story', brandName: 'YOURS', amount: '1000000', note: 'made from one small idea',
+      lines: ['it started with | ONE IDEA', 'then came | THE MONEY', 'now it makes | MILLIONS', 'every | SINGLE YEAR', 'your brand | IS NEXT'] }))] },
+  { id: 'pro2-poster-red', name: 'Red Poster', cat: 'Pro motion', music: 'ambient',
+    about: 'Minimal poster look: a red circle with your photo in black and white, mixed light and heavy words, a giant word behind and a road sign.',
+    scenes: [proScene('Poster', 10.4, '#f2efe9', proLayer('poster', { label: 'Red poster', bg: 'FOCUS', tag: 'chapter 01', sign: 'KEEP GOING',
+      lines: ['the road | IS LONG', 'stay | FOCUSED', 'build it | DAILY', 'you will | ARRIVE'] }))] },
+  { id: 'pro2-poster-blue', name: 'Blue Poster', cat: 'Pro motion', music: 'lofi',
+    about: 'The same poster style in blue and yellow, for calm stories and quotes.',
+    scenes: [proScene('Poster', 10.4, '#f2efe9', proLayer('poster', { label: 'Blue poster', accent: '#1d6fe8', accent2: '#ffc83d', bg: 'DREAM', tag: 'chapter 02', sign: 'THIS WAY',
+      lines: ['small steps | BIG LIFE', 'start | TODAY', 'keep | CREATING', 'never | STOP'] }))] },
+  { id: 'pro2-docu', name: 'Documentary Reveal', cat: 'Documentary', music: 'suspense',
+    about: 'Film bars, a bank note that wipes away, a name that types in with a short bio, a glowing number that counts up and closing lines.',
+    scenes: [proScene('Story', 16.6, '#050505', proLayer('docu', { label: 'Documentary', note: '1000', name: 'Your Name', bio: 'Started with one phone and a free app. Now runs a full studio.',
+      prefix: '₦', amount: '25000000', lines: ['one phone | ONE IDEA', 'no team | NO STUDIO', 'only | CONSISTENCY', 'this is | THE STORY'] }))] },
+  { id: 'pro2-retention', name: 'Clean Retention Edit', cat: 'Talking head', music: 'trap',
+    about: 'Your video full screen with white and red captions, a message pop-up, a full red card, a question card and a giant red word.',
+    scenes: [proScene('Talk', 11.9, '#000000', proLayer('retention', { label: 'Retention edit', from: 'Friend', msg: 'How do you post every day?', big: 'NEVER', big2: 'STOP',
+      lines: ['most creators | quit too early', 'they post | and wait', 'nothing | happens', 'so | what works?', 'post daily | for 90 days', 'and | never stop'] }))] },
+  { id: 'pro2-launch', name: 'Clean App Launch', cat: 'Tech', music: 'corp',
+    about: 'Bright Apple-style launch: words, a search box that types, floating app cards, a dark card with a big number and a coloured last line.',
+    scenes: [proScene('Launch', 13.4, '#ffffff', proLayer('launch', { label: 'App launch', w1: 'Just type', pill: 'make my promo video', w2: 'and watch', mid: 'Everything in one app', mid2: 'Edit. Caption. Post.',
+      big: '60s', bigLabel: 'from idea to video', items: ['Auto captions', 'AI voiceover', 'Motion videos', 'Teleprompter'], end1: 'Made in', end2: 'Umacut' }))] },
+  { id: 'pro2-podcast', name: 'Podcast Explainer', cat: 'Business', music: 'lofi',
+    about: 'Your podcast clip with bold captions, cut with explainer cards: a phone, coins with a counting number, a stair chart, a dial and gears.',
+    scenes: [proScene('Podcast', 16, '#000000', proLayer('podcast', { label: 'Podcast explainer',
+      caps: ['I started with one phone', 'I saved every month', 'It took eighteen months', 'Then the brand grew'],
+      lines: ['it began with | ONE PHONE', 'saved | 500000', 'it took | 18 MONTHS', 'growth | 3X'] }))] },
+  { id: 'pro2-map', name: 'Map Explainer', cat: 'Explainer', music: 'epic',
+    about: 'A satellite-style map where a river lights up step by step, with big yellow titles, a place pin, label boxes and captions.',
+    scenes: [proScene('Map', 15, '#2a4a28', proLayer('map', { label: 'Map explainer',
+      lines: ['THE SOURCE | Highlands', 'THE BEND | Middle valley', 'THE MEETING | Two rivers join', 'THE PLAINS | Farmland', 'THE SEA | River mouth'],
+      notes: ['Start | where it all begins', 'Turn | the river slows down', 'Join | more water comes in', 'Farms | the land gets green', 'End | into the sea'],
+      caps: ['Every river starts small', 'Then it bends', 'Then it grows', 'It feeds the land', 'And meets the sea'] }))] },
+  { id: 'pro2-vfx', name: 'Transitions Pack', cat: 'Transitions', music: 'trap',
+    about: 'Your video with six hits in a row: glitch with a sticker, glass that breaks, zoom blur, spin blur, whip pan and a flash.',
+    scenes: [proScene('Transitions', 9.6, '#000000', proLayer('vfx', { label: 'Transitions', sticker: 'HALF', caption: 'watch every cut hit on the beat' }))] },
+  { id: 'pro2-beforeafter', name: 'Before and After', cat: 'Creator styles', music: 'house',
+    about: 'A small plain before card and a big after card with glossy captions, step pills and colour tiles, over a moving timeline.',
+    scenes: [proScene('Compare', 9.2, '#242c3e', proLayer('beforeafter', { label: 'Before and after', before: 'Before', after: 'After', word: 'Timeline',
+      lines: ['From boring clip', 'Easy steps to edit', 'To scroll stopper'], tiles: ['CUT | 1', 'ZOOM | 2', 'TEXT | 3', 'SOUND | 4'] }))] },
+  { id: 'pro2-promo', name: 'Promo Offer', cat: 'Business', music: 'afro',
+    about: 'A huge word over you, a yellow script word with a % sign, a warm price card that counts up, a second price and highlighted captions.',
+    scenes: [proScene('Offer', 14.4, '#1e140d', proLayer('promo', { label: 'Promo offer', price: '$4.99', unit: 'per month', price2: '$9.99', unit2: 'everywhere else',
+      lines: ['this week only | SALE', 'save up to | half price', 'try it | today', 'cancel | anytime', 'made for | creators'] }))] }
+];
 const TEMPLATES = [{
   id: 'xmas-gifts', name: 'Christmas Gift List', cat: 'Christmas', music: 'xmas',
   about: 'A hook, a checklist, three gift reveals and a Merry Christmas ending.',
@@ -972,7 +1038,7 @@ const TEMPLATES = [{
       { kind: 'text', st: 'marker', text: 'Follow for more', x: .5, y: .67, size: 1, color: '#111111', fill: '#ffd166', at: .6, anim: 'rise', loop: 'none', label: 'Marker text' },
       { kind: 'follow', text: 'Follow', done: 'Following', x: .5, y: .82, size: 1, fill: '#fe2c55', at: 1, anim: 'pop', loop: 'none', label: 'Follow button' }] }
   ]
-}, ...PRO_TEMPLATES, ...TOPIC_TEMPLATES, ...CREATOR_TEMPLATES, ...VIRAL_TEMPLATES];
+}, ...PRO_TEMPLATES, ...PRO2_TEMPLATES, ...TOPIC_TEMPLATES, ...CREATOR_TEMPLATES, ...VIRAL_TEMPLATES];
 
 const ANIMS = [['pop', 'Pop'], ['rise', 'Rise'], ['drop', 'Drop'], ['slideL', 'From left'], ['slideR', 'From right'], ['slideU', 'From below'], ['zoom', 'Zoom'], ['stamp', 'Stamp'], ['flip', 'Flip'], ['spinIn', 'Spin in'], ['glitch', 'Glitch'], ['fade', 'Fade'], ['type', 'Type'], ['words', 'Word by word'], ['karaoke', 'Word highlight'], ['reveal', 'Words light up']];
 const TEXT_ONLY = ['type', 'words', 'karaoke', 'reveal'];
@@ -3054,7 +3120,8 @@ function renderHub() {
   // then the categories, each with its own templates
   const img = id => { const i = new Image(); i.loading = 'lazy'; i.decoding = 'async'; i.alt = ''; i.src = '/motion-thumbs/' + id + '.jpg'; return i; };
   const cats = [...new Set(TEMPLATES.map(T => T.cat))];
-  const order = ['Pro motion', 'Creator styles', 'Viral elements', ...cats.filter(c => !['Pro motion', 'Creator styles', 'Viral elements', 'All effects'].includes(c)), 'All effects'];
+  const TOP = ['Pro motion', 'Creator styles', 'Talking head', 'Business', 'Tech', 'Documentary', 'Explainer', 'Transitions', 'Animation styles', 'Viral elements'].filter(c => cats.includes(c));
+  const order = [...TOP, ...cats.filter(c => !TOP.includes(c) && c !== 'All effects'), 'All effects'];
   const auto = sec('Auto Style', 'Moves with your own video');
   AUTO_STYLES.forEach(A => auto.appendChild(hubCard(A.name, null, img('as-' + A.id), () => { location.href = '/autostyle.html#style=' + A.id; })));
   order.forEach(c => {
