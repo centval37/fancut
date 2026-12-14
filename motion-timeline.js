@@ -32,9 +32,9 @@
         out.push({ L, si, a, b: Math.max(a + .1, b), s0, s1 });
       });
     });
-    // put each strip in the first row that is free at that time
-    const ends = [];
-    out.forEach(x => { let r = ends.findIndex(e => e <= x.a + .001); if (r < 0) { r = ends.length; ends.push(0); } ends[r] = x.b; x.lane = r; });
+    // put each strip in the first row that is free at that time: words and pictures first, whole-screen effects after them
+    const ends = [], order = out.filter(x => x.L.kind !== 'fx').concat(out.filter(x => x.L.kind === 'fx'));
+    order.forEach(x => { let r = ends.findIndex(e => e <= x.a + .001); if (r < 0) { r = ends.length; ends.push(0); } ends[r] = x.b; x.lane = r; });
     TL.lanes = ends.length;
     return out;
   }
@@ -85,19 +85,19 @@
     // scenes, like clips in a film strip
     S.scenes.forEach((sc, i) => {
       const a = sceneStart(i), w = sdur(sc) * pps, sel = TL.selScene === i;
-      h += `<button class="tlsc${sel ? ' sel' : ''}" data-i="${i}" style="left:${p + a * pps}px;width:${Math.max(4, w - 2)}px;top:${RULER}px;height:${SCENE_H}px;${TL.thumbs[i] ? `background-image:url(${TL.thumbs[i]})` : ''}" aria-label="Scene ${i + 1}: ${esc(sc.name)}, ${sec1(sdur(sc))} seconds"><b>${i + 1}</b><span>${esc(sc.name)}</span>${sel ? `<em>${sec1(sdur(sc))}s</em><i class="tlh r" data-h="scene" aria-hidden="true"></i>` : ''}</button>`;
+      h += `<button class="tlsc${sel ? ' sel' : ''}" data-i="${i}" style="left:${p + a * pps}px;width:${Math.max(4, w - 2)}px;top:${RULER}px;height:${SCENE_H}px;${TL.thumbs[i] ? `background-image:url(${TL.thumbs[i]})` : ''}" aria-label="Scene ${i + 1}: ${esc(sc.name)}, ${sec1(sdur(sc))} seconds"><b>${i + 1}</b><span>${esc(sc.name)}</span>${sel ? `<em>${sec1(sdur(sc))}s</em><i class="tlh r" data-h="scene" role="button" aria-label="Drag to make this scene longer or shorter"></i>` : ''}</button>`;
       if (i > 0) h += `<button class="tltr${sc.trans && sc.trans.type !== 'cut' ? ' on' : ''}" data-i="${i}" style="left:${p + a * pps}px;top:${RULER + SCENE_H / 2}px" aria-label="Transition into scene ${i + 1}"></button>`;
     });
     h += `<button class="tladd" style="left:${p + W + 6}px;top:${RULER + 6}px" aria-label="Add a scene from a template">+</button>`;
     // layers
     st.forEach((x, n) => {
       const k = KIND[x.L.kind] || ['Layer', 'k-other'], sel = S.sel === x.L;
-      h += `<button class="tls ${k[1]}${sel ? ' sel' : ''}${x.L.hidden ? ' off' : ''}" data-n="${n}" style="left:${p + x.a * pps}px;width:${Math.max(6, (x.b - x.a) * pps - 2)}px;top:${laneY(x.lane)}px" aria-label="${esc(labelOf(x.L))}, ${sec1(x.a)} to ${sec1(x.b)} seconds"><span>${esc(labelOf(x.L))}</span>${sel ? `<em>${sec1(x.b - x.a)}s</em><i class="tlh l" data-h="l"></i><i class="tlh r" data-h="r"></i>` : ''}</button>`;
+      h += `<button class="tls ${k[1]}${sel ? ' sel' : ''}${x.L.hidden ? ' off' : ''}" data-n="${n}" style="left:${p + x.a * pps}px;width:${Math.max(6, (x.b - x.a) * pps - 2)}px;top:${laneY(x.lane)}px" aria-label="${esc(labelOf(x.L))}, ${sec1(x.a)} to ${sec1(x.b)} seconds"><span>${esc(labelOf(x.L))}</span>${sel ? `<em>${sec1(x.b - x.a)}s</em><i class="tlh l" data-h="l" role="button" aria-label="Drag to change where it starts"></i><i class="tlh r" data-h="r" role="button" aria-label="Drag to change where it ends"></i>` : ''}</button>`;
     });
     // videos on top
     ov.forEach((O, j) => {
       const sel = S.sel === O;
-      h += `<button class="tls k-ovl${sel ? ' sel' : ''}${O.hidden ? ' off' : ''}" data-o="${j}" style="left:${p + O.start * pps}px;width:${Math.max(6, O.len * pps - 2)}px;top:${ovY + j * LANE}px" aria-label="${esc(O.label)}, ${sec1(O.start)} to ${sec1(O.start + O.len)} seconds"><span>${esc(O.label)}</span>${sel ? `<em>${sec1(O.len)}s</em><i class="tlh l" data-h="l"></i><i class="tlh r" data-h="r"></i>` : ''}</button>`;
+      h += `<button class="tls k-ovl${sel ? ' sel' : ''}${O.hidden ? ' off' : ''}" data-o="${j}" style="left:${p + O.start * pps}px;width:${Math.max(6, O.len * pps - 2)}px;top:${ovY + j * LANE}px" aria-label="${esc(O.label)}, ${sec1(O.start)} to ${sec1(O.start + O.len)} seconds"><span>${esc(O.label)}</span>${sel ? `<em>${sec1(O.len)}s</em><i class="tlh l" data-h="l" role="button" aria-label="Drag to change where it starts"></i><i class="tlh r" data-h="r" role="button" aria-label="Drag to change where it ends"></i>` : ''}</button>`;
     });
     if (S.music && S.music !== 'none') {
       const m = window.UMusic && UMusic.tracks.find(t => t.id === S.music);
@@ -105,9 +105,16 @@
     }
     inner.innerHTML = h;
     TL.st = st; TL.sig = signature();
-    place(true);
+    place(true); showPicked();
   }
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // with a panel open the timeline is short, so scroll it down to the picked strip
+  function showPicked() {
+    const b = inner.querySelector('.tls.sel'); if (!b) return;
+    const top = b.offsetTop, bot = top + b.offsetHeight, v = view;
+    if (bot > v.scrollTop + v.clientHeight - 4) v.scrollTop = bot - v.clientHeight + 6;
+    else if (top < v.scrollTop + RULER + SCENE_H) v.scrollTop = Math.max(0, top - RULER - SCENE_H - 4);
+  }
   // keep "now" under the green line
   function place(force) {
     const want = Math.round(S.t * TL.pps);
@@ -207,7 +214,7 @@
   window.tlTick = function () {
     $('tm').textContent = fmt2(S.t) + ' / ' + fmt2(total());
     const on = sheets.some(s => !$('sh-' + s).hidden);
-    if (on !== TL.sheetOn) { TL.sheetOn = on; $('app').classList.toggle('sheeton', on); requestAnimationFrame(fitCanvas); }
+    if (on !== TL.sheetOn) { TL.sheetOn = on; $('app').classList.toggle('sheeton', on); requestAnimationFrame(() => { fitCanvas(); showPicked(); }); }
     if (!on && TL.selScene >= 0 && !TL.drag) TL.selScene = -1; // the panel closed: let go of the picked scene
     const now = performance.now();
     if (now - (TL.sigAt || 0) > 250) { TL.sigAt = now; if (signature() !== TL.sig && !TL.drag) render(); }
