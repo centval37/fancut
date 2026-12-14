@@ -826,8 +826,130 @@ function proPromo(L, t, src) {
   pGrain(.03);
 }
 
+/* ================= 17. Phone promo: a phone that does the work, chat asks that build cards, a wall of cards ================= */
+// a phone body; draws the screen with fn(x, y, w, h) inside a clip
+function p2Phone(cx, cy, w, fn, o = {}) {
+  const h = w * 2.06, x = cx - w / 2, y = cy - h / 2, r = w * .17, b = w * .045;
+  X.save(); if (o.rot) { X.translate(cx, cy); X.rotate(o.rot); X.translate(-cx, -cy); }
+  pShadow('rgba(30,20,10,.28)', 70, 30); X.fillStyle = '#121212'; pRR(x, y, w, h, r); X.fill(); pNoShadow();
+  X.strokeStyle = '#3a3a3c'; X.lineWidth = Math.max(2, w * .008); pRR(x + 1, y + 1, w - 2, h - 2, r); X.stroke();
+  const sx = x + b, sy = y + b, sw = w - b * 2, shh = h - b * 2;
+  X.save(); pRR(sx, sy, sw, shh, r - b); X.clip(); fn(sx, sy, sw, shh); X.restore();
+  X.fillStyle = '#050505'; pRR(cx - w * .16, sy + w * .035, w * .32, w * .085, w * .045); X.fill();
+  X.restore();
+}
+// the home screen wallpaper: soft colour bands in the main colour
+function p2Wall(x, y, w, h, acc) {
+  const g = X.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#16231b'); g.addColorStop(.55, '#1f3a2a'); g.addColorStop(1, '#0d1410'); X.fillStyle = g; X.fillRect(x, y, w, h);
+  X.save(); X.globalAlpha = .55; const rg = X.createRadialGradient(x + w * .7, y + h * .28, 10, x + w * .7, y + h * .28, w * 1.1); rg.addColorStop(0, acc); rg.addColorStop(1, 'rgba(0,0,0,0)'); X.fillStyle = rg; X.fillRect(x, y, w, h); X.restore();
+}
+// one home screen card: a title, a big value and a little moving chart
+const P2_TILE_COLS = [['#34d27b', '#0f3d25'], ['#ffd166', '#3d2f0b'], ['#7aa7ff', '#13234a'], ['#ff7a6b', '#47150f'], ['#c79bff', '#2c1747'], ['#f2eee8', '#2a2622']];
+function p2Tile(x, y, w, h, k, title, val, t, s = 1) {
+  const [c1, c2] = P2_TILE_COLS[k % P2_TILE_COLS.length];
+  X.save(); X.translate(x + w / 2, y + h / 2); X.scale(s, s); X.translate(-w / 2, -h / 2);
+  pShadow('rgba(0,0,0,.3)', 30, 12); X.fillStyle = c2; pRR(0, 0, w, h, w * .16); X.fill(); pNoShadow();
+  X.textAlign = 'left'; X.textBaseline = 'alphabetic';
+  pFit(String(title || ''), w * .11, PF.sans, 600, w * .8); X.fillStyle = 'rgba(255,255,255,.72)'; X.fillText(String(title || ''), w * .1, h * .22);
+  pFit(String(val || ''), w * .24, PF.tight, 800, w * .8); X.fillStyle = c1; X.fillText(String(val || ''), w * .1, h * .52);
+  X.strokeStyle = c1; X.lineWidth = Math.max(2, w * .03); X.lineJoin = 'round'; X.lineCap = 'round'; X.beginPath();
+  for (let j = 0; j <= 16; j++) { const xx = w * .1 + j * w * .05, yy = h * .82 - (Math.sin(j * .7 + t * 2 + k) * .4 + j / 16) * h * .16; j ? X.lineTo(xx, yy) : X.moveTo(xx, yy); } X.stroke();
+  X.restore();
+}
+function proPhonePromo(L, t, src) {
+  const acc = L.accent || '#34d27b', ink = '#1d1a17';
+  const chats = (L.chats || []).map(String).filter(s => s.trim()).slice(0, 3), tiles = (L.tiles || []).map(String).filter(s => s.trim()).slice(0, 3).map(pPair);
+  X.fillStyle = '#f4f2ef'; X.fillRect(0, 0, 1080, 1920);
+  X.save(); X.globalAlpha = .07; X.fillStyle = acc; X.beginPath(); X.arc(900, 300, 520, 0, Math.PI * 2); X.fill(); X.beginPath(); X.arc(120, 1650, 420, 0, Math.PI * 2); X.fill(); X.restore();
+  const seg = [0, 3.4, 6.2, 10.8, 14.2], s = Math.min(3, Math.max(0, seg.findIndex((v, k) => t >= v && t < seg[k + 1]) < 0 ? 3 : seg.findIndex((v, k) => t >= v && t < seg[k + 1]))), lt = t - seg[s];
+  const img = pSrc(L, src);
+  // the app screen inside the phone: your picture as the preview, a timeline and a big button
+  const appScreen = (x, y, w, h, press) => {
+    X.fillStyle = '#0d0c0b'; X.fillRect(x, y, w, h);
+    const px = x + w * .07, py = y + h * .1, pw = w * .86, ph = h * .5;
+    X.save(); pRR(px, py, pw, ph, w * .05); X.clip();
+    if (img) pCover(img, px, py, pw, ph, 1 + t * .01, .3);
+    else { const g = X.createLinearGradient(0, py, 0, py + ph); g.addColorStop(0, '#2c2925'); g.addColorStop(1, '#1a1816'); X.fillStyle = g; X.fillRect(px, py, pw, ph); pSilhouette(px + pw / 2, py + ph + 4, pw / 640, 'rgba(255,255,255,.16)'); }
+    X.restore();
+    for (let r = 0; r < 3; r++) { X.fillStyle = r === 1 ? acc : '#2c2925'; for (let c = 0; c < 6; c++) { const bw = pw / 6 - w * .015; pRR(px + c * (pw / 6), py + ph + h * .04 + r * h * .045, bw * (r === 1 && c > 3 ? .6 : 1), h * .03, w * .01); X.fill(); } }
+    const bx = px, by = y + h * .8, bw = pw, bh = h * .075, q = press ? 1 - .06 * Math.sin(Math.PI * Math.min(1, press)) : 1;
+    X.save(); X.translate(bx + bw / 2, by + bh / 2); X.scale(q, q); X.fillStyle = acc; pRR(-bw / 2, -bh / 2, bw, bh, bh / 2); X.fill();
+    pFit(String(L.button || 'Make video'), bh * .4, PF.sans, 700, bw * .8); X.fillStyle = '#03140a'; X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText(String(L.button || 'Make video'), 0, 2); X.restore();
+    if (press > 0 && press < 1) { X.save(); X.globalAlpha = 1 - press; X.strokeStyle = '#fff'; X.lineWidth = 4; X.beginPath(); X.arc(bx + bw / 2, by + bh / 2, 20 + press * w * .3, 0, Math.PI * 2); X.stroke(); X.fillStyle = 'rgba(255,255,255,.5)'; X.beginPath(); X.arc(bx + bw / 2, by + bh / 2, 26, 0, Math.PI * 2); X.fill(); X.restore(); }
+  };
+  if (s === 0) {
+    // headline on the left, phone rises in on the right, the button gets a tap
+    const h1 = String(L.head1 || 'Make it'), h2 = String(L.head2 || 'in one tap');
+    const q1 = PE.expo(pp(lt, .1, .8)), q2 = PE.expo(pp(lt, .4, 1.1));
+    X.textAlign = 'left'; X.textBaseline = 'alphabetic';
+    X.globalAlpha = q1; pFit(h1, 104, PF.serif, 400, 480); X.fillStyle = ink; X.fillText(h1, 80, 880 + (1 - q1) * 40);
+    X.globalAlpha = q2; pFit(h2, 104, PF.serif, 400, 480, true); X.fillStyle = acc; X.fillText(h2, 80, 990 + (1 - q2) * 40); X.globalAlpha = 1;
+    const pq = PE.spring(pp(lt, .3, 1.4));
+    p2Phone(790, 960 + (1 - pq) * 1300, 380, (x, y, w, h) => appScreen(x, y, w, h, pp(lt, 2.2, 2.9)), { rot: (1 - pq) * .2 });
+  } else if (s === 1) {
+    // the phone comes to the middle and a sheet pops up with the finished video
+    const zq = PE.quint(pp(lt, 0, .8)), cx = lerp(790, 540, zq), w = lerp(380, 560, zq);
+    X.globalAlpha = 1 - pp(lt, 0, .3); pFit(String(L.head2 || 'in one tap'), 104, PF.serif, 400, 480, true); X.textAlign = 'left'; X.fillStyle = acc; X.fillText(String(L.head2 || 'in one tap'), 80 - zq * 300, 990); X.globalAlpha = 1;
+    p2Phone(cx, 900, w, (x, y, ww, h) => {
+      appScreen(x, y, ww, h, 0);
+      const sq = PE.spring(pp(lt, .7, 1.6)), fly = PE.inn(pp(lt, 2.2, 2.8));
+      X.fillStyle = `rgba(0,0,0,${.45 * sq * (1 - fly)})`; X.fillRect(x, y, ww, h);
+      const shy = y + h - h * .52 * sq;
+      X.save(); X.translate(0, fly * -h * .9); X.globalAlpha = 1 - fly * .8;
+      X.fillStyle = '#f4f2ef'; pRR(x + ww * .02, shy, ww * .96, h * .6, ww * .08); X.fill();
+      X.fillStyle = '#cfc9c0'; pRR(x + ww / 2 - ww * .08, shy + h * .015, ww * .16, h * .008, 4); X.fill();
+      pFit(String(L.sheet || 'Your video is ready'), ww * .07, PF.sans, 700, ww * .8); X.fillStyle = ink; X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText(String(L.sheet || 'Your video is ready'), x + ww / 2, shy + h * .06);
+      const cw = ww * .5, chh = cw * 1.5, cx2 = x + ww / 2 - cw / 2, cy2 = shy + h * .1;
+      X.save(); pShadow('rgba(0,0,0,.25)', 30, 10); X.fillStyle = '#222'; pRR(cx2, cy2, cw, chh, ww * .05); X.fill(); pNoShadow(); pRR(cx2, cy2, cw, chh, ww * .05); X.clip();
+      if (img) pCover(img, cx2, cy2, cw, chh, 1.05, .3); else { X.fillStyle = '#2c2925'; X.fillRect(cx2, cy2, cw, chh); pSilhouette(cx2 + cw / 2, cy2 + chh + 4, cw / 640, 'rgba(255,255,255,.2)'); }
+      X.fillStyle = acc; pRR(cx2 + cw * .1, cy2 + chh * .8, cw * .8, chh * .06, 6); X.fill(); X.restore();
+      X.restore();
+    });
+    const mq = PE.expo(pp(lt, 1, 1.6)); X.globalAlpha = mq; X.textAlign = 'center'; X.textBaseline = 'alphabetic'; pFit(String(L.mid || 'Edited, captioned, ready to post'), 56, PF.sans, 600, 920); X.fillStyle = ink; X.fillText(String(L.mid || 'Edited, captioned, ready to post'), 540, 1600 + (1 - mq) * 20); X.globalAlpha = 1;
+  } else if (s === 2) {
+    // chat asks on the left; each one adds a card to the home screen on the right
+    const n = Math.max(1, chats.length), per = (seg[3] - seg[2] - .6) / n;
+    const pin = PE.expo(pp(lt, 0, .6));
+    p2Phone(lerp(540, 760, pin), 960, lerp(560, 420, pin), (x, y, w, h) => {
+      p2Wall(x, y, w, h, acc);
+      pFont(w * .16, PF.tight, 300); X.fillStyle = 'rgba(255,255,255,.92)'; X.textAlign = 'center'; X.textBaseline = 'alphabetic'; X.fillText('9:41', x + w / 2, y + h * .16);
+      const tw = w * .84, th = h * .2;
+      tiles.forEach(([a, b], k) => { const q = PE.spring(pp(lt, .5 + k * per + per * .55, .5 + k * per + per * .55 + .8)); if (q <= 0) return; X.globalAlpha = Math.min(1, q * 1.5); p2Tile(x + w * .08, y + h * .22 + k * (th + h * .03), tw, th, k, a, b, t, q); X.globalAlpha = 1; });
+      for (let k = 0; k < 4; k++) { X.fillStyle = 'rgba(255,255,255,.18)'; pRR(x + w * .1 + k * w * .21, y + h * .88, w * .16, w * .16, w * .045); X.fill(); }
+    });
+    chats.forEach((c, k) => {
+      const t0 = .5 + k * per, q = PE.expo(pp(lt, t0, t0 + .5)); if (q <= 0) return;
+      const nch = Math.floor(pp(lt, t0 + .1, t0 + per * .5) * c.length), shown = c.slice(0, Math.max(1, nch));
+      pFont(38, PF.sans, 500); const lines = []; let line = '';
+      c.split(/\s+/).forEach(wd => { const tr = line ? line + ' ' + wd : wd; if (pTW(tr) > 420 && line) { lines.push(line); line = wd; } else line = tr; }); if (line) lines.push(line);
+      const bh = 40 + lines.length * 50, by = 560 + k * 300, bx = 60, bw = 500;
+      X.save(); X.globalAlpha = q * (k < chats.length - 1 && lt > .5 + (k + 1) * per + per * .9 ? .55 : 1); X.translate(0, (1 - q) * 30);
+      pShadow('rgba(30,20,10,.12)', 24, 8); X.fillStyle = '#ffffff'; pRR(bx, by, bw, bh, 34); X.fill(); pNoShadow();
+      X.strokeStyle = '#e3ded7'; X.lineWidth = 2; pRR(bx, by, bw, bh, 34); X.stroke();
+      X.fillStyle = ink; X.textAlign = 'left'; X.textBaseline = 'alphabetic'; let left = shown.length;
+      lines.forEach((ln, j) => { const part = ln.slice(0, Math.max(0, left)); left -= ln.length + 1; X.fillText(part, bx + 34, by + 66 + j * 50); });
+      X.restore();
+    });
+  } else {
+    // a wall of cards drifts by, then the last line on a clean card
+    const wq = PE.out(pp(lt, 0, 1)), fade = PE.inn(pp(lt, 1.6, 2.2));
+    X.save(); X.globalAlpha = 1 - fade * .85; X.translate(540, 960); X.rotate(-.12); X.scale(1.1 - wq * .1, 1.1 - wq * .1); X.translate(-540, -960);
+    const all = tiles.length ? tiles : [['Views', '12.4k']];
+    for (let r = -2; r < 9; r++) for (let c = -1; c < 4; c++) { const k = (r * 5 + c + 20) % 6, [a, b] = all[(r + c + 20) % all.length], dx = c * 330 + (r % 2) * 120 - lt * 60, dy = r * 260 + lt * 30, q = PE.spring(pp(lt, ((r + c + 4) % 7) * .06, .6 + ((r + c + 4) % 7) * .06)); if (q > 0) p2Tile(dx, dy, 300, 230, k, a, b, t, q); }
+    X.restore();
+    const eq = PE.spring(pp(lt, 1.7, 2.5)); if (eq > 0) {
+      X.save(); X.translate(540, 960); X.scale(eq, eq); pShadow('rgba(30,20,10,.25)', 60, 20); X.fillStyle = '#f4f2ef'; pRR(-430, -170, 860, 340, 60); X.fill(); pNoShadow();
+      const a = String(L.end1 || 'Made in'), b = ' ' + String(L.end2 || 'Umacut'); pFont(84, PF.serif, 400); let wa = pTW(a); pFont(84, PF.serif, 400, true); let wb = pTW(b);
+      const k2 = Math.min(1, 760 / (wa + wb)); X.scale(k2, k2); X.textAlign = 'left'; X.textBaseline = 'middle';
+      pFont(84, PF.serif, 400); X.fillStyle = ink; X.fillText(a, -(wa + wb) / 2, 0); pFont(84, PF.serif, 400, true); X.fillStyle = acc; X.fillText(b, -(wa + wb) / 2 + wa, 0);
+      X.restore();
+    }
+  }
+  pGrain(.02);
+}
+
 /* register this set with the editor */
-Object.assign(PRO_DRAW, { styles: proStyles, sports: proSports, techdesk: proTechDesk, brand: proBrand, poster: proPoster, docu: proDocu, retention: proRetention, launch: proLaunch, podcast: proPodcast, map: proMap, vfx: proVfx, beforeafter: proBeforeAfter, promo: proPromo });
+Object.assign(PRO_DRAW, { styles: proStyles, sports: proSports, techdesk: proTechDesk, brand: proBrand, poster: proPoster, docu: proDocu, retention: proRetention, launch: proLaunch, podcast: proPodcast, map: proMap, vfx: proVfx, beforeafter: proBeforeAfter, promo: proPromo, phone: proPhonePromo });
 Object.assign(PRO_FIELDS, {
   styles: [['count', 'Number in the title', 'line'], ['brand', 'Coloured word in the title', 'line'], ['title', 'Title', 'line'], ['sub', 'Under the title', 'line'], ['items', 'Styles to show (one per line, e.g. Pixel art, Comic, Chalkboard, Glow sketch, Lego, Flat vector, Minimal line, CGI, Blueprint, Retro VHS, Halftone, Clay, Neon, PS2)', 'lines']],
   sports: [['league', 'League name', 'line'], ['title', 'Table headline', 'line'], ['rows', 'Table rows (Team | Played | Points)', 'lines'], ['note', 'Label over the table', 'line'], ['home', 'Home team', 'line'], ['away', 'Away team', 'line'], ['score', 'Score (like 2-1)', 'line'], ['scorers', 'Scorers (start with > for the away side)', 'lines'], ['title3', 'Headline for your take', 'line'], ['take1', 'First label', 'line'], ['take2', 'Second label', 'line'], ['caption', 'Caption words (what you say)', 'text'], ['img', 'Photo for your take', 'pic']],
@@ -841,5 +963,6 @@ Object.assign(PRO_FIELDS, {
   map: [['lines', 'Steps (TITLE | place, one per line)', 'pairs'], ['notes', 'Label box for each step (title | small line)', 'lines'], ['caps', 'Caption for each step', 'lines']],
   vfx: [['sticker', 'Sticker word', 'line'], ['caption', 'Caption words', 'text']],
   beforeafter: [['before', 'Left label', 'line'], ['after', 'Right label', 'line'], ['lines', 'Big captions on the after side (one per line)', 'lines'], ['tiles', 'Coloured tiles (BIG | small, up to 4)', 'lines'], ['word', 'Glowing word', 'line']],
-  promo: [['lines', 'Lines (small | BIG; first two are the big words, the rest are captions with one word in yellow)', 'pairs'], ['price', 'Price', 'line'], ['unit', 'Under the price', 'line'], ['price2', 'Second price', 'line'], ['unit2', 'Under the second price', 'line']]
+  promo: [['lines', 'Lines (small | BIG; first two are the big words, the rest are captions with one word in yellow)', 'pairs'], ['price', 'Price', 'line'], ['unit', 'Under the price', 'line'], ['price2', 'Second price', 'line'], ['unit2', 'Under the second price', 'line']],
+  phone: [['head1', 'Headline, first line', 'line'], ['head2', 'Headline, second line (coloured)', 'line'], ['button', 'Button on the phone screen', 'line'], ['sheet', 'Pop-up title on the phone', 'line'], ['mid', 'Line under the phone', 'line'], ['chats', 'Chat messages (up to 3, one per line)', 'lines'], ['tiles', 'Cards on the phone (Title | number, up to 3)', 'lines'], ['end1', 'Last line', 'line'], ['end2', 'Last line, coloured part', 'line'], ['img', 'Picture on the phone screen', 'pic']]
 });

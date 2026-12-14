@@ -1012,7 +1012,12 @@ const PRO2_TEMPLATES = [
   { id: 'pro2-promo', name: 'Promo Offer', cat: 'Business', music: 'afro',
     about: 'A huge word over you, a yellow script word with a % sign, a warm price card that counts up, a second price and highlighted captions.',
     scenes: [proScene('Offer', 14.4, '#1e140d', proLayer('promo', { label: 'Promo offer', price: '$4.99', unit: 'per month', price2: '$9.99', unit2: 'everywhere else',
-      lines: ['this week only | SALE', 'save up to | half price', 'try it | today', 'cancel | anytime', 'made for | creators'] }))] }
+      lines: ['this week only | SALE', 'save up to | half price', 'try it | today', 'cancel | anytime', 'made for | creators'] }))] },
+  { id: 'pro2-phone', name: 'Phone Promo', cat: 'Tech', music: 'corp',
+    about: 'An app promo on a phone: a headline and a tap, a pop-up with your finished video, chat asks that add cards to the home screen, then a wall of cards and your last line.',
+    scenes: [proScene('Phone', 14.2, '#f4f2ef', proLayer('phone', { label: 'Phone promo', head1: 'Make it', head2: 'in one tap', button: 'Make video', sheet: 'Your video is ready',
+      mid: 'Edited, captioned, ready to post', chats: ['Make a 15 second promo for my shop', 'Add bold captions that pop', 'Show my views on the home screen'],
+      tiles: ['Views | 12.4k', 'Followers | +860', 'Posted | 3 today'], end1: 'Made in', end2: 'Umacut' }))] }
 ];
 const TEMPLATES = [{
   id: 'xmas-gifts', name: 'Christmas Gift List', cat: 'Christmas', music: 'xmas',
