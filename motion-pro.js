@@ -1,3 +1,4 @@
+window.NEON_CODE = '<div data-video="launch">\n  <h1 class="title">Umacut</h1>\n  <video src="me.mp4"/>\n  animate(".title", { y: 80 })\n</div>';
 /* Umacut "Pro motion" templates.
    Each design is one full-screen layer (kind 'pro') that draws a whole, timed motion piece:
    kinetic type, cards, charts, 3D grids and widgets. Every word is editable from the Edit sheet.
@@ -380,7 +381,7 @@ function proNeon(L, t) {
     pShadow('rgba(0,0,0,.6)', 50, 20); X.fillStyle = '#12101c'; pRR(70, 520, 940, 600, 28); X.fill(); pNoShadow(); X.strokeStyle = 'rgba(255,255,255,.08)'; X.lineWidth = 2; X.stroke();
     ['#ff5f57', '#febc2e', '#28c840'].forEach((c, k) => { X.fillStyle = c; X.beginPath(); X.arc(120 + k * 36, 570, 11, 0, Math.PI * 2); X.fill(); });
     pFont(26, PF.mono, '600'); X.fillStyle = 'rgba(255,255,255,.5)'; X.fillText('index.html', 240, 580);
-    const code = (L.code || '<div data-video="launch">\n  <h1 class="title">Umacut</h1>\n  <video src="me.mp4"/>\n  animate(".title", { y: 80 })\n</div>').split('\n');
+    const code = (Array.isArray(L.code) ? L.code.join('\n') : (L.code || window.NEON_CODE)).split('\n');
     const total = code.join('\n').length, shown = Math.floor(total * pp(lt, .3, 1.7)); let used = 0;
     pFont(34, PF.mono, '600'); X.textAlign = 'left';
     code.forEach((ln, k) => { const part = ln.slice(0, Math.max(0, shown - used)); used += ln.length + 1; X.fillStyle = k === 0 || k === code.length - 1 ? '#c084fc' : k === 3 ? '#fcd34d' : '#e5e7eb'; X.fillText(part, 120, 680 + k * 66); });

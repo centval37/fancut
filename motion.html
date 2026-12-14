@@ -2604,7 +2604,7 @@ function renderEdit() {
     sh.appendChild(el('p', 'note', 'Change any words below and the video updates as you type. Each box is one text in the video.'));
     (PRO_FIELDS[L.pro] || []).forEach(([k, lab, kind]) => {
       if (kind === 'pic') { sh.appendChild(el('h4', null, lab)); sh.appendChild(el('p', 'note', L[k] ? 'Your picture is in.' : 'Until you add one, this uses your own video or photo, or a drawn shape.')); picRow(sh, L, k); return; }
-      if (k === 'code') { textBox(sh, lab, (L[k] || []).join('\n'), v => { L[k] = v.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 9); if (!L[k].length) L[k] = [' ']; }); return; }
+      if (k === 'code') { textBox(sh, lab, Array.isArray(L[k]) ? L[k].join('\n') : (L[k] || window.NEON_CODE || ''), v => { L[k] = v.replace(/\s+$/, '') || ' '; }); return; }
       if (kind === 'lines' || kind === 'pairs') { listBox(sh, lab, L[k], ULB_MAX(lab, 9), v => { L[k] = v.length ? v : [' ']; }); return; }
       if (kind === 'text') { textBox(sh, lab, L[k], v => { L[k] = v; }); return; }
       textBox(sh, lab, L[k] == null ? '' : String(L[k]), v => { L[k] = v; }, 1);
