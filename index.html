@@ -1065,14 +1065,14 @@ $('edPlay').onclick=()=>E.playing?pause():play();
 /* ---------- Timeline ---------- */
 let padPx=180,progScroll=false;
 function fitTimeline(){padPx=Math.round(tl.clientWidth/2)}
-function scrollToT(t){progScroll=true;tl.scrollLeft=t*E.pxs;requestAnimationFrame(()=>progScroll=false)}
+function scrollToT(t){if(!tl.clientWidth)return;progScroll=true;tl.scrollLeft=t*E.pxs;requestAnimationFrame(()=>progScroll=false)}
 /* drag the timeline while playing: the picture follows your finger, then playback carries on from there */
 let tlTouch=false,tlResume=false,tlIdle=0;
 const tlSettle=()=>{clearTimeout(tlIdle);tlIdle=setTimeout(()=>{if(!tlTouch&&tlResume&&!pinch){tlResume=false;play()}},180)};
 tl.addEventListener('touchstart',e=>{if(e.touches.length===1){tlTouch=true;if(E.playing&&!E.exporting&&!E.recording){pause();tlResume=true}}},{passive:true});
 tl.addEventListener('touchend',()=>{tlTouch=false;tlSettle()},{passive:true});tl.addEventListener('touchcancel',()=>{tlTouch=false;tlSettle()},{passive:true});
 tl.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){tlTouch=true;if(E.playing&&!E.exporting&&!E.recording){pause();tlResume=true}}});addEventListener('pointerup',e=>{if(e.pointerType==='mouse'&&tlTouch){tlTouch=false;tlSettle()}});
-tl.addEventListener('scroll',()=>{if(progScroll||E.exporting||E.recording||Math.abs(tl.scrollLeft-E.t*E.pxs)<1.5)return;if(E.playing){pause();tlResume=true}if(tlResume)tlSettle();E.t=clamp(tl.scrollLeft/E.pxs,0,total());syncMedia(false);draw();const it=byId(E.sel),k=it?String(activeAt(it,E.t)&&E.t-it.start>0.1&&it.start+it.dur-E.t>0.1):'';if(k!==toolKey){toolKey=k;renderTools()}},{passive:true});
+tl.addEventListener('scroll',()=>{if(progScroll||E.exporting||E.recording||!tl.clientWidth||$('edit').classList.contains('sheeton')||Math.abs(tl.scrollLeft-E.t*E.pxs)<1.5)return;if(E.playing){pause();tlResume=true}if(tlResume)tlSettle();E.t=clamp(tl.scrollLeft/E.pxs,0,total());syncMedia(false);draw();const it=byId(E.sel),k=it?String(activeAt(it,E.t)&&E.t-it.start>0.1&&it.start+it.dur-E.t>0.1):'';if(k!==toolKey){toolKey=k;renderTools()}},{passive:true});
 let toolKey='';
 function lanes(track){const its=E.items.filter(i=>i.track===track).sort((a,b)=>a.start-b.start),ends=[];
   for(const it of its){let l=ends.findIndex(e=>e<=it.start+1e-6);if(l<0){l=ends.length;ends.push(0)}ends[l]=it.start+it.dur;it._lane=l}return ends.length}
@@ -1257,7 +1257,7 @@ $('fullBtn').onclick=()=>{const ed=$('edit');ed.classList.toggle('full');request
 /* ---------- Panels (CapCut-style: tabs on top, tick to finish) ---------- */
 function showSheet(){$('sheet').hidden=false;$('edit').classList.add('sheeton');requestAnimationFrame(()=>{fitCanvas();draw()})}
 function closeSheet(){const sh=$('sheet');const was=!sh.hidden;sh.hidden=true;sh.className='sheet';$('edit').classList.remove('sheeton');if(E.recording)stopVoice();
-  if(was)requestAnimationFrame(()=>{fitCanvas();renderTimeline();renderTools();draw()})}
+  if(was)requestAnimationFrame(()=>{fitCanvas();renderTimeline();scrollToT(E.t);renderTools();draw()})}
 function openPanel(tabs,cur,it){
   const sh=$('sheet');sh.className='sheet pn';
   sh.innerHTML=`<div class="pn-hd"><div class="pn-tabs" id="pnTabs">${tabs.map(([k,l])=>`<button data-k="${k}">${l}</button>`).join('')}</div><button class="ok" id="pnOk" aria-label="Done">${svg(IC.check,24)}</button></div><div class="pn-body" id="pnBody"></div>`;
