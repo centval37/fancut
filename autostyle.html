@@ -82,6 +82,7 @@ input[type=color]{width:34px;height:34px;border:0;padding:0;background:none;bord
 .toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:rgba(0,0,0,.88);border:1px solid var(--ln);padding:9px 14px;border-radius:14px;z-index:20;font-size:14px;text-align:center;max-width:86%}
 .hid{position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none}
 </style>
+<script src="/listbox.js"></script>
 <script src="/native.js"></script>
 </head>
 <body>
@@ -139,7 +140,7 @@ input[type=color]{width:34px;height:34px;border:0;padding:0;background:none;bord
   <div class="sheet" id="sh-bold" hidden>
     <h3>Bold Behind <button data-close>Done</button></h3>
     <div id="boldPhoto" hidden>
-      <p class="note">Type what to show behind you. Put each word or short phrase on its own line, and they take turns.</p>
+      <p class="note">Type what to show behind you. Put each word or short phrase in its own box, and they take turns.</p>
       <textarea id="boldList" placeholder="BIG&#10;NEWS&#10;TODAY"></textarea>
     </div>
     <p class="note" id="boldVideoNote">The big words come from what you say. Pick which ones in Words.</p>
@@ -912,6 +913,7 @@ syncSliders();
 $('capOn').onchange = e => { S.capOn = e.target.checked; };
 $('photoLen').oninput = e => { S.photoLen = +e.target.value; $('photoLenV').textContent = S.photoLen + ' s'; if (S.kind === 'photo') { S.dur = S.photoLen; photoWords(); } };
 $('boldList').oninput = e => { S.bold.list = e.target.value; if (S.kind === 'photo') photoWords(); ready(); };
+if (window.ULB) ULB.upgrade($('boldList'), { max: 12, noun: 'Word', pair: false });
 
 // Breaking News fields
 $('nHead').oninput = e => { S.news.headline = e.target.value; ready(); };

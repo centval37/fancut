@@ -153,6 +153,7 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
 </style>
 <script src="/native.js"></script>
 <script src="/music.js"></script>
+<script src="/listbox.js"></script>
 <script src="/motion-pro.js"></script>
 <script src="/motion-pro2.js"></script>
 <script src="/motion-overlay.js"></script>
@@ -2558,7 +2559,7 @@ function renderEdit() {
     }
   }
   if (L.kind === 'chat') {
-    textBox(sh, 'Messages (one line each; they take turns left and right)', (L.items || []).join('\n'), v => { L.items = v.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 8); });
+    listBox(sh, 'Messages (they take turns left and right)', L.items, 8, v => { L.items = v; }, { noun: 'Message', pair: false });
     const mb = el('div', 'opts'); sh.appendChild(mb); pills(mb, [['stack', 'Like a chat'], ['orbit', 'Going round']], L.mode || 'stack', v => { L.mode = v; });
     sh.appendChild(el('h4', null, 'Right bubble colour')); sh.appendChild(colorRow(L.fill || '#0a84ff', c => { L.fill = c || '#0a84ff'; }));
     sh.appendChild(el('h4', null, 'Left bubble colour')); sh.appendChild(colorRow(L.left || '#e9e9eb', c => { L.left = c || '#e9e9eb'; }));
@@ -2600,10 +2601,11 @@ function renderEdit() {
     sh.appendChild(el('h4', null, 'Right label colour')); sh.appendChild(colorRow(L.fill || '#ffd166', c => { L.fill = c || '#ffd166'; }));
   }
   if (L.kind === 'pro') {
-    sh.appendChild(el('p', 'note', 'Change any words below and the video updates as you type. Each line in a box is one line in the video.'));
+    sh.appendChild(el('p', 'note', 'Change any words below and the video updates as you type. Each box is one text in the video.'));
     (PRO_FIELDS[L.pro] || []).forEach(([k, lab, kind]) => {
       if (kind === 'pic') { sh.appendChild(el('h4', null, lab)); sh.appendChild(el('p', 'note', L[k] ? 'Your picture is in.' : 'Until you add one, this uses your own video or photo, or a drawn shape.')); picRow(sh, L, k); return; }
-      if (kind === 'lines' || kind === 'pairs') { textBox(sh, lab, (L[k] || []).join('\n'), v => { L[k] = v.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 9); if (!L[k].length) L[k] = [' ']; }); return; }
+      if (k === 'code') { textBox(sh, lab, (L[k] || []).join('\n'), v => { L[k] = v.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 9); if (!L[k].length) L[k] = [' ']; }); return; }
+      if (kind === 'lines' || kind === 'pairs') { listBox(sh, lab, L[k], ULB_MAX(lab, 9), v => { L[k] = v.length ? v : [' ']; }); return; }
       if (kind === 'text') { textBox(sh, lab, L[k], v => { L[k] = v; }); return; }
       textBox(sh, lab, L[k] == null ? '' : String(L[k]), v => { L[k] = v; }, 1);
     });
@@ -2637,8 +2639,7 @@ function renderEdit() {
     sh.appendChild(el('h4', null, 'Button colour')); sh.appendChild(colorRow(L.fill || '#fe2c55', c => { L.fill = c || '#fe2c55'; }));
   }
   if (L.kind === 'list') {
-    sh.appendChild(el('p', 'note', 'One line for each item.'));
-    const ta = el('textarea'); ta.value = L.items.join('\n'); ta.oninput = () => { L.items = ta.value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 8); if (!L.items.length) L.items = ['']; }; sh.appendChild(ta);
+    listBox(sh, 'Items', L.items, 8, v => { L.items = v.length ? v : ['']; }, { noun: 'Item', pair: false });
     sh.appendChild(el('h4', null, 'Text colour')); sh.appendChild(colorRow(L.color, c => { L.color = c || '#fff'; }));
     sh.appendChild(el('h4', null, 'Tick colour')); sh.appendChild(colorRow(L.fill, c => { L.fill = c || '#2ecc71'; }));
     sh.appendChild(rangeRow('Time between items', .1, 1.5, .05, L.gap || .45, v => v.toFixed(2) + ' s', v => { L.gap = v; }));
@@ -2663,7 +2664,7 @@ function renderEdit() {
     if (L.fx === 'wall') { textBox(sh, 'Word on the wall', L.text, v => { L.text = v; }, 1); sh.appendChild(colorRow(L.color || '#fff', c => { L.color = c || '#fff'; })); sh.appendChild(rangeRow('See-through', .05, 1, .01, L.op == null ? .9 : L.op, v => Math.round(v * 100) + '%', v => { L.op = v; })); }
     if (L.fx === 'mag') {
       textBox(sh, 'Magazine name', L.text, v => { L.text = v; }, 1); textBox(sh, 'Line under the name', L.sub, v => { L.sub = v; }, 1);
-      textBox(sh, 'Cover lines (one each; the first word is big)', (L.items || []).join('\n'), v => { L.items = v.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 5); });
+      listBox(sh, 'Cover lines (the first word is big)', L.items, 5, v => { L.items = v; }, { noun: 'Cover line', pair: false });
       sh.appendChild(el('h4', null, 'Name colour')); sh.appendChild(colorRow(L.color || '#d62828', c => { L.color = c || '#d62828'; }));
       sh.appendChild(el('h4', null, 'Big word colour')); sh.appendChild(colorRow(L.fill || '#ffd166', c => { L.fill = c || '#ffd166'; }));
     }
@@ -2707,6 +2708,14 @@ function renderEdit() {
 function textBox(sh, label, val, on, oneLine) {
   if (label) sh.appendChild(el('h4', null, label));
   const ta = el('textarea'); ta.value = val || ''; if (oneLine) { ta.rows = 1; ta.style.minHeight = '44px'; } ta.oninput = () => on(ta.value); sh.appendChild(ta);
+}
+/* one box per item, so each text on the video has its own place to edit */
+const ULB_MAX = (lab, d) => { const m = String(lab || '').match(/up to (\d+)/i); return m ? +m[1] : d; };
+function listBox(sh, label, arr, max, on, opts) {
+  if (label) sh.appendChild(el('h4', null, window.ULB ? ULB.clean(label) : label));
+  const ta = el('textarea'); ta.value = (arr || []).filter(x => String(x).trim()).join('\n'); sh.appendChild(ta);
+  ta.oninput = () => on(ta.value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, max));
+  if (window.ULB) ULB.upgrade(ta, Object.assign({ label, max }, opts || {}));
 }
 function picRow(sh, L, key) {
   const r = el('div', 'row');
