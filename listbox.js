@@ -43,7 +43,7 @@
           ia.setAttribute('aria-label', (opts.noun || 'Item') + ' ' + (i + 1) + ', ' + pair[0]);
           ib.setAttribute('aria-label', (opts.noun || 'Item') + ' ' + (i + 1) + ', ' + pair[1]);
           const up = () => { rows[i] = join(ia.value.replace(/\|/g, '/'), ib.value.replace(/\|/g, '/').trim()); push(); };
-          ia.oninput = up; ib.oninput = up; row.append(ia, ib);
+          ia.style.flex = '1.7'; ia.oninput = up; ib.oninput = up; row.append(ia, ib);
         } else {
           const ia = mk(opts.noun ? opts.noun + ' ' + (i + 1) : 'Text ' + (i + 1), r);
           ia.setAttribute('aria-label', (opts.noun || 'Text') + ' ' + (i + 1));

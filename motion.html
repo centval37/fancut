@@ -29,7 +29,39 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .transport button{width:38px;height:38px;border-radius:50%;background:var(--pn);border:1px solid var(--ln);display:grid;place-items:center;flex:none}
 .transport svg{width:18px;height:18px;fill:currentColor}
 .transport input{flex:1}
-.transport span{font-size:12px;color:var(--mu);font-variant-numeric:tabular-nums;min-width:74px;text-align:right}
+.transport span{font-size:12.5px;color:var(--fg);font-variant-numeric:tabular-nums;min-width:74px;text-align:left}
+.transport .tlsp{flex:1;min-width:0}
+.transport .tlz{width:34px;height:34px;border-radius:10px;font-size:20px;font-weight:600;line-height:1;color:var(--fg)}
+/* the timeline: the green line in the middle is "now" */
+.tl{order:2;position:relative;flex:none;border-top:1px solid var(--ln);background:#0c0f0d}
+.tlview{overflow:auto;max-height:min(34vh,250px);scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.tlview::-webkit-scrollbar{display:none}
+.sheeton .tlview{max-height:96px}
+.tlinner{position:relative}
+.tlph{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--g);pointer-events:none;z-index:4;box-shadow:0 0 6px rgba(52,210,123,.6)}
+.tlph::before{content:"";position:absolute;left:-5px;top:0;border:6px solid transparent;border-top-color:var(--g)}
+.tlr{position:absolute;top:3px;font-size:10.5px;color:var(--mu);transform:translateX(-50%);font-variant-numeric:tabular-nums;pointer-events:none}
+.tld{position:absolute;top:9px;width:3px;height:3px;margin-left:-1.5px;border-radius:50%;background:#3a443e;pointer-events:none}
+.tlsc{position:absolute;border-radius:9px;border:1px solid #2c3530;background:#1a201c;background-size:auto 100%;background-repeat:repeat-x;overflow:visible;text-align:left;padding:0;color:#fff}
+.tlsc b,.tlsc span{position:absolute;left:5px;font-size:11px;text-shadow:0 1px 3px #000,0 0 2px #000;white-space:nowrap;overflow:hidden;max-width:calc(100% - 10px);text-overflow:ellipsis;pointer-events:none}
+.tlsc b{top:4px;background:rgba(0,0,0,.55);border-radius:5px;padding:0 5px;text-shadow:none}
+.tlsc span{bottom:4px;font-weight:600}
+.tlsc.sel,.tls.sel{border:2px solid #fff;z-index:3}
+.tls em,.tlsc em{position:absolute;right:4px;top:-17px;font-style:normal;font-size:10.5px;background:#fff;color:#000;border-radius:5px;padding:0 4px;pointer-events:none;font-weight:700}
+.tltr{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:6px;background:#0c0f0d;border:1px solid #3a443e;z-index:2;padding:0}
+.tltr::after{content:"";position:absolute;inset:5px;border-left:2px solid #6b7770;border-right:2px solid #6b7770}
+.tltr.on{border-color:var(--g)}.tltr.on::after{border-color:var(--g)}
+.tladd{position:absolute;width:36px;height:36px;border-radius:10px;background:var(--pn);border:1px dashed var(--g);color:var(--g);font-size:22px;padding:0}
+.tls{position:absolute;height:24px;border-radius:7px;border:1px solid transparent;padding:0 7px;font-size:11.5px;font-weight:600;color:#fff;text-align:left;overflow:visible;display:flex;align-items:center}
+.tls span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.tls.off{opacity:.4}
+.tls.sel{touch-action:none}
+.k-text{background:#7c4dff}.k-pro{background:#2c7be5}.k-fx{background:#b8860b}.k-vir{background:#e0567a}.k-pic{background:#16a08a}.k-other{background:#5d6863}.k-ovl{background:#d9622b}.k-mus{background:#2b6b45}
+.tlh{position:absolute;top:-2px;bottom:-2px;width:16px;background:#fff;border-radius:6px;touch-action:none;z-index:2}
+.tlh::before{content:"";position:absolute;left:-12px;right:-12px;top:-8px;bottom:-8px}
+.tlh::after{content:"";position:absolute;left:6px;top:30%;bottom:30%;width:2px;border-radius:1px;background:#000}
+.tlh.l{left:-15px;border-radius:6px 2px 2px 6px}.tlh.r{right:-15px;border-radius:2px 6px 6px 2px}
+.tlsc .tlh.r{top:-2px;bottom:-2px}
 .scenes{order:2;display:flex;gap:6px;overflow-x:auto;padding:2px 12px 8px;scrollbar-width:none}
 .scenes::-webkit-scrollbar{display:none}
 .sc{flex:none;padding:7px 11px;border-radius:12px;background:var(--pn);border:1px solid var(--ln);font-size:13px;font-weight:600;white-space:nowrap;color:var(--mu)}
@@ -181,10 +213,14 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
   </div>
   <div class="transport">
     <button id="play" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="playIco"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
-    <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Time">
+    <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Time" hidden>
     <span id="tm">0:00 / 0:00</span>
+    <span class="tlsp"></span>
+    <button id="tlZo" class="tlz" aria-label="Zoom out">−</button>
+    <button id="tlZi" class="tlz" aria-label="Zoom in">+</button>
   </div>
-  <div class="scenes" id="scenes"></div>
+  <div class="tl" id="tl"><div class="tlview" id="tlView"><div class="tlinner" id="tlInner"></div></div><i class="tlph" aria-hidden="true"></i></div>
+  <div class="scenes" id="scenes" hidden></div>
 
   <div class="sheet" id="sh-media" hidden>
     <h3>Your video or photo <button data-close>Done</button></h3>
@@ -2405,6 +2441,7 @@ function tick(now) {
     if (sc !== S.scene) { S.scene = sc; markScene(); if (!$('sh-scene').hidden) renderSceneSheet(); }
     if (!scrubbing) $('scrub').value = Math.round(S.t / T * 1000);
     $('tm').textContent = fmt(S.t) + ' / ' + fmt(T);
+    if (window.tlTick) try { tlTick(); } catch (e) { console.error(e); }
   }
   requestAnimationFrame(tick);
 }
@@ -3229,5 +3266,6 @@ requestAnimationFrame(t => { last = t; tick(t); });
 // music needs a tap first on phones; start it on the first touch anywhere
 document.addEventListener('pointerdown', function first() { document.removeEventListener('pointerdown', first, true); if (S.playing) startMusic(); }, true);
 </script>
+<script src="/motion-timeline.js"></script>
 </body>
 </html>
