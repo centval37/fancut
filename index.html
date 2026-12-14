@@ -1564,7 +1564,7 @@ async function webWords(it,busy){const buf=await clipAudio(it),sp=it.speed||1,a=
     const pcm=(await oc.startRendering()).getChannelData(0);if(busy&&b-a>CH)busy('Creating captions… '+Math.min(99,Math.round((c0-a)/(b-a)*100))+'%');
     let r,j;for(let t=0;t<3;t++){r=await fetch('/api/transcribe',{method:'POST',headers:{'Content-Type':'audio/wav'},body:wavOf(pcm,SR)});j=await r.json().catch(()=>({}));if(r.status!==429)break;await new Promise(q=>setTimeout(q,2500*(t+1)))}
     if(r.status===503)throw new Error('no_key');if(!r.ok)throw new Error('failed');
-    (j.words||[]).forEach(w=>words.push({s:w.w,t:c0+w.s,d:Math.max(.05,w.e-w.s)}))}
+    (j.words||[]).filter(w=>/[\p{L}\p{N}]/u.test(w.w||'')).forEach(w=>words.push({s:w.w,t:c0+w.s,d:Math.max(.05,w.e-w.s)}))}
   return {words}}
 /* Hook: the text part of the "triple hook" idea (a striking first shot, a short promise on screen,
    and a different line spoken out loud), placed big at the top for the first 3 seconds. */
