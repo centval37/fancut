@@ -70,7 +70,7 @@
   function upgradeAll(root) {
     (root || document).querySelectorAll('textarea[data-list]').forEach(ta => {
       const lab = ta.closest('label'), sp = lab && lab.querySelector('span'), t = sp ? sp.textContent : (ta.getAttribute('aria-label') || '');
-      upgrade(ta, { label: t, max: +ta.dataset.max || 0, pair: ta.dataset.pair === '0' ? false : undefined });
+      upgrade(ta, { label: t, max: +ta.dataset.max || 0, pair: ta.dataset.pair === '0' ? false : (ta.dataset.pair ? ta.dataset.pair.split('|') : undefined) });
       if (sp) sp.textContent = clean(t);
     });
   }

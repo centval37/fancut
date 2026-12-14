@@ -68,7 +68,11 @@ function grain(a){if(!noiseC){noiseC=document.createElement('canvas');noiseC.wid
 const sec=(t,h)=>'<section class="sec" data-t="'+esc(t)+'"><h3>'+t+'</h3><div class="secb">'+h+'</div></section>';
 const R=(k,l,mn,mx,v,st)=>'<label class="ctl"><span>'+l+'<b data-o="'+k+'">'+v+'</b></span><input type="range" data-k="'+k+'" min="'+mn+'" max="'+mx+'" step="'+(st||1)+'" value="'+v+'"></label>';
 const C=(k,l,v)=>'<label class="ctl crow"><span>'+l+'</span><input type="color" data-k="'+k+'" value="'+v+'"></label>';
-const TX=(k,l,v,rows)=>'<label class="ctl"><span>'+l+'</span>'+(rows>1?'<textarea data-k="'+k+'" rows="'+rows+'"'+(/one per line|one line per|one each/i.test(l)?' data-list="1"':'')+'>'+esc(v)+'</textarea>':'<input type="text" data-k="'+k+'" value="'+esc(v)+'">')+'</label>';
+/* fields that hold one text per line get one box per line; a few get two boxes per line */
+const TXL=/^(matches|rows|cols|players|tiers|xi|hsc|asc|labels)$/;
+const TXP=[[/Home vs Away \| time/,'Match|Time'],[/Home 2-1 Away \| stadium/,'Score line|Stadium'],[/Home 2-1 Away \| label/,'Score line|Label'],[/Name \| 186/,'Name|Numbers']];
+const txList=(k,l,rows)=>{if(!(rows>1)||!(/one per line|one line per|one each/i.test(l)||TXL.test(k)))return '';const p=TXP.find(x=>x[0].test(l));return ' data-list="1" data-max="40" data-pair="'+(p?p[1]:'0')+'"'};
+const TX=(k,l,v,rows)=>'<label class="ctl"><span>'+l+'</span>'+(rows>1?'<textarea data-k="'+k+'" rows="'+rows+'"'+txList(k,l,rows)+'>'+esc(v)+'</textarea>':'<input type="text" data-k="'+k+'" value="'+esc(v)+'">')+'</label>';
 const PL=(k,l,o,v)=>'<div class="ctl"><span>'+l+'</span><div class="pills" data-k="'+k+'">'+Object.keys(o).map(a=>'<button type="button" data-v="'+a+'" aria-pressed="'+(a===String(v))+'">'+o[a]+'</button>').join('')+'</div></div>';
 const TG=(k,l,v)=>'<label class="ctl crow"><span>'+l+'</span><input type="checkbox" data-k="'+k+'"'+(v?' checked':'')+'></label>';
 const FB=(f,l)=>'<label class="btn">'+(/video/i.test(l)?l:l.replace(/^Add (a |the |your )?(photo|picture|screenshot)/i,m=>m+' or video'))+'<input type="file" accept="image/*,video/*" data-f="'+f+'" hidden></label>';
