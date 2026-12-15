@@ -455,7 +455,7 @@ async act(a){
  if(this.busy)return;if(!this.msgs().length){toast('Type a few messages first');return}
  this.pl=this.plan();
  if(a==='play'){this.busy=true;await runAnim(this.pl.total,t=>{this.step(t);render()});this.busy=false;this.end();draw()}
- else if(a==='video'){const b=await recordVideo(this.pl.total,t=>this.step(t));if(b)showVideo(b)}},
+ else if(a==='video'){const b=await recordVideo(this.pl.total,t=>this.step(t));if(b)showVideo(window.fixRec?await fixRec(b):b)}},
 draw(){
  const s=this.s,u=W/1080,d=s.dark,A=s.app,all=this.msgs(),k=s.shown==null?all.length:clamp(s.shown,0,all.length),list=all.slice(0,k);
  const K={
@@ -635,7 +635,7 @@ async act(a){const st=this.steps;
   const fn=t=>{if(t<hold)this.anim={a:0,b:0,k:0};else{const i=clamp(Math.floor((t-hold)/(mv+hold)),0,n-2),k=clamp((t-hold-i*(mv+hold))/mv,0,1);this.anim={a:i,b:i+1,k:ease(k)}}};
   this.sel=null;
   if(a==='play'){this.busy=true;await runAnim(total,t=>{fn(t);render()});this.busy=false;this.anim=null;draw()}
-  else{const b=await recordVideo(total,fn);if(b)showVideo(b)}}}
+  else{const b=await recordVideo(total,fn);if(b)showVideo(window.fixRec?await fixRec(b):b)}}}
 };
 (function(){const P=TPL.pitch;['a','b'].forEach(t=>{for(let i=0;i<11;i++)P.tk.push({id:t+i,team:t,name:'',num:i+1,img:null})});P.tk.push({id:'ball',team:'x',name:'',num:0,img:null});P.applyForm('a');P.applyForm('b');P.steps[0].pos.ball=[.5,.5]})();
 

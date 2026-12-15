@@ -223,6 +223,7 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
 </style>
 <script>if(/[?&]embed=1\b/.test(location.search))document.documentElement.classList.add('embed')</script>
 <script src="/native.js"></script>
+<script src="/fixrec.js"></script>
 <script src="/music.js"></script>
 <script src="/listbox.js"></script>
 <script src="/motion-pro.js"></script>
@@ -3178,7 +3179,7 @@ $('make').onclick = async () => {
     await new Promise(r => { rec.onstop = r; rec.stop(); });
     stream.getVideoTracks().forEach(tr => tr.stop());
     const took = (performance.now() - t0) / 1000, type = rec.mimeType || mt || 'video/mp4';
-    S.blob = new Blob(parts, { type });
+    S.blob = window.fixRec ? await fixRec(new Blob(parts, { type })) : new Blob(parts, { type });
     $('result').src = URL.createObjectURL(S.blob);
     $('doneInfo').textContent = `Made in ${took.toFixed(0)} s · ${(S.blob.size / 1e6).toFixed(1)} MB`;
     $('making').hidden = true;
