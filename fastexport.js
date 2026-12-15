@@ -57,6 +57,10 @@
     const at=o.at||0,from=o.from||0,len=o.len,gain=o.gain==null?1:o.gain;
     if(!(len>0)||gain<=0)return;
     const g=ctx.createGain();g.gain.value=gain;g.connect(ctx.destination);
+    // fade in and out, the way the editor plays it
+    const fi=Math.min(o.fi||0,len/2),fo=Math.min(o.fo||0,len/2);
+    if(fi>0){g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(gain,at+fi)}
+    if(fo>0){g.gain.setValueAtTime(gain,at+len-fo);g.gain.linearRampToValueAtTime(0,at+len)}
     const {blob,inp}=await input(K,url);
     const tr=await inp.getPrimaryAudioTrack();if(!tr)return;   // the clip has no sound
     if(await tr.canDecode()){

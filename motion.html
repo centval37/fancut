@@ -366,6 +366,8 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
 <script>
 'use strict';
 const EMBED = /[?&]embed=1\b/.test(location.search);
+// engine=1: the main editor loads this page out of sight to draw motion pieces on its own timeline
+const ENGINE = /[?&]engine=1\b/.test(location.search);
 // inside the main editor: ask the editor to show this page full screen, or as a panel
 function embFull(on) { if (EMBED && window.parent !== window) try { parent.postMessage({ uma: 'full', on: !!on }, '*'); } catch (_) {} }
 const $ = id => document.getElementById(id);
@@ -972,6 +974,8 @@ const TOPIC_TEMPLATES = [
 
 /* Pro motion: each one is a full designed piece in one editable box (see motion-pro.js) */
 const proLayer = (pro, o = {}) => Object.assign({ kind: 'pro', pro, x: .5, y: .5, size: 1, rot: 0, at: 0, anim: 'none', loop: 'none', speed: 1, label: 'Motion design' }, o);
+// one glowing card of a grid, its own piece so it can be moved and changed on its own
+const gcard = (text, k, o = {}) => { const c = k % 3, r = Math.floor(k / 3); return Object.assign({ kind: 'gcard', text, x: [.194, .5, .806][c], y: [.432, .573, .714][r], w: 300, h: 240, size: 1, rot: 0, color: k === 4 ? '#7c3aed' : '#4c1d95', glow: k === 4 ? 1.6 : 1, at: .1 + (c + r) * .09, anim: 'spring', loop: 'none', label: 'Card: ' + text }, o); };
 const proScene = (name, dur, c, L) => scn(name, dur, 'cut', [c, c, 'plain'], 'none', 'none', [L]);
 const PRO_TEMPLATES = [
   { id: 'pro-cine', name: 'Cinematic Words', cat: 'Pro motion', music: 'epic',
@@ -989,9 +993,12 @@ const PRO_TEMPLATES = [
       head: 'What makes it different', hiWord: 2, left: 'Others', right: 'Umacut' }))] },
   { id: 'pro-neon', name: 'Neon Launch', cat: 'Pro motion', music: 'house',
     about: 'Dark purple launch film: a grid of glowing cards, a logo reveal with a light streak, code that types and renders, and a liquid colour ending.',
-    scenes: [proScene('Launch', 9.6, '#0a0714', proLayer('neon', { label: 'Neon launch', top: 'Make videos with AI', brand: 'Umacut', by: 'by you', mid: 'a video, made in seconds',
+    scenes: [scn('Card grid', 2.6, 'cut', ['#0a0714', '#0a0714', 'plain'], 'none', 'none', [
+      tx('head', 'Make videos with AI', .5, .297, { size: .7, at: 0, anim: 'rise', label: 'Top line' }),
+      ...['Product launch', 'Explainer video', 'Social promo', 'Brand story', 'Your next video', 'Tutorial', 'Event recap', 'Testimonial', 'Teaser'].map((w, k) => gcard(w, k))]),
+      Object.assign(proScene('Launch', 7.0, '#0a0714', proLayer('neon', { label: 'Neon launch', skip: 2.6, top: 'Make videos with AI', brand: 'Umacut', by: 'by you', mid: 'a video, made in seconds',
       items: ['Product launch', 'Explainer video', 'Social promo', 'Brand story', 'Your next video', 'Tutorial', 'Event recap', 'Testimonial', 'Teaser'],
-      end1: 'Made in', end2: 'Umacut' }))] },
+      end1: 'Made in', end2: 'Umacut' })), { trans: { type: 'zoom', dur: .4 } })] },
   { id: 'pro-voxel', name: 'Red Voxel', cat: 'Pro motion', music: 'trap',
     about: 'Clean white and red: a button turns into a prompt that types, a plan builds, a 3D wave of cubes, a big counting number and a final title.',
     scenes: [proScene('Voxel', 10, '#f7f6f4', proLayer('voxel', { label: 'Red voxel', prompt: 'Make my launch video', count: '13', unit: 'k', under: 'New followers', title: 'MOTION.', sub: 'made in Umacut' }))] },
@@ -2030,6 +2037,20 @@ function drawLink(L, o, lt) {
   }
   return { hw: w / 2 + 8 * U, hh: r + 8 * U };
 }
+/* a glowing card with words, like the grid in Neon Launch. Its colour, glow and words can be changed */
+function hexRgb(c) { const m = /^#?([0-9a-f]{6})$/i.exec(String(c || '')); if (!m) return [124, 58, 237]; const n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+function drawGCard(L, o, lt) {
+  const w = (L.w || 300) * U, h = (L.h || 240) * U, [r, g, b] = hexRgb(L.color || '#4c1d95'), gl = L.glow == null ? 1 : L.glow;
+  X.save(); X.shadowColor = `rgba(${Math.min(255, r + 40)},${Math.min(255, g + 40)},${Math.min(255, b + 60)},.55)`; X.shadowBlur = 24 * U * gl;
+  const gr = X.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); gr.addColorStop(0, `rgb(${r * .45 | 0},${g * .3 | 0},${b * .5 | 0})`); gr.addColorStop(1, `rgb(${r},${g},${b})`);
+  X.fillStyle = gr; rr(-w / 2, -h / 2, w, h, 22 * U); X.fill(); X.restore();
+  X.strokeStyle = 'rgba(196,181,253,.35)'; X.lineWidth = 2 * U; rr(-w / 2, -h / 2, w, h, 22 * U); X.stroke();
+  X.fillStyle = L.ink || '#ffffff'; X.textAlign = 'center'; X.textBaseline = 'middle'; X.font = `800 ${34 * U}px Inter, sans-serif`;
+  const words = String(L.text || '').split(' '), half = Math.ceil(words.length / 2), a = words.slice(0, half).join(' '), c = words.slice(half).join(' ');
+  if (c) { X.fillText(a, 0, -26 * U); X.fillText(c, 0, 18 * U); } else X.fillText(a, 0, -4 * U);
+  X.fillStyle = 'rgba(255,255,255,.16)'; rr(-60 * U, 58 * U, 120 * U, 26 * U, 13 * U); X.fill();
+  return { hw: w / 2, hh: h / 2 };
+}
 function drawGlass(L, o, lt) {
   const w = W * (L.w || .78), pad = 46 * U, tpx = 72 * U, spx = 46 * U, sp = L.speed || 1;
   X.font = `800 ${tpx}px ${FONT.brico}`; const tl = wrap(L.text || '', w - pad * 2);
@@ -2331,23 +2352,21 @@ function applyLook(look, lt) {
     X.restore();
   }
 }
-function drawScene(sc, lt, src, record) {
-  drawBg(sc, lt, src);
-  sc.layers.forEach(L => {
-    if (L.hidden) return;
-    if (S.split && S.exporting && L.kind === 'text') return;
-    if (L.kind === 'fx') {
-      const fa = stayFade(L, lt); if (fa <= 0) return;
-      X.save(); X.globalAlpha *= fa;
-      if (L.fx === 'sparkle') drawSparkle(L, lt); else drawFxFull(L, lt, src);
-      X.restore();
-      return;
-    }
-    const o = animOf(L, lt); if (o.a <= 0) return;
-    X.save(); X.globalAlpha *= o.a;
-    const cx = W * L.x + o.dx, cy = H * L.y + o.dy, rot = (L.rot || 0) * Math.PI / 180 + o.r, s = o.s * (L.kind === 'text' || L.kind === 'list' ? 1 : (L.size || 1));
-    X.translate(cx, cy); X.rotate(rot); X.scale(s, s * o.sy);
-    let half;
+/* one layer of a scene. atOrigin: draw it around 0,0 (the editor places it); returns where it was drawn */
+function drawLayer(L, lt, src, atOrigin) {
+  if (L.kind === 'fx') {
+    const fa = stayFade(L, lt); if (fa <= 0) return null;
+    X.save(); X.globalAlpha *= fa;
+    if (L.fx === 'sparkle') drawSparkle(L, lt); else drawFxFull(L, lt, src);
+    X.restore();
+    return null;
+  }
+  const o = animOf(L, lt); if (o.a <= 0) return null;
+  X.save(); X.globalAlpha *= o.a;
+  const cx = (atOrigin ? 0 : W * L.x) + o.dx, cy = (atOrigin ? 0 : H * L.y) + o.dy, rot = (L.rot || 0) * Math.PI / 180 + o.r, s = o.s * (L.kind === 'text' || L.kind === 'list' ? 1 : (L.size || 1));
+  X.translate(cx, cy); X.rotate(rot); X.scale(s, s * o.sy);
+  let half;
+  try {
     if (L.kind === 'text') half = drawText(L, o);
     else if (L.kind === 'pic') half = drawPic(L, o, lt);
     else if (L.kind === 'media') half = drawMedia(L, o, src);
@@ -2363,9 +2382,22 @@ function drawScene(sc, lt, src, record) {
     else if (L.kind === 'cards') half = drawCards(L, o, lt, src);
     else if (L.kind === 'duo') half = drawDuo(L, o, lt, src);
     else if (L.kind === 'vir') half = drawViral(L, o, lt);
+    else if (L.kind === 'gcard') half = drawGCard(L, o, lt);
     else if (L.kind === 'pro') half = drawPro(L, o, lt, src);
-    X.restore();
-    if (record && half) S.hits.push({ L, cx, cy, rot, s, hw: half.hw, hh: half.hh });
+  } finally { X.restore(); }
+  return half ? { cx, cy, rot, s, hw: half.hw, hh: half.hh } : null;
+}
+/* a layer that can live on its own in the main editor, as an overlay you can move and change:
+   anything that doesn't show your own video or photo, and isn't words (words go as text) */
+const PIECE_KINDS = ['pic', 'list', 'chat', 'link', 'glass', 'bar', 'code', 'ui', 'vir', 'fx', 'gcard'];
+function pieceOk(L) { return !!L && PIECE_KINDS.includes(L.kind) && !(L.kind === 'fx' && L.fx === 'split') && !IMGK.some(k => L[k]); }
+function drawScene(sc, lt, src, record) {
+  drawBg(sc, lt, src);
+  sc.layers.forEach(L => {
+    if (L.hidden) return;
+    if (S.split && S.exporting && (L.kind === 'text' || pieceOk(L))) return;
+    const h = drawLayer(L, lt, src);
+    if (record && h && L.kind !== 'fx') S.hits.push(Object.assign({ L }, h));
   });
   applyLook(sc.look, lt);
 }
@@ -2711,6 +2743,11 @@ function renderEdit() {
     textBox(sh, 'Sign in the middle', L.mid || '\u00d7', v => { L.mid = v; }, 1);
     sh.appendChild(colorRow(L.fill || '#ffd166', c => { L.fill = c || '#ffd166'; }));
   }
+  if (L.kind === 'gcard') {
+    textBox(sh, 'Words on the card', L.text, v => { L.text = v; L.label = 'Card: ' + v; }, 1);
+    sh.appendChild(el('h4', null, 'Card colour')); sh.appendChild(colorRow(L.color || '#4c1d95', c => { L.color = c || '#4c1d95'; }));
+    sh.appendChild(rangeRow('Glow', 0, 3, .1, L.glow == null ? 1 : L.glow, v => v.toFixed(1), v => { L.glow = v; }));
+  }
   if (L.kind === 'glass') {
     textBox(sh, 'Title', L.text, v => { L.text = v; }); textBox(sh, 'Small text', L.sub, v => { L.sub = v; });
     sh.appendChild(el('h4', null, 'Text colour')); sh.appendChild(colorRow(L.color, c => { L.color = c || '#fff'; }));
@@ -2907,6 +2944,7 @@ function addLists() {
     ['Chat bubbles', () => ({ kind: 'chat', mode: 'stack', items: ['Did you see this?', 'No, send it!', 'Sending now'], x: .5, y: .5, w: .84, size: 1, fill: '#0a84ff', left: '#e9e9eb', gap: .8, at: 0, anim: 'fade', loop: 'none', label: 'Chat bubbles' })],
     ['Chat going round', () => ({ kind: 'chat', mode: 'orbit', items: ['so good', 'how?!', 'need this', 'wow', 'teach me'], x: .5, y: .45, w: .84, size: 1, fill: '#0a84ff', left: '#ffffff', gap: .3, at: 0, anim: 'fade', loop: 'none', label: 'Chat going round' })],
     ['Two logos linked', () => ({ kind: 'link', a: 'YOU', b: 'BRAND', mid: '\u00d7', c1: '#ffffff', c2: '#d62828', fill: '#ffd166', x: .5, y: .4, w: .82, size: 1, at: .1, anim: 'fade', loop: 'none', label: 'Two logos linked' })],
+    ['Glowing card', () => gcard('Your words', 4, { x: .5, y: .5, at: .1, label: 'Glowing card' })],
     ['Glass card', () => ({ kind: 'glass', text: 'Your title', sub: 'A short line that explains it.', x: .5, y: .5, w: .8, size: 1, color: '#ffffff', at: .1, anim: 'rise', loop: 'float', label: 'Glass card' })],
     ['Progress bar', () => ({ kind: 'bar', text: 'LOADING', done: 'DONE', to: 100, len: 2.2, x: .5, y: .55, w: .72, size: 1, fill: '#34d27b', color: '#ffffff', at: .2, anim: 'pop', loop: 'none', label: 'Progress bar' })],
     ['Reel pile', () => ({ kind: 'pile', n: 5, gap: .3, x: .5, y: .5, size: 1, at: .1, anim: 'fade', loop: 'none', label: 'Reel pile' })],
@@ -3304,8 +3342,23 @@ function wordsOut() {
   });
   return out;
 }
+/* the boxes, cards, lists and effects of the video, each to become its own overlay in the main editor */
+function piecesOut() {
+  const out = [];
+  S.scenes.forEach((sc, i) => {
+    const s0 = sceneStart(i), s1 = s0 + sdur(sc);
+    sc.layers.forEach(L => {
+      if (L.hidden || !pieceOk(L)) return;
+      const at = (L.at || 0) * S.k, st = s0 + at, en = L.dur ? Math.min(s1, s0 + ((L.at || 0) + L.dur) * S.k + .3) : s1;
+      if (en - st < .1) return;
+      const ly = JSON.parse(JSON.stringify(L)); delete ly.id;
+      out.push({ ly, off: at, start: st, dur: en - st, k: S.k, name: L.label || 'Motion piece' });
+    });
+  });
+  return out;
+}
 // kept here while the page stays open, so the editor can bring a motion video back to change it
-const KEPT = {};
+const KEPT = {}; window.__KEPT = KEPT;
 function keepState() {
   const key = S.editKey || ('m' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
   KEPT[key] = { tpl: S.tpl && S.tpl.id, scenes: S.scenes.map(cloneScene), music: S.music, mvol: S.mvol, main: S.main, fit: S.fit, ovls: S.ovls };
@@ -3325,15 +3378,16 @@ function loadState(key, json) {
 }
 async function sendToEditor() {
   if (!S.blob) return;
-  const name = 'motion-' + (S.tpl ? S.tpl.id : 'video'), texts = S.split ? wordsOut() : [], st = keepState();
-  const msg = { uma: 'add', blob: S.blob, name, type: S.blob.type, dur: total(), texts, mot: { key: st.key, json: st.json, name: S.tpl ? S.tpl.name : 'Motion video' }, replace: S.replace || null };
-  S.split = false; S.replace = null;
+  const name = 'motion-' + (S.tpl ? S.tpl.id : 'video'), texts = S.split ? wordsOut() : [], pieces = S.split ? piecesOut() : [], st = keepState();
+  const msg = { uma: 'add', blob: S.blob, name, type: S.blob.type, dur: total(), texts, pieces, keep: !!S.keepParts, mot: { key: st.key, json: st.json, name: S.tpl ? S.tpl.name : 'Motion video' }, replace: S.replace || null };
+  S.split = false; S.replace = null; S.keepParts = false;
   if (EMBED && window.parent !== window) {
     try { parent.postMessage(msg, '*'); } catch (e) { return toast('Could not add it. Save the video and add it from your phone.', 4000); }
+    if (ENGINE) { S.editKey = null; S.sentOk = true; return; }
     $('done').hidden = true; S.editKey = null; history.replaceState(null, '', location.pathname + location.search + '#hub'); openHub(); return;
   }
   try { sessionStorage.setItem('umaFromEd', String(Date.now())); } catch (_) {}
-  try { await handoff([{ blob: S.blob, name, type: S.blob.type, dur: total(), texts, mot: { json: st.json, name: msg.mot.name } }]); location.href = '/#handoff'; }
+  try { await handoff([{ blob: S.blob, name, type: S.blob.type, dur: total(), texts, pieces, mot: { json: st.json, name: msg.mot.name } }]); location.href = '/#handoff'; }
   catch (e) { toast('Could not open the editor. Save the video and add it there.', 4000); }
 }
 $('toEditor').onclick = sendToEditor;
@@ -3463,11 +3517,96 @@ if (EMBED) addEventListener('message', e => {
   if (d.uma === 'pause') { setPlaying(false); if (HUB.on) { HUB.on = false; cancelAnimationFrame(HUB.raf); } }
   else if (d.uma === 'resume') { if (!$('hub').hidden && !HUB.on) { HUB.on = true; HUB.raf = requestAnimationFrame(hubLoop); } embFull($('hub').hidden); }
 });
+
+/* ================= the engine the main editor uses =================
+   The main editor loads this page out of sight (?engine=1) and asks it to draw one piece at a time:
+   a card, a list, a chat, an effect. That way a motion video's parts are real overlays in the editor,
+   drawn by the very same code, so they look exactly the same. */
+if (ENGINE) {
+  const ec = document.createElement('canvas'), ex = ec.getContext('2d');
+  const GROUPS = () => { const A = addLists(), ok = list => list.filter(([, mk]) => { try { return pieceOk(mk()); } catch (_) { return false; } });
+    return [['Cards and boxes', ok(A.addBox)], ['Pictures and lists', ok(A.addPic)], ['Viral pieces', ok(A.addVir)], ['Effects', ok(A.addFx)]].filter(g => g[1].length); };
+  // what the editor's Edit sheet lets you change on each kind: [key, label, type]
+  const FIELDS = {
+    gcard: [['text', 'Words on the card', 'line'], ['color', 'Card colour', 'color'], ['glow', 'Glow', 'num', 0, 3, .1]],
+    glass: [['text', 'Title', 'line'], ['sub', 'Small text', 'text'], ['color', 'Text colour', 'color'], ['fill', 'Glass tint', 'color']],
+    code: [['text', 'Code (it types itself out)', 'text'], ['file', 'File name at the top', 'line'], ['color', 'Cursor colour', 'color']],
+    ui: [['text', 'Words at the top of the window', 'line'], ['fill', 'Glow colour', 'color'], ['tilt', '3D tilt', 'num', -35, 35, 1]],
+    list: [['items', 'Items (one per line)', 'lines'], ['color', 'Text colour', 'color'], ['fill', 'Tick colour', 'color'], ['gap', 'Time between items', 'num', .1, 1.5, .05]],
+    chat: [['items', 'Messages (one per line)', 'lines'], ['fill', 'Right bubble colour', 'color'], ['left', 'Left bubble colour', 'color'], ['gap', 'Time between messages', 'num', .2, 2.5, .05]],
+    link: [['a', 'Left circle', 'line'], ['b', 'Right circle', 'line'], ['mid', 'Sign in the middle', 'line'], ['c1', 'Left colour', 'color'], ['c2', 'Right colour', 'color'], ['fill', 'Middle colour', 'color']],
+    bar: [['text', 'Words', 'line'], ['done', 'Words when full', 'line'], ['to', 'Fills up to (%)', 'num', 5, 100, 1], ['len', 'Time to fill', 'num', .3, 8, .1], ['fill', 'Bar colour', 'color']],
+    vir: [['text', 'Words', 'line'], ['fill', 'Colour', 'color']],
+    pic: [],
+    fx: [['text', 'Words', 'line'], ['color', 'Colour', 'color'], ['size', 'Amount', 'num', .2, 2, .05]]
+  };
+  const boxOf = (h, o) => {
+    // the piece's own box, turned and scaled the way the editor placed it, as a plain rectangle on the editor's canvas
+    const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => {
+      let x = a * h.hw * h.s, y = b * h.hh * h.s; const c = Math.cos(h.rot), sn = Math.sin(h.rot);
+      [x, y] = [x * c - y * sn + h.cx, x * sn + y * c + h.cy];
+      x *= o.sc || 1; y *= o.sc || 1; const c2 = Math.cos(o.rot || 0), s2 = Math.sin(o.rot || 0);
+      return [x * c2 - y * s2 + o.cx, x * s2 + y * c2 + o.cy];
+    });
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys);
+    return [x0, y0, Math.max(...xs) - x0, Math.max(...ys) - y0];
+  };
+  function engDraw(o, tx, cv) {
+    const L = o.L, keep = { X, W, H, U, k: S.k, gt: S.gt, ex: S.exporting, sp: S.split };
+    X = tx; W = o.rect[2]; H = o.rect[3]; U = H / 1920; S.k = o.k || 1; S.gt = o.lt; S.exporting = false; S.split = false;
+    let box = null;
+    try {
+      X.save();
+      if (L.kind === 'fx') { X.translate(o.rect[0], o.rect[1]); X.beginPath(); X.rect(0, 0, W, H); X.clip(); drawLayer(L, o.lt, null); }
+      else { X.translate(o.cx, o.cy); X.rotate(o.rot || 0); X.scale(o.sc || 1, o.sc || 1); const h = drawLayer(L, o.lt, null, true); if (h) box = boxOf(h, o); }
+    } catch (e) { console.warn('piece', e); }
+    finally { X.restore(); X = keep.X; W = keep.W; H = keep.H; U = keep.U; S.k = keep.k; S.gt = keep.gt; S.exporting = keep.ex; S.split = keep.sp; }
+    return box;
+  }
+  window.UMOT = {
+    ready: null,   // set below, once the fonts start loading
+    canvas: ec,
+    ok: pieceOk,
+    // o: {L, lt, k, W, H, rect:[left, top, w, h], cx, cy, rot, sc}; draws on UMOT.canvas, returns the box or null
+    draw(o) {
+      if (ec.width !== o.W || ec.height !== o.H) { ec.width = o.W; ec.height = o.H; } else { ex.setTransform(1, 0, 0, 1, 0, 0); ex.clearRect(0, 0, o.W, o.H); }
+      ex.globalAlpha = 1; return engDraw(o, ex, ec);
+    },
+    // a small picture of a piece for the timeline and the Stickers sheet
+    thumb(L, k, size) {
+      const c = document.createElement('canvas'), w = 540, h = 960; c.width = w; c.height = h; const t = c.getContext('2d');
+      if (L.kind === 'fx') { t.fillStyle = '#1b1530'; t.fillRect(0, 0, w, h); }
+      const lt = (L.at || 0) * (k || 1) + 2.2, box = engDraw({ L, lt, k: k || 1, W: w, H: h, rect: [0, 0, w, h], cx: w / 2, cy: h / 2, rot: 0, sc: 1 }, t, c);
+      const out = document.createElement('canvas'); out.width = out.height = size || 96; const o2 = out.getContext('2d');
+      let [x, y, bw, bh] = box || [0, h * .25, w, h * .5]; const m = Math.max(bw, bh) * 1.08; x -= (m - bw) / 2; y -= (m - bh) / 2;
+      o2.drawImage(c, x, y, m, m, 0, 0, out.width, out.height);
+      try { return out.toDataURL('image/png'); } catch (_) { return ''; }
+    },
+    groups() { return GROUPS().map(([name, list]) => [name, list.map(([label, mk]) => [label, () => { const L = mk(); delete L.id; if (L.kind !== 'fx') { L.x = .5; L.y = .5; } L.at = 0; return L; }])]); },
+    fields(L) { let f = FIELDS[L.kind] || []; if (L.kind === 'fx') f = f.filter(([k]) => L[k] != null); if (L.kind === 'vir' && !(VIRAL_BY[L.v] && VIRAL_BY[L.v][2])) f = f.filter(([k]) => k !== 'text'); return f; },
+    anims: ANIMS.filter(a => !TEXT_ONLY.includes(a[0])),
+    loops: LOOPS,
+    proFields: PRO_FIELDS,
+    // make the motion video again with changed background words, out of sight, and send it back to replace the clip
+    async rebake(o) {
+      if (S.busy) return false;
+      // your own video and photos stay; the changed words come from the editor
+      const base = o.kept || KEPT[o.key];
+      if (base && base.scenes) {
+        const sc = o.json.scenes.map((s2, i) => { const c = JSON.parse(JSON.stringify(s2)); c.layers.forEach((L, j) => { const old = base.scenes[i] && base.scenes[i].layers[j]; if (old) IMGK.forEach(k => { if (old[k]) L[k] = old[k]; }); }); return c; });
+        KEPT[o.key] = Object.assign({}, base, { scenes: sc, music: o.json.music, mvol: o.json.mvol });
+      }
+      if (!loadState(o.key, o.json)) return false;
+      S.replace = o.replace; S.keepParts = true; S.autoAdd = true; S.split = true; S.sentOk = false;
+      await $('make').onclick(); return !!S.sentOk;
+    }
+  };
+}
 /* ================= start ================= */
-renderAdd();
+if (!ENGINE) renderAdd();
 const want = TEMPLATES.find(T => '#' + T.id === location.hash) || (location.hash === '#add=viral' && TEMPLATES.find(T => T.id === 'vir-hooks')) || TEMPLATES[0];
 loadTemplate(want);
-const fromHub = !location.hash || location.hash === '#hub';
+const fromHub = !ENGINE && (!location.hash || location.hash === '#hub');
 if (fromHub) openHub();
 // the editor's back arrow returns to the Motion videos screen
 const backA = document.querySelector && document.querySelector('#app .top a.tb');
@@ -3478,8 +3617,9 @@ if (typeof addEventListener === 'function') addEventListener('hashchange', () =>
 if (location.hash === '#add=viral') setTimeout(() => { show('add'); openTab('add', 'vir'); }, 300);
 const sImg = new Image(); sImg.onload = () => { S.sample = sImg; }; sImg.src = '/samples/person.jpg';
 fitCanvas();
-Promise.all([document.fonts.load('900 60px "Inter Tight"'), document.fonts.load('italic 900 60px "Inter Tight"'), document.fonts.load('300 60px Inter'), document.fonts.load('500 60px Inter'), document.fonts.load('800 60px Inter'), document.fonts.load('60px "Instrument Serif"'), document.fonts.load('italic 60px "Instrument Serif"'), document.fonts.load('100px Anton'), document.fonts.load('800 60px "Bricolage Grotesque"'), document.fonts.load('italic 900 60px "Playfair Display"')]).catch(() => {});
-requestAnimationFrame(t => { last = t; tick(t); });
+const FONTS_P = Promise.all([document.fonts.load('900 60px "Inter Tight"'), document.fonts.load('italic 900 60px "Inter Tight"'), document.fonts.load('300 60px Inter'), document.fonts.load('500 60px Inter'), document.fonts.load('800 60px Inter'), document.fonts.load('60px "Instrument Serif"'), document.fonts.load('italic 60px "Instrument Serif"'), document.fonts.load('100px Anton'), document.fonts.load('800 60px "Bricolage Grotesque"'), document.fonts.load('italic 900 60px "Playfair Display"')]).catch(() => {});
+if (ENGINE) window.UMOT.ready = FONTS_P.then(() => true, () => true);
+if (!ENGINE) requestAnimationFrame(t => { last = t; tick(t); });
 // music needs a tap first on phones; start it on the first touch anywhere
 document.addEventListener('pointerdown', function first() { document.removeEventListener('pointerdown', first, true); if (S.playing) startMusic(); }, true);
 </script>

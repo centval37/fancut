@@ -1,0 +1,41 @@
+/* Umacut: fast saving in the main editor.
+   Instead of playing the whole video in real time and recording the screen (slow, and it can stall),
+   every frame is drawn as fast as the phone can and handed to its video chip (fastexport.js).
+   Videos are read frame by frame, sound is mixed separately. If anything is not supported,
+   it returns 'fallback' and the editor uses the old real-time way. */
+async function edFast(xq){
+  if(!window.UFast||!window.VideoEncoder||!mains().length)return 'fallback';
+  const its=E.items,aud=its.filter(i=>i.el&&i.kind!=='image'&&!(E.muteMain&&i.track==='main')&&(i.vol==null?1:i.vol)>0);
+  if(aud.some(i=>(i.speed||1)!==1))return 'fallback';          // sped-up sound: the real-time way keeps its pitch right
+  if(hasPieces()&&!(await ENG.load()))return 'fallback';
+  pause();closeSheet();const keepSel=E.sel,keepT=E.t;E.sel=null;E.xq=xq;E.exporting=true;setCanvasSize();cv.width-=cv.width%2;cv.height-=cv.height%2;
+  $('expBox').hidden=false;$('expBar').style.width='0';$('expMsg').textContent='Getting things ready…';
+  let cancelled=false;$('expCancel').onclick=()=>{cancelled=true};
+  const swaps=[],feeds=[];let blob=null,err=null,fb=false;
+  try{
+    const K=await UFast.kit(cv.width,cv.height,aud.length>0);
+    if(!K)fb=true;
+    else{
+      const T=total(),fps=xq.fps||30,N=Math.max(1,Math.ceil(T*fps-1e-6)),times=Array.from({length:N},(_,i)=>Math.min(i/fps,T-.001));
+      let audio=null;
+      if(aud.length){$('expMsg').textContent='Getting the sound ready…';
+        audio=await UFast.timeout(UFast.mix(K,T,aud.map(i=>({url:i.el.src,at:i.start,from:i.in||0,len:Math.max(0,Math.min(i.dur,T-i.start)),gain:i.vol==null?1:i.vol,fi:i.fi||0,fo:i.fo||0})),null,1),120000,'Getting the sound ready took too long.')}
+      const ms=mains(),last=ms[ms.length-1];
+      $('expMsg').textContent='Getting your videos ready…';
+      for(const it of its){if(it.kind!=='video'||!it.el||(it.track!=='main'&&it.track!=='overlay'))continue;
+        const idx=new Map(),ts=[];
+        times.forEach((t,i)=>{if(activeAt(it,t)||(it===last&&t>=T-0.05)){idx.set(i,ts.length);ts.push(clamp(srcPos(it,t),0,Math.max(0,(isFinite(it.srcDur)?it.srcDur:1e9)-0.001)))}});
+        if(!ts.length)continue;
+        const f=await UFast.timeout(UFast.frames(K,it.el.src,ts,Math.max(cv.width,cv.height)),30000,'One of your videos took too long to open.');feeds.push(f);swaps.push({it,el:it.el,f,idx,ts})}
+      $('expMsg').textContent='Saving. This only takes a moment.';
+      blob=await UFast.encode({kit:K,canvas:cv,w:cv.width,fps,dur:T,audio,onProgress:p=>{$('expBar').style.width=(p*100).toFixed(1)+'%'},
+        draw:async(t,i)=>{if(cancelled)throw Object.assign(new Error('cancelled'),{cancel:true});
+          for(const s of swaps){const j=s.idx.get(i);if(j!=null){const c=await s.f.next(s.ts[j]);if(c)s.it.el=c}}
+          E.t=t;draw()}})}
+  }catch(e){err=e}
+  finally{feeds.forEach(f=>{try{f.close()}catch(_){}});swaps.forEach(s=>{s.it.el=s.el});E.exporting=false;setCanvasSize();E.sel=keepSel;E.t=keepT;$('expBox').hidden=true;draw()}
+  if(cancelled){toast('Export cancelled');return 'done'}
+  if(fb||err){if(err)console.warn('Fast export did not work, using the standard way',err);return 'fallback'}
+  const fname=`umacut-${Date.now()}.mp4`,res=await deliver(blob,fname);
+  toast(doneMsg[res]||'Done.');if(E.pid)plistUpd(E.pid,{exp:1});setTimeout(()=>openShare({file:new File([blob],fname,{type:'video/mp4'})}),350);
+  return 'done'}

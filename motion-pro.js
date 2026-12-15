@@ -569,7 +569,8 @@ function proWidgets(L, t) {
 /* ---------- the layer: picks the design, keeps its timing in step with the editor ---------- */
 const PRO_DRAW = { cine: proCine, card: proCard, editorial: proEditorial, neon: proNeon, voxel: proVoxel, widgets: proWidgets };
 function drawPro(L, o, lt, src) {
-  const t = Math.max(0, lt / (S.k || 1)) * (L.speed || 1);
+  // skip: a design whose first part was split off into separate pieces starts later in its own story
+  const t = Math.max(0, lt / (S.k || 1)) * (L.speed || 1) + (L.skip || 0);
   X.save(); X.translate(-W / 2, -H / 2); X.scale(W / 1080, H / 1920);
   X.textAlign = 'left'; X.textBaseline = 'alphabetic';
   try { (PRO_DRAW[L.pro] || proCine)(L, t, src); } finally { pNoShadow(); if ('letterSpacing' in X) X.letterSpacing = '0px'; X.restore(); }
