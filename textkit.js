@@ -11,7 +11,9 @@ const FONTS={
   marker:['Permanent Marker',400,'Playful','Marker'],caveat:['Caveat',700,'Playful','Handwritten'],
   playfair:['Playfair Display',800,'Elegant','Playfair'],cormorant:['Cormorant Garamond',700,'Elegant','Cormorant'],
   dmserif:['DM Serif Display',400,'Elegant','DM Serif'],abril:['Abril Fatface',400,'Elegant','Abril Fatface'],vibes:['Great Vibes',400,'Elegant','Great Vibes'],
-  mono:['IBM Plex Mono',500,'Mono','Editor'],spacemono:['Space Mono',700,'Mono','Space Mono']};
+  mono:['IBM Plex Mono',500,'Mono','Editor'],spacemono:['Space Mono',700,'Mono','Space Mono'],
+  intertight:['Inter Tight',600,'Simple','Inter Tight'],instrument:['Instrument Serif',400,'Elegant','Instrument Serif'],
+  patrick:['Patrick Hand',400,'Playful','Patrick Hand'],jbmono:['JetBrains Mono',700,'Mono','JetBrains Mono']};
 const SWATCH=['#ffffff','#000000','#f9d64a','#ee7c30','#e8333a','#ea3368','#d42ec4','#7a3bf0','#3a0a8c','#5fd16a',
   '#4499f5','#ad8cf7','#f7d4fb','#f2a9df','#f5c48a','#fef6c8','#d2d2d2','#77f94c','#fefc55','#78fbcb',
   '#f7ca48','#95d143','#d6f9e0','#c4fb54','#9b40f2','#f19ff7','#f1abd6','#e63327','#faf0e2','#5b8cff'];
@@ -22,7 +24,9 @@ const TEX={none:['None'],gold:['Gold',['#fff3b0','#e6b422','#a86d0a','#f7d774']]
 const PRESETS={none:'None',outline:'Outline',inv_outline:'Inverted outline',bg:'Background',inv_bg:'Inverted background',
   hl:'Line highlight',shadow:'Drop shadow',glow:'Neon glow',d3:'3D',pop:'Pop shadow',
   news:'Breaking',bubble:'Speech bubble',tag:'Sticker tag',glass:'Frosted glass',pill:'Gradient pill',quote:'Quote card',ticket:'Clip note',neonbox:'Neon box',
-  chrome:'Chrome',blast:'Blast 3D',double:'Double outline',retro:'Retro shift',aurora:'Aurora glow'};
+  chrome:'Chrome',blast:'Blast 3D',double:'Double outline',retro:'Retro shift',aurora:'Aurora glow',
+  titlebig:'Big title',counter:'Big number',serifit:'Serif italic',glowserif:'Glow serif',softpill:'Soft pill',label:'Label',hollow:'Hollow',
+  neontube:'Neon tube',sticker:'Sticker',marker:'Marker',code:'Code',capbold:'Caption bold',slim:'Slim',headline:'Headline',hand:'Handwritten note'};
 /* Premium styles: each one is a recipe for the style engine below (the same engine the style builder uses).
    $1 = text colour, $2 = second colour, both changeable in Colour. */
 const PREM={
@@ -38,9 +42,32 @@ const PREM={
   blast:{box:'none',tgs:['#fff36b','#ffb21a','#ff6a00'],ol:12,olc:'#111111',d3:14,d3c:'$2'},
   double:{box:'none',ol:10,olc:'#111111',ol2:9,ol2c:'$2'},
   retro:{box:'none',retro:['#00e5ff','$2']},
-  aurora:{box:'none',tgs:['#ffffff','$2'],glow:42,glc:'$2',ol:3,olc:'rgba(255,255,255,.75)'}};
+  aurora:{box:'none',tgs:['#ffffff','$2'],glow:42,glc:'$2',ol:3,olc:'rgba(255,255,255,.75)'},
+  /* styles from the motion videos and templates */
+  titlebig:{box:'none',ol:5,olc:'#000000',shc:'rgba(0,0,0,.6)',shb:18,shy:6},
+  counter:{box:'none',tgs:['#ffffff','$2'],shc:'rgba(0,0,0,.5)',shb:14,shy:4},
+  serifit:{box:'none',shc:'rgba(0,0,0,.55)',shb:16,shy:4},
+  glowserif:{box:'none',glow:45,glc:'$2'},
+  softpill:{box:'pill',fill:'$2',pad:.55,shc:'rgba(0,0,0,.3)',shb:14,shy:4},
+  label:{box:'rect',fill:'$2',pad:.35},
+  hollow:{box:'none',hollow:1,ol:5,olc:'$1'},
+  neontube:{box:'none',glow:60,glc:'$2',ol:2.5,olc:'$2'},
+  sticker:{box:'none',ol:4,olc:'#111111',ol2:12,ol2c:'#ffffff',shc:'rgba(0,0,0,.35)',shb:10,shy:5},
+  marker:{box:'none',mark:'$2'},
+  code:{box:'round',fill:'rgba(10,12,18,.82)',bord:'$2',bw:2.5,pad:.45},
+  capbold:{box:'none',ol:22,olc:'#000000'},
+  slim:{box:'none',shc:'rgba(0,0,0,.45)',shb:12,shy:3},
+  headline:{box:'none',shc:'rgba(0,0,0,.5)',shb:14,shy:4},
+  hand:{box:'round',fill:'$2',pad:.4,shc:'rgba(0,0,0,.3)',shb:12,shy:5}};
+/* font and letter case each of those styles starts with (you can still change them in Font) */
+const PREMFONT={titlebig:{font:'anton',caps:1},counter:{font:'anton'},serifit:{font:'playfair',ital:1},glowserif:{font:'playfair',ital:1},
+  softpill:{font:'classic'},label:{font:'classic',caps:1},hollow:{font:'anton',caps:1},neontube:{font:'classic'},sticker:{font:'luckiest'},
+  marker:{font:'classic'},code:{font:'jbmono'},capbold:{font:'anton',caps:1},slim:{font:'intertight'},headline:{font:'instrument'},hand:{font:'patrick'}};
 const PREMDEF={news:['#111111','#e0301e'],bubble:['#111111','#ffffff'],tag:['#111111','#ffd23f'],glass:['#ffffff','#ffffff'],pill:['#ffffff','#7b5cff'],quote:['#ffffff','#ffd23f'],
-  ticket:['#111111','#111111'],neonbox:['#ffffff','#00e5ff'],chrome:['#ffffff','#1b1f27'],blast:['#ffd23f','#7a1a00'],double:['#ffe600','#ffffff'],retro:['#ffffff','#ff2bd6'],aurora:['#ffffff','#b06bff']};
+  ticket:['#111111','#111111'],neonbox:['#ffffff','#00e5ff'],chrome:['#ffffff','#1b1f27'],blast:['#ffd23f','#7a1a00'],double:['#ffe600','#ffffff'],retro:['#ffffff','#ff2bd6'],aurora:['#ffffff','#b06bff'],
+  titlebig:['#ffffff','#000000'],counter:['#ffffff','#ffd23f'],serifit:['#ffffff','#000000'],glowserif:['#ffffff','#ff7a59'],softpill:['#111111','#ffffff'],
+  label:['#111111','#ffd23f'],hollow:['#ffffff','#000000'],neontube:['#ffffff','#ff2bd6'],sticker:['#ffd23f','#ffffff'],marker:['#111111','#c4fb54'],
+  code:['#7ff0ff','#7ff0ff'],capbold:['#ffffff','#000000'],slim:['#ffffff','#000000'],headline:['#ffffff','#000000'],hand:['#111111','#fef6c8']};
 const PDEF={custom:['#ffffff','#000000'],outline:['#ffffff','#000000'],inv_outline:['#000000','#ffffff'],bg:['#ffffff','#000000'],inv_bg:['#000000','#ffffff'],hl:['#000000','#ffd23f'],shadow:['#ffffff','#000000'],glow:['#ffffff','#5b8cff'],d3:['#ffffff','#e8333a'],pop:['#ffd23f','#e8333a']};
 Object.assign(PDEF,PREMDEF);
 const LEGACY={classic:['outline',null,'#000000'],box:['bg',null,'rgba(0,0,0,.78)'],yellow:['outline','#ffd23f','#000000'],red:['bg',null,'#e0301e']};
@@ -48,7 +75,7 @@ let loaded=false;
 function loadFonts(){if(loaded)return;loaded=true;const fams=['Inter:wght@400;700;900','Poppins:wght@400;600;800','Montserrat:wght@400;700;900','DM+Sans:wght@400;700',
   'IBM+Plex+Sans:wght@400;600;700','Anton','Bebas+Neue','Archivo+Black','Oswald:wght@500;700','Titan+One','Righteous','Bungee','Monoton','Press+Start+2P','Lobster',
   'Bangers','Luckiest+Guy','Fredoka:wght@500;700','Permanent+Marker','Caveat:wght@700','Playfair+Display:ital,wght@0,700;0,800;1,700','Cormorant+Garamond:wght@600;700',
-  'DM+Serif+Display','Abril+Fatface','Great+Vibes','IBM+Plex+Mono:wght@500;700','Space+Mono:wght@400;700','Bricolage+Grotesque:opsz,wght@12..96,400;12..96,800'];
+  'DM+Serif+Display','Abril+Fatface','Great+Vibes','IBM+Plex+Mono:wght@500;700','Space+Mono:wght@400;700','Inter+Tight:wght@600;800','Instrument+Serif:ital@0;1','Patrick+Hand','JetBrains+Mono:wght@500;700','Bricolage+Grotesque:opsz,wght@12..96,400;12..96,800'];
   const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?'+fams.map(f=>'family='+f).join('&')+'&display=swap';document.head.appendChild(l)}
 let patCache={};
 function pattern(ctx,kind,col){const k=kind+col;if(patCache[k])return ctx.createPattern(patCache[k],'repeat');const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');
@@ -115,6 +142,7 @@ function paintCS(ctx,lk,fs,full,lines,cs0){const sub=v=>v==='$1'?lk.col:v==='$2'
   const top=-(lines.length*lh)/2+lh/2,xs=l=>{const w=lineW(ctx,l,ls);return lk.align==='left'?-tw/2:lk.align==='right'?tw/2-w:-w/2};
   let fillS=lk.col;if(lk.tex&&lk.tex!=='none')fillS=fill(ctx,lk.tex,lk.col,-tw/2,top-lh/2,tw,lines.length*lh);
   else if(cs.tgs||cs.tg){const st=cs.tgs||[lk.col,cs.tg],gr=ctx.createLinearGradient(0,top-lh/2,0,top-lh/2+lines.length*lh);st.forEach((c,i)=>gr.addColorStop(i/(st.length-1),c));fillS=gr}
+  if(cs.mark){ctx.save();ctx.fillStyle=cs.mark;lines.forEach((l,i)=>{const w=lineW(ctx,l,ls);rrp(ctx,xs(l)-fs*.1,top+i*lh-lh*.02,w+fs*.2,lh*.42,fs*.06);ctx.fill()});ctx.restore()}
   lines.forEach((l,i)=>{const x=xs(l),y=top+i*lh;ctx.lineJoin='round';ctx.miterLimit=2;
     if(cs.retro){ctx.fillStyle=cs.retro[0];drawLine(ctx,l,x-fs*.055,y-fs*.03,ls,'f');ctx.fillStyle=cs.retro[1];drawLine(ctx,l,x+fs*.055,y+fs*.03,ls,'f')}
     if(cs.d3){const n=Math.max(2,Math.round(fs*cs.d3/100));ctx.fillStyle=cs.d3c||'#000';ctx.lineWidth=Math.max(2,fs*(cs.ol||0)/100);ctx.strokeStyle=cs.d3c||'#000';
@@ -122,15 +150,15 @@ function paintCS(ctx,lk,fs,full,lines,cs0){const sub=v=>v==='$1'?lk.col:v==='$2'
     if(cs.ol2){ctx.lineWidth=fs*((cs.ol||0)+cs.ol2*2)/100;ctx.strokeStyle=cs.ol2c||'#fff';drawLine(ctx,l,x,y,ls,'s')}
     ctx.save();if(box==='none'&&!cs.d3&&!im)shadow(true);
     if(cs.ol){ctx.lineWidth=Math.max(1.5,fs*cs.ol/100);ctx.strokeStyle=cs.olc||'#000';drawLine(ctx,l,x,y,ls,'s');ctx.shadowColor='transparent'}
-    if(cs.glow){ctx.shadowColor=cs.glc||'#fff';ctx.shadowBlur=fs*cs.glow/100;ctx.shadowOffsetX=ctx.shadowOffsetY=0;ctx.fillStyle=fillS;drawLine(ctx,l,x,y,ls,'f')}
-    ctx.fillStyle=fillS;drawLine(ctx,l,x,y,ls,'f');ctx.restore()});
+    if(cs.glow&&!cs.hollow){ctx.shadowColor=cs.glc||'#fff';ctx.shadowBlur=fs*cs.glow/100;ctx.shadowOffsetX=ctx.shadowOffsetY=0;ctx.fillStyle=fillS;drawLine(ctx,l,x,y,ls,'f')}
+    if(!cs.hollow){ctx.fillStyle=fillS;drawLine(ctx,l,x,y,ls,'f')}ctx.restore()});
   ctx.restore();return [bw,bh+(box==='bubble'?fs*.45:0)]}
 /* small picture of a style for the picker */
 const tileCache={};
 function styleTile(k,cs,c1,c2){const key=k+JSON.stringify(cs||'')+c1+c2;if(tileCache[key])return tileCache[key];const c=document.createElement('canvas');c.width=240;c.height=120;const x=c.getContext('2d');
-  x.fillStyle='#3a3f4b';x.fillRect(0,0,240,120);const lk={p:k,font:'classic',col:c1||(PDEF[k]||PDEF.none)[0],col2:c2||(PDEF[k]||PDEF.none)[1],tex:'none',ow:16,ls:0,lh:122,align:'center',wt:0,op:100,cs};
-  const fs=34;x.font=fontStr(lk,fs);x.translate(120,58);try{paint(x,lk,fs,['Aa Text'],['Aa Text'])}catch(e){}
-  return tileCache[key]=c.toDataURL()}
+  x.fillStyle='#3a3f4b';x.fillRect(0,0,240,120);const pf=PREMFONT[k]||{};const lk={p:k,font:pf.font||'classic',ital:!!pf.ital,col:c1||(PDEF[k]||PDEF.none)[0],col2:c2||(PDEF[k]||PDEF.none)[1],tex:'none',ow:16,ls:0,lh:122,align:'center',wt:0,op:100,cs};
+  const fs=34;x.font=fontStr(lk,fs);x.translate(120,58);const t=pf.caps?'AA TEXT':'Aa Text';try{paint(x,lk,fs,[t],[t])}catch(e){}
+  const url=c.toDataURL();let ready=true;try{ready=document.fonts.check(fontStr(lk,fs))&&document.fonts.status==='loaded'}catch(e){}if(ready)tileCache[key]=url;return url}
 function rrp(ctx,x,y,w,h,r){r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
 /* little preview tiles for the style picker */
 function presetCss(k){return {none:'color:#8b93a8;font-weight:500',outline:'color:#fff;-webkit-text-stroke:1.2px #000;paint-order:stroke;text-shadow:0 0 1px #000',inv_outline:'color:#000;-webkit-text-stroke:1.2px #fff;paint-order:stroke',
@@ -139,5 +167,5 @@ function presetCss(k){return {none:'color:#8b93a8;font-weight:500',outline:'colo
   d3:'color:#fff;text-shadow:1px 1px 0 #e8333a,2px 2px 0 #e8333a,3px 3px 0 #e8333a',pop:'color:#ffd23f;-webkit-text-stroke:1px #000;text-shadow:3px 3px 0 #e8333a'}[k]||''}
 function texCss(k){const t=TEX[k];if(!t||!t[1])return k==='glitter'?'background:#d9c6ff radial-gradient(#fff 1px,transparent 1.4px) 0 0/6px 6px':k==='grunge'?'background:#c9c3b6':'background:#2a2f3a';
   return 'background:linear-gradient('+(t[2]?'90deg':'180deg')+','+t[1].join(',')+')'}
-window.TK={PREM,styleTile,PDEF,FONTS,SWATCH,TEX,PRESETS,loadFonts,fill,look,fontStr,paint,lineW,presetCss,texCss};
+window.TK={PREM,PREMFONT,styleTile,PDEF,FONTS,SWATCH,TEX,PRESETS,loadFonts,fill,look,fontStr,paint,lineW,presetCss,texCss};
 })();

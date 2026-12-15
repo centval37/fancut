@@ -176,15 +176,15 @@
   inner.addEventListener('click', e => {
     if (TL.moved) { TL.moved = false; return; }
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.add === 'music') { if (S.playing) setPlaying(false); return show('media'); }
+    if (b.dataset.add === 'music') { if (S.playing) setPlaying(false); show('media'); if (window.openTab) openTab('media', 'music'); return; }
     if (b.dataset.add === 'text') { if (S.playing) setPlaying(false); return addTextHere(); }
     if (b.classList.contains('tltr') || b.classList.contains('tlsc')) {
       const i = +b.dataset.i, tr = b.classList.contains('tltr'); TL.selScene = i; S.sel = null; S.scene = i; markScene();
       // tapping the small square between two scenes plays the change so you can see it
       if (tr) seek(Math.max(0, sceneStart(i) - .5), true); else seek(sceneStart(i) + .01, false);
-      show('scene'); render(); return;
+      show('scene'); if (tr && window.openTab) openTab('scene', 'trans'); render(); return;
     }
-    if (b.dataset.m) { TL.selScene = -1; S.sel = null; show('media'); render(); return; }
+    if (b.dataset.m) { TL.selScene = -1; S.sel = null; show('media'); if (window.openTab) openTab('media', 'you'); render(); return; }
     if (b.dataset.o != null) { const O = (S.ovls || [])[+b.dataset.o]; if (O) { TL.selScene = -1; select(O, true); render(); } return; }
     if (b.dataset.n != null) {
       const x = TL.st[+b.dataset.n]; if (!x) return;

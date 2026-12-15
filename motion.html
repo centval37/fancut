@@ -93,6 +93,16 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .sheet h3 button{font-size:13px;color:var(--fg);text-transform:none;letter-spacing:0;padding:4px 8px}
 .sheet h4{margin:4px 0 -4px;font-size:12px;color:var(--mu);font-weight:600}
 .opts{display:flex;flex-wrap:wrap;gap:7px}
+.stabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-2px -14px 0;padding:0 14px 2px;flex:none}
+.stabs::-webkit-scrollbar{display:none}
+.stabs button{flex:none;height:36px;padding:0 14px;border-radius:10px;background:#1d2420;border:1px solid var(--ln);font-size:13.5px;font-weight:700;color:var(--mu);white-space:nowrap}
+.stabs button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:var(--gi)}
+.tnote{margin:0;color:var(--mu);font-size:13px}
+.tsec{display:flex;flex-direction:column;gap:12px}.tsec[hidden]{display:none}
+.mrow{display:inline-flex;align-items:center;gap:0}.mrow .pill{border-radius:999px 0 0 999px}.mrow .mx{height:100%;min-height:36px;padding:0 10px;border-radius:0 999px 999px 0;background:#1d2420;border:1px solid var(--ln);border-left:0;color:var(--mu);font-size:15px}
+.repb{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:4;height:36px;padding:0 14px;border-radius:18px;background:rgba(0,0,0,.72);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:13px;font-weight:700;white-space:nowrap;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.repb[hidden]{display:none}
+html.embed .hb-top{display:none}html.embed .hb-intro{margin-top:12px}html.embed .hb-auto{display:none}
 .pill{padding:8px 12px;border-radius:999px;background:#1d2420;border:1px solid var(--ln);font-size:13.5px;font-weight:600}
 .pill[aria-pressed=true]{border-color:var(--g);color:var(--g)}
 .btn{padding:11px;border-radius:12px;background:#1d2420;border:1px solid var(--ln);font-weight:600;text-align:center;flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;position:relative;font-size:14px}
@@ -197,7 +207,21 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
 #hbView .vb .add{background:var(--g);border-color:var(--g);color:var(--gi)}
 #hbView .x{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:14px;width:40px;height:40px;border-radius:50%;background:var(--pn);border:1px solid var(--ln);font-size:20px}
 .hb-all .hb-pic{display:grid;place-items:center;background:linear-gradient(160deg,#f97316,#db2777);border:0;font-size:30px;font-weight:800;color:#fff}
+/* desktop: tools on the left, picture in the middle, settings on the right, timeline across the bottom */
+@media (min-width:1024px) and (hover:hover) and (pointer:fine){
+  #app{display:grid;grid-template-columns:96px minmax(0,1fr) 0;grid-template-rows:auto minmax(0,1fr) auto clamp(200px,28vh,300px);
+    grid-template-areas:"top top top" "dock stage side" "dock tr side" "tl tl tl"}
+  #app:has(.sheet:not([hidden])){grid-template-columns:96px minmax(0,1fr) clamp(360px,28vw,420px)}
+  .top{grid-area:top}#stage{grid-area:stage;padding:16px 24px}.transport{grid-area:tr}
+  .tl,.sheeton .tl{grid-area:tl;height:auto;border-top:1px solid var(--ln)}
+  .scenes{display:none}
+  .dock{grid-area:dock;flex-direction:column;overflow-y:auto;overflow-x:hidden;border-top:0;border-right:1px solid var(--ln);padding:8px 6px;gap:4px}
+  .dk{flex:0 0 auto;width:100%;min-height:62px;justify-content:center}
+  .dk:hover{background:rgba(255,255,255,.05)}
+  .sheet{grid-area:side;grid-row:2/4;max-height:none;border-radius:0;border-top:0;border-left:1px solid var(--ln);min-height:0}
+}
 </style>
+<script>if(/[?&]embed=1\b/.test(location.search))document.documentElement.classList.add('embed')</script>
 <script src="/native.js"></script>
 <script src="/music.js"></script>
 <script src="/listbox.js"></script>
@@ -209,10 +233,9 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
 <body>
 <div id="hub" hidden>
   <div class="hb-top"><a class="tb" href="/" aria-label="Back">‹</a><h1>Motion videos</h1></div>
-  <p class="hb-intro">Pick a ready-made video. It opens in the editor, where you tap any word, picture or box to change it.</p>
+  <p class="hb-intro">Tap <b>View</b> to watch a motion video, or <b>Add</b> to put it at the end of your video.</p>
   <div id="hubBody"></div>
-  <div id="hbDock" hidden><span><b>EDITOR MODE</b><em id="hbDockT" style="font-style:normal"></em></span><button id="hbDockGo">Open in editor</button></div>
-  <div id="hbView" hidden><button class="x" id="hbVx" aria-label="Close">×</button><canvas id="hbVc" width="432" height="768"></canvas><h3 id="hbVn"></h3><p id="hbVa"></p><div class="vb"><button class="add" id="hbVadd">Add to editor</button><button id="hbVedit">Edit this one</button></div></div>
+  <div id="hbView" hidden><button class="x" id="hbVx" aria-label="Close">×</button><canvas id="hbVc" width="432" height="768"></canvas><h3 id="hbVn"></h3><p id="hbVa"></p><div class="vb"><button class="add" id="hbVadd">Add</button><button id="hbVedit">Edit first</button></div></div>
 </div>
 <div id="app">
   <div class="top">
@@ -224,6 +247,8 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
   <div id="stage">
     <canvas id="c" width="540" height="960" aria-label="Template preview"></canvas>
     <div class="chipbar" id="prep" hidden></div>
+    <button type="button" class="repb" id="repBtn" hidden></button>
+    <input type="file" id="repIn" accept="video/*,image/*" hidden>
     <div class="hint" id="hint">Tap a box to edit it · drag to move · pinch to resize</div>
   </div>
   <div class="transport">
@@ -241,40 +266,51 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
   <div class="scenes" id="scenes" hidden></div>
 
   <div class="sheet" id="sh-media" hidden>
-    <h3>Your video or photo <button data-close>Done</button></h3>
-    <p class="note">It plays in every scene that shows the main picture. Videos up to 60 seconds.</p>
-    <div class="row">
-      <label class="btn pri">Video<input type="file" accept="video/*" class="pickVideo" aria-label="Choose video"></label>
-      <label class="btn">Photo<input type="file" accept="image/*" class="pickPhoto" aria-label="Choose photo"></label>
-      <button class="btn" id="useSample">Sample</button>
+    <h3>Your video and music <button data-close>Done</button></h3>
+    <div class="stabs"><button data-tab="you">Your video</button><button data-tab="music">Music</button><button data-tab="size">Video size</button></div>
+    <p class="tnote">Tap a tab above.</p>
+    <div class="tsec" data-tab="you" hidden>
+      <p class="note">It shows in every scene that has the person or the main picture. Videos up to 60 seconds.</p>
+      <div class="row">
+        <label class="btn pri">Video<input type="file" accept="video/*" class="pickVideo" aria-label="Choose video"></label>
+        <label class="btn">Photo<input type="file" accept="image/*" class="pickPhoto" aria-label="Choose photo"></label>
+        <button class="btn" id="useSample">Sample</button>
+      </div>
+      <label class="tg">Make the template as long as my video<input type="checkbox" id="fit" checked></label>
     </div>
-    <label class="tg">Make the template as long as my video<input type="checkbox" id="fit" checked></label>
-    <h4>Music</h4>
-    <div class="opts" id="musicOpts"></div>
-    <label class="r">Music volume <b id="mvV"></b><input type="range" id="mvol" min="0" max="1" step="0.05" value="0.5"></label>
-    <h4>Video size</h4>
-    <div class="opts"><button class="pill" data-size="1080">1080 × 1920</button><button class="pill" data-size="720">720 × 1280 (faster)</button></div>
+    <div class="tsec" data-tab="music" hidden>
+      <div class="row"><label class="btn pri">Add your music<input type="file" accept="audio/*,video/*" id="myMusicIn" aria-label="Choose your music"></label></div>
+      <div class="opts" id="musicOpts"></div>
+      <label class="r">Music volume <b id="mvolV"></b><input type="range" id="mvol" min="0" max="1" step="0.05" value="0.5"></label>
+    </div>
+    <div class="tsec" data-tab="size" hidden>
+      <div class="opts"><button class="pill" data-size="1080">1080 × 1920</button><button class="pill" data-size="720">720 × 1280 (faster)</button></div>
+    </div>
   </div>
 
   <div class="sheet" id="sh-scene" hidden>
     <h3><span id="scTitle">Scene</span> <button data-close>Done</button></h3>
-    <label class="r">Length <b id="durV"></b><input type="range" id="dur" min="1" max="10" step="0.1"></label>
-    <h4>How this scene comes in</h4>
-    <div class="opts" id="transOpts"></div>
-    <label class="r">Transition speed <b id="tdV"></b><input type="range" id="td" min="0.15" max="1.2" step="0.05"></label>
-    <h4>Camera move</h4>
-    <div class="opts" id="camOpts"></div>
-    <label class="r">Zoom amount <b id="zaV"></b><input type="range" id="za" min="0" max="0.5" step="0.01"></label>
-    <h4>Filter</h4>
-    <div class="opts" id="lookOpts"></div>
-    <div id="bgBox"><h4>Background colours</h4><div class="cols"><input type="color" id="bg1" aria-label="Top colour"><input type="color" id="bg2" aria-label="Bottom colour"></div></div>
-    <h4>In this scene (tap to edit)</h4>
-    <div id="layerList" style="display:flex;flex-direction:column;gap:6px"></div>
-    <div class="row">
-      <button class="btn" id="dupScene">Duplicate scene</button>
-      <button class="btn" id="mvL">◀ Move</button>
-      <button class="btn" id="mvR">Move ▶</button>
-      <button class="btn bad" id="delScene">Delete scene</button>
+    <div class="stabs"><button data-tab="trans">Transitions</button><button data-tab="look">Filters</button><button data-tab="scene">Scene</button></div>
+    <p class="tnote">Tap a tab above.</p>
+    <div class="tsec" data-tab="trans" hidden>
+      <p class="note">How this scene comes in.</p>
+      <div class="opts" id="transOpts"></div>
+      <label class="r">Transition speed <b id="tdV"></b><input type="range" id="td" min="0.15" max="1.2" step="0.05"></label>
+    </div>
+    <div class="tsec" data-tab="look" hidden>
+      <div class="opts" id="lookOpts"></div>
+    </div>
+    <div class="tsec" data-tab="scene" hidden>
+      <label class="r">Length <b id="durV"></b><input type="range" id="dur" min="1" max="10" step="0.1"></label>
+      <div id="bgBox"><h4>Background colours</h4><div class="cols"><input type="color" id="bg1" aria-label="Top colour"><input type="color" id="bg2" aria-label="Bottom colour"></div></div>
+      <h4>In this scene (tap to edit)</h4>
+      <div id="layerList" style="display:flex;flex-direction:column;gap:6px"></div>
+      <div class="row">
+        <button class="btn" id="dupScene">Duplicate scene</button>
+        <button class="btn" id="mvL">◀ Move</button>
+        <button class="btn" id="mvR">Move ▶</button>
+        <button class="btn bad" id="delScene">Delete scene</button>
+      </div>
     </div>
   </div>
 
@@ -282,19 +318,17 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
 
   <div class="sheet" id="sh-add" hidden>
     <h3>Add to this scene <button data-close>Done</button></h3>
-    <h4>Video on top, like a commentary</h4>
-    <p class="note">It plays over every scene. You can remove its background, give it a shape, a border and a look.</p>
-    <div class="row" id="addOvl" style="flex-wrap:wrap"></div>
-    <h4>Text</h4>
-    <div class="opts" id="addText"></div>
-    <h4>Pictures and lists</h4>
-    <div class="opts" id="addPic"></div>
-    <h4>Boxes and graphics</h4>
-    <div class="opts" id="addBox"></div>
-    <h4 id="addVirH">Viral elements: arrows, buttons, stickers and faces</h4>
-    <div class="opts" id="addVir"></div>
-    <h4>Effects over the whole screen</h4>
-    <div class="opts" id="addFx"></div>
+    <div class="stabs"><button data-tab="text">Text</button><button data-tab="pic">Pics and lists</button><button data-tab="box">Boxes and graphics</button><button data-tab="vir">Elements</button><button data-tab="fx">Full-screen effects</button><button data-tab="ovl">Video on top</button></div>
+    <p class="tnote">Tap a tab above.</p>
+    <div class="tsec" data-tab="text" hidden><div class="opts" id="addText"></div></div>
+    <div class="tsec" data-tab="pic" hidden><div class="opts" id="addPic"></div></div>
+    <div class="tsec" data-tab="box" hidden><div class="opts" id="addBox"></div></div>
+    <div class="tsec" data-tab="vir" hidden><p class="note" id="addVirH">Arrows, buttons, stickers and faces.</p><div class="opts" id="addVir"></div></div>
+    <div class="tsec" data-tab="fx" hidden><div class="opts" id="addFx"></div></div>
+    <div class="tsec" data-tab="ovl" hidden>
+      <p class="note">A video that plays over every scene, like a commentary. You can remove its background, give it a shape, a border and a look.</p>
+      <div class="row" id="addOvl" style="flex-wrap:wrap"></div>
+    </div>
   </div>
 
   <div class="sheet" id="sh-tpl" hidden>
@@ -328,6 +362,9 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
 
 <script>
 'use strict';
+const EMBED = /[?&]embed=1\b/.test(location.search);
+// inside the main editor: ask the editor to show this page full screen, or as a panel
+function embFull(on) { if (EMBED && window.parent !== window) try { parent.postMessage({ uma: 'full', on: !!on }, '*'); } catch (_) {} }
 const $ = id => document.getElementById(id);
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -2199,7 +2236,7 @@ function drawSparkle(L, lt) {
 function drawBg(sc, lt, src) {
   const d = sdur(sc), q = clamp(lt / Math.max(.1, d));
   if (sc.bg.kind === 'media') {
-    let z = 1, fx = .5, fy = .4; const c = sc.cam || { type: 'none' }, amt = c.amt || 0;
+    let z = 1, fx = .5, fy = .4; const c = { type: 'none' }, amt = 0;
     if (c.type === 'in') z = 1 + amt * E.inOut(q); else if (c.type === 'out') z = 1 + amt * (1 - E.inOut(q));
     let punch = (c.punch || []).slice(); if (c.type === 'punch' && !punch.length) punch = [d * .3 / S.k, d * .65 / S.k];
     punch.forEach(p => { const pt = lt - p * S.k; if (pt >= 0) z *= 1 + (c.type === 'punch' ? Math.max(amt, .12) : .1) * clamp(pt / .13); });
@@ -2422,7 +2459,9 @@ function syncVideo(force) {
 /* ================= music ================= */
 let actx = null, mSrc = null, mGain = null;
 async function musicBuffer(len) {
-  if (S.music === 'none' || !window.UMusic) return null;
+  if (S.music === 'none') return null;
+  if (String(S.music).startsWith('my:')) { const m = S.myMusic.find(x => x.id === S.music); return m ? m.buf : null; }
+  if (!window.UMusic) return null;
   const key = S.music + ':' + len.toFixed(1);
   if (S.musicKey === key && S.musicBuf) return S.musicBuf;
   S.musicBuf = await UMusic.render(S.music, len); S.musicKey = key; return S.musicBuf;
@@ -2455,13 +2494,13 @@ function tick(now) {
     const T = total();
     if (S.playing) {
       S.t += dt;
-      if (S.main && S.main.kind === 'video' && !S.main.el.paused && Math.abs(S.main.el.currentTime - S.t) < .3) S.t = S.main.el.currentTime;
+      if (S.main && S.main.kind === 'video' && !S.main.el.paused) { const d = S.main.el.currentTime - S.t; if (Math.abs(d) < .3) S.t += Math.max(-.004, Math.min(.004, d)); }
       if (S.t >= T) { S.t = 0; syncVideo(true); startMusic(); }
     }
     syncVideo(false); syncOverlays(false);
     if (!GAL.on) try { drawFrame(Math.min(S.t, T - .001), cv, mainSrc()); } catch (e) { console.error(e); }
     const sc = sceneAt(S.t).i;
-    if (sc !== S.scene) { S.scene = sc; markScene(); if (!$('sh-scene').hidden) renderSceneSheet(); }
+    if (sc !== S.scene || updRep._m !== !!S.main) { S.scene = sc; updRep._m = !!S.main; markScene(); updRep(); if (!$('sh-scene').hidden) renderSceneSheet(); }
     if (!scrubbing) $('scrub').value = Math.round(S.t / T * 1000);
     if (!window.tlTick) $('tm').textContent = fmt(S.t) + ' / ' + fmt(T);
     if (window.tlTick) try { tlTick(); } catch (e) { console.error(e); }
@@ -2503,12 +2542,15 @@ function dupScene() {
 const sheets = ['media', 'scene', 'edit', 'add', 'tpl'];
 function show(t) {
   if (t !== 'tpl') galStop();
-  sheets.forEach(s => { $('sh-' + s).hidden = s !== t; });
+  sheets.forEach(s => { const el2 = $('sh-' + s); if (s === t && el2.hidden) tabsReset(s); el2.hidden = s !== t; });
   document.querySelectorAll('.dk').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t));
   if (t === 'scene') renderSceneSheet(); if (t === 'edit') renderEdit(); if (t === 'media') renderMedia(); if (t === 'tpl') renderTpl(); if (t === 'add') renderAddOvl();
   $('hint').hidden = !!t; requestAnimationFrame(fitCanvas);
 }
 function closeSheets() { show(null); }
+function tabsReset(t) { const sh = $('sh-' + t); if (!sh) return; sh.querySelectorAll('.stabs button').forEach(b => b.setAttribute('aria-pressed', 'false')); sh.querySelectorAll('.tsec').forEach(x => { x.hidden = true; }); const n = sh.querySelector('.tnote'); if (n) n.hidden = false; }
+function openTab(t, k) { const sh = $('sh-' + t); if (!sh) return; sh.querySelectorAll('.stabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === k)); sh.querySelectorAll('.tsec').forEach(x => { x.hidden = x.dataset.tab !== k; }); const n = sh.querySelector('.tnote'); if (n) n.hidden = true; sh.scrollTop = 0; }
+document.querySelectorAll('.stabs').forEach(row => row.querySelectorAll('button').forEach(b => { b.onclick = () => openTab(row.closest('.sheet').id.slice(3), b.dataset.tab); }));
 document.querySelectorAll('.dk').forEach(b => b.onclick = () => { const open = b.getAttribute('aria-pressed') === 'true'; show(open ? null : b.dataset.t); });
 document.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeSheets(); });
 function pills(box, list, cur, on) {
@@ -2521,9 +2563,43 @@ function slider(id, val, show, on) {
 }
 
 /* ---------- media sheet ---------- */
+const MHIDE = 'umacut-music-hidden';
+const mHidden = () => { try { return JSON.parse(localStorage.getItem(MHIDE)) || []; } catch (_) { return []; } };
+S.myMusic = [];
+function setMusic(v) { S.music = v; S.musicBuf = null; S.musicKey = ''; if (S.playing) startMusic(); else stopMusic(); }
+function renderMusicList() {
+  const box = $('musicOpts'); box.innerHTML = ''; const hid = mHidden();
+  const list = [['none', 'No music', 0], ...S.myMusic.map(m => [m.id, '♪ ' + m.name, 'my']), ...(window.UMusic ? UMusic.tracks.filter(t => !hid.includes(t.id)).map(t => [t.id, t.name, 'b']) : [])];
+  list.forEach(([v, label, del]) => {
+    const w = document.createElement('span'); w.className = del ? 'mrow' : '';
+    const b = document.createElement('button'); b.className = 'pill'; b.textContent = label; b.setAttribute('aria-pressed', v === S.music);
+    b.onclick = () => { setMusic(v); renderMusicList(); }; w.appendChild(b);
+    if (del) {
+      const x = document.createElement('button'); x.className = 'mx'; x.textContent = '×'; x.setAttribute('aria-label', 'Delete ' + label);
+      x.onclick = () => {
+        if (del === 'my') S.myMusic = S.myMusic.filter(m => m.id !== v);
+        else { const h = mHidden(); h.push(v); try { localStorage.setItem(MHIDE, JSON.stringify(h)); } catch (_) {} }
+        if (S.music === v) setMusic('none'); renderMusicList(); toast('Music deleted');
+      };
+      w.appendChild(x);
+    }
+    box.appendChild(w.className ? w : b);
+  });
+  if (hid.length) { const r = document.createElement('button'); r.className = 'pill'; r.textContent = 'Bring back deleted music'; r.onclick = () => { try { localStorage.removeItem(MHIDE); } catch (_) {} renderMusicList(); }; box.appendChild(r); }
+}
+$('myMusicIn').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  toast('Reading your music…');
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const ab = await f.arrayBuffer(), buf = await new Promise((res, rej) => actx.decodeAudioData(ab, res, rej));
+    const id = 'my:' + Date.now(); S.myMusic.push({ id, name: f.name.replace(/\.[^.]+$/, '').slice(0, 24) || 'My music', buf });
+    setMusic(id); renderMusicList(); toast('Your music is in');
+  } catch (err) { toast('No sound could be read from that file. Try another one.', 4000); }
+};
 function renderMedia() {
   $('fit').checked = S.fit;
-  pills($('musicOpts'), [['none', 'No music'], ...(window.UMusic ? UMusic.tracks.map(t => [t.id, t.name]) : [])], S.music, v => { S.music = v; S.musicBuf = null; S.musicKey = ''; if (S.playing) startMusic(); });
+  renderMusicList();
   slider('mvol', S.mvol, v => Math.round(v * 100) + '%', v => { S.mvol = v; if (mGain) mGain.gain.value = v; });
   document.querySelectorAll('[data-size]').forEach(b => { b.setAttribute('aria-pressed', +b.dataset.size === S.w); b.onclick = () => { S.w = +b.dataset.size; S.h = S.w === 1080 ? 1920 : 1280; renderMedia(); }; });
 }
@@ -2540,8 +2616,6 @@ function renderSceneSheet() {
   slider('dur', sc.dur, v => v.toFixed(1) + ' s', v => { sc.dur = v; updateK(); S.musicBuf = null; });
   pills($('transOpts'), TRANS, sc.trans.type, v => { sc.trans.type = v; if (window.UGL && UGL.isT(v) && (sc.trans.dur || .4) < .6) { sc.trans.dur = .8; $('td').value = .8; $('tdV').textContent = '0.80 s'; } seek(sceneStart(S.scene) - .3, true); });
   slider('td', sc.trans.dur || .4, v => v.toFixed(2) + ' s', v => { sc.trans.dur = v; });
-  pills($('camOpts'), CAMS, sc.cam.type, v => { sc.cam.type = v; if (!sc.cam.amt) sc.cam.amt = .12; $('za').value = sc.cam.amt; $('zaV').textContent = Math.round(sc.cam.amt * 100) + '%'; seek(sceneStart(S.scene) + .01, true); });
-  slider('za', sc.cam.amt || 0, v => Math.round(v * 100) + '%', v => { sc.cam.amt = v; });
   pills($('lookOpts'), LOOKS, sc.look || 'none', v => { sc.look = v; });
   $('bgBox').hidden = sc.bg.kind !== 'grad';
   if (sc.bg.kind === 'grad') { $('bg1').value = sc.bg.c1; $('bg2').value = sc.bg.c2; $('bg1').oninput = e => sc.bg.c1 = e.target.value; $('bg2').oninput = e => sc.bg.c2 = e.target.value; }
@@ -3002,6 +3076,10 @@ function renderTpl() {
 
 /* ================= tap, drag and pinch on the preview ================= */
 const ptr = new Map(); let gest = null;
+const usesMain = sc => !!sc && (sc.bg.kind === 'media' || sc.layers.some(L => L.kind === 'media' && !L.hidden));
+function updRep() { const b = $('repBtn'); if (!b) return; const on = usesMain(S.scenes[S.scene]) && !S.busy; b.hidden = !on; if (on) b.textContent = S.main ? 'Change photo or video' : 'Put your photo or video here'; }
+$('repBtn').onclick = () => { setPlaying(false); $('repIn').click(); };
+$('repIn').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; (f.type.startsWith('image') ? pickPhoto(f) : pickVideo(f)).then(updRep).catch(showErr); };
 function toCanvas(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * cv.width, y: (e.clientY - r.top) / r.height * cv.height }; }
 function hitAt(p) {
   for (let i = S.hits.length - 1; i >= 0; i--) {
@@ -3034,7 +3112,9 @@ function endPtr(e) {
   ptr.delete(e.pointerId);
   if (!gest) return;
   if (gest.kind === 'tap' && !gest.moved && performance.now() - gest.t0 < 450) {
-    if (gest.L) select(gest.L, true); else { S.sel = null; setPlaying(!S.playing); if (!$('sh-edit').hidden) renderEdit(); }
+    if (gest.L && !(gest.L.kind === 'media' && !S.main)) select(gest.L, true);
+    else if (!S.main && usesMain(S.scenes[S.scene]) && (gest.L || S.scenes[S.scene].bg.kind === 'media')) { setPlaying(false); $('repIn').click(); }
+    else { S.sel = null; setPlaying(!S.playing); if (!$('sh-edit').hidden) renderEdit(); }
   }
   if (gest.kind === 'tap' && gest.moved && !$('sh-edit').hidden) renderEdit();
   if (!ptr.size) gest = null;
@@ -3100,8 +3180,9 @@ $('make').onclick = async () => {
     S.blob = new Blob(parts, { type });
     $('result').src = URL.createObjectURL(S.blob);
     $('doneInfo').textContent = `Made in ${took.toFixed(0)} s · ${(S.blob.size / 1e6).toFixed(1)} MB`;
-    $('making').hidden = true; $('done').hidden = false;
-  } catch (err) { $('making').hidden = true; showErr(err); }
+    $('making').hidden = true;
+    if (S.autoAdd) { S.autoAdd = false; sendToEditor(); } else $('done').hidden = false;
+  } catch (err) { S.autoAdd = false; $('making').hidden = true; showErr(err); }
   ovlExportEnd();
   try { ac && ac.close(); } catch (_) {}
   v && v.remove();
@@ -3127,11 +3208,28 @@ if (FROM_ED) {
   document.querySelectorAll('a[href="/"]').forEach(a => { a.href = '/#editor'; });
   $('toEditor').textContent = 'Add to my video'; $('toEditor').classList.add('pri'); $('save').classList.remove('pri');
 }
-$('toEditor').onclick = async () => {
+if (EMBED) { $('toEditor').textContent = 'Add to my video'; $('toEditor').classList.add('pri'); $('save').classList.remove('pri'); }
+async function sendToEditor() {
   if (!S.blob) return;
-  try { await handoff([{ blob: S.blob, name: 'template-' + (S.tpl ? S.tpl.id : 'video'), type: S.blob.type }]); location.href = '/#handoff'; }
+  const name = 'motion-' + (S.tpl ? S.tpl.id : 'video');
+  if (EMBED && window.parent !== window) {
+    try { parent.postMessage({ uma: 'add', blob: S.blob, name, type: S.blob.type }, '*'); } catch (e) { return toast('Could not add it. Save the video and add it from your phone.', 4000); }
+    $('done').hidden = true; history.replaceState(null, '', location.pathname + location.search + '#hub'); openHub(); return;
+  }
+  try { sessionStorage.setItem('umaFromEd', String(Date.now())); } catch (_) {}
+  try { await handoff([{ blob: S.blob, name, type: S.blob.type }]); location.href = '/#handoff'; }
   catch (e) { toast('Could not open the editor. Save the video and add it there.', 4000); }
-};
+}
+$('toEditor').onclick = sendToEditor;
+// Add on a template: make it now and put it at the end of the user's video
+async function makeAndAdd(T) {
+  if (S.busy) return;
+  hubCloseView(); closeHub(); history.replaceState(null, '', location.pathname + location.search + '#' + T.id);
+  loadTemplate(T); seek(0, true); fitCanvas();
+  S.autoAdd = true; toast('Making ' + T.name + '…');
+  await new Promise(r => setTimeout(r, 120));
+  await $('make').onclick();
+}
 $('back').onclick = () => { $('done').hidden = true; };
 
 
@@ -3157,77 +3255,28 @@ function thumbFallback(im, id) {
 function hubCard(name, sub, pic, go, T) {
   const w = el('div', 'hb-card'), b = el('button', 'hb-tap'), f = el('span', 'hb-pic');
   f.appendChild(pic); b.append(f, el('b', null, name)); if (sub) b.appendChild(el('small', null, sub));
-  // in Editor mode a tap adds the video to the line; otherwise it opens it
-  b.onclick = () => { if (T && HUB.ed) hubAdd(T, add); else go(); };
+  // a tap on the picture shows it big; Add puts it straight into the user's video
+  b.onclick = () => { if (T) hubView(T); else go(); };
   w.appendChild(b);
-  let add = null;
   if (T) {
-    const a = el('div', 'hb-acts'), v = el('button', null, 'View'); add = el('button', 'add', 'Add');
-    v.onclick = () => hubView(T); add.onclick = () => hubAdd(T, add);
+    const a = el('div', 'hb-acts'), v = el('button', null, 'View'), add = el('button', 'add', 'Add');
+    v.onclick = () => hubView(T); add.onclick = () => makeAndAdd(T);
     a.append(v, add); w.appendChild(a);
   }
   return w;
 }
-/* ---------- Editor mode: a line of motion videos to join in the editor ---------- */
-const LINE_KEY = 'umacut-motion-line';
-HUB.line = (() => { try { return (JSON.parse(localStorage.getItem(LINE_KEY)) || []).filter(id => TEMPLATES.some(T => T.id === id)); } catch (_) { return []; } })();
-HUB.ed = HUB.line.length > 0;
 const tplLen = T => T.scenes.reduce((a, s) => a + s.dur, 0);
 const mmss = t => Math.floor(t / 60) + ':' + String(Math.round(t % 60)).padStart(2, '0');
-function saveLine() { try { localStorage.setItem(LINE_KEY, JSON.stringify(HUB.line)); } catch (_) {} }
-function hubAdd(T, btn) {
-  HUB.line.push(T.id); HUB.ed = true; saveLine(); renderLine();
-  if (btn) { btn.textContent = 'Added'; btn.classList.add('done'); clearTimeout(btn._t); btn._t = setTimeout(() => { btn.textContent = 'Add'; btn.classList.remove('done'); }, 1100); }
-  const st = $('hbStrip'); if (st) st.scrollLeft = st.scrollWidth;
-}
-function renderLine() {
-  const box = $('hbEd'); if (!box) return;
-  const list = HUB.line.map(id => TEMPLATES.find(T => T.id === id)).filter(Boolean), len = list.reduce((a, T) => a + tplLen(T), 0);
-  box.classList.toggle('on', HUB.ed); $('hub').classList.toggle('ed-on', HUB.ed);
-  $('hbEdSub').textContent = HUB.ed ? (list.length ? 'On. Keep adding from any category below, then open them together.' : 'On. Tap Add on any motion video below, or tap the video itself.') : 'Tap here to collect motion videos from any category and join them in the editor.';
-  const st = $('hbStrip'); st.innerHTML = '';
-  list.forEach((T, i) => {
-    const c = el('div', 'hb-clip'), im = new Image(); im.alt = ''; thumbFallback(im, T.id); im.src = '/motion-thumbs/' + T.id + '.jpg';
-    const n = el('i', null, String(i + 1)), x = el('button', null, '×'); x.setAttribute('aria-label', 'Take ' + T.name + ' out');
-    x.onclick = e => { e.stopPropagation(); HUB.line.splice(i, 1); saveLine(); renderLine(); };
-    c.append(im, n, x); c.onclick = () => hubView(T); st.appendChild(c);
-  });
-  const slot = el('button', 'hb-slot', '+'); slot.setAttribute('aria-label', 'Add motion videos'); slot.onclick = () => { HUB.ed = true; renderLine(); const s2 = document.querySelector('.hb-line'); if (s2 && s2.scrollIntoView) s2.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-  st.appendChild(slot);
-  const foot = $('hbEdFoot'); foot.hidden = !list.length;
-  $('hbEdT').textContent = list.length + (list.length === 1 ? ' video · ' : ' videos · ') + mmss(len);
-  $('hbDock').hidden = !list.length; $('hub').classList.toggle('has-dock', list.length > 0);
-  $('hbDockT').textContent = list.length + (list.length === 1 ? ' video' : ' videos') + ' in your line · ' + mmss(len);
-}
-function hubOpenLine() {
-  const list = HUB.line.map(id => TEMPLATES.find(T => T.id === id)).filter(Boolean); if (!list.length) return;
-  closeHub(); history.replaceState(null, '', '#' + list[0].id);
-  loadTemplate(list[0]); list.slice(1).forEach(T => loadTemplate(T, true));
-  HUB.line = []; HUB.ed = false; saveLine(); renderLine();
-  seek(0, true); fitCanvas();
-  toast(list.length > 1 ? 'Your ' + list.length + ' motion videos are joined. Tap any part to edit it.' : 'Opened. Tap any part to edit it.', 3200);
-}
 function hubView(T) {
   HUB.view = { T, start: null, len: tplLen(T) };
-  $('hbVn').textContent = T.name; $('hbVa').textContent = T.about || T.cat || '';
-  $('hbVadd').textContent = 'Add to editor'; $('hbView').hidden = false;
-  $('hbVadd').onclick = () => { hubAdd(T); $('hbVadd').textContent = 'Added to your line'; setTimeout(hubCloseView, 650); };
+  $('hbVn').textContent = T.name; $('hbVa').textContent = (T.about || T.cat || '') + ' · ' + mmss(tplLen(T));
+  $('hbView').hidden = false;
+  $('hbVadd').onclick = () => makeAndAdd(T);
   $('hbVedit').onclick = () => { hubCloseView(); hubPick(T); };
 }
 function hubCloseView() { HUB.view = null; $('hbView').hidden = true; }
 function renderHub() {
   const body = $('hubBody'); body.innerHTML = ''; HUB.cells = [];
-  // the Editor mode line sits above everything
-  const ed = el('section', 'hb-ed'); ed.id = 'hbEd';
-  const bar = el('button', 'hb-edbar'), tw = el('span');
-  const tag = el('span', 'hb-edtag', 'Editor mode'), sub = el('span', 'hb-edsub'); sub.id = 'hbEdSub';
-  tw.append(tag, sub); bar.append(tw, el('span', 'hb-sw')); bar.onclick = () => { HUB.ed = !HUB.ed; renderLine(); };
-  const strip = el('div', 'hb-strip'); strip.id = 'hbStrip';
-  const foot = el('div', 'hb-edfoot'); foot.id = 'hbEdFoot';
-  const ft = el('span'); ft.id = 'hbEdT';
-  const clr = el('button', null, 'Clear'); clr.onclick = () => { HUB.line = []; saveLine(); renderLine(); };
-  const go = el('button', 'go', 'Open in editor'); go.onclick = hubOpenLine;
-  foot.append(ft, clr, go); ed.append(bar, strip, foot); body.appendChild(ed);
   const sec = (title, note, cls) => { const w = el('section', 'hb-sec'), h = el('div', 'hb-h'), r = el('div', 'hb-row' + (cls ? ' ' + cls : '')); h.append(el('h2', null, title)); if (note) h.appendChild(el('span', null, note)); w.append(h, r); body.appendChild(w); return r; };
   // the video line: big cards that play
   const line = sec('Ready to edit', 'Tap one to start', 'hb-line');
@@ -3242,7 +3291,7 @@ function renderHub() {
   const cats = [...new Set(TEMPLATES.map(T => T.cat))];
   const TOP = ['Pro motion', 'Creator styles', 'Talking head', 'Business', 'Tech', 'Documentary', 'Explainer', 'Transitions', 'Animation styles', 'Viral elements'].filter(c => cats.includes(c));
   const order = [...TOP, ...cats.filter(c => !TOP.includes(c) && c !== 'All effects'), 'All effects'];
-  const auto = sec('Auto Style', 'Moves with your own video');
+  const auto = sec('Auto Style', 'Moves with your own video'); auto.parentNode.classList.add('hb-auto');
   AUTO_STYLES.forEach(A => auto.appendChild(hubCard(A.name, null, img('as-' + A.id), () => { location.href = '/autostyle.html#style=' + A.id; })));
   order.forEach(c => {
     const list = TEMPLATES.filter(T => T.cat === c); if (!list.length) return;
@@ -3250,12 +3299,11 @@ function renderHub() {
     list.forEach(T => r.appendChild(hubCard(T.name, null, img(T.id), () => hubPick(T), T)));
     if (c === 'Viral elements') {
       const p = el('span'); p.textContent = '40+';
-      const b = hubCard('All viral elements', 'Arrows, buttons, faces', p, () => { hubPick(TEMPLATES.find(T => T.id === 'vir-hooks')); setTimeout(() => { show('add'); const h = $('addVirH'); if (h && h.scrollIntoView) h.scrollIntoView({ block: 'start' }); }, 300); });
+      const b = hubCard('All viral elements', 'Arrows, buttons, faces', p, () => { hubPick(TEMPLATES.find(T => T.id === 'vir-hooks')); setTimeout(() => { show('add'); openTab('add', 'vir'); }, 300); });
       b.classList.add('hb-all'); r.appendChild(b);
     }
   });
-  renderLine();
-  $('hbDockGo').onclick = hubOpenLine; $('hbVx').onclick = hubCloseView;
+  $('hbVx').onclick = hubCloseView;
   $('hbView').onclick = e => { if (e.target === $('hbView')) hubCloseView(); };
 }
 function hubLoop(now) {
@@ -3276,7 +3324,7 @@ function hubLoop(now) {
 }
 function openHub() {
   if (!HUB.cells.length) renderHub();
-  $('hub').hidden = false; HUB.openedAt = Date.now(); setPlaying(false); closeSheets();
+  $('hub').hidden = false; HUB.openedAt = Date.now(); setPlaying(false); closeSheets(); embFull(false);
   if (HUB.io) HUB.io.disconnect();
   if (typeof IntersectionObserver === 'function') {
     HUB.io = new IntersectionObserver(es => es.forEach(e => { const c = HUB.cells.find(x => x.cv === e.target); if (c) { c.vis = e.isIntersecting; if (!c.vis) c.start = null; } }), { root: $('hub'), rootMargin: '60px' });
@@ -3285,9 +3333,15 @@ function openHub() {
   if (!HUB.on) { HUB.on = true; HUB.raf = requestAnimationFrame(hubLoop); }
 }
 function closeHub() {
-  $('hub').hidden = true; HUB.on = false;
+  $('hub').hidden = true; HUB.on = false; embFull(true);
   if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(HUB.raf); if (HUB.io) HUB.io.disconnect();
 }
+// the editor hides this panel: stop playing; it shows it again: carry on
+if (EMBED) addEventListener('message', e => {
+  const d = e.data; if (!d || e.source !== window.parent) return;
+  if (d.uma === 'pause') { setPlaying(false); if (HUB.on) { HUB.on = false; cancelAnimationFrame(HUB.raf); } }
+  else if (d.uma === 'resume') { if (!$('hub').hidden && !HUB.on) { HUB.on = true; HUB.raf = requestAnimationFrame(hubLoop); } embFull($('hub').hidden); }
+});
 /* ================= start ================= */
 renderAdd();
 const want = TEMPLATES.find(T => '#' + T.id === location.hash) || (location.hash === '#add=viral' && TEMPLATES.find(T => T.id === 'vir-hooks')) || TEMPLATES[0];
@@ -3300,7 +3354,7 @@ if (backA) { backA.setAttribute('href', '#hub'); backA.onclick = e => { e.preven
 const hubBack = document.querySelector && document.querySelector('#hub .hb-top a.tb');
 if (hubBack) hubBack.onclick = e => { if (Date.now() - (HUB.openedAt || 0) < 600) e.preventDefault(); };
 if (typeof addEventListener === 'function') addEventListener('hashchange', () => { if (location.hash === '#hub' && $('hub').hidden) openHub(); });
-if (location.hash === '#add=viral') setTimeout(() => { show('add'); const h = $('addVirH'); if (h && h.scrollIntoView) h.scrollIntoView({ block: 'start' }); }, 300);
+if (location.hash === '#add=viral') setTimeout(() => { show('add'); openTab('add', 'vir'); }, 300);
 const sImg = new Image(); sImg.onload = () => { S.sample = sImg; }; sImg.src = '/samples/person.jpg';
 fitCanvas();
 Promise.all([document.fonts.load('900 60px "Inter Tight"'), document.fonts.load('italic 900 60px "Inter Tight"'), document.fonts.load('300 60px Inter'), document.fonts.load('500 60px Inter'), document.fonts.load('800 60px Inter'), document.fonts.load('60px "Instrument Serif"'), document.fonts.load('italic 60px "Instrument Serif"'), document.fonts.load('100px Anton'), document.fonts.load('800 60px "Bricolage Grotesque"'), document.fonts.load('italic 900 60px "Playfair Display"')]).catch(() => {});
