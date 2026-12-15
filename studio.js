@@ -299,7 +299,20 @@ async function saveImage(){
   toast(MSG[await deliver(blob,'umacut-'+T.id+'-'+Date.now()+'.png')]||'Done.')}
 const bestType=()=>window.MediaRecorder?(['video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||''):'';
 function runAnim(dur,fn){return new Promise(res=>{const t0=performance.now();const f=now=>{const t=Math.min(dur,(now-t0)/1000);fn(t);if(t<dur)requestAnimationFrame(f);else res()};requestAnimationFrame(f)})}
+/* Fast saving (fastexport.js): draws each frame as quickly as the phone can and lets its video chip
+   encode it, so a 15 second video takes a few seconds. Falls back to recording in real time. */
+async function fastVideo(dur,fn){
+  if(!window.UFast)return null;
+  T.busy=true;EXP=true;
+  try{
+    const K=await UFast.kit(cv.width,cv.height,false);if(!K)return null;
+    let lp=-1;const prog=f=>{const p=Math.min(9,Math.floor(f*10));if(p!==lp){lp=p;toast('Saving your video… '+p*10+'%')}};prog(0);
+    const b=await UFast.encode({kit:K,canvas:cv,w:cv.width,fps:30,dur:dur,draw:t=>{fn(t);render()},onProgress:prog});
+    toast('Your video is ready');return b;
+  }catch(e){console.warn('Fast saving failed, recording instead',e);return null}
+  finally{T.busy=false;EXP=false;if(T.end)T.end();draw()}}
 async function recordVideo(dur,fn){
+  const fb=await fastVideo(dur,fn);if(fb)return fb;
   if(!window.MediaRecorder||!cv.captureStream){toast('This browser cannot record video. Open Umacut in Safari or Chrome.');return null}
   T.busy=true;EXP=true;toast('Recording. Keep this screen open.');
   const mt=bestType(),st=cv.captureStream(30),r=new MediaRecorder(st,mt?{mimeType:mt,videoBitsPerSecond:6e6}:undefined),parts=[];

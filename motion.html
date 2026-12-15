@@ -224,6 +224,7 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
 <script>if(/[?&]embed=1\b/.test(location.search))document.documentElement.classList.add('embed')</script>
 <script src="/native.js"></script>
 <script src="/fixrec.js"></script>
+<script src="/fastexport.js"></script>
 <script src="/music.js"></script>
 <script src="/listbox.js"></script>
 <script src="/motion-pro.js"></script>
@@ -347,9 +348,10 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
   </div>
 
   <div class="cover" id="making" hidden>
-    <h2 style="margin:0">Making your video…</h2>
-    <p class="note">Keep this screen open. It takes about as long as the video.</p>
-    <div class="bar"><i id="prog"></i></div>
+    <h2 style="margin:0" id="mkH">Making your video…</h2>
+    <p class="note" id="mkP">Keep this screen open. This only takes a few seconds.</p>
+    <div class="bar" id="mkBar"><i id="prog"></i></div>
+    <div class="row" id="mkErr" hidden><button class="btn pri" id="mkRetry">Try again</button><button class="btn" id="mkClose">Close</button></div>
   </div>
   <div class="cover" id="done" hidden>
     <h2 style="margin:0">Your video is ready</h2>
@@ -3131,13 +3133,60 @@ function recorderFor(stream) {
   return { rec: new MediaRecorder(stream, mt ? { mimeType: mt, videoBitsPerSecond: S.w >= 1080 ? 8e6 : 5e6 } : undefined), mt };
 }
 const bar = (id, f) => { $(id).style.width = Math.round(clamp(f) * 100) + '%'; };
-$('make').onclick = async () => {
-  if (S.busy) return;
-  if (!window.MediaRecorder || !cv.captureStream) return toast('This browser cannot record video. Open Umacut in Safari or Chrome.', 5000);
+const plainErr = m => Object.assign(new Error(m), { plain: true });
+const guard = (p, ms, msg) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(plainErr(msg || 'Saving got stuck, so I stopped it.')), ms))]);
+function makingUI(mode, msg) {
+  $('making').hidden = false; $('mkErr').hidden = mode !== 'err'; $('mkBar').hidden = mode === 'err';
+  $('mkH').textContent = mode === 'err' ? 'Your video was not saved' : 'Making your video…';
+  if (msg) $('mkP').textContent = msg;
+}
+/* The fast way: draw each frame as quickly as the phone can and let its video chip encode it (fastexport.js).
+   Returns null when this phone can't, so the old way is used. */
+async function fastMake(T) {
+  if (!window.UFast) return null;
+  const hasVideo = S.main && S.main.kind === 'video', ovls = (S.ovls || []).filter(O => !O.hidden && O.url);
+  const needAudio = hasVideo || ovls.length > 0 || S.music !== 'none';
+  const K = await UFast.kit(S.w, S.h, needAudio);
+  if (!K) return null;
+  const fps = 30, N = Math.max(1, Math.ceil(T * fps - 1e-6)), times = Array.from({ length: N }, (_, i) => Math.min(i / fps, T - .001));
+  let audio = null;
+  if (needAudio) {
+    $('mkP').textContent = S.music !== 'none' ? 'Preparing the music…' : 'Getting the sound ready…';
+    const mbuf = S.music !== 'none' ? await guard(musicBuffer(T), 60000) : null;
+    const clips = [];
+    if (hasVideo) clips.push({ url: S.main.url, at: 0, from: 0, len: Math.min(S.main.dur, T), gain: 1 });
+    ovls.forEach(O => { if (O.start < T) clips.push({ url: O.url, at: O.start, from: O.trim || 0, len: Math.min(O.len, T - O.start), gain: O.vol == null ? 1 : O.vol }); });
+    audio = await guard(UFast.mix(K, T, clips, mbuf, S.mvol), 60000);
+  }
+  const feeds = [], ofs = [];
+  try {
+    $('mkP').textContent = 'Getting your videos ready…';
+    const main = hasVideo ? await guard(UFast.frames(K, S.main.url, times.map(t => Math.min(t, S.main.dur)), Math.max(S.w, S.h)), 30000) : null;
+    if (main) feeds.push(main);
+    for (const O of ovls) {
+      const idx = new Set(), ts = [];
+      times.forEach((t, i) => { const l = t - O.start; if (l >= 0 && l <= O.len) { idx.add(i); ts.push((O.trim || 0) + l); } });
+      if (!ts.length) continue;
+      const f = await guard(UFast.frames(K, O.url, ts, 1080), 30000); feeds.push(f); ofs.push({ O, f, idx });
+    }
+    $('mkP').textContent = 'Keep this screen open. This only takes a few seconds.';
+    S.exporting = true; cv.width = S.w; cv.height = S.h;
+    const none = { readyState: 0 };
+    return await UFast.encode({
+      kit: K, canvas: cv, w: S.w, fps, dur: T, audio, onProgress: f => bar('prog', f),
+      draw: async (t, i) => {
+        const src = main ? await main.next(Math.min(t, S.main.dur)) : null;
+        for (const x of ofs) x.O.xel = x.idx.has(i) ? ((await x.f.next((x.O.trim || 0) + t - x.O.start)) || none) : none;
+        drawFrame(t, cv, src || mainSrc());
+      }
+    });
+  } finally { feeds.forEach(f => f.close()); ovls.forEach(O => { O.xel = null; O.xon = false; }); }
+}
+/* The old way: play it in real time and record the screen. Used when the phone can't do the fast way. */
+async function slowMake(T) {
+  if (!window.MediaRecorder || !cv.captureStream) throw plainErr('This browser cannot record video. Open Umacut in Safari or Chrome.');
   const hasVideo = S.main && S.main.kind === 'video';
-  S.busy = true; setPlaying(false); closeSheets(); $('making').hidden = false; bar('prog', 0);
-  const T = total();
-  let v = null, ac = null, parts = [];
+  let v = null, ac = null, stream = null; const parts = [];
   try {
     ac = new (window.AudioContext || window.webkitAudioContext)();
     const dest = ac.createMediaStreamDestination();
@@ -3148,48 +3197,77 @@ $('make').onclick = async () => {
       unlock = v.play().then(() => v.pause()).catch(() => {});   // iPhones need the tap to start the sound
     }
     const ovlReady = ovlExportStart(ac, dest);   // videos on top, each with its own sound
-    await ac.resume();
+    await guard(ac.resume(), 8000);
     let mbuf = null;
-    if (S.music !== 'none') { $('making').querySelector('p').textContent = 'Preparing the music…'; mbuf = await musicBuffer(T); }
-    $('making').querySelector('p').textContent = 'Keep this screen open. It takes about as long as the video.';
-    if (v) { await whenMeta(v); await unlock; if (v.currentTime > 0) await new Promise(r => { v.addEventListener('seeked', r, { once: true }); v.currentTime = 0; }); }
-    await ovlReady;
+    if (S.music !== 'none') { $('mkP').textContent = 'Preparing the music…'; mbuf = await guard(musicBuffer(T), 60000); }
+    $('mkP').textContent = 'Keep this screen open. It takes about as long as the video.';
+    if (v) { await guard(whenMeta(v), 15000); await guard(unlock, 8000).catch(() => {}); if (v.currentTime > 0) await guard(new Promise(r => { v.addEventListener('seeked', r, { once: true }); v.currentTime = 0; }), 8000); }
+    await guard(ovlReady, 20000);
     S.exporting = true; cv.width = S.w; cv.height = S.h;
     drawFrame(0, cv, v || mainSrc());
-    const stream = cv.captureStream(30);
+    stream = cv.captureStream(30);
     dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
     const { rec, mt } = recorderFor(stream);
     rec.ondataavailable = ev => ev.data.size && parts.push(ev.data);
     rec.start(500);
     if (mbuf) { const g = ac.createGain(); g.gain.value = S.mvol; g.connect(dest); const ms = ac.createBufferSource(); ms.buffer = mbuf; ms.connect(g); ms.start(); }
-    if (v) await v.play().catch(() => {});
+    if (v) await guard(v.play(), 5000).catch(() => {});
     const t0 = performance.now();
-    await new Promise(resolve => {
+    await new Promise((resolve, reject) => {
+      let lastF = performance.now(), done = false;
+      const end = e => { if (done) return; done = true; clearInterval(chk); document.removeEventListener('visibilitychange', hid); e ? reject(e) : resolve(); };
+      const hid = () => { if (document.hidden) end(plainErr('Saving stopped because Umacut went to the background. Keep the screen open while it saves.')); };
+      document.addEventListener('visibilitychange', hid);
+      const chk = setInterval(() => { if (performance.now() - lastF > 5000) end(plainErr('Saving got stuck, so I stopped it.')); }, 1000);
       const f = () => {
-        const t = (performance.now() - t0) / 1000;
+        if (done) return; lastF = performance.now();
+        const t = (lastF - t0) / 1000;
         if (v && v.ended === false && t > S.main.dur) v.pause();
         ovlExportStep(t);
         drawFrame(Math.min(t, T - .001), cv, v || mainSrc()); bar('prog', t / T);
-        if (t >= T) resolve(); else requestAnimationFrame(f);
+        if (t >= T) end(); else requestAnimationFrame(f);
       };
       requestAnimationFrame(f);
-    });
+    }).catch(e => { try { rec.stop(); } catch (_) {} throw e; });
     if (v) v.pause();
     await new Promise(r => setTimeout(r, 150));
-    await new Promise(r => { rec.onstop = r; rec.stop(); });
-    stream.getVideoTracks().forEach(tr => tr.stop());
-    const took = (performance.now() - t0) / 1000, type = rec.mimeType || mt || 'video/mp4';
-    S.blob = window.fixRec ? await fixRec(new Blob(parts, { type })) : new Blob(parts, { type });
+    await guard(new Promise(r => { rec.onstop = r; rec.stop(); }), 8000);
+    const type = rec.mimeType || mt || 'video/mp4';
+    return window.fixRec ? await fixRec(new Blob(parts, { type })) : new Blob(parts, { type });
+  } finally {
+    if (stream) stream.getVideoTracks().forEach(tr => tr.stop());
+    ovlExportEnd();
+    try { ac && ac.close(); } catch (_) {}
+    v && v.remove();
+  }
+}
+$('make').onclick = async () => {
+  if (S.busy) return;
+  S.busy = true; setPlaying(false); closeSheets(); makingUI('run', 'Getting things ready…'); bar('prog', 0);
+  S.lastAsk = { add: S.autoAdd, save: S.autoSave, split: S.split };
+  const T = total(), t0 = performance.now();
+  try {
+    let blob = null;
+    if ((S.fastFails || 0) < 2) {
+      try { blob = await fastMake(T); } catch (e) { S.fastFails = (S.fastFails || 0) + 1; console.warn('Fast saving failed', e); throw e; }
+    }
+    if (!blob) blob = await slowMake(T);
+    S.fastFails = 0;
+    S.blob = blob;
     $('result').src = URL.createObjectURL(S.blob);
-    $('doneInfo').textContent = `Made in ${took.toFixed(0)} s · ${(S.blob.size / 1e6).toFixed(1)} MB`;
+    $('doneInfo').textContent = `Made in ${((performance.now() - t0) / 1000).toFixed(0)} s · ${(S.blob.size / 1e6).toFixed(1)} MB`;
     $('making').hidden = true;
     if (S.autoAdd) { S.autoAdd = false; sendToEditor(); } else if (S.autoSave) { S.autoSave = false; $('save').onclick(); } else $('done').hidden = false;
-  } catch (err) { S.autoAdd = false; S.autoSave = false; $('making').hidden = true; showErr(err); }
-  ovlExportEnd();
-  try { ac && ac.close(); } catch (_) {}
-  v && v.remove();
-  S.exporting = false; cv.width = 540; cv.height = 960; S.busy = false; last = performance.now();
+  } catch (err) {
+    console.error(err);
+    S.autoAdd = false; S.autoSave = false;
+    makingUI('err', ((err && err.plain) ? err.message : 'Something went wrong while saving.') + ' Tap Try again.');
+  } finally {
+    S.exporting = false; cv.width = 540; cv.height = 960; S.busy = false; last = performance.now();
+  }
 };
+$('mkRetry').onclick = () => { const a = S.lastAsk || {}; $('making').hidden = true; S.autoAdd = !!a.add; S.autoSave = !!a.save; S.split = !!a.split; $('make').onclick(); };
+$('mkClose').onclick = () => { $('making').hidden = true; };
 const fileName = () => `umacut-template-${Date.now()}.${S.blob.type.includes('mp4') ? 'mp4' : 'webm'}`;
 async function deliver(blob, name) {
   if (window.toPhotosBlob && await toPhotosBlob(blob)) return 'photos';
