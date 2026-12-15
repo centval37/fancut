@@ -3247,14 +3247,14 @@ function loadState(key, json) {
 async function sendToEditor() {
   if (!S.blob) return;
   const name = 'motion-' + (S.tpl ? S.tpl.id : 'video'), texts = S.split ? wordsOut() : [], st = keepState();
-  const msg = { uma: 'add', blob: S.blob, name, type: S.blob.type, texts, mot: { key: st.key, json: st.json, name: S.tpl ? S.tpl.name : 'Motion video' }, replace: S.replace || null };
+  const msg = { uma: 'add', blob: S.blob, name, type: S.blob.type, dur: total(), texts, mot: { key: st.key, json: st.json, name: S.tpl ? S.tpl.name : 'Motion video' }, replace: S.replace || null };
   S.split = false; S.replace = null;
   if (EMBED && window.parent !== window) {
     try { parent.postMessage(msg, '*'); } catch (e) { return toast('Could not add it. Save the video and add it from your phone.', 4000); }
     $('done').hidden = true; S.editKey = null; history.replaceState(null, '', location.pathname + location.search + '#hub'); openHub(); return;
   }
   try { sessionStorage.setItem('umaFromEd', String(Date.now())); } catch (_) {}
-  try { await handoff([{ blob: S.blob, name, type: S.blob.type, texts, mot: { json: st.json, name: msg.mot.name } }]); location.href = '/#handoff'; }
+  try { await handoff([{ blob: S.blob, name, type: S.blob.type, dur: total(), texts, mot: { json: st.json, name: msg.mot.name } }]); location.href = '/#handoff'; }
   catch (e) { toast('Could not open the editor. Save the video and add it there.', 4000); }
 }
 $('toEditor').onclick = sendToEditor;

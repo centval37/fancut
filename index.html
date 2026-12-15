@@ -824,11 +824,16 @@ window.homeAct=function(a){go('edit');setTimeout(()=>{if(a==='music')openMusic()
 let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2400)}
 
 /* ---------- Media ---------- */
-function loadMedia(file,as){return new Promise((res,rej)=>{
+function loadMedia(file,as,hint){return new Promise((res,rej)=>{
   const url=URL.createObjectURL(file);
   if(as==='image'){const im=new Image();im.onload=()=>{im._thumb=thumbFrom(im,im.naturalWidth,im.naturalHeight);im._frames=[im._thumb];res({el:im,dur:Infinity,w:im.naturalWidth,h:im.naturalHeight})};im.onerror=rej;im.src=url;return}
   const el=document.createElement(as==='audio'?'audio':'video');el.preload='auto';el.playsInline=true;el.setAttribute('playsinline','');
-  el.onloadedmetadata=()=>{res({el,dur:el.duration,w:el.videoWidth,h:el.videoHeight});if(as==='video')makeStrip(url,el)};el.onerror=()=>rej(new Error('load'));
+  /* a recorded video can report a wrong length (Infinity, or only its first part): read the real end before using it */
+  const done=d=>{res({el,dur:d,w:el.videoWidth,h:el.videoHeight});if(as==='video')makeStrip(url,el)};
+  el.onloadedmetadata=()=>{el.onloadedmetadata=null;const d0=el.duration,bad=!isFinite(d0)||!(d0>0)||(hint>0&&Math.abs(d0-hint)>0.4);if(!bad||as!=='video'){done(d0);return}
+    let fin=false;const end=()=>{if(fin)return;fin=true;el.removeEventListener('durationchange',chk);let d=el.duration;if(!isFinite(d)||!(d>0)||(hint>0&&Math.abs(d-hint)>0.4))d=hint>0?hint:(isFinite(d0)&&d0>0?d0:3);try{el.currentTime=0}catch(e){}done(d)};
+    const chk=()=>{if(isFinite(el.duration)&&el.duration>0&&!(hint>0&&Math.abs(el.duration-hint)>0.4))end()};
+    el.addEventListener('durationchange',chk);setTimeout(end,2500);try{el.currentTime=1e7}catch(e){end()}};el.onerror=()=>rej(new Error('load'));
   el.addEventListener('seeked',()=>{if(E.playing)return;if(el._want!=null&&Math.abs(el.currentTime-el._want)>0.03){try{el.currentTime=el._want}catch(e){}}else draw()});el.addEventListener('loadeddata',()=>{if(!E.playing)draw()});
   el.src=url;$('bin').appendChild(el);el.load();connectAudio(el)})}
 function thumbFrom(src,w,h){try{const c=document.createElement('canvas');c.height=48;c.width=Math.max(24,Math.round(48*w/h));c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.6)}catch(e){return null}}
@@ -852,7 +857,7 @@ const base=()=>({speed:1,fi:0,fo:0,in:0,start:0});
 async function addMainFiles(files){
   const list=[...files];if(!list.length)return;pushHist();toast(list.length>1?`Adding ${list.length} clips…`:'Adding clip…');
   for(const f of list){const k=kindOf(f);if(k==='audio'){toast('That is an audio file. Use Audio to add sound.');continue}
-    try{const m=await loadMedia(f,k);E.items.push({...base(),id:uid++,track:'main',kind:k,el:m.el,fk:storeFile(f),w:m.w,h:m.h,name:shortName(f),dur:k==='image'?3:m.dur,srcDur:m.dur,vol:1,look:'normal',br:100,ct:100,sa:100,fit:'fill',fx:{}})}
+    try{const m=await loadMedia(f,k,f._hint||0);E.items.push({...base(),id:uid++,track:'main',kind:k,el:m.el,fk:storeFile(f),w:m.w,h:m.h,name:shortName(f),dur:k==='image'?3:m.dur,srcDur:m.dur,vol:1,look:'normal',br:100,ct:100,sa:100,fit:'fill',fx:{}})}
     catch(e){toast('That file could not be opened. Try another one.')}}
   if(E.shape==='Original')setShape('Original',true);afterChange();scrollToT(E.t)}
 async function addOverlay(f){const k=kindOf(f);if(k==='audio'){toast('Pick a video or photo for an overlay.');return}
@@ -1966,13 +1971,13 @@ addEventListener('message',async e=>{const d=e.data;if(!d||typeof d!=='object'||
 async function umaPlace(d,tpl,mot){const type=d.type||(d.blob&&d.blob.type)||'',img=type.startsWith('image'),ext=img?(type.includes('png')?'.png':'.jpg'):(type.includes('mp4')?'.mp4':'.webm');
   const f=new File([d.blob],String(d.name||'clip').replace(/\.[a-z0-9]+$/i,'')+ext,{type});let clip=null,msg='';
   const rep=d.replace!=null?E.items.find(i=>i.id===d.replace&&i.track==='main'):null;
-  if(rep){try{const m=await loadMedia(f,img?'image':'video');pushHist();
+  if(rep){try{const m=await loadMedia(f,img?'image':'video',+d.dur||0);pushHist();
       Object.assign(rep,{kind:img?'image':'video',el:m.el,fk:storeFile(f),w:m.w,h:m.h,name:shortName(f),srcDur:m.dur,in:0,dur:img?3:m.dur/(rep.speed||1)});
       if(rep.grp)E.items=E.items.filter(i=>!(i.track==='text'&&i.grp===rep.grp));layoutMain();clip=rep;msg='Motion video changed'}catch(err){toast('That video could not be opened.');return}}
   else if(tpl&&img&&mains().length){try{const m=await loadMedia(f,'image');pushHist();
       const it={...base(),id:uid++,track:'overlay',kind:'image',el:m.el,fk:storeFile(f),w:m.w,h:m.h,name:shortName(f),start:clamp(E.t,0,Math.max(0,total()-0.5)),dur:3,srcDur:m.dur,x:.5,y:.5,scale:.9,op:1,vol:1,tpl:1};
       E.items.push(it);E.sel=it.id;afterChange();setTimeout(()=>toast('Template added on top. Drag it, pinch to resize, or trim it on the timeline.',3500),300)}catch(err){toast('That design could not be opened.')}return}
-  else{const had=mains().length;await addMainFiles([f]);clip=mains()[had];msg=had?(mot?'Motion video':tpl?'Template':'Clip')+' added after your last clip':'Added to your video'}
+  else{const had=mains().length;if(d.dur>0)f._hint=+d.dur;await addMainFiles([f]);clip=mains()[had];msg=had?(mot?'Motion video':tpl?'Template':'Clip')+' added after your last clip':'Added to your video'}
   if(!clip)return;if(d.mot)clip.mot=d.mot;
   const tx=Array.isArray(d.texts)?d.texts.filter(w=>w&&w.mt):[];
   if(tx.length){const gid=clip.grp||(clip.grp=uid++);
@@ -2044,7 +2049,7 @@ $('export').onclick=async()=>{
     go('edit');await new Promise(r=>setTimeout(r,500));try{await openEditor()}catch(e){}
     let fromMotion=false;try{fromMotion=!!sessionStorage.getItem('umaFromEd');sessionStorage.removeItem('umaFromEd')}catch(e){}
     const sp=items.filter(i=>i.as!=='audio'&&(i.texts||i.mot||i.tpl)),mv=items.filter(i=>i.as!=='audio'&&!(i.texts||i.mot||i.tpl)),au=items.filter(i=>i.as==='audio');
-    for(const x of sp)await umaPlace({blob:x.blob,name:x.name,type:x.type,texts:x.texts,mot:x.mot},!!x.tpl,!!x.mot);
+    for(const x of sp)await umaPlace({blob:x.blob,name:x.name,type:x.type,texts:x.texts,mot:x.mot,dur:x.dur},!!x.tpl,!!x.mot);
     const had=mains().length;
     if(mv.length)await addMainFiles(mv.map(i=>new File([i.blob],i.name,{type:i.type})));
     if(mv.length&&had){const nw=mains()[had];if(nw){E.t=nw.start+0.01;scrollToT(E.t);syncMedia(false);draw()}if(fromMotion)setTimeout(()=>toast('Motion video added after your last clip'),900)}
