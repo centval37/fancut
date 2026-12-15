@@ -1299,7 +1299,7 @@ tl.addEventListener('touchend',e=>{if(pinch&&e.touches.length<2){pinch=null;setT
 addEventListener('resize',()=>{if(!$('edit').hidden){fitCanvas();renderTimeline()}});
 
 /* ---------- Tools ---------- */
-const IC={cam:'<path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h8A2.5 2.5 0 0 1 16 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-8A2.5 2.5 0 0 1 3 15.5z"/><path d="m16 10.5 5-3v9l-5-3"/><path d="M7 12h5M9.5 9.5v5"/>',tpl:'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>',path:'<path d="M4 18c3-8 6 2 9-6s5-4 7-7"/><circle cx="4" cy="18" r="1.6"/><circle cx="20" cy="5" r="1.6"/>',quiet:'<path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6M16 9l6 6"/>',cc:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.5 10.2a2.3 2.3 0 1 0 0 3.6M16.5 10.2a2.3 2.3 0 1 0 0 3.6"/>',stk:'<circle cx="12" cy="12" r="9"/><path d="M8 14c1 2 7 2 8 0M9 9.5v.5M15 9.5v.5"/>',freeze:'<path d="M12 3v18M4.5 7.5l15 9M19.5 7.5l-15 9"/>',
+const IC={media:'<rect x="3" y="5" width="15" height="15" rx="2.5"/><path d="M7 3h11.5A2.5 2.5 0 0 1 21 5.5V17"/><circle cx="8" cy="10" r="1.5"/><path d="m3.5 18 4.5-4.5 3 3 2.5-2.5 4.5 4.5"/>',cam:'<path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h8A2.5 2.5 0 0 1 16 8.5v7a2.5 2.5 0 0 1-2.5 2.5h-8A2.5 2.5 0 0 1 3 15.5z"/><path d="m16 10.5 5-3v9l-5-3"/><path d="M7 12h5M9.5 9.5v5"/>',tpl:'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>',path:'<path d="M4 18c3-8 6 2 9-6s5-4 7-7"/><circle cx="4" cy="18" r="1.6"/><circle cx="20" cy="5" r="1.6"/>',quiet:'<path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6M16 9l6 6"/>',cc:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.5 10.2a2.3 2.3 0 1 0 0 3.6M16.5 10.2a2.3 2.3 0 1 0 0 3.6"/>',stk:'<circle cx="12" cy="12" r="9"/><path d="M8 14c1 2 7 2 8 0M9 9.5v.5M15 9.5v.5"/>',freeze:'<path d="M12 3v18M4.5 7.5l15 9M19.5 7.5l-15 9"/>',
   clip:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
   text:'<path d="M4 7V5h16v2M9 19h6M12 5v14"/>',
   ov:'<rect x="3" y="3" width="13" height="13" rx="2"/><rect x="8" y="8" width="13" height="13" rx="2"/>',
@@ -2011,9 +2011,9 @@ async function umaPlace(d,tpl,mot){const type=d.type||(d.blob&&d.blob.type)||'',
 /* the + buttons: Umacut's own menu first, then the phone's picker only for your own clips */
 function addMenu(){pause();const sh=$('sheet');
   sh.innerHTML=`<div class="hd"><b>Add</b><button class="done" id="shDone">Close</button></div><div class="addmenu">`+
+    `<button type="button" data-am="own">${svg(IC.media,26)}<span><b>Upload</b><small>A video or photo from your phone</small></span></button>`+
     `<button type="button" data-am="motion">${svg(IC.motion,26)}<span><b>Motion videos</b><small>Animated videos you can change on the timeline</small></span></button>`+
-    `<button type="button" data-am="tpl">${svg(IC.tpl,26)}<span><b>Templates</b><small>Designs to put on your video</small></span></button>`+
-    `<button type="button" data-am="own">${svg(IC.clip,26)}<span><b>Your own clip</b><small>A video or photo from your phone</small></span></button></div>`;
+    `<button type="button" data-am="tpl">${svg(IC.tpl,26)}<span><b>Templates</b><small>Designs to put on your video</small></span></button></div>`;
   showSheet();$('shDone').onclick=closeSheet;
   sh.querySelectorAll('[data-am]').forEach(b=>b.onclick=()=>{const k=b.dataset.am;if(k==='own'){$('fMain').click();closeSheet()}else{closeSheet();pgShow(k==='tpl'?'tpl':'motion')}})}
 /* Templates > Add: the design is made out of sight and put on the video */
