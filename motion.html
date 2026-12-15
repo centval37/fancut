@@ -2389,8 +2389,9 @@ function drawLayer(L, lt, src, atOrigin) {
 }
 /* a layer that can live on its own in the main editor, as an overlay you can move and change:
    anything that doesn't show your own video or photo, and isn't words (words go as text) */
-const PIECE_KINDS = ['pic', 'list', 'chat', 'link', 'glass', 'bar', 'code', 'ui', 'vir', 'fx', 'gcard'];
-function pieceOk(L) { return !!L && PIECE_KINDS.includes(L.kind) && !(L.kind === 'fx' && L.fx === 'split') && !IMGK.some(k => L[k]); }
+const PIECE_KINDS = ['pic', 'list', 'chat', 'link', 'glass', 'bar', 'code', 'ui', 'vir', 'fx', 'gcard', 'pro'];
+// a Pro design is a whole animated layout; it goes on its own too, unless it shows your own video or photo (then it stays in the clip)
+function pieceOk(L) { return !!L && PIECE_KINDS.includes(L.kind) && !(L.kind === 'fx' && L.fx === 'split') && !IMGK.some(k => L[k]) && !(L.kind === 'pro' && S.main); }
 function drawScene(sc, lt, src, record) {
   drawBg(sc, lt, src);
   sc.layers.forEach(L => {
@@ -3352,6 +3353,7 @@ function piecesOut() {
       const at = (L.at || 0) * S.k, st = s0 + at, en = L.dur ? Math.min(s1, s0 + ((L.at || 0) + L.dur) * S.k + .3) : s1;
       if (en - st < .1) return;
       const ly = JSON.parse(JSON.stringify(L)); delete ly.id;
+      if (ly.kind === 'pro' && ly.pro === 'neon' && ly.code == null && window.NEON_CODE) ly.code = window.NEON_CODE;
       out.push({ ly, off: at, start: st, dur: en - st, k: S.k, name: L.label || 'Motion piece' });
     });
   });
@@ -3583,7 +3585,14 @@ if (ENGINE) {
       try { return out.toDataURL('image/png'); } catch (_) { return ''; }
     },
     groups() { return GROUPS().map(([name, list]) => [name, list.map(([label, mk]) => [label, () => { const L = mk(); delete L.id; if (L.kind !== 'fx') { L.x = .5; L.y = .5; } L.at = 0; return L; }])]); },
-    fields(L) { let f = FIELDS[L.kind] || []; if (L.kind === 'fx') f = f.filter(([k]) => L[k] != null); if (L.kind === 'vir' && !(VIRAL_BY[L.v] && VIRAL_BY[L.v][2])) f = f.filter(([k]) => k !== 'text'); return f; },
+    fields(L) {
+      if (L.kind === 'pro') {
+        // a Pro design's own words, the same ones Motion videos lets you change, plus its main colour
+        const pf = (PRO_FIELDS[L.pro] || []).filter(([k, , ty]) => ty !== 'pic' && !(L.pro === 'neon' && (L.skip || 0) >= 2.6 && (k === 'top' || k === 'items')))
+          .map(([k, lab, ty]) => [k, lab, k === 'code' ? 'text' : ty === 'pairs' ? 'lines' : ty === 'num' ? 'line' : ty]);
+        return pf.concat([['accent', 'Main colour', 'color']]);
+      }
+      let f = FIELDS[L.kind] || []; if (L.kind === 'fx') f = f.filter(([k]) => L[k] != null); if (L.kind === 'vir' && !(VIRAL_BY[L.v] && VIRAL_BY[L.v][2])) f = f.filter(([k]) => k !== 'text'); return f; },
     anims: ANIMS.filter(a => !TEXT_ONLY.includes(a[0])),
     loops: LOOPS,
     proFields: PRO_FIELDS,

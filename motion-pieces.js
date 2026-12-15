@@ -87,8 +87,9 @@ function openPieceSheet(it){const U=ENG.get();if(!U){toast('One moment, the piec
    background design can be changed too (the video is made again out of sight, the parts stay as they are) */
 function openDesign(m){const U=ENG.get();if(!U){toast('One moment…');ENG.load().then(u=>{if(u&&E.sel===m.id)openDesign(m)});return}
   const parts=m.grp?E.items.filter(i=>i.grp===m.grp&&(i.kind==='piece'||i.track==='text')).sort((a,b)=>a.start-b.start):[];
-  const json=m.mot&&m.mot.json,pro=[];
-  if(json&&Array.isArray(json.scenes))json.scenes.forEach((sc,si)=>(sc.layers||[]).forEach((L,li)=>{if(L.kind!=='pro')return;
+  const json=m.mot&&m.mot.json,pro=[],live=parts.some(p=>p.kind==='piece'&&p.ly&&p.ly.kind==='pro');
+  // when the Pro design came in as its own overlay, its words are changed on that overlay, live
+  if(json&&Array.isArray(json.scenes)&&!live)json.scenes.forEach((sc,si)=>(sc.layers||[]).forEach((L,li)=>{if(L.kind!=='pro')return;
     (U.proFields[L.pro]||[]).forEach(([k,lab,ty])=>{if(!(ty==='line'||ty==='lines'||ty==='num'))return;
       // Neon Launch's card grid is now separate cards, so its words are changed on each card instead
       if(L.pro==='neon'&&(L.skip||0)>=2.6&&(k==='top'||k==='items'))return;

@@ -222,6 +222,7 @@ input[type=range]{width:100%;accent-color:var(--tally)}
   .ib:hover:not(:disabled),.playbtn:hover{background:#1f1d1a;border-radius:10px}
   .clip{cursor:pointer}
 }
+.sheet iframe.tplsh{display:block;width:100%;height:min(50vh,440px);border:0;border-radius:12px;background:#f4f2ee;margin-top:8px}
 .sheet .hd{display:flex;justify-content:space-between;align-items:center}
 .addmenu{display:flex;flex-direction:column;gap:10px;padding:8px 0 12px}
 .addmenu button{display:flex;align-items:center;gap:14px;text-align:left;padding:14px;border-radius:16px;border:1px solid var(--e-line);background:transparent;color:var(--e-fg);font:inherit;cursor:pointer}
@@ -1357,9 +1358,9 @@ function renderTools(){
   if(!it){h=[['editc','Edit','split'],['addAu','Audio','au'],['addText','Text','text'],['ratio','Aspect ratio','ratio'],['motion','Motion video','motion'],['capt','Auto captions','cc'],['cam','Camera move','cam'],['tpls','Templates','tpl'],['stk','Stickers','stk'],['pfx','Effects','fx'],['addOv','Overlay','ov'],['pflt','Filters','flt'],['padj','Adjust','adj'],['bg','Background','bg'],['sfx','Sounds','sfx'],['voice','Voiceover','mic'],['addClip','Add clip','clip']].map(x=>tb(...x)).join('')}
   else{const can=activeAt(it,E.t)&&E.t-it.start>0.1&&it.start+it.dur-E.t>0.1,v=it.kind==='video',ms=mains();
     h=`<button class="tb-back" data-act="desel" aria-label="Back">${svg(IC.back,20)}</button>`;
-    if(it.track==='main')h+=(it.mot?tb('emot','Motion parts','motion',1):'')+tb('split','Split','split',0,!can)+(v?tb('pspeed','Speed','speed')+tb('pvol','Volume','vol'):tb('pdur','Duration','dur'))+tb('del','Delete','del')+(ms.indexOf(it)>0?tb('trans','Transition','anim'):'')+tb('panim','Animations','anim')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+tb('pvq','Video quality','vq')+tb('pfx','Effects','fx')+tb('pcam','Camera move','cam')+tb('mkov','Make overlay','ov')+tb('pcrop','Crop','crop')+tb('pmask','Mask','mask')+tb('pop','Opacity','op')+tb('dup','Duplicate','dup')+tb('rep','Replace','rep')+(v?tb('freeze','Freeze','freeze',0,!can)+tb('acut','Auto cut','split')+tb('scut','Cut silence','quiet'):'')+tb('mvL','Move left','left',0,ms[0]===it)+tb('mvR','Move right','right',0,ms[ms.length-1]===it);
+    if(it.track==='main')h+=(it.mot?tb('emot','Motion parts','motion',1):'')+(it.tst?tb('etpl','Change design','tpl',1):'')+tb('split','Split','split',0,!can)+(v?tb('pspeed','Speed','speed')+tb('pvol','Volume','vol'):tb('pdur','Duration','dur'))+tb('del','Delete','del')+(ms.indexOf(it)>0?tb('trans','Transition','anim'):'')+tb('panim','Animations','anim')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+tb('pvq','Video quality','vq')+tb('pfx','Effects','fx')+tb('pcam','Camera move','cam')+tb('mkov','Make overlay','ov')+tb('pcrop','Crop','crop')+tb('pmask','Mask','mask')+tb('pop','Opacity','op')+tb('dup','Duplicate','dup')+tb('rep','Replace','rep')+(v?tb('freeze','Freeze','freeze',0,!can)+tb('acut','Auto cut','split')+tb('scut','Cut silence','quiet'):'')+tb('mvL','Move left','left',0,ms[0]===it)+tb('mvR','Move right','right',0,ms[ms.length-1]===it);
     else if(it.track==='overlay'&&it.kind==='piece')h+=tb('edit','Edit','edit',1)+tb(it.path?'nopath':'pathhelp',it.path?'Remove path':'Move path','path')+tb('oanim','Animations','anim')+tb('split','Split','split',0,!can)+tb('del','Delete','del')+tb('dup','Duplicate','dup');
-    else if(it.track==='overlay')h+=tb('edit','Edit','edit',1)+tb(it.path?'nopath':'pathhelp',it.path?'Remove path':'Move path','path')+tb('oanim','Animations','anim')+tb('split','Split','split',0,!can)+tb('del','Delete','del')+tb('ocrop','Crop','crop')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+(v?tb('pvol','Volume','vol'):'')+tb('dup','Duplicate','dup');
+    else if(it.track==='overlay')h+=(it.tst?tb('etpl','Change design','tpl',1):'')+tb('edit','Edit','edit',1)+tb(it.path?'nopath':'pathhelp',it.path?'Remove path':'Move path','path')+tb('oanim','Animations','anim')+tb('split','Split','split',0,!can)+tb('del','Delete','del')+tb('ocrop','Crop','crop')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+(v?tb('pvol','Volume','vol'):'')+tb('dup','Duplicate','dup');
     else if(it.track==='text')h+=tb('edit','Edit','edit',1)+tb(it.path?'nopath':'pathhelp',it.path?'Remove path':'Move path','path')+tb('del','Delete','del')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup');
     else h+=tb('pvol','Volume','vol',1)+tb('pspeed','Speed','speed')+tb('del','Delete','del')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup')}
   const tk=it?it.id+':'+it.track:'none',same=renderTools._k===tk,keep=same?$('tools').scrollLeft:0,keepY=same?$('tools').scrollTop:0;renderTools._k=tk;$('tools').innerHTML=h;$('tools').scrollLeft=keep;$('tools').scrollTop=keepY;
@@ -1389,6 +1390,7 @@ function act(a){
   else if(a==='motion')openMotion();
   else if(a==='tpls')openTpl();
   else if(a==='emot'&&it&&it.mot)openDesign(it);
+  else if(a==='etpl'&&it&&it.tst)openTplEdit(it);
   else if(a==='cam'||a==='pcam'){if(!it||it.track!=='main')it=selectMain();if(it)openPanel([['cam','Camera move']],'cam',it)}
   else if(a==='mkov'&&it)makeOverlay(it);
   else if(a==='nopath'&&it){pushHist();it.path=null;afterChange();toast('Path removed')}
@@ -1424,7 +1426,7 @@ $('fullBtn').onclick=()=>{const ed=$('edit');ed.classList.toggle('full');request
 
 /* ---------- Panels (CapCut-style: tabs on top, tick to finish) ---------- */
 function showSheet(){$('sheet').hidden=false;$('edit').classList.add('sheeton');requestAnimationFrame(()=>{fitCanvas();draw()})}
-function closeSheet(){const sh=$('sheet');const was=!sh.hidden;sh.hidden=true;sh.className='sheet';$('edit').classList.remove('sheeton');if(E.recording)stopVoice();
+function closeSheet(){try{PG.tse=null}catch(_){}const sh=$('sheet');const was=!sh.hidden;sh.hidden=true;sh.className='sheet';$('edit').classList.remove('sheeton');if(E.recording)stopVoice();
   if(was)requestAnimationFrame(()=>{fitCanvas();renderTimeline();scrollToT(E.t);renderTools();draw()})}
 function openPanel(tabs,cur,it){
   const sh=$('sheet');sh.className='sheet pn';
@@ -1981,6 +1983,9 @@ document.addEventListener('click',e=>{if(PG.kind!=='tpl')return;const vb=e.targe
   const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href')||'';
   if(/^\/(studio|canvas)\.html/.test(h)){e.preventDefault();e.stopPropagation();const lq=$('lqSheet');if(lq)lq.hidden=true;tplOpenPage(h)}},true);
 addEventListener('message',async e=>{const d=e.data;if(!d||typeof d!=='object'||!d.uma)return;
+  if(PG.tse&&e.source===PG.tse.f.contentWindow){const t=byId(PG.tse.id);
+    if(d.uma==='tplReady'&&t)try{PG.tse.f.contentWindow.postMessage({uma:'tplState',tst:t.tst},'*')}catch(_){}
+    else if(d.uma==='tplUpd'&&d.blob&&t)await tplSwap(t,d);return}
   const fromMot=PG.mot&&e.source===PG.mot.contentWindow,fromTpl=PG.tpl&&e.source===PG.tpl.contentWindow,fromAuto=PG.auto&&e.source===PG.auto.contentWindow,fromEng=ENG.f&&e.source===ENG.f.contentWindow;
   if(fromEng){if(d.uma==='add'&&d.blob){await umaPlace(d,false,true)}return}
   if(!fromMot&&!fromTpl&&!fromAuto)return;
@@ -1997,10 +2002,10 @@ async function umaPlace(d,tpl,mot){const type=d.type||(d.blob&&d.blob.type)||'',
       Object.assign(rep,{kind:img?'image':'video',el:m.el,fk:storeFile(f),w:m.w,h:m.h,name:shortName(f),srcDur:m.dur,in:0,dur:img?3:m.dur/(rep.speed||1)});
       if(rep.grp&&!d.keep)E.items=E.items.filter(i=>!((i.track==='text'||i.kind==='piece')&&i.grp===rep.grp));layoutMain();clip=rep;msg='Motion video updated'}catch(err){toast('That video could not be opened.');return}}
   else if(tpl&&img&&mains().length){try{const m=await loadMedia(f,'image');pushHist();
-      const it={...base(),id:uid++,track:'overlay',kind:'image',el:m.el,fk:storeFile(f),w:m.w,h:m.h,name:shortName(f),start:clamp(E.t,0,Math.max(0,total()-0.5)),dur:3,srcDur:m.dur,x:.5,y:.5,scale:.9,op:1,vol:1,tpl:1};
+      const it={...base(),id:uid++,track:'overlay',kind:'image',el:m.el,fk:storeFile(f),w:m.w,h:m.h,name:shortName(f),start:clamp(E.t,0,Math.max(0,total()-0.5)),dur:3,srcDur:m.dur,x:.5,y:.5,scale:.9,op:1,vol:1,tpl:1,tst:d.tst||null};
       E.items.push(it);E.sel=it.id;afterChange();setTimeout(()=>toast('Template added on top. Drag it, pinch to resize, or trim it on the timeline.',3500),300)}catch(err){toast('That design could not be opened.')}return}
   else{const had=mains().length;if(d.dur>0)f._hint=+d.dur;await addMainFiles([f]);clip=mains()[had];msg=had?(mot?'Motion video':tpl?'Template':'Clip')+' added after your last clip':'Added to your video'}
-  if(!clip)return;if(d.mot)clip.mot=d.mot;
+  if(!clip)return;if(d.mot)clip.mot=d.mot;if(d.tst&&clip.kind==='image')clip.tst=d.tst;
   const tx=!d.keep&&Array.isArray(d.texts)?d.texts.filter(w=>w&&w.mt):[];
   const np=!d.keep&&Array.isArray(d.pieces)?placePieces(clip,d.pieces):0;if(np)msg+='. Each part is its own overlay: tap it to change it';
   if(tx.length){const gid=clip.grp||(clip.grp=uid++);
@@ -2021,6 +2026,13 @@ function tplAuto(href){if(PG.auto)PG.auto.remove();toast('Adding the template…
   const u=href.replace(/^([^#?]*)(\?[^#]*)?/,(m,pth,q)=>pth+(q?q+'&':'?')+'embed=1&auto=1'),f=document.createElement('iframe');
   f.title='Template';f.setAttribute('aria-hidden','true');f.tabIndex=-1;f.style.cssText='position:fixed;left:0;top:0;width:430px;height:900px;opacity:0;pointer-events:none;z-index:-1;border:0';f.src=u;document.body.appendChild(f);PG.auto=f;
   setTimeout(()=>{if(PG.auto===f){f.remove();PG.auto=null;toast('That template took too long. Tap View to open it.')}},30000)}
+/* Change design: the template's own settings in a panel inside the editor; every change shows on the video right away */
+function openTplEdit(it){pause();if(!E.playing&&(E.t<it.start||E.t>it.start+it.dur)){E.t=it.start+Math.min(.5,it.dur/2);scrollToT(E.t);syncMedia(false)}
+  pushHist();const sh=$('sheet'),id=String(it.tst.id||'headline').replace(/[^a-z0-9_-]/gi,'');
+  sh.className='sheet';sh.innerHTML=`<div class="hd"><b>Change design</b><button class="done" id="shDone">Done</button></div><iframe class="tplsh" title="Template settings" src="/studio.html?embed=1&edit=1#${id}"></iframe><p class="hint">Change anything above and the design updates on your video.</p>`;
+  showSheet();$('shDone').onclick=closeSheet;PG.tse={f:sh.querySelector('iframe'),id:it.id}}
+async function tplSwap(it,d){try{const f=new File([d.blob],String(it.name||'template').replace(/\.[a-z0-9]+$/i,'')+'.png',{type:d.blob.type||'image/png'}),m=await loadMedia(f,'image');
+    Object.assign(it,{el:m.el,fk:storeFile(f),w:m.w,h:m.h});if(d.tst)it.tst=d.tst;renderTimeline();draw();scheduleSave()}catch(e){}}
 /* Edit motion video: open it again in Motion videos; Add to editor then swaps the clip */
 function editMotion(it){const fresh=!PG.mot;pgShow('motion');
   const send=()=>{try{PG.mot.contentWindow.postMessage({uma:'load',key:it.mot.key||'',json:it.mot.json,replace:it.id},'*')}catch(e){}};

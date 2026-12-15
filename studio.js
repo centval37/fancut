@@ -657,7 +657,10 @@ async function designBlob(){if(!T||T.busy)return null;SEL=null;arrUI();EXP=true;
 /* Add to editor: inside the editor it goes straight onto the timeline; outside, the editor opens with it */
 function umaHandoff(items){return new Promise((res,rej)=>{const r=indexedDB.open('umacut-handoff',1);r.onupgradeneeded=()=>r.result.createObjectStore('q');r.onerror=()=>rej(r.error);
   r.onsuccess=()=>{const tx=r.result.transaction('q','readwrite');tx.objectStore('q').put(items,'pending');tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)}})}
-async function toEditor(b,name,still){if(window.UMA_EMBED){umaAdd(b,name,{tpl:still?1:0});return}
+/* the design's settings, so the editor can open it again and change it in place (not for designs with a video in them) */
+function tstOf(){if(!T||(T.v&&Object.keys(T.v).length))return null;try{const im={};Object.keys(T.im||{}).forEach(k=>{const c=T.im[k];try{if(c&&c.toDataURL)im[k]=c.toDataURL('image/jpeg',.85)}catch(e){}});
+  return {id:T.id,fmt,s:JSON.parse(JSON.stringify(T.s||{})),im}}catch(e){return null}}
+async function toEditor(b,name,still){if(window.UMA_EMBED){umaAdd(b,name,{tpl:still?1:0,tst:still?tstOf():null});return}
   try{if(window.UMALIB&&still)UMALIB.add(b,(T&&T.name)||'Design',T&&T.id)}catch(e){}
   try{await umaHandoff([{blob:b,name,type:b.type,tpl:still?1:0}]);location.href='/#handoff'}catch(e){toast('Could not open the editor. Save it and add it there.')}}
 $('toVid').onclick=async()=>{SEL=null;arrUI();const b=await designBlob();if(!b){toast('Could not make the design');return}toEditor(b,'umacut-'+T.id,true)};

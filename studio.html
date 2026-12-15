@@ -54,6 +54,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:#4f7dff}
 #note video{width:100%;max-height:50vh;border-radius:10px;margin-top:12px;background:#000}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#1d1b18;color:#f4f2ee;font:600 14px system-ui;padding:10px 16px;border-radius:999px;z-index:20;max-width:90%;text-align:center}
 [hidden]{display:none!important}
+html.tedit .top,html.tedit #stage,html.tedit #elx,html.tedit #arr,html.tedit #toast{display:none!important}html.tedit body{padding-bottom:16px}html.tedit main{padding-top:4px}
 #elx{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 12px;background:#f4f2ee;border-bottom:1px solid #dcd7ce}
 #elx::-webkit-scrollbar{display:none}
 #elx span{color:#7a7368;font:600 12px system-ui;white-space:nowrap;align-self:center}
@@ -162,7 +163,18 @@ openHash();
 addEventListener('hashchange',openHash);
 /* Templates > Add inside the editor: make the design and send it straight back */
 if(window.UMA_EMBED&&/[?&]auto=1\b/.test(location.search))(async()=>{try{await document.fonts.ready}catch(e){}await new Promise(r=>setTimeout(r,1500));draw();
-  const b=await designBlob();if(b)umaAdd(b,(T&&T.name)||'Template',{tpl:1});else parent.postMessage({uma:'close'},'*')})();
+  const b=await designBlob();if(b)umaAdd(b,(T&&T.name)||'Template',{tpl:1,tst:tstOf()});else parent.postMessage({uma:'close'},'*')})();
+/* Change design inside the editor: only the settings show here, and each change is sent back to the video at once */
+if(window.UMA_EMBED&&/[?&]edit=1\b/.test(location.search)){document.documentElement.classList.add('tedit');
+  let last='',busy=false,tm=0,ready=false;const sig=()=>{try{return T.id+'|'+fmt+'|'+JSON.stringify(T.s)+'|'+Object.keys(T.im||{}).join(',')}catch(e){return ''}};
+  const push=async()=>{if(!ready)return;if(busy){clearTimeout(tm);tm=setTimeout(push,300);return}const s=sig();if(!s||s===last)return;busy=true;last=s;
+    try{const b=await designBlob();if(b)parent.postMessage({uma:'tplUpd',blob:b,tst:tstOf()},'*')}catch(e){}finally{busy=false}};
+  const r0=render;render=function(){r0();if(!EXP){clearTimeout(tm);tm=setTimeout(push,350)}};
+  addEventListener('message',async e=>{const d=e.data;if(e.source!==parent||!d||d.uma!=='tplState'||!d.tst)return;const st=d.tst;ready=false;
+    use(st.id);if(st.fmt&&st.fmt!==fmt)setFmt(st.fmt,true);if(st.s&&T.s)Object.assign(T.s,st.s);
+    if(st.im)await Promise.all(Object.keys(st.im).map(k=>new Promise(r=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);T.im[k]=c;if(T.onImg)try{T.onImg(k,c)}catch(_){}r()};im.onerror=r;im.src=st.im[k]})));
+    mount();render();last=sig();ready=true});
+  parent.postMessage({uma:'tplReady'},'*')}
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body>
