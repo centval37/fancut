@@ -1328,7 +1328,7 @@ function renderTools(){
     else if(it.track==='overlay')h+=tb('edit','Edit','edit',1)+tb(it.path?'nopath':'pathhelp',it.path?'Remove path':'Move path','path')+tb('oanim','Animations','anim')+tb('split','Split','split',0,!can)+tb('del','Delete','del')+tb('ocrop','Crop','crop')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+(v?tb('pvol','Volume','vol'):'')+tb('dup','Duplicate','dup');
     else if(it.track==='text')h+=tb('edit','Edit','edit',1)+tb(it.path?'nopath':'pathhelp',it.path?'Remove path':'Move path','path')+tb('del','Delete','del')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup');
     else h+=tb('pvol','Volume','vol',1)+tb('pspeed','Speed','speed')+tb('del','Delete','del')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup')}
-  const tk=it?it.id:'none',keep=renderTools._k===tk?$('tools').scrollLeft:0;renderTools._k=tk;$('tools').innerHTML=h;$('tools').scrollLeft=keep;
+  const tk=it?it.id+':'+it.track:'none',same=renderTools._k===tk,keep=same?$('tools').scrollLeft:0,keepY=same?$('tools').scrollTop:0;renderTools._k=tk;$('tools').innerHTML=h;$('tools').scrollLeft=keep;$('tools').scrollTop=keepY;
   $('tools').querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act))}
 function selectMain(){const m=curMain();if(!m){toast('Add a clip first');return null}E.sel=m.id;renderTimeline();renderTools();draw();return m}
 const PSETS={pflt:'filters',padj:'adjust',pvq:'vq'};
@@ -1945,7 +1945,7 @@ addEventListener('message',async e=>{const d=e.data;if(!d||typeof d!=='object'||
 /* a clip on the main line becomes a picture-in-picture on top */
 function makeOverlay(it){const ms=mains();if(ms.length<2){toast('Add another clip first. The overlay needs a video under it.');return}
   pushHist();const at=it.start;it.track='overlay';it.x=.5;it.y=.38;it.scale=.55;if(it.op==null)it.op=1;it.tr='none';it.to='none';it.fi=0;it.fo=0;
-  layoutMain();const tot=mains().reduce((a,m)=>a+m.dur,0);it.start=clamp(at,0,Math.max(0,tot-0.1));E.sel=it.id;afterChange();toast('Now an overlay. Drag it on the video to place it.')}
+  layoutMain();const tot=mains().reduce((a,m)=>a+m.dur,0);it.start=clamp(Math.min(at,tot-it.dur),0,Math.max(0,tot-0.1));E.sel=it.id;afterChange();toast('Now an overlay. Drag it on the video to place it.')}
 
 /* ---------- Get the audio ---------- */
 let actx2=null,buf=null,asrc=null,aName='audio';
