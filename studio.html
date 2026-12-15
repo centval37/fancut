@@ -111,7 +111,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:#4f7dff}
 <script src="/textkit.js"></script>
 </head>
 <body>
-<header class="top"><a class="back" href="/">‹ Back</a><select id="tpl" aria-label="Template"></select><button class="hdrb" id="toVid" type="button" aria-label="Make a video from this design">▶ Video</button><button class="go" id="save" type="button">Save</button></header>
+<header class="top"><a class="back" href="/">‹ Back</a><select id="tpl" aria-label="Template"></select><button class="hdrb" id="toVid" type="button">Add to editor</button><button class="go" id="save" type="button">Save</button></header>
 <div id="stage"><canvas id="cv" width="1080" height="1350"></canvas></div>
 <div id="elx" hidden></div>
 <div id="arr" hidden><div class="arh"><b id="arName">Element</b><button type="button" id="arDone">Done</button></div>
@@ -158,6 +158,9 @@ function openHash(){const [id,qs]=(location.hash.slice(1)||'headline').split('?'
   try{history.replaceState(null,'','#'+id)}catch(e){}}
 openHash();
 addEventListener('hashchange',openHash);
+/* Templates > Add inside the editor: make the design and send it straight back */
+if(window.UMA_EMBED&&/[?&]auto=1\b/.test(location.search))(async()=>{try{await document.fonts.ready}catch(e){}await new Promise(r=>setTimeout(r,1500));draw();
+  const b=await designBlob();if(b)umaAdd(b,(T&&T.name)||'Template',{tpl:1});else parent.postMessage({uma:'close'},'*')})();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
 </body>

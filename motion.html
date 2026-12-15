@@ -242,7 +242,7 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
     <a class="tb" href="/" aria-label="Back">‹</a>
     <h1 id="tname">Motion videos</h1>
     <span class="sp"></span>
-    <button class="tb go" id="make">Make video</button>
+    <button class="tb" id="saveV">Save</button><button class="tb go" id="addEd">Add to editor</button><button id="make" hidden></button>
   </div>
   <div id="stage">
     <canvas id="c" width="540" height="960" aria-label="Template preview"></canvas>
@@ -1170,7 +1170,7 @@ function cloneScene(sc) {
 }
 function loadTemplate(T, join) {
   const sc = T.scenes.map(s => { const c = JSON.parse(JSON.stringify(s)); c.id = nid(); c.layers.forEach(prepare); return c; });
-  if (join) S.scenes.push(...sc); else { S.scenes = sc; S.tpl = T; S.music = T.music || 'none'; S.t = 0; }
+  if (join) S.scenes.push(...sc); else { S.scenes = sc; S.tpl = T; S.music = 'none'; S.t = 0; S.editKey = null; }
   $('tname').textContent = S.tpl.name; S.sel = null; updateK(); renderScenes(); renderMusic();
 }
 
@@ -2332,6 +2332,7 @@ function drawScene(sc, lt, src, record) {
   drawBg(sc, lt, src);
   sc.layers.forEach(L => {
     if (L.hidden) return;
+    if (S.split && S.exporting && L.kind === 'text') return;
     if (L.kind === 'fx') {
       const fa = stayFade(L, lt); if (fa <= 0) return;
       X.save(); X.globalAlpha *= fa;
@@ -2569,7 +2570,7 @@ S.myMusic = [];
 function setMusic(v) { S.music = v; S.musicBuf = null; S.musicKey = ''; if (S.playing) startMusic(); else stopMusic(); }
 function renderMusicList() {
   const box = $('musicOpts'); box.innerHTML = ''; const hid = mHidden();
-  const list = [['none', 'No music', 0], ...S.myMusic.map(m => [m.id, '♪ ' + m.name, 'my']), ...(window.UMusic ? UMusic.tracks.filter(t => !hid.includes(t.id)).map(t => [t.id, t.name, 'b']) : [])];
+  const sug = S.tpl && S.tpl.music, list = [['none', 'No music', 0], ...S.myMusic.map(m => [m.id, '♪ ' + m.name, 'my']), ...(window.UMusic ? UMusic.tracks.filter(t => !hid.includes(t.id)).map(t => [t.id, t.name + (t.id === sug ? ' · suggested' : ''), 'b']) : [])];
   list.forEach(([v, label, del]) => {
     const w = document.createElement('span'); w.className = del ? 'mrow' : '';
     const b = document.createElement('button'); b.className = 'pill'; b.textContent = label; b.setAttribute('aria-pressed', v === S.music);
@@ -3181,8 +3182,8 @@ $('make').onclick = async () => {
     $('result').src = URL.createObjectURL(S.blob);
     $('doneInfo').textContent = `Made in ${took.toFixed(0)} s · ${(S.blob.size / 1e6).toFixed(1)} MB`;
     $('making').hidden = true;
-    if (S.autoAdd) { S.autoAdd = false; sendToEditor(); } else $('done').hidden = false;
-  } catch (err) { S.autoAdd = false; $('making').hidden = true; showErr(err); }
+    if (S.autoAdd) { S.autoAdd = false; sendToEditor(); } else if (S.autoSave) { S.autoSave = false; $('save').onclick(); } else $('done').hidden = false;
+  } catch (err) { S.autoAdd = false; S.autoSave = false; $('making').hidden = true; showErr(err); }
   ovlExportEnd();
   try { ac && ac.close(); } catch (_) {}
   v && v.remove();
@@ -3209,15 +3210,51 @@ if (FROM_ED) {
   $('toEditor').textContent = 'Add to my video'; $('toEditor').classList.add('pri'); $('save').classList.remove('pri');
 }
 if (EMBED) { $('toEditor').textContent = 'Add to my video'; $('toEditor').classList.add('pri'); $('save').classList.remove('pri'); }
+/* the words in a template become their own boxes on the main timeline, so they can be edited there like overlays */
+function wordsOut() {
+  const out = [];
+  S.scenes.forEach((sc, i) => {
+    const s0 = sceneStart(i), s1 = s0 + sdur(sc);
+    sc.layers.forEach(L => {
+      if (L.hidden || L.kind !== 'text' || !String(L.text || '').trim()) return;
+      const st = s0 + (L.at || 0) * S.k, en = L.dur ? Math.min(s1, s0 + ((L.at || 0) + L.dur) * S.k + .3) : s1;
+      if (en - st < .1) return;
+      const mt = JSON.parse(JSON.stringify(L)); delete mt.id; mt.at = 0; mt.x = 0; mt.y = 0; mt.rot = 0; if (mt.dur) mt.dur = en - st;
+      out.push({ text: String(L.text), x: L.x, y: L.y, rot: L.rot || 0, start: st, dur: en - st, mt, label: L.label || 'Text' });
+    });
+  });
+  return out;
+}
+// kept here while the page stays open, so the editor can bring a motion video back to change it
+const KEPT = {};
+function keepState() {
+  const key = S.editKey || ('m' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
+  KEPT[key] = { tpl: S.tpl && S.tpl.id, scenes: S.scenes.map(cloneScene), music: S.music, mvol: S.mvol, main: S.main, fit: S.fit, ovls: S.ovls };
+  const json = { tpl: S.tpl && S.tpl.id, music: S.music, mvol: S.mvol, fit: S.fit, scenes: JSON.parse(JSON.stringify(S.scenes, (k, v) => (IMGK.includes(k) ? undefined : v))) };
+  return { key, json };
+}
+function loadState(key, json) {
+  const k = KEPT[key], st = k || json; if (!st) return false;
+  const T = TEMPLATES.find(x => x.id === st.tpl) || S.tpl || TEMPLATES[0];
+  closeHub(); history.replaceState(null, '', location.pathname + location.search + '#' + T.id);
+  loadTemplate(T);
+  S.scenes = k ? k.scenes.map(cloneScene) : st.scenes.map(sc => { const c = JSON.parse(JSON.stringify(sc)); c.id = nid(); c.layers.forEach(prepare); return c; });
+  S.music = st.music || 'none'; S.mvol = st.mvol == null ? .5 : st.mvol; S.fit = st.fit !== false;
+  if (k && k.main) S.main = k.main; if (k && k.ovls) S.ovls = k.ovls;
+  S.editKey = key; S.musicBuf = null; updateK(); renderScenes(); renderMusic(); seek(0, true); fitCanvas();
+  return true;
+}
 async function sendToEditor() {
   if (!S.blob) return;
-  const name = 'motion-' + (S.tpl ? S.tpl.id : 'video');
+  const name = 'motion-' + (S.tpl ? S.tpl.id : 'video'), texts = S.split ? wordsOut() : [], st = keepState();
+  const msg = { uma: 'add', blob: S.blob, name, type: S.blob.type, texts, mot: { key: st.key, json: st.json, name: S.tpl ? S.tpl.name : 'Motion video' }, replace: S.replace || null };
+  S.split = false; S.replace = null;
   if (EMBED && window.parent !== window) {
-    try { parent.postMessage({ uma: 'add', blob: S.blob, name, type: S.blob.type }, '*'); } catch (e) { return toast('Could not add it. Save the video and add it from your phone.', 4000); }
-    $('done').hidden = true; history.replaceState(null, '', location.pathname + location.search + '#hub'); openHub(); return;
+    try { parent.postMessage(msg, '*'); } catch (e) { return toast('Could not add it. Save the video and add it from your phone.', 4000); }
+    $('done').hidden = true; S.editKey = null; history.replaceState(null, '', location.pathname + location.search + '#hub'); openHub(); return;
   }
   try { sessionStorage.setItem('umaFromEd', String(Date.now())); } catch (_) {}
-  try { await handoff([{ blob: S.blob, name, type: S.blob.type }]); location.href = '/#handoff'; }
+  try { await handoff([{ blob: S.blob, name, type: S.blob.type, texts, mot: { json: st.json, name: msg.mot.name } }]); location.href = '/#handoff'; }
   catch (e) { toast('Could not open the editor. Save the video and add it there.', 4000); }
 }
 $('toEditor').onclick = sendToEditor;
@@ -3226,11 +3263,13 @@ async function makeAndAdd(T) {
   if (S.busy) return;
   hubCloseView(); closeHub(); history.replaceState(null, '', location.pathname + location.search + '#' + T.id);
   loadTemplate(T); seek(0, true); fitCanvas();
-  S.autoAdd = true; toast('Making ' + T.name + '…');
+  S.autoAdd = true; S.split = true; toast('Making ' + T.name + '…');
   await new Promise(r => setTimeout(r, 120));
   await $('make').onclick();
 }
 $('back').onclick = () => { $('done').hidden = true; };
+$('addEd').onclick = () => { if (S.busy) return; S.autoAdd = true; S.split = true; $('make').onclick(); };
+$('saveV').onclick = () => { if (S.busy) return; S.autoSave = true; S.split = false; $('make').onclick(); };
 
 
 /* ================= Motion videos home screen ================= */
@@ -3291,9 +3330,11 @@ function renderHub() {
   const cats = [...new Set(TEMPLATES.map(T => T.cat))];
   const TOP = ['Pro motion', 'Creator styles', 'Talking head', 'Business', 'Tech', 'Documentary', 'Explainer', 'Transitions', 'Animation styles', 'Viral elements'].filter(c => cats.includes(c));
   const order = [...TOP, ...cats.filter(c => !TOP.includes(c) && c !== 'All effects'), 'All effects'];
-  const auto = sec('Auto Style', 'Moves with your own video'); auto.parentNode.classList.add('hb-auto');
-  AUTO_STYLES.forEach(A => auto.appendChild(hubCard(A.name, null, img('as-' + A.id), () => { location.href = '/autostyle.html#style=' + A.id; })));
+  const autoSec = () => { const auto = sec('Auto Style', 'Moves with your own video'); auto.parentNode.classList.add('hb-auto');
+    AUTO_STYLES.forEach(A => auto.appendChild(hubCard(A.name, null, img('as-' + A.id), () => { location.href = '/autostyle.html#style=' + A.id; }))); };
+  let nSec = 1;
   order.forEach(c => {
+    if (nSec === 4) autoSec(); nSec++;
     const list = TEMPLATES.filter(T => T.cat === c); if (!list.length) return;
     const r = sec(c, list.length + (list.length === 1 ? ' template' : ' templates'));
     list.forEach(T => r.appendChild(hubCard(T.name, null, img(T.id), () => hubPick(T), T)));
@@ -3339,6 +3380,7 @@ function closeHub() {
 // the editor hides this panel: stop playing; it shows it again: carry on
 if (EMBED) addEventListener('message', e => {
   const d = e.data; if (!d || e.source !== window.parent) return;
+  if (d.uma === 'load') { if (loadState(d.key, d.json)) { S.replace = d.replace || null; toast('Change it, then tap Add to editor'); } else toast('This motion video can no longer be changed. Add a new one.', 4000); return; }
   if (d.uma === 'pause') { setPlaying(false); if (HUB.on) { HUB.on = false; cancelAnimationFrame(HUB.raf); } }
   else if (d.uma === 'resume') { if (!$('hub').hidden && !HUB.on) { HUB.on = true; HUB.raf = requestAnimationFrame(hubLoop); } embFull($('hub').hidden); }
 });

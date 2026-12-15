@@ -286,7 +286,6 @@ cv.addEventListener('pointerup',pend);cv.addEventListener('pointercancel',pend);
 
 /* saving */
 async function deliver(blob,name){
-  if(window.UMA_EMBED){umaAdd(blob,name);return 'added'}
   try{if(window.UMALIB)UMALIB.add(blob,(T&&T.name)||'Design',T&&T.id)}catch(e){}
   if(window.toPhotosBlob&&await toPhotosBlob(blob))return 'photos';
   const file=new File([blob],name,{type:blob.type});
@@ -311,7 +310,8 @@ async function recordVideo(dur,fn){
   return new Blob(parts,{type:r.mimeType||mt||'video/mp4'})}
 function showVideo(blob){
   const url=URL.createObjectURL(blob),ext=blob.type.indexOf('mp4')>-1?'mp4':'webm';
-  $('note').innerHTML='<video src="'+url+'" controls playsinline muted loop autoplay></video><button class="btn pri" id="svv" type="button" style="margin-top:10px">Save video</button>';
+  $('note').innerHTML='<video src="'+url+'" controls playsinline muted loop autoplay></video><div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="sva" type="button">Add to editor</button><button class="btn pri" id="svv" type="button">Save video</button></div>';
+  $('sva').onclick=()=>toEditor(blob,'umacut-'+T.id,false);
   $('svv').onclick=async()=>{toast(MSG[await deliver(blob,'umacut-'+T.id+'-'+Date.now()+'.'+ext)]||'Done.')};
   $('note').scrollIntoView({behavior:'smooth',block:'center'})}
 
@@ -641,4 +641,10 @@ async act(a){const st=this.steps;
 
 /* ---------- Video: send this design to Animate (it is also kept in your library when you Save) ---------- */
 async function designBlob(){if(!T||T.busy)return null;SEL=null;arrUI();EXP=true;NOWM=true;render();NOWM=false;const b=await new Promise(r=>cv.toBlob(r,'image/png'));EXP=false;draw();return b}
-$('toVid').onclick=async()=>{const b=await designBlob();if(!b){toast('Could not make the design');return}await UMALIB.add(b,T.name,T.id);location.href='/animate.html#new'};
+/* Add to editor: inside the editor it goes straight onto the timeline; outside, the editor opens with it */
+function umaHandoff(items){return new Promise((res,rej)=>{const r=indexedDB.open('umacut-handoff',1);r.onupgradeneeded=()=>r.result.createObjectStore('q');r.onerror=()=>rej(r.error);
+  r.onsuccess=()=>{const tx=r.result.transaction('q','readwrite');tx.objectStore('q').put(items,'pending');tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)}})}
+async function toEditor(b,name,still){if(window.UMA_EMBED){umaAdd(b,name,{tpl:still?1:0});return}
+  try{if(window.UMALIB&&still)UMALIB.add(b,(T&&T.name)||'Design',T&&T.id)}catch(e){}
+  try{await umaHandoff([{blob:b,name,type:b.type,tpl:still?1:0}]);location.href='/#handoff'}catch(e){toast('Could not open the editor. Save it and add it there.')}}
+$('toVid').onclick=async()=>{SEL=null;arrUI();const b=await designBlob();if(!b){toast('Could not make the design');return}toEditor(b,'umacut-'+T.id,true)};

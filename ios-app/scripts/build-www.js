@@ -1,7 +1,7 @@
 /* Copies the website files into ios-app/www so the iPhone app has them built in. */
 const fs=require('fs'),path=require('path');
 const root=path.join(__dirname,'..','..'),out=path.join(__dirname,'..','www');
-const files=['index.html','studio.html','studio.js','more.js','extra.js','commentary.js','native.js','textkit.js','football.js','footlive.js','viral.js','lib.js','animate.html','animate.js','storyassets.js','storykit.js','kits.js','memes.js','contentideas.js','sfx.json','product.js','music.js','fx-gl.js','listbox.js','voice.html','camera.html','canvas.html','teleprompter.html','autostyle.html','motion.html','motion-pro.js','motion-pro2.js','motion-overlay.js','motion-timeline.js','embed.js','headline.html','privacy.html','support.html','manifest.webmanifest'];
+const files=['index.html','studio.html','studio.js','more.js','extra.js','commentary.js','native.js','textkit.js','mtext.js','football.js','footlive.js','viral.js','lib.js','animate.html','animate.js','storyassets.js','storykit.js','kits.js','memes.js','contentideas.js','sfx.json','product.js','music.js','fx-gl.js','listbox.js','voice.html','camera.html','canvas.html','teleprompter.html','autostyle.html','motion.html','motion-pro.js','motion-pro2.js','motion-overlay.js','motion-timeline.js','embed.js','headline.html','privacy.html','support.html','manifest.webmanifest'];
 fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(out,{recursive:true});
 files.forEach(f=>fs.copyFileSync(path.join(root,f),path.join(out,f)));
 ['icons','thumbs','samples','licenses','motion-thumbs'].forEach(d=>{if(fs.existsSync(path.join(root,d)))fs.cpSync(path.join(root,d),path.join(out,d),{recursive:true})});
