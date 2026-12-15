@@ -40,9 +40,9 @@ function placePieces(clip,list){const W=cv.width,H=cv.height,fit=clip.fit==='fit
 
 /* Stickers > Motion pieces: put one piece on the video at the playhead */
 function addPiece(L,name){if(!mains().length){toast('Add a clip first, then put pieces on it.');return}
-  pushHist();const tt=total(),st=clamp(E.t,0,Math.max(0,tt-.5));
+  pushHist();const tt=total(),st=clamp(E.t,0,Math.max(0,tt-Math.min(3,tt)));
   const it={...base(),id:uid++,track:'overlay',kind:'piece',ly:JSON.parse(JSON.stringify(L)),k:1,off:0,fit:false,x:.5,y:L.kind==='fx'?.5:.45,scale:1,rot:0,op:1,vol:0,start:st,dur:Math.max(.5,Math.min(4,tt-st)),srcDur:Infinity,name:String(name||'Motion piece')};
-  E.items.push(it);E.sel=it.id;closeSheet();afterChange();toast(L.kind==='fx'?'Added. Trim it on the timeline, or tap Edit to change it.':'Added. Drag it on the video, or tap Edit to change it.',3500)}
+  E.items.push(it);E.sel=it.id;closeSheet();E.t=st+Math.min(1,it.dur/2);afterChange();scrollToT(E.t);toast(L.kind==='fx'?'Added. Trim it on the timeline, or tap Edit to change it.':'Added. Drag it on the video, or tap Edit to change it.',3500)}
 function stickerMotion(box){const U=ENG.get();
   if(!U){box.innerHTML='<p class="hint">Getting the motion pieces ready…</p>';ENG.load().then(u=>{if(!box.isConnected)return;if(u)stickerMotion(box);else box.innerHTML='<p class="hint">The motion pieces could not load. Check your connection and try again.</p>'});return}
   const groups=U.groups();
@@ -56,6 +56,8 @@ function stickerMotion(box){const U=ENG.get();
 
 /* Edit on a piece: its words, colours, size and its own motion, all right here */
 function openPieceSheet(it){const U=ENG.get();if(!U){toast('One moment, the piece is loading…');ENG.load().then(u=>{if(u&&E.sel===it.id)openPieceSheet(it)});return}
+  // show the part on the video while it is being changed
+  if(!E.playing&&(E.t<it.start||E.t>it.start+it.dur)){E.t=it.start+Math.min(1,it.dur/2);scrollToT(E.t);syncMedia(false);draw()}
   const L=it.ly,F=U.fields(L),sh=$('sheet');let h=`<div class="hd"><b>${esc(it.name||'Motion piece')}</b><button class="done" id="shDone">Done</button></div><div class="mpsheet">`;
   F.forEach(([k,lab,ty,mn,mx,st],i)=>{const v=L[k];
     if(ty==='line')h+=`<span class="lbl">${esc(lab)}</span><input type="text" data-pf="${i}" value="${esc(v==null?'':v)}">`;
@@ -87,7 +89,10 @@ function openDesign(m){const U=ENG.get();if(!U){toast('One moment…');ENG.load(
   const parts=m.grp?E.items.filter(i=>i.grp===m.grp&&(i.kind==='piece'||i.track==='text')).sort((a,b)=>a.start-b.start):[];
   const json=m.mot&&m.mot.json,pro=[];
   if(json&&Array.isArray(json.scenes))json.scenes.forEach((sc,si)=>(sc.layers||[]).forEach((L,li)=>{if(L.kind!=='pro')return;
-    (U.proFields[L.pro]||[]).forEach(([k,lab,ty])=>{if(ty==='line'||ty==='lines'||ty==='num')pro.push({si,li,k,lab,ty,v:L[k]})})}));
+    (U.proFields[L.pro]||[]).forEach(([k,lab,ty])=>{if(!(ty==='line'||ty==='lines'||ty==='num'))return;
+      // Neon Launch's card grid is now separate cards, so its words are changed on each card instead
+      if(L.pro==='neon'&&(L.skip||0)>=2.6&&(k==='top'||k==='items'))return;
+      let v=L[k];if(v==null&&k==='code'&&U.neonCode)v=U.neonCode;pro.push({si,li,k,lab,ty,v})})}));
   const sh=$('sheet');let h=`<div class="hd"><b>${esc((m.mot&&m.mot.name)||'Motion video')}</b><button class="done" id="shDone">Done</button></div><div class="mpsheet">`;
   if(parts.length){h+=`<p class="hint">Every part of this motion video is its own overlay on the timeline. Tap one to change it, or tap it on the video.</p><div class="mplist">`+
     parts.map(p=>`<button type="button" data-pid="${p.id}"><i style="${p.kind==='piece'&&pieceTh(p)?`background-image:url(${pieceTh(p)})`:''}">${p.track==='text'?'T':''}</i><span>${esc(p.track==='text'?p.text:p.name)}</span><small>${fmt2(p.start)}</small></button>`).join('')+'</div>'}
@@ -97,7 +102,7 @@ function openDesign(m){const U=ENG.get();if(!U){toast('One moment…');ENG.load(
   h+='</div>';sh.className='sheet';sh.innerHTML=h;showSheet();$('shDone').onclick=closeSheet;
   sh.querySelectorAll('[data-pid]').forEach(b=>b.onclick=()=>{const p=byId(+b.dataset.pid);if(!p)return;E.sel=p.id;E.t=clamp(p.start+Math.min(.9,p.dur/2),0,total());scrollToT(E.t);syncMedia(false);renderTimeline();renderTools();if(p.track==='text')openSheet();else openPieceSheet(p)});
   const go=$('dzGo');if(go)go.onclick=()=>{const j=JSON.parse(JSON.stringify(json));let ch=0;
-    sh.querySelectorAll('[data-dz]').forEach(el=>{const f=pro[+el.dataset.dz],L=j.scenes[f.si].layers[f.li];let v=el.value;if(f.ty==='lines'){v=v.split('\n').map(s=>s.trim()).filter(Boolean);if(!v.length)v=[' ']}if(JSON.stringify(v)!==JSON.stringify(L[f.k])){L[f.k]=v;ch++}});
+    sh.querySelectorAll('[data-dz]').forEach(el=>{if(el.value===el.defaultValue)return;const f=pro[+el.dataset.dz],L=j.scenes[f.si].layers[f.li];let v=el.value;if(f.ty==='lines'){v=v.split('\n').map(s=>f.k==='code'?s.replace(/\s+$/,''):s.trim()).filter(Boolean);if(!v.length)v=[' ']}if(JSON.stringify(v)!==JSON.stringify(L[f.k])){L[f.k]=v;ch++}});
     if(!ch){toast('Change some words first');return}closeSheet();motRebake(m,j)}}
 async function motRebake(m,json){if(ENG.baking){toast('Still updating the last change…');return}
   const U=await ENG.load();if(!U){toast('That could not load. Check your connection and try again.');return}

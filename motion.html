@@ -3587,6 +3587,7 @@ if (ENGINE) {
     anims: ANIMS.filter(a => !TEXT_ONLY.includes(a[0])),
     loops: LOOPS,
     proFields: PRO_FIELDS,
+    get neonCode() { return window.NEON_CODE || ''; },
     // make the motion video again with changed background words, out of sight, and send it back to replace the clip
     async rebake(o) {
       if (S.busy) return false;
