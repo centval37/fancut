@@ -3588,8 +3588,8 @@ if (ENGINE) {
     fields(L) {
       if (L.kind === 'pro') {
         // a Pro design's own words, the same ones Motion videos lets you change, plus its main colour
-        const pf = (PRO_FIELDS[L.pro] || []).filter(([k, , ty]) => ty !== 'pic' && !(L.pro === 'neon' && (L.skip || 0) >= 2.6 && (k === 'top' || k === 'items')))
-          .map(([k, lab, ty]) => [k, lab, k === 'code' ? 'text' : ty === 'pairs' ? 'lines' : ty === 'num' ? 'line' : ty]);
+        const pf = (PRO_FIELDS[L.pro] || []).filter(([k, , ty]) => !(L.pro === 'neon' && (L.skip || 0) >= 2.6 && (k === 'top' || k === 'items')))
+          .map(([k, lab, ty]) => [k, lab, k === 'code' ? 'text' : ty === 'num' ? 'line' : ty]);
         return pf.concat([['accent', 'Main colour', 'color']]);
       }
       let f = FIELDS[L.kind] || []; if (L.kind === 'fx') f = f.filter(([k]) => L[k] != null); if (L.kind === 'vir' && !(VIRAL_BY[L.v] && VIRAL_BY[L.v][2])) f = f.filter(([k]) => k !== 'text'); return f; },

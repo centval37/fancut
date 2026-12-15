@@ -24,7 +24,7 @@ function drawPiece(it,W,H,t,still){const U=ENG.get();if(!U||!it.ly)return null;
   const q=posOf(it,t),o=still?null:moveOf(it,t,W,H);let lt=Math.max(0,t-it.start)+(it.off||0);
   if(still)lt=Math.max(lt,(it.off||0)+.9);   // selected and paused: show it fully, so it can be grabbed
   let box=null;
-  try{box=U.draw({L:it.ly,lt,k:it.k||1,W,H,rect:pieceRect(it,W,H),cx:q.x*W+(o?o.dx:0),cy:q.y*H+(o?o.dy:0),rot:(it.rot||0)*Math.PI/180+(o?o.r:0),sc:(it.scale||1)*(o?o.s*o.sx:1)})}catch(e){return null}
+  try{box=U.draw({L:it._pm&&Object.keys(it._pm).length?Object.assign({},it.ly,it._pm):it.ly,lt,k:it.k||1,W,H,rect:pieceRect(it,W,H),cx:q.x*W+(o?o.dx:0),cy:q.y*H+(o?o.dy:0),rot:(it.rot||0)*Math.PI/180+(o?o.r:0),sc:(it.scale||1)*(o?o.s*o.sx:1)})}catch(e){return null}
   g.save();g.globalAlpha=clamp((it.op==null?1:it.op)*fadeAmt(it,t)*(o?o.a:1),0,1);g.drawImage(U.canvas,0,0);g.restore();
   return box}
 function pieceTh(it){if(it._th)return it._th;const U=ENG.get();if(!U)return '';try{it._th=U.thumb(it.ly,it.k||1,72)}catch(e){it._th=''}return it._th}
@@ -61,7 +61,9 @@ function openPieceSheet(it){const U=ENG.get();if(!U){toast('One moment, the piec
   const L=it.ly,F=U.fields(L),sh=$('sheet');let h=`<div class="hd"><b>${esc(it.name||'Motion piece')}</b><button class="done" id="shDone">Done</button></div><div class="mpsheet">`;
   F.forEach(([k,lab,ty,mn,mx,st],i)=>{const v=L[k];
     if(ty==='line')h+=`<span class="lbl">${esc(lab)}</span><input type="text" data-pf="${i}" value="${esc(v==null?'':v)}">`;
-    else if(ty==='text'||ty==='lines')h+=`<span class="lbl">${esc(lab)}</span><textarea class="mpta" data-pf="${i}" rows="${ty==='lines'?4:3}">${esc(ty==='lines'?(Array.isArray(v)?v.join('\n'):''):(v==null?'':v))}</textarea>`;
+    else if(ty==='lines'||ty==='pairs')h+=`<span class="lbl">${esc(window.ULB?ULB.clean(lab):lab)}</span><textarea class="mpta" data-pf="${i}" data-list="${ty}" rows="4">${esc(Array.isArray(v)?v.join('\n'):(v==null?'':String(v)))}</textarea>`;
+    else if(ty==='text')h+=`<span class="lbl">${esc(lab)}</span><textarea class="mpta" data-pf="${i}" rows="3">${esc(v==null?'':v)}</textarea>`;
+    else if(ty==='pic'){const el=it._pm&&it._pm[k];h+=`<span class="lbl">${esc(lab)}</span><div class="pmrow"><i class="pmth" id="pmTh${i}">${el?'':svg(IC.media,22)}</i><button type="button" class="pmadd" data-pm="${esc(k)}">${el?'Change':'Add photo or video'}</button>${el?`<button type="button" class="pmdel" data-pmx="${esc(k)}" aria-label="Remove ${esc(lab)}">Remove</button>`:''}</div>`}
     else if(ty==='color')h+=`<div class="mpcol"><span>${esc(lab)}</span><input type="color" data-pf="${i}" value="${/^#[0-9a-f]{6}$/i.test(v||'')?v:'#ffffff'}"></div>`;
     else if(ty==='num'){const cur=v==null?(k==='to'?100:k==='glow'?1:mn):+v;h+=`<div class="ctl"><span>${esc(lab)} <b id="pfV${i}">${+cur.toFixed(2)}</b></span><input type="range" data-pf="${i}" min="${mn}" max="${mx}" step="${st}" value="${cur}"></div>`}});
   if(L.kind!=='fx')h+=rng('sScale','Size',10,300,Math.round(it.scale*100),Math.round(it.scale*100)+'%');
@@ -71,17 +73,49 @@ function openPieceSheet(it){const U=ENG.get();if(!U){toast('One moment, the piec
   sh.className='sheet';sh.innerHTML=h;showSheet();$('shDone').onclick=closeSheet;
   let pushed=false;const once=()=>{if(!pushed){pushHist();pushed=true}};
   // a new copy of the piece each time, so Undo can bring the old one back
-  const set=(k,v)=>{once();it.ly=Object.assign({},it.ly,{[k]:v});if(k==='text'&&it.ly.kind==='gcard')it.name='Card: '+v;it._th=null;draw()};
+  const set=(k,v)=>{once();it.ly=Object.assign({},it.ly,{[k]:v});if(k==='text'&&it.ly.kind==='gcard')it.name='Card: '+v;it._th=null;draw();scheduleSave()};
   const done=()=>{renderTimeline();scheduleSave()};
   sh.querySelectorAll('[data-pf]').forEach(el=>{const [k,,ty]=F[+el.dataset.pf];
-    el.addEventListener('input',()=>{let v=el.value;if(ty==='lines')v=v.split('\n').map(s=>s.trim()).filter(Boolean);else if(ty==='num'){v=+v;const o=$('pfV'+el.dataset.pf);if(o)o.textContent=+v.toFixed(2)}if(ty==='lines'&&!v.length)v=[' '];set(k,v)});
+    el.addEventListener('input',()=>{let v=el.value;if(ty==='lines'||ty==='pairs')v=v.split('\n').map(s=>s.trim()).filter(Boolean);else if(ty==='num'){v=+v;const o=$('pfV'+el.dataset.pf);if(o)o.textContent=+v.toFixed(2)}if((ty==='lines'||ty==='pairs')&&!v.length)v=[' '];set(k,v)});
     el.addEventListener('change',done)});
   const bind=(id,fn,f2)=>{const el=$(id);if(!el)return;el.addEventListener('input',()=>{once();fn(+el.value);const o=$(id+'V');if(o)o.textContent=f2?f2(+el.value):el.value;draw()});el.addEventListener('change',scheduleSave)};
   const pct=v=>v+'%';bind('sScale',v=>it.scale=v/100,pct);bind('sOp',v=>it.op=v/100,pct);
   bind('sFi',v=>it.fi=Math.min(v/10,it.dur/2),secs);bind('sFo',v=>it.fo=Math.min(v/10,it.dur/2),secs);
   const pp=(id,k)=>{const box=$(id);if(!box)return;box.querySelectorAll('button').forEach(b=>b.onclick=()=>{set(k,b.dataset.v);box.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));done();
     E.t=it.start+.02;scrollToT(E.t);if(!E.playing)play()})};
-  pp('pfIn','anim');pp('pfLoop','loop')}
+  pp('pfIn','anim');pp('pfLoop','loop');
+  // each line of a list gets its own box, with buttons to add a line or take one away
+  if(window.ULB)sh.querySelectorAll('textarea[data-list]').forEach(ta=>{const [,lab,ty]=F[+ta.dataset.pf];ULB.upgrade(ta,{label:lab,pair:ty==='pairs'?undefined:false,max:ULB_MAX(lab)})});
+  // picture spots: the person's own photo or video goes into the design
+  F.forEach(([k,,ty],i)=>{if(ty!=='pic')return;const el=it._pm&&it._pm[k],th=$('pmTh'+i);if(el&&th){const u=pmThumb(el);if(u)th.style.backgroundImage=`url(${u})`}});
+  sh.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{PM.to={id:it.id,k:b.dataset.pm};$('fPm').click()});
+  sh.querySelectorAll('[data-pmx]').forEach(b=>b.onclick=()=>{const k=b.dataset.pmx;pushHist();const pm={...(it.pm||{})},q={...(it._pm||{})};if(q[k]&&q[k].pause)q[k].pause();delete pm[k];delete q[k];it.pm=pm;it._pm=q;draw();scheduleSave();openPieceSheet(it)})}
+const ULB_MAX=lab=>{const m=String(lab||'').match(/up to (\d+)/i);return m?+m[1]:16};
+
+/* Picture spots on a piece: the person's own photo or video, kept with the project like any other file */
+const PM={to:null};
+const pmVid=el=>!!el&&el.tagName==='VIDEO';
+function pmThumb(el){try{const w=el.videoWidth||el.naturalWidth||el.width,h=el.videoHeight||el.naturalHeight||el.height;if(!w||!h)return el._thumb||'';
+  const c=document.createElement('canvas');c.width=c.height=72;const s=Math.max(72/w,72/h);c.getContext('2d').drawImage(el,(72-w*s)/2,(72-h*s)/2,w*s,h*s);return c.toDataURL('image/jpeg',.7)}catch(e){return el._thumb||''}}
+function pmPrep(el){el._pm=1;if(pmVid(el)){el.muted=true;el.loop=false;if(el._gain)el._gain.gain.value=0}return el}
+async function pmUse(f){const to=PM.to;PM.to=null;const it=to&&byId(to.id);if(!f||!it)return;
+  const kind=/^video\//.test(f.type)||/\.(mov|mp4|m4v|webm)$/i.test(f.name||'')?'video':'image';
+  showBusy('Opening…');let m=null;try{m=await loadMedia(f,kind)}catch(e){}hideBusy();
+  if(!m){toast('That file could not be opened. Try another one.');return}
+  pmPrep(m.el);pushHist();const old=it._pm&&it._pm[to.k];if(old&&old.pause)old.pause();
+  it.pm={...(it.pm||{}),[to.k]:{fk:storeFile(f),kind}};it._pm={...(it._pm||{}),[to.k]:m.el};
+  if(!E.playing&&(E.t<it.start||E.t>it.start+it.dur)){E.t=it.start+Math.min(1,it.dur/2);scrollToT(E.t)}
+  syncMedia(E.playing);draw();scheduleSave();if(E.sel===it.id)openPieceSheet(it);
+  toast(kind==='video'?'Your video is in the design. Press play to see it move.':'Your photo is in the design.',3000)}
+/* when a project opens again, its pieces get their photos and videos back */
+async function pmRestore(it,cache){const q={};for(const k in (it.pm||{})){const p=it.pm[k];if(!p||!p.fk)continue;
+  if(!(p.fk in cache)){const b=await DB.get('files',p.fk);cache[p.fk]=b?await loadMedia(b,p.kind==='video'?'video':'image').catch(()=>null):null}
+  const m=cache[p.fk];if(m)q[k]=pmPrep(m.el)}it._pm=q}
+const pmEls=()=>{const out=[];for(const it of E.items)if(it.kind==='piece'&&it._pm)for(const k in it._pm)if(pmVid(it._pm[k]))out.push([it,it._pm[k]]);return out};
+// a piece's video follows the timeline: it plays from the start of the piece, and waits when the video is paused
+function pmSync(playing){for(const [it,el] of pmEls()){const on=activeAt(it,E.t),lt=Math.max(0,E.t-it.start)+(it.off||0),d=el.duration,tg=isFinite(d)&&d>0?lt%d:lt;
+  if(playing&&on){if(el.paused){try{el.currentTime=tg}catch(e){}el.play().catch(()=>{})}else if(!el.seeking&&Math.abs(el.currentTime-tg)>.45){try{el.currentTime=tg}catch(e){}}}
+  else{if(!el.paused)el.pause();if(on){el._want=tg;if(!el.seeking&&Math.abs(el.currentTime-tg)>.04){try{el.currentTime=tg}catch(e){}}}}}}
 
 /* Motion parts on a motion video: every part is listed and opens right here, and the words in the
    background design can be changed too (the video is made again out of sight, the parts stay as they are) */
@@ -90,7 +124,7 @@ function openDesign(m){const U=ENG.get();if(!U){toast('One moment…');ENG.load(
   const json=m.mot&&m.mot.json,pro=[],live=parts.some(p=>p.kind==='piece'&&p.ly&&p.ly.kind==='pro');
   // when the Pro design came in as its own overlay, its words are changed on that overlay, live
   if(json&&Array.isArray(json.scenes)&&!live)json.scenes.forEach((sc,si)=>(sc.layers||[]).forEach((L,li)=>{if(L.kind!=='pro')return;
-    (U.proFields[L.pro]||[]).forEach(([k,lab,ty])=>{if(!(ty==='line'||ty==='lines'||ty==='num'))return;
+    (U.proFields[L.pro]||[]).forEach(([k,lab,ty])=>{if(!(ty==='line'||ty==='lines'||ty==='pairs'||ty==='num'))return;
       // Neon Launch's card grid is now separate cards, so its words are changed on each card instead
       if(L.pro==='neon'&&(L.skip||0)>=2.6&&(k==='top'||k==='items'))return;
       let v=L[k];if(v==null&&k==='code'&&U.neonCode)v=U.neonCode;pro.push({si,li,k,lab,ty,v})})}));
@@ -98,12 +132,13 @@ function openDesign(m){const U=ENG.get();if(!U){toast('One moment…');ENG.load(
   if(parts.length){h+=`<p class="hint">Every part of this motion video is its own overlay on the timeline. Tap one to change it, or tap it on the video.</p><div class="mplist">`+
     parts.map(p=>`<button type="button" data-pid="${p.id}"><i style="${p.kind==='piece'&&pieceTh(p)?`background-image:url(${pieceTh(p)})`:''}">${p.track==='text'?'T':''}</i><span>${esc(p.track==='text'?p.text:p.name)}</span><small>${fmt2(p.start)}</small></button>`).join('')+'</div>'}
   else h+='<p class="hint">This motion video was added before its parts could be split out. Add it again from Motion videos to get each part as its own overlay.</p>';
-  if(pro.length){h+='<span class="lbl">Words in the background</span>'+pro.map((f,i)=>f.ty==='lines'?`<span class="lbl">${esc(f.lab)}</span><textarea class="mpta" data-dz="${i}" rows="4">${esc(Array.isArray(f.v)?f.v.join('\n'):(f.v||''))}</textarea>`:`<span class="lbl">${esc(f.lab)}</span><input type="text" data-dz="${i}" value="${esc(f.v==null?'':f.v)}">`).join('')+
+  if(pro.length){h+='<span class="lbl">Words in the background</span>'+pro.map((f,i)=>f.ty==='lines'||f.ty==='pairs'?`<span class="lbl">${esc(window.ULB?ULB.clean(f.lab):f.lab)}</span><textarea class="mpta" data-dz="${i}" data-list="${f.ty}" rows="4">${esc(Array.isArray(f.v)?f.v.join('\n'):(f.v||''))}</textarea>`:`<span class="lbl">${esc(f.lab)}</span><input type="text" data-dz="${i}" value="${esc(f.v==null?'':f.v)}">`).join('')+
     '<div class="row2"><button type="button" id="dzGo" class="pri">Update the video</button></div>'}
   h+='</div>';sh.className='sheet';sh.innerHTML=h;showSheet();$('shDone').onclick=closeSheet;
+  if(window.ULB)sh.querySelectorAll('textarea[data-list]').forEach(ta=>{const f=pro[+ta.dataset.dz];ULB.upgrade(ta,{label:f.lab,pair:f.ty==='pairs'?undefined:false,max:ULB_MAX(f.lab)})});
   sh.querySelectorAll('[data-pid]').forEach(b=>b.onclick=()=>{const p=byId(+b.dataset.pid);if(!p)return;E.sel=p.id;E.t=clamp(p.start+Math.min(.9,p.dur/2),0,total());scrollToT(E.t);syncMedia(false);renderTimeline();renderTools();if(p.track==='text')openSheet();else openPieceSheet(p)});
   const go=$('dzGo');if(go)go.onclick=()=>{const j=JSON.parse(JSON.stringify(json));let ch=0;
-    sh.querySelectorAll('[data-dz]').forEach(el=>{if(el.value===el.defaultValue)return;const f=pro[+el.dataset.dz],L=j.scenes[f.si].layers[f.li];let v=el.value;if(f.ty==='lines'){v=v.split('\n').map(s=>f.k==='code'?s.replace(/\s+$/,''):s.trim()).filter(Boolean);if(!v.length)v=[' ']}if(JSON.stringify(v)!==JSON.stringify(L[f.k])){L[f.k]=v;ch++}});
+    sh.querySelectorAll('[data-dz]').forEach(el=>{if(el.value===el.defaultValue)return;const f=pro[+el.dataset.dz],L=j.scenes[f.si].layers[f.li];let v=el.value;if(f.ty==='lines'||f.ty==='pairs'){v=v.split('\n').map(s=>f.k==='code'?s.replace(/\s+$/,''):s.trim()).filter(Boolean);if(!v.length)v=[' ']}if(JSON.stringify(v)!==JSON.stringify(L[f.k])){L[f.k]=v;ch++}});
     if(!ch){toast('Change some words first');return}closeSheet();motRebake(m,j)}}
 async function motRebake(m,json){if(ENG.baking){toast('Still updating the last change…');return}
   const U=await ENG.load();if(!U){toast('That could not load. Check your connection and try again.');return}

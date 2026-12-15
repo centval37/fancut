@@ -240,6 +240,7 @@ input[type=range]{width:100%;accent-color:var(--tally)}
 .mpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:6px 0 14px}
 .mpc{display:flex;flex-direction:column;align-items:center;gap:6px;border:1px solid var(--e-line);background:#121110;color:var(--e-fg);border-radius:12px;padding:8px 6px;cursor:pointer;font:500 12px/1.25 var(--body);text-align:center}
 .mpc i{display:block;width:64px;height:64px;border-radius:10px;background:#1b1530 center/contain no-repeat}
+.pmrow{display:flex;align-items:center;gap:10px;margin:4px 0 10px}.pmth{width:56px;height:56px;border-radius:10px;background:#1c1c22 center/cover no-repeat;display:grid;place-items:center;color:#8a8a96;flex:none;font-style:normal}.pmadd,.pmdel{border:0;border-radius:999px;padding:10px 14px;font:600 14px inherit;font-family:inherit;background:#2a2a33;color:#fff}.pmadd{background:var(--acc,#7c5cff)}.pmdel{background:transparent;color:#ff8a8a}
 .mpsheet .lbl{display:block;margin:12px 0 6px}.mpsheet input[type=text],.mpta{width:100%;box-sizing:border-box;border:1px solid var(--e-line);background:#121110;color:var(--e-fg);border-radius:12px;padding:10px 12px;font:16px var(--body);resize:vertical}
 .mpcol{display:flex;align-items:center;justify-content:space-between;margin:10px 0}.mpcol input{width:52px;height:34px;border:0;background:none;padding:0}
 .mplist{display:flex;flex-direction:column;gap:6px;margin:8px 0}.mplist button{display:flex;align-items:center;gap:10px;border:1px solid var(--e-line);background:#121110;color:var(--e-fg);border-radius:12px;padding:6px 10px;cursor:pointer;text-align:left;font:500 14px var(--body)}
@@ -332,6 +333,7 @@ input[type=range]{width:100%;accent-color:var(--tally)}
 <script src="/music.js"></script>
 <script src="/fx-gl.js"></script>
 <script src="/fastexport.js"></script>
+<script src="/listbox.js"></script>
 <script src="/motion-pieces.js"></script>
 <script src="/edfast.js"></script>
 </head>
@@ -613,6 +615,7 @@ Let's begin.</textarea>
   <input type="file" id="fOv" accept="video/*,image/*" hidden>
   <input type="file" id="fAu" accept="audio/*,video/*" hidden>
   <input type="file" id="fRep" accept="video/*,image/*" hidden>
+  <input type="file" id="fPm" accept="video/*,image/*" hidden>
 </div>
 <div class="mediabin" id="bin"></div>
 
@@ -800,6 +803,7 @@ async function restoreProject(pid){
   for(const it of p.items){
     if(it.fk){if(!(it.fk in cache)){const b=await DB.get('files',it.fk);cache[it.fk]=b?await loadMedia(b,it.kind).catch(()=>null):null}
       const m=cache[it.fk];if(!m)continue;it.el=m.el}
+    if(it.pm&&typeof pmRestore==='function')await pmRestore(it,cache);
     kept.push(it)}
   E.items=kept;E.bg=p.bg||'#000000';E.muteMain=!!p.muteMain;uid=Math.max(p.uid||1,...kept.map(i=>i.id+1));setShape(p.shape||'9:16',true);restoring=false;afterChange();toast('Project opened')}
 let newArmed=0;
@@ -812,7 +816,7 @@ async function openProject(id){await DB.open();if(E.items.length)saveProject();r
 async function newProject(){await DB.open();if(E.items.length)saveProject();resetEditor();restored=true;afterChange();go('edit')}
 async function deleteProject(id){const L=(await plist()).filter(x=>x.id!==id);await DB.put('meta','plist',L);await DB.del('meta','proj:'+id);
   if(E.pid===id){E.items=[];E.pid=null;DB.put('meta','active','');DB.put('meta','project',{shape:'Original',uid,items:[]})}
-  const used=new Set();for(const e of L){const d=await DB.get('meta','proj:'+e.id);(d&&d.items||[]).forEach(i=>i.fk&&used.add(i.fk))}E.items.forEach(i=>i.fk&&used.add(i.fk));
+  const used=new Set();for(const e of L){const d=await DB.get('meta','proj:'+e.id);(d&&d.items||[]).forEach(i=>{i.fk&&used.add(i.fk);for(const k in (i.pm||{}))i.pm[k]&&i.pm[k].fk&&used.add(i.pm[k].fk)})}E.items.forEach(i=>{i.fk&&used.add(i.fk);for(const k in (i.pm||{}))i.pm[k]&&i.pm[k].fk&&used.add(i.pm[k].fk)});
   for(const k of (await DB.keys('files'))||[])if(!used.has(k))await DB.del('files',k);renderProjects()}
 const ago=t=>{const s=(Date.now()-t)/1000;return s<60?'Just now':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'})};
 async function renderProjects(){const box=$('projs');if(!box)return;await DB.open();const L=await plist();
@@ -903,6 +907,7 @@ function addText(){pushHist();E.items.push({...base(),id:uid++,track:'text',kind
 $('fMain').onchange=e=>{addMainFiles(e.target.files);e.target.value=''};
 natPickOr('fMain','any',0,fs=>addMainFiles(fs));
 setTimeout(()=>natPickOr('fRep','any',1,fs=>{const el=$('fRep');el.onchange({target:{files:fs,set value(v){}}})}),0);natPickOr('fOv','any',1,fs=>addOverlay(fs[0]));
+$('fPm').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)pmUse(f)};natPickOr('fPm','any',1,fs=>pmUse(fs[0]));
 $('fOv').onchange=e=>{if(e.target.files[0])addOverlay(e.target.files[0]);e.target.value=''};
 $('fAu').onchange=e=>{if(e.target.files[0]){addAudio(e.target.files[0]);closeSheet()}e.target.value=''};
 $('firstAdd').onclick=()=>addMenu();
@@ -1172,7 +1177,8 @@ function syncMedia(playing,masterEl){
   const want=new Map();
   for(const it of E.items){if(!it.el||it.kind==='image')continue;if(activeAt(it,E.t))want.set(it.el,it)}
   const els=new Set(E.items.filter(i=>i.el&&i.kind!=='image').map(i=>i.el));
-  [...$('bin').children].forEach(el=>{if(!els.has(el)&&!el.paused)el.pause()});
+  [...$('bin').children].forEach(el=>{if(!els.has(el)&&!el._pm&&!el.paused)el.pause()});
+  if(typeof pmSync==='function')pmSync(playing);
   for(const el of els){const it=want.get(el);
     if(!it){if(!el.paused)el.pause();continue}
     const target=srcPos(it,E.t),vol=(E.muteMain&&it.track==='main'?0:it.vol)*fadeAmt(it,E.t);
@@ -2031,7 +2037,13 @@ function openTplEdit(it){pause();if(!E.playing&&(E.t<it.start||E.t>it.start+it.d
   pushHist();const sh=$('sheet'),id=String(it.tst.id||'headline').replace(/[^a-z0-9_-]/gi,'');
   sh.className='sheet';sh.innerHTML=`<div class="hd"><b>Change design</b><button class="done" id="shDone">Done</button></div><iframe class="tplsh" title="Template settings" src="/studio.html?embed=1&edit=1#${id}"></iframe><p class="hint">Change anything above and the design updates on your video.</p>`;
   showSheet();$('shDone').onclick=closeSheet;PG.tse={f:sh.querySelector('iframe'),id:it.id}}
-async function tplSwap(it,d){try{const f=new File([d.blob],String(it.name||'template').replace(/\.[a-z0-9]+$/i,'')+'.png',{type:d.blob.type||'image/png'}),m=await loadMedia(f,'image');
+async function tplSwap(it,d){try{const nm=String(it.name||'template').replace(/\.[a-z0-9]+$/i,'');
+    // a template with your own video in it comes back as a moving video
+    if(d.vid){const ty=d.blob.type||'video/mp4',f=new File([d.blob],nm+(/mp4/.test(ty)?'.mp4':'.webm'),{type:ty}),m=await loadMedia(f,'video');pushHist();
+      if(it.el&&it.el.pause)it.el.pause();Object.assign(it,{kind:'video',el:m.el,fk:storeFile(f),w:m.w,h:m.h,dur:m.dur,srcDur:m.dur,in:0,vol:it.vol==null?1:it.vol});
+      afterChange();toast('Your moving design is in the video',2600);return}
+    const f=new File([d.blob],nm+'.png',{type:d.blob.type||'image/png'}),m=await loadMedia(f,'image');
+    if(it.kind==='video'){if(it.el&&it.el.pause)it.el.pause();it.kind='image';it.srcDur=Infinity;it.in=0}
     Object.assign(it,{el:m.el,fk:storeFile(f),w:m.w,h:m.h});if(d.tst)it.tst=d.tst;renderTimeline();draw();scheduleSave()}catch(e){}}
 /* Edit motion video: open it again in Motion videos; Add to editor then swaps the clip */
 function editMotion(it){const fresh=!PG.mot;pgShow('motion');

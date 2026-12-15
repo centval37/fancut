@@ -174,6 +174,15 @@ if(window.UMA_EMBED&&/[?&]edit=1\b/.test(location.search)){document.documentElem
     use(st.id);if(st.fmt&&st.fmt!==fmt)setFmt(st.fmt,true);if(st.s&&T.s)Object.assign(T.s,st.s);
     if(st.im)await Promise.all(Object.keys(st.im).map(k=>new Promise(r=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);T.im[k]=c;if(T.onImg)try{T.onImg(k,c)}catch(_){}r()};im.onerror=r;im.src=st.im[k]})));
     mount();render();last=sig();ready=true});
+  // a video in one of the design's spots: one tap makes the moving version and puts it in the editor
+  const mv=document.createElement('button');mv.type='button';mv.id='tvMov';mv.hidden=true;mv.textContent='Put the moving version in my video';
+  mv.style.cssText='position:sticky;bottom:10px;display:block;width:calc(100% - 24px);margin:12px auto;padding:14px;border:0;border-radius:999px;font:700 15px system-ui;background:#7c5cff;color:#fff;z-index:9';
+  ($('ctrls')||document.body).after(mv);
+  const hasVid=()=>!!(T&&T.v&&Object.keys(T.v).length);
+  const r1=render;render=function(){r1();mv.hidden=!hasVid()||!!(T&&T.busy)};
+  mv.onclick=async()=>{if(!hasVid()||T.busy||typeof cmExport!=='function')return;mv.hidden=true;
+    window.__cmGrab=b=>{if(b&&b.size)parent.postMessage({uma:'tplUpd',blob:b,vid:1},'*');else toast('That did not work. Try again.')};
+    try{await cmExport()}catch(e){window.__cmGrab=null;toast('That did not work. Try again.')}render()};
   parent.postMessage({uma:'tplReady'},'*')}
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>

@@ -27,13 +27,20 @@ async function edFast(xq){
         times.forEach((t,i)=>{if(activeAt(it,t)||(it===last&&t>=T-0.05)){idx.set(i,ts.length);ts.push(clamp(srcPos(it,t),0,Math.max(0,(isFinite(it.srcDur)?it.srcDur:1e9)-0.001)))}});
         if(!ts.length)continue;
         const f=await UFast.timeout(UFast.frames(K,it.el.src,ts,Math.max(cv.width,cv.height)),30000,'One of your videos took too long to open.');feeds.push(f);swaps.push({it,el:it.el,f,idx,ts})}
+      // the person's own videos inside a design's picture spot
+      for(const it of its){if(it.kind!=='piece'||!it._pm)continue;
+        for(const k in it._pm){const el=it._pm[k];if(!el||el.tagName!=='VIDEO')continue;const d=isFinite(el.duration)&&el.duration>0?el.duration:0;if(!d)continue;
+          const idx=new Map(),ts=[];times.forEach((t,i)=>{if(activeAt(it,t)){idx.set(i,ts.length);ts.push(Math.min(((t-it.start)+(it.off||0))%d,d-0.001))}});
+          if(!ts.length)continue;
+          const f=await UFast.timeout(UFast.frames(K,el.src,ts,Math.max(cv.width,cv.height)),30000,'One of your videos took too long to open.');feeds.push(f);
+          swaps.push({it,el,f,idx,ts,set:c=>{it._pm=Object.assign({},it._pm,{[k]:c})},put:()=>{it._pm=Object.assign({},it._pm,{[k]:el})}})}}
       $('expMsg').textContent='Saving. This only takes a moment.';
       blob=await UFast.encode({kit:K,canvas:cv,w:cv.width,fps,dur:T,audio,onProgress:p=>{$('expBar').style.width=(p*100).toFixed(1)+'%'},
         draw:async(t,i)=>{if(cancelled)throw Object.assign(new Error('cancelled'),{cancel:true});
-          for(const s of swaps){const j=s.idx.get(i);if(j!=null){const c=await s.f.next(s.ts[j]);if(c)s.it.el=c}}
+          for(const s of swaps){const j=s.idx.get(i);if(j!=null){const c=await s.f.next(s.ts[j]);if(c){if(s.set)s.set(c);else s.it.el=c}}}
           E.t=t;draw()}})}
   }catch(e){err=e}
-  finally{feeds.forEach(f=>{try{f.close()}catch(_){}});swaps.forEach(s=>{s.it.el=s.el});E.exporting=false;setCanvasSize();E.sel=keepSel;E.t=keepT;$('expBox').hidden=true;draw()}
+  finally{feeds.forEach(f=>{try{f.close()}catch(_){}});swaps.forEach(s=>{if(s.put)s.put();else s.it.el=s.el});E.exporting=false;setCanvasSize();E.sel=keepSel;E.t=keepT;$('expBox').hidden=true;draw()}
   if(cancelled){toast('Export cancelled');return 'done'}
   if(fb||err){if(err)console.warn('Fast export did not work, using the standard way',err);return 'fallback'}
   const fname=`umacut-${Date.now()}.mp4`,res=await deliver(blob,fname);
