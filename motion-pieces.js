@@ -87,7 +87,7 @@ function openPieceSheet(it){const U=ENG.get();if(!U){toast('One moment, the piec
   // each line of a list gets its own box, with buttons to add a line or take one away
   if(window.ULB)sh.querySelectorAll('textarea[data-list]').forEach(ta=>{const [,lab,ty]=F[+ta.dataset.pf];ULB.upgrade(ta,{label:lab,pair:ty==='pairs'?undefined:false,max:ULB_MAX(lab)})});
   // picture spots: the person's own photo or video goes into the design
-  F.forEach(([k,,ty],i)=>{if(ty!=='pic')return;const el=it._pm&&it._pm[k],th=$('pmTh'+i);if(el&&th){const u=pmThumb(el);if(u)th.style.backgroundImage=`url(${u})`}});
+  F.forEach(([k,,ty],i)=>{if(ty!=='pic')return;const el=it._pm&&it._pm[k],th=$('pmTh'+i);if(el&&th){const put=()=>{const u=pmThumb(el);if(u)th.style.backgroundImage=`url(${u})`};if(pmVid(el)&&el.readyState<2)el.addEventListener('loadeddata',put,{once:true});else put()}});
   sh.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{PM.to={id:it.id,k:b.dataset.pm};$('fPm').click()});
   sh.querySelectorAll('[data-pmx]').forEach(b=>b.onclick=()=>{const k=b.dataset.pmx;pushHist();const pm={...(it.pm||{})},q={...(it._pm||{})};if(q[k]&&q[k].pause)q[k].pause();delete pm[k];delete q[k];it.pm=pm;it._pm=q;draw();scheduleSave();openPieceSheet(it)})}
 const ULB_MAX=lab=>{const m=String(lab||'').match(/up to (\d+)/i);return m?+m[1]:16};
