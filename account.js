@@ -34,7 +34,10 @@
   /* ---------- look ---------- */
   const st=document.createElement('style');
   st.textContent=`
-.uaBtn{flex:none;width:34px;height:34px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;font:800 14px/1 system-ui,-apple-system,sans-serif;color:#fff;background:#334155;margin-left:8px}
+.uaBtn{flex:none;order:99;width:36px;height:36px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;font:800 15px/1 system-ui,-apple-system,sans-serif;color:#fff;background:#334155 center/cover no-repeat;margin-left:auto;overflow:hidden}
+#home>h1:has(.upPill) .uaBtn{margin-left:8px}
+#home>h1 .upPill{order:98}
+.uaBtn.pic{box-shadow:0 0 0 2px #fff,0 2px 8px rgba(0,0,0,.25)}
 .uaBtn.in{background:linear-gradient(135deg,#0ea5e9,#6366f1)}
 .uaBtn svg{width:18px;height:18px}
 #home>h1.uaH{display:flex;align-items:center;gap:8px}
@@ -57,12 +60,17 @@
 .uaMsg{margin:10px 0 0;text-align:center;font:600 13px system-ui;color:#b45309}
 .uaOr{display:flex;align-items:center;gap:10px;color:#94a3b8;font:600 12px system-ui;margin:14px 0}.uaOr:before,.uaOr:after{content:'';flex:1;height:1px;background:#e2e8f0}
 .uaG{display:flex;justify-content:center;min-height:44px}
+.uaPic{display:flex;align-items:center;gap:14px;margin:6px 0 14px}
+.uaAv{flex:none;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font:800 28px system-ui;color:#fff;background:linear-gradient(135deg,#0ea5e9,#6366f1) center/cover no-repeat}
+.uaPic .bt{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.uaPic button{border:1.5px solid #e2e8f0;border-radius:999px;padding:8px 14px;font:700 13px system-ui;color:#0f172a;background:#fff;cursor:pointer}
+.uaPic button.lnk{border:0;padding:2px 4px;color:#b91c1c;background:none;font-weight:600}
 .uaRow{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #f1f5f9;font-size:14px}.uaRow span{color:#64748b}.uaRow b{text-align:right;word-break:break-all}
 .uaF{color:#64748b;font-size:11.5px;line-height:1.45;margin:12px 0 0;text-align:center}.uaF a{color:#475569}
 @keyframes uaF{from{opacity:0}}@keyframes uaU{from{transform:translateY(40px);opacity:0}}`;
   (document.head||document.documentElement).appendChild(st);
   const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  const ERR={bad_email:'That email address doesn’t look right.',short_password:'Use at least 8 characters for the password.',email_taken:'That email already has an account. Try signing in.',
+  const ERR={bad_photo:'That picture couldn\u2019t be used. Try another one.',bad_email:'That email address doesn’t look right.',short_password:'Use at least 8 characters for the password.',email_taken:'That email already has an account. Try signing in.',
     wrong:'That email or password doesn’t match.',wait:'Too many tries. Please wait 15 minutes and try again.',google_failed:'Google sign-in didn’t work. Please try again.',
     offline:'You seem to be offline. Check your connection.',no_db:'Accounts aren’t open yet. Please try again soon.',signed_out:'Please sign in again.'};
   const errText=e=>ERR[e&&e.message]||'Something went wrong. Please try again.';
@@ -74,7 +82,8 @@
     if(!SHOWN()){if(b)b.remove();return}
     if(!b){b=document.createElement('button');b.type='button';b.id='uaBtn';b.className='uaBtn';b.onclick=()=>open();h1.classList.add('uaH');h1.appendChild(b)}
     const u=S.user;b.classList.toggle('in',!!u);b.setAttribute('aria-label',u?'Your profile':'Sign in');
-    b.innerHTML=u?esc(((u.name||u.email||'?').trim()[0]||'?').toUpperCase()):'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>'}
+    b.classList.toggle('pic',!!(u&&u.photo));b.style.backgroundImage=u&&u.photo?`url("${u.photo}")`:'';
+    b.innerHTML=u?(u.photo?'':esc(initial(u))):'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>'}
 
   /* ---------- the sheet ---------- */
   function sheet(html){
@@ -85,6 +94,14 @@
     return b}
   const msgIn=b=>t=>{const m=b.querySelector('.uaMsg');if(m){m.hidden=!t;m.textContent=t||''}};
 
+  const initial=u=>((u.name||u.email||'?').trim()[0]||'?').toUpperCase();
+  const okPhoto=p=>typeof p==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p);
+  // makes a small square photo (360 x 360) from the picture they choose, so it loads fast everywhere
+  function squarePhoto(file){return new Promise((ok,no)=>{const url=URL.createObjectURL(file),im=new Image();
+    im.onload=()=>{const n=360,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d'),s=Math.min(im.naturalWidth,im.naturalHeight);
+      g.fillStyle='#fff';g.fillRect(0,0,n,n);g.drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,0,0,n,n);URL.revokeObjectURL(url);
+      let q=.85,d=c.toDataURL('image/jpeg',q);while(d.length>150000&&q>.4){q-=.1;d=c.toDataURL('image/jpeg',q)}ok(d)};
+    im.onerror=()=>{URL.revokeObjectURL(url);no(new Error('bad_photo'))};im.src=url})}
   function open(mode){if(S.user)return profile();signIn(mode||'signup')}
 
   async function signIn(mode){
@@ -122,7 +139,11 @@
   function profile(){
     const u=S.user||{};
     const pro=u.pro?(u.proUntil?'Pro until '+new Date(u.proUntil).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'Pro'):((window.UPro&&UPro.pro)?'Pro (on this phone)':'Free');
+    let photo=u.photo||null;
     const b=sheet(`<div class="uaT">Your profile</div>
+      <div class="uaPic"><div class="uaAv"></div><div class="bt"><button type="button" data-a="pic">${photo?'Change photo':'Add a photo'}</button>
+        <button type="button" class="lnk" data-a="nopic"${photo?'':' hidden'}>Remove photo</button></div>
+        <input type="file" accept="image/*" hidden></div>
       <form class="uaPf" novalidate><label>Your name<input name="name" autocomplete="name" maxlength="60" value="${esc(u.name)}"></label></form>
       <div class="uaRow"><span>Email</span><b>${esc(u.email||'Google account')}</b></div>
       <div class="uaRow"><span>Plan</span><b>${esc(pro)}</b></div>
@@ -132,9 +153,13 @@
       <button class="uaAlt" data-a="out" type="button">Sign out</button>
       <button class="uaAlt red" data-a="del" type="button">Delete my account</button>
       <p class="uaF">Deleting your account removes your name, email and sign-ins from Umacut. An Apple subscription keeps running until you cancel it in iPhone Settings.</p>`);
-    const msg=msgIn(b);
+    const msg=msgIn(b),av=b.querySelector('.uaAv'),fi=b.querySelector('.uaPic input'),pb=b.querySelector('[data-a=pic]'),rb=b.querySelector('[data-a=nopic]');
+    const showPic=()=>{av.style.backgroundImage=photo?`url("${photo}")`:'';av.textContent=photo?'':initial(u);pb.textContent=photo?'Change photo':'Add a photo';rb.hidden=!photo};showPic();
+    pb.onclick=()=>fi.click();
+    fi.onchange=async()=>{const f=fi.files&&fi.files[0];fi.value='';if(!f)return;msg('');try{const d=await squarePhoto(f);if(!okPhoto(d))throw new Error('bad_photo');photo=d;showPic();msg('Tap Save to keep your new photo.')}catch(e){msg(errText(e))}};
+    rb.onclick=()=>{photo=null;showPic();msg('Tap Save to remove your photo.')};
     b.querySelector('[data-a=save]').onclick=async e=>{const t=e.target;t.disabled=true;msg('');
-      try{const j=await call('update',{name:b.querySelector('.uaPf').name.value});setUser(j.user);toast('Saved');b.remove()}catch(err){msg(errText(err))}finally{t.disabled=false}};
+      try{const j=await call('update',{name:b.querySelector('.uaPf').name.value,photo});setUser(j.user);toast('Saved');b.remove()}catch(err){msg(errText(err))}finally{t.disabled=false}};
     b.querySelector('.uaPf').onsubmit=e=>{e.preventDefault();b.querySelector('[data-a=save]').click()};
     const pw=b.querySelector('[data-a=pw]');if(pw)pw.onclick=()=>changePw();
     b.querySelector('[data-a=out]').onclick=async()=>{try{await call('logout')}catch(e){}setUser(null,null);b.remove();toast('You’re signed out')};

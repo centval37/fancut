@@ -37,6 +37,7 @@ function setup() {
       user_id uuid not null references users(id) on delete cascade,
       created_at timestamptz not null default now(),
       expires_at timestamptz not null)`);
+    await q.query(`alter table profiles add column if not exists photo text`);
     await q.query(`create index if not exists sessions_user on sessions(user_id)`);
     await q.query(`create table if not exists sign_in_fails(
       key text primary key, n int not null default 0, until timestamptz)`);
@@ -67,13 +68,13 @@ async function newSession(userId) {
 async function whoFromToken(req) {
   const m = /^Bearer\s+([A-Za-z0-9_-]{20,})$/.exec(req.headers.authorization || '');
   if (!m) return null;
-  const r = await db().query(`select u.id,u.email,u.pass_hash,u.google_sub,p.name,p.pro_until,p.pro_checked
+  const r = await db().query(`select u.id,u.email,u.pass_hash,u.google_sub,p.name,p.photo,p.pro_until,p.pro_checked
     from sessions s join users u on u.id=s.user_id left join profiles p on p.user_id=u.id
     where s.token_hash=$1 and s.expires_at>now()`, [sha(m[1])]);
   return r[0] ? { row: r[0], tokenHash: sha(m[1]) } : null;
 }
 async function userRow(id) {
-  const r = await db().query(`select u.id,u.email,u.pass_hash,u.google_sub,p.name,p.pro_until,p.pro_checked
+  const r = await db().query(`select u.id,u.email,u.pass_hash,u.google_sub,p.name,p.photo,p.pro_until,p.pro_checked
     from users u left join profiles p on p.user_id=u.id where u.id=$1`, [id]);
   return r[0];
 }
@@ -101,7 +102,7 @@ async function refreshPro(row) {
 function pub(row) {
   const until = row.pro_until ? new Date(row.pro_until) : null;
   return {
-    id: row.id, email: row.email, name: row.name || '',
+    id: row.id, email: row.email, name: row.name || '', photo: row.photo || null,
     pro: !!(until && until > new Date()), proUntil: until && until.getFullYear() < 2999 ? until.toISOString() : null,
     google: !!row.google_sub, password: !!row.pass_hash
   };
@@ -135,7 +136,7 @@ async function readBody(req) {
   if (req.body && typeof req.body === 'object') return req.body;
   if (typeof req.body === 'string') { try { return JSON.parse(req.body); } catch (e) { return {}; } }
   const chunks = []; let size = 0;
-  for await (const c of req) { size += c.length; if (size > 20000) return {}; chunks.push(c); }
+  for await (const c of req) { size += c.length; if (size > 300000) return {}; chunks.push(c); }
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch (e) { return {}; }
 }
 
@@ -218,9 +219,18 @@ module.exports = async (req, res) => {
     if (act === 'me') return send(200, { user: pub(await refreshPro(me)) });
 
     if (act === 'update') {
-      const name = cleanName(b.name);
-      await db().query(`insert into profiles(user_id,name,updated_at) values($1,$2,now())
-        on conflict(user_id) do update set name=$2,updated_at=now()`, [me.id, name || null]);
+      const name = b.name === undefined ? me.name : cleanName(b.name);
+      // profile photo: a small square JPEG the app makes on the phone (about 20 KB), kept in the profile itself.
+      // null removes it; leaving it out keeps the current one.
+      let photo = me.photo || null;
+      if (b.photo === null) photo = null;
+      else if (b.photo !== undefined) {
+        const p = String(b.photo);
+        if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p) || p.length > 200000) return send(400, { error: 'bad_photo' });
+        photo = p;
+      }
+      await db().query(`insert into profiles(user_id,name,photo,updated_at) values($1,$2,$3,now())
+        on conflict(user_id) do update set name=$2,photo=$3,updated_at=now()`, [me.id, name || null, photo]);
       return send(200, { user: pub(await userRow(me.id)) });
     }
 
