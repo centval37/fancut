@@ -106,7 +106,7 @@ input[type=range]{width:100%;accent-color:var(--tally)}
 .ib{width:38px;height:38px;border-radius:10px;border:0;background:none;color:var(--e-fg);display:grid;place-items:center;cursor:pointer}
 .ib:disabled{opacity:.3}
 .tlwrap{position:relative;overflow:hidden;flex:none;height:min(236px,31vh);background:#0d0c0b}
-.tl{height:100%;overflow:auto;touch-action:pan-x pan-y;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:none}
+.tl{height:100%;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:none}
 .tl::-webkit-scrollbar{display:none}
 .tlin{position:relative;padding:2px 0 14px}
 .tc{position:absolute;left:max(10px,env(safe-area-inset-left,0px));top:4px;z-index:5;font:500 11px var(--mono);color:var(--e-muted);font-variant-numeric:tabular-nums;pointer-events:none}
@@ -1227,7 +1227,16 @@ const tlSettle=()=>{clearTimeout(tlIdle);tlIdle=setTimeout(()=>{if(!tlTouch&&tlR
 tl.addEventListener('touchstart',e=>{if(e.touches.length===1){tlTouch=true;if(E.playing&&!E.exporting&&!E.recording){pause();tlResume=true}}},{passive:true});
 tl.addEventListener('touchend',()=>{tlTouch=false;tlSettle()},{passive:true});tl.addEventListener('touchcancel',()=>{tlTouch=false;tlSettle()},{passive:true});
 tl.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){tlTouch=true;if(E.playing&&!E.exporting&&!E.recording){pause();tlResume=true}}});addEventListener('pointerup',e=>{if(e.pointerType==='mouse'&&tlTouch){tlTouch=false;tlSettle()}});
-let tlWheelT=0,scrubRaf=0,tlTop=-1;tl.addEventListener('wheel',()=>{tlWheelT=performance.now()},{passive:true});
+let tlWheelT=0,scrubRaf=0,tlTop=-1;
+/* Direction lock, like CapCut: the phone only scrolls the timeline sideways by itself. Up and down is done here,
+   and only when the swipe starts up or down, so a sideways swipe can never make the lines wobble up and down. */
+let vlk=null;
+tl.addEventListener('touchstart',e=>{vlk=null;if(e.touches.length!==1||e.target.closest('.clip.sel'))return;const t=e.touches[0];vlk={x:t.clientX,y:t.clientY,top:tl.scrollTop,ax:''}},{passive:true});
+tl.addEventListener('touchmove',e=>{if(!vlk||e.touches.length!==1||tlin.querySelector('.clip.drag')){vlk=null;return}const t=e.touches[0],dx=t.clientX-vlk.x,dy=t.clientY-vlk.y;
+  if(!vlk.ax){if(Math.max(Math.abs(dx),Math.abs(dy))<5)return;vlk.ax=Math.abs(dy)>Math.abs(dx)*1.2?'y':'x'}
+  if(vlk.ax!=='y')return;e.preventDefault();const vmax=Math.max(0,tlin.offsetHeight-tl.clientHeight);tl.scrollTop=clamp(vlk.top-dy,0,vmax)},{passive:false});
+tl.addEventListener('touchend',()=>{vlk=null},{passive:true});tl.addEventListener('touchcancel',()=>{vlk=null},{passive:true});
+tl.addEventListener('wheel',e=>{tlWheelT=performance.now();if(e.ctrlKey||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;const vmax=Math.max(0,tlin.offsetHeight-tl.clientHeight);if(!vmax)return;e.preventDefault();tl.scrollTop=clamp(tl.scrollTop+e.deltaY,0,vmax)},{passive:false});
 tl.addEventListener('scroll',()=>{if(progScroll||E.exporting||E.recording||!tl.clientWidth||($('edit').classList.contains('sheeton')&&!DESK())||Math.abs(tl.scrollLeft-E.t*E.pxs)<1.5)return;
   /* while playing, the app moves the timeline itself; only a finger or a wheel counts as the user scrubbing (a late scroll event used to pause and jump it back) */
   if(E.playing&&!tlTouch&&performance.now()-tlWheelT>300)return;
@@ -1260,8 +1269,7 @@ function renderTimeline(){
   tlin.querySelectorAll('[data-trj]').forEach(b=>{b.onpointerdown=e=>e.stopPropagation();b.onclick=e=>{e.stopPropagation();pause();const it=byId(+b.dataset.trj);if(!it)return;E.sel=it.id;renderTools();openPanel([['animIn','Transition']],'animIn',it);renderTimeline()}});
   const ae=tlin.querySelector('.addend');if(ae)ae.onclick=()=>addMenu();
   if($('laneAu'))$('laneAu').onclick=()=>{pause();openAudioMenu()};if($('laneTx'))$('laneTx').onclick=()=>{pause();addText()};
-  /* only let the timeline scroll up and down when the lines don't fit, so a sideways swipe can't wobble it */
-  const vfit=tlin.offsetHeight<=tl.clientHeight+1;tl.style.overflowY=vfit?'hidden':'auto';if(vfit&&tl.scrollTop)tl.scrollTop=0;
+  const vmax=Math.max(0,tlin.offsetHeight-tl.clientHeight);if(tl.scrollTop>vmax)tl.scrollTop=vmax;
   progScroll=true;tl.scrollLeft=E.t*E.pxs;requestAnimationFrame(()=>progScroll=false);
   renderHead();
 }
