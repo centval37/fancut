@@ -1,0 +1,174 @@
+/* Umacut Pro: who has Pro, the Pro screen, the small PRO tags and the free-try counter.
+   On iPhone, purchases go through Apple using RevenueCat (its add-on is called "Purchases").
+   RevenueCat remembers Pro by the person's Apple ID, so no sign-in is needed.
+   Locks only switch on where Pro can be bought (the iPhone app, once RevenueCat is set up),
+   so nobody is blocked from a feature they have no way to pay for.
+   Testing on any device: open a page with ?upro=test (locks on, pretend shop), ?upro=pro (act as Pro), ?upro=off. */
+(function(){
+  if(window.UPro)return;
+  const CFG={
+    rcKey:'',                 // RevenueCat public iOS key (starts with appl_). Public on purpose; never a secret key.
+    entitlement:'pro',        // the "entitlement" name made in RevenueCat
+    tries:3,                  // free Auto Style / Motion video exports before Pro
+    trialDays:7,
+    preview:{yearly:'$49.99',monthly:'$9.99'}, // shown only in test mode, before Apple's real prices load
+    terms:'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',
+    privacy:'https://umacut.online/privacy.html'
+  };
+  const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('upro_'+k)||'null');if(v===null)localStorage.removeItem('upro_'+k);else localStorage.setItem('upro_'+k,JSON.stringify(v))}catch(e){return null}};
+  // test switch from the address bar, remembered on this device
+  const q=(location.search.match(/[?&]upro=(test|pro|off)\b/)||[])[1];if(q)LS('test',q==='off'?null:q);
+  const TEST=LS('test');
+  const NATIVE=()=>!!(window.Capacitor&&Capacitor.nativePromise&&Capacitor.getPlatform&&Capacitor.getPlatform()==='ios'&&(!Capacitor.isNativePlatform||Capacitor.isNativePlatform()));
+  const rc=(m,o)=>{const C=window.Capacitor,P=C&&C.Plugins&&C.Plugins.Purchases;o=o||{};
+    if(P&&typeof P[m]==='function'){const r=P[m](o);return r&&r.then?r:Promise.resolve(r)}
+    if(m==='configure'&&C.nativeCallback){return new Promise(res=>{try{C.nativeCallback('Purchases','configure',o)}catch(e){}setTimeout(res,600)})}
+    return C.nativePromise('Purchases',m,o)};
+  const S={ready:false,shop:false,offer:null,pro:false,until:null};
+  // last known state, so the app knows right away (also offline)
+  const c0=LS('state');if(c0&&c0.pro&&(!c0.until||new Date(c0.until)>new Date()))S.pro=true;
+  if(TEST==='pro')S.pro=true;
+  const enforce=()=>TEST==='test'||TEST==='pro'||(S.shop&&NATIVE());
+  const FEAT={auto:'Auto Style and Motion videos',acut:'Auto cut',scut:'Cut silence',trans:'This transition',looks:'This look',vq:'Glow, halation and face smoothing',
+    tpl:'This template',live:'Live football tables and fixtures',max:'Best quality export',mark:'Exports without the Umacut mark'};
+
+  /* ---------- RevenueCat ---------- */
+  function readInfo(r){const ci=(r&&(r.customerInfo||r))||{},act=(ci.entitlements&&ci.entitlements.active)||{},e=act[CFG.entitlement];
+    S.pro=!!e||TEST==='pro';S.until=e&&e.expirationDate||null;LS('state',{pro:!!e,until:S.until,t:Date.now()});paint();return S.pro}
+  async function start(){
+    if(NATIVE()&&CFG.rcKey){try{
+      let on=false;try{on=!!(await rc('isConfigured')).isConfigured}catch(e){}
+      if(!on)await rc('configure',{apiKey:CFG.rcKey});
+      S.shop=true;readInfo(await rc('getCustomerInfo'))}catch(e){S.shop=false}}
+    S.ready=true;paint();document.dispatchEvent(new CustomEvent('upro'));
+    if(enforce()&&!S.pro&&!LS('seen')&&document.getElementById('home'))setTimeout(()=>{if(!S.pro&&!LS('seen')){LS('seen',1);paywall()}},1400)}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.shop)rc('getCustomerInfo').then(readInfo).catch(()=>{})});
+  async function offerings(){if(S.offer)return S.offer;if(!S.shop)return null;
+    try{const r=await rc('getOfferings'),o=(r&&(r.current||(r.offerings&&r.offerings.current)))||null,ps=(o&&o.availablePackages)||[];
+      S.offer={yearly:ps.find(p=>p.packageType==='ANNUAL'||p.identifier==='$rc_annual'),monthly:ps.find(p=>p.packageType==='MONTHLY'||p.identifier==='$rc_monthly')};return S.offer}catch(e){return null}}
+  async function buy(pkg){if(!pkg)throw new Error('none');const r=await rc('purchasePackage',{aPackage:pkg});return readInfo(r)}
+  async function restore(){const r=await rc('restorePurchases');return readInfo(r)}
+
+  /* ---------- look ---------- */
+  const st=document.createElement('style');
+  st.textContent=`
+.upPill{display:inline-flex;align-items:center;gap:5px;margin-left:auto;border:0;border-radius:999px;padding:7px 12px;font:800 12px/1 system-ui,-apple-system,sans-serif;letter-spacing:.06em;cursor:pointer;color:#fff;background:linear-gradient(135deg,#f59e0b,#ef4444 55%,#8b5cf6);box-shadow:0 6px 16px -6px rgba(239,68,68,.6)}
+.upPill.on{background:#0f172a}
+#home>h1.upH{display:flex;align-items:center;gap:8px}
+.upB{position:fixed;inset:0;z-index:300;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center;animation:upF .2s ease both}
+.upS{position:relative;width:100%;max-width:520px;max-height:94vh;overflow:auto;background:#fff;color:#0f172a;border-radius:26px 26px 0 0;padding:26px 20px calc(18px + env(safe-area-inset-bottom,0px));font:15px/1.4 system-ui,-apple-system,sans-serif;animation:upU .35s cubic-bezier(.2,.9,.3,1) both}
+@media (min-width:600px){.upB{align-items:center}.upS{border-radius:26px}}
+.upX{position:absolute;right:14px;top:14px;width:34px;height:34px;border:0;border-radius:50%;background:#f1f5f9;color:#475569;font:600 18px system-ui;cursor:pointer}
+.upT{font:900 30px/1.05 system-ui,-apple-system,sans-serif;letter-spacing:-.02em;margin:4px 0 6px}
+.upT i{font-style:normal;background:linear-gradient(135deg,#f59e0b,#ef4444 55%,#8b5cf6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.upW{color:#475569;margin:0 0 14px}.upW b{color:#0f172a}
+.upL{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:9px}.upL li{display:flex;gap:10px;align-items:flex-start}
+.upL li:before{content:'✓';flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#dcfce7;color:#16a34a;font:900 12px system-ui}
+.upP{display:grid;gap:10px;margin-bottom:14px}
+.upO{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;border:2px solid #e2e8f0;background:#fff;border-radius:16px;padding:14px;font:inherit;color:inherit;cursor:pointer}
+.upO[aria-pressed=true]{border-color:#ef4444;background:#fff7f5}.upO b{display:block;font-size:16px}.upO small{color:#64748b}.upO .pr{font:800 16px system-ui;white-space:nowrap}
+.upO em{position:absolute;top:-10px;left:14px;font:800 10px system-ui;letter-spacing:.06em;font-style:normal;color:#fff;background:#ef4444;border-radius:999px;padding:3px 8px}
+.upGo{display:block;width:100%;border:0;border-radius:16px;padding:16px;font:800 17px system-ui;color:#fff;cursor:pointer;background:linear-gradient(135deg,#f59e0b,#ef4444 55%,#8b5cf6)}
+.upGo[disabled]{opacity:.6}
+.upF{color:#64748b;font-size:11.5px;line-height:1.45;margin:12px 0 0;text-align:center}.upF a,.upF button{color:#475569;border:0;background:none;font:600 12px system-ui;text-decoration:underline;cursor:pointer;padding:4px}
+.upMsg{margin:10px 0 0;text-align:center;font:600 13px system-ui;color:#b45309}
+html.upro-lock :is(#xq [data-v=max],[data-act=acut],[data-act=scut],[data-lq]){position:relative}
+html.upro-lock #fcCreate .tgrid2>.tpc:nth-child(n+5) .tim{position:relative}
+html.upro-lock :is(#xq [data-v=max],[data-act=acut],[data-act=scut],[data-lq] .tim,#fcCreate .tgrid2>.tpc:nth-child(n+5) .tim,#pnBody .rt.upk,#pnBody .ft.upk)::after{content:'PRO';position:absolute;top:4px;right:4px;z-index:2;font:900 8.5px/1 system-ui;letter-spacing:.05em;color:#fff;background:linear-gradient(135deg,#f59e0b,#ef4444);border-radius:5px;padding:3px 4px;pointer-events:none}
+html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
+.upToast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:310;background:#0f172a;color:#fff;font:600 14px system-ui;padding:10px 16px;border-radius:999px;box-shadow:0 10px 24px rgba(0,0,0,.25);animation:upF .2s ease both}
+@keyframes upF{from{opacity:0}}@keyframes upU{from{transform:translateY(40px);opacity:0}}`;
+  (document.head||document.documentElement).appendChild(st);
+  function toast(t,ms){const d=document.createElement('div');d.className='upToast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),ms||2600)}
+  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  /* ---------- which things are Pro ---------- */
+  const FREE_LOOKS=new Set(['normal','vivid','bright','warm','cool','vintage','mono']);
+  const FREE_TR=new Set(['g:whip-pan','g:flash-through-white']);
+  const VQ_PRO=new Set(['pro','gw','ha','sm','lt']);
+  const tab=k=>!!document.querySelector(`#pnTabs [data-k="${k}"][aria-pressed="true"]`);
+  const LOCKS=[
+    ['[data-act="acut"]','acut'],['[data-act="scut"]','scut'],
+    ['#xq [data-v="max"]','max'],
+    ['[data-lq]','live'],
+    ['#fcCreate .tgrid2>.tpc:nth-child(n+5)','tpl'],
+    ['#pnBody .rt[data-k^="g:"]','trans',el=>tab('animIn')&&!FREE_TR.has(el.dataset.k)],
+    ['#pnBody .ft[data-k]','looks',el=>!FREE_LOOKS.has(el.dataset.k)],
+    ['#pnBody .rt[data-k]','vq',el=>tab('vq')&&VQ_PRO.has(el.dataset.k)]];
+  const locked=()=>enforce()&&!S.pro;
+  document.addEventListener('click',e=>{if(!locked()||!e.target.closest)return;
+    for(const [sel,f,ok] of LOCKS){const el=e.target.closest(sel);if(el&&(!ok||ok(el))){e.preventDefault();e.stopImmediatePropagation();paywall(f);return}}},true);
+  // panels are drawn on the fly, so tag their Pro buttons as they appear
+  function tagPanes(){if(!locked())return;const b=document.getElementById('pnBody');if(!b)return;
+    b.querySelectorAll('.rt[data-k],.ft[data-k]').forEach(el=>{const k=el.dataset.k,on=el.classList.contains('ft')?!FREE_LOOKS.has(k):(k.startsWith('g:')&&tab('animIn')&&!FREE_TR.has(k))||(tab('vq')&&VQ_PRO.has(k));el.classList.toggle('upk',on)})}
+  new MutationObserver(()=>{clearTimeout(tagPanes.t);tagPanes.t=setTimeout(tagPanes,30)}).observe(document.documentElement,{childList:true,subtree:true});
+
+  function paint(){const h=document.documentElement;h.classList.toggle('upro-lock',locked());tagPanes();
+    const home=document.getElementById('home'),h1=home&&home.querySelector('h1');if(!h1)return;
+    let p=document.getElementById('upPill');
+    if(!enforce()){if(p)p.remove();return}
+    if(!p){p=document.createElement('button');p.type='button';p.id='upPill';p.className='upPill';p.onclick=()=>S.pro?proInfo():paywall();h1.classList.add('upH');h1.appendChild(p)}
+    p.classList.toggle('on',S.pro);p.textContent=S.pro?'PRO ✓':'GET PRO'}
+
+  /* ---------- free tries (Auto Style and Motion videos) ---------- */
+  function triesLeft(){return Math.max(0,CFG.tries-(LS('tries')||0))}
+  function tryUse(){if(!locked())return true;const left=triesLeft();
+    if(left<=0){paywall('auto');return false}
+    LS('tries',(LS('tries')||0)+1);toast(left-1>0?`Free try used. ${left-1} left before Pro`:'That was your last free try');return true}
+  // the Make button on Auto Style and Motion videos
+  function hookMake(){const mk=document.getElementById('make');if(!mk||mk._up||!/\/(motion|autostyle)\.html$/.test(location.pathname))return;
+    const orig=mk.onclick;if(!orig)return;mk._up=1;mk.onclick=function(...a){if(!tryUse())return;return orig.apply(this,a)}}
+  if(document.readyState==='complete')setTimeout(hookMake,0);else addEventListener('load',()=>setTimeout(hookMake,0));
+
+  /* ---------- the small Umacut mark on free exports ---------- */
+  function needMark(){return locked()}
+  function mark(g,W,H){if(!needMark())return;const s=Math.min(W,H),fs=Math.round(s*0.038),pad=Math.round(s*0.035);
+    g.save();g.globalAlpha=.78;g.font=`800 ${fs}px system-ui,-apple-system,sans-serif`;g.textAlign='right';g.textBaseline='bottom';
+    g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=fs*.35;g.fillStyle='#fff';const tw=g.measureText('Umacut').width;
+    g.fillText('Umacut',W-pad,H-pad);g.beginPath();g.fillStyle='#ef4444';g.arc(W-pad-tw-fs*.42,H-pad-fs*.36,fs*.2,0,Math.PI*2);g.fill();g.restore()}
+  function markCanvas(W,H){const c=document.createElement('canvas');c.width=W;c.height=H;mark(c.getContext('2d'),W,H);return c}
+
+  /* ---------- the Pro screen ---------- */
+  async function paywall(feature){
+    if(document.getElementById('upB'))return;
+    const b=document.createElement('div');b.className='upB';b.id='upB';
+    const why=feature&&FEAT[feature]?`<p class="upW"><b>${esc(FEAT[feature])}</b> ${feature==='auto'?'are':'is'} part of Umacut Pro.</p>`:`<p class="upW">Make videos that look pro, in half the time.</p>`;
+    b.innerHTML=`<div class="upS" role="dialog" aria-modal="true" aria-label="Umacut Pro"><button class="upX" aria-label="Close">✕</button>
+      <div class="upT">Umacut <i>Pro</i></div>${why}
+      <ul class="upL"><li>Auto Style and Motion videos</li><li>Cut silence and auto cut</li><li>Every transition, look, glow and face smooth</li><li>Every template, with live football tables</li><li>No Umacut mark, and the best export quality</li></ul>
+      <div class="upP" id="upP"><div class="upW">Loading prices…</div></div>
+      <button class="upGo" id="upGo" disabled>Continue</button><div class="upMsg" id="upMsg" hidden></div>
+      <p class="upF" id="upF"></p></div>`;
+    document.body.appendChild(b);
+    const close=()=>b.remove();b.querySelector('.upX').onclick=close;b.onclick=e=>{if(e.target===b)close()};
+    const msg=t=>{const m=b.querySelector('#upMsg');m.hidden=!t;m.textContent=t||''};
+    const o=await offerings(),test=!o&&(TEST==='test'||TEST==='pro');
+    if(!o&&!test){b.querySelector('#upP').innerHTML=`<p class="upW">${NATIVE()?'The Pro shop is not open yet. Please try again soon.':'Pro is coming first to the Umacut iPhone app.'}</p>`;
+      const g=b.querySelector('#upGo');g.textContent='Close';g.disabled=false;g.onclick=close;return}
+    const P=o||{},price=(p,k)=>p&&p.product?p.product.priceString:CFG.preview[k];
+    const hasTrial=p=>!!(p&&p.product&&p.product.introPrice&&p.product.introPrice.price===0);
+    const yTrial=o?hasTrial(P.yearly):true;
+    const plans=[['yearly','Yearly',`${price(P.yearly,'yearly')} a year`,yTrial?`${CFG.trialDays} days free, then ${price(P.yearly,'yearly')} a year`:'Best value',yTrial?`${CFG.trialDays} DAYS FREE`:'BEST VALUE'],
+      ['monthly','Monthly',`${price(P.monthly,'monthly')} a month`,'Cancel any time','']].filter(x=>test||P[x[0]]);
+    let cur=plans[0]&&plans[0][0];
+    b.querySelector('#upP').innerHTML=plans.map(([k,n,pr,sub,tag])=>`<button class="upO" data-k="${k}" aria-pressed="${k===cur}">${tag?`<em>${tag}</em>`:''}<span><b>${n}</b><small>${esc(sub)}</small></span><span class="pr">${esc(pr)}</span></button>`).join('');
+    const go=b.querySelector('#upGo');
+    const label=()=>{go.textContent=cur==='yearly'&&yTrial?'Start free trial':'Continue';
+      const pr=cur==='yearly'?price(P.yearly,'yearly')+' a year':price(P.monthly,'monthly')+' a month';
+      b.querySelector('#upF').innerHTML=(cur==='yearly'&&yTrial?`Free for ${CFG.trialDays} days, then ${esc(pr)}. `:`${esc(pr)}. `)+
+        `Paid through your Apple ID. It renews by itself unless you cancel at least 24 hours before the period ends. Cancel any time in your iPhone Settings.<br>`+
+        `<button id="upR">Restore purchases</button> · <a href="${CFG.terms}" target="_blank" rel="noopener">Terms</a> · <a href="${CFG.privacy}" target="_blank" rel="noopener">Privacy</a>`;
+      b.querySelector('#upR').onclick=async()=>{if(test){toast('Test mode: nothing to restore');return}msg('Checking your Apple ID…');
+        try{const ok=await restore();msg('');if(ok){toast('Pro is back. Welcome back!');close()}else msg('No Pro found on this Apple ID.')}catch(e){msg('Could not reach the App Store. Try again.')}}};
+    b.querySelectorAll('.upO').forEach(x=>x.onclick=()=>{cur=x.dataset.k;b.querySelectorAll('.upO').forEach(y=>y.setAttribute('aria-pressed',y===x));label()});
+    label();go.disabled=false;
+    go.onclick=async()=>{if(test){toast('Test mode: no payment taken');return}
+      go.disabled=true;msg('');try{const ok=await buy(P[cur]);if(ok){close();toast('Welcome to Umacut Pro!',3000)}else msg('The purchase did not finish.')}
+      catch(e){const m=String(e&&(e.code||e.message)||e);if(!(e&&e.userCancelled)&&String(e&&e.code)!=='1'&&!/cancel/i.test(m))msg('The purchase did not go through. Nothing was charged.')}
+      finally{go.disabled=false}}}
+  function proInfo(){const until=S.until?new Date(S.until).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'';
+    toast(S.until?`You have Pro until ${until}. Manage it in iPhone Settings, then Apple ID, then Subscriptions.`:'You have Umacut Pro',4500)}
+
+  window.UPro={get pro(){return S.pro},get ready(){return S.ready},isPro:()=>S.pro,locked,enforce,paywall,tryUse,triesLeft,needMark,mark,markCanvas,restore,_s:S};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{paint();start()});else{paint();start()}
+})();

@@ -978,6 +978,7 @@ function draw(){
   for(const it of E.items){if(it.track!=='overlay'||!activeAt(it,t))continue;const still=!E.playing&&!E.exporting&&it.id===E.sel,b=it.kind==='piece'?drawPiece(it,W,H,t,still):drawOv(it,W,H,t,still);it._box=b;
     if(b&&!E.exporting&&E.sel===it.id){const [x,y,w,h]=b;selBox(x,y,w,h);ovHandle(x+w,y+h)}}
   for(const it of E.items){if(it.track!=='text'||!activeAt(it,t))continue;drawText(it,W,H,t)}
+  if(E.exporting&&window.UPro)UPro.mark(g,W,H);
   const tcs=`<b>${fmt2(t)}</b> / ${fmt2(total())}`;if(tcs!==lastTc){lastTc=tcs;$('tc').innerHTML=tcs}
 }
 let lastTc='';
@@ -1990,6 +1991,7 @@ async function natExport(xq){
       else audio.push({file:id,start:it.start,in:it.in||0,dur:it.dur,speed:it.speed||1,vol:it.vol==null?1:it.vol,fi:it.fi||0,fo:it.fo||0})}
     if(layerItems().length)$('expMsg').textContent='Rendering text…';
     const layers=await natLayers(W,H,tot,p=>bar(.15+.15*p),()=>cancelled);
+    if(window.UPro&&UPro.needMark()){const mc=UPro.markCanvas(W,H);const mb=await new Promise(r=>mc.toBlob(r,'image/png'));if(mb)layers.push({file:await natBlob(mb,'png'),t0:0,t1:tot,anim:'none',s:0,d:tot,fi:0,fo:0,cx:W/2,cy:H/2})}
     if(cancelled)throw new Error('cancelled');
     $('expMsg').textContent='Exporting…';
     let done=false;const job=Capacitor.nativePromise('SaveMedia','exportVideo',{w:W,h:H,fps:xq.fps,bps:xq.bps,muteMain:!!E.muteMain,bg:hexRgb(E.bg),clips,overlays,audio,layers});job.then(()=>done=true,()=>done=true);

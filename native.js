@@ -59,3 +59,6 @@ window.toPhotosBlob=async function(blob){
  addEventListener('touchend',e=>{if(!on)return;on=false;const t=e.changedTouches[0],dx=t.clientX-sx;
    if(drag&&dx>innerWidth*.28){window.umaBack?umaBack('/'):history.back()}
    else if(drag){H.classList.remove('umaDrag');B().style.transition='transform .2s ease,opacity .2s ease';B().style.transform='';B().style.opacity='';setTimeout(()=>B().style.transition='',220)}drag=false},{passive:true})})();
+
+/* Umacut Pro: locks, Pro screen and export mark (pro.js). */
+(function(){if(window.UPro||document.querySelector('script[src*="pro.js"]'))return;const s=document.createElement('script');s.src='/pro.js';s.defer=true;(document.head||document.documentElement).appendChild(s)})();
