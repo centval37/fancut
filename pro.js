@@ -11,7 +11,7 @@
     entitlement:'Umacut Pro', // the entitlement made in RevenueCat (any active one also counts)
     tries:3,                  // free Auto Style / Motion video exports before Pro
     trialDays:7,
-    preview:{yearly:'$49.99',monthly:'$9.99'}, // shown only in test mode, before Apple's real prices load
+    preview:{yearly:'$45',monthly:'$4'}, // shown only in test mode, before Apple's real prices load
     terms:'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',
     privacy:'https://umacut.online/privacy.html'
   };
