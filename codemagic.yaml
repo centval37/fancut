@@ -109,6 +109,7 @@ workflows:
             po = Xcodeproj::Project.open("Pods/Pods.xcodeproj")
             po.build_configurations.each { |c| c.build_settings["IPHONEOS_DEPLOYMENT_TARGET"] = "15.0" }
             po.targets.each { |x| x.build_configurations.each { |c| c.build_settings["IPHONEOS_DEPLOYMENT_TARGET"] = "15.0" } }
+            po.targets.each { |x| next unless x.respond_to?(:product_type) && x.product_type == "com.apple.product-type.bundle"; x.build_configurations.each { |c| c.build_settings["CODE_SIGNING_ALLOWED"] = "NO" } }
             po.save'
           cat > /tmp/export.plist <<EOF
           <?xml version="1.0" encoding="UTF-8"?>

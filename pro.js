@@ -7,7 +7,7 @@
 (function(){
   if(window.UPro)return;
   const CFG={
-    rcKey:'',                 // RevenueCat public iOS key (starts with appl_). Public on purpose; never a secret key.
+    rcKey:'appl_LMbVIWeLtvqKyAleVwmDCwwejtd',                 // RevenueCat public iOS key (starts with appl_). Public on purpose; never a secret key.
     entitlement:'Umacut Pro', // the entitlement made in RevenueCat (any active one also counts)
     tries:3,                  // free Auto Style / Motion video exports before Pro
     trialDays:7,
@@ -39,7 +39,9 @@
     if(NATIVE()&&CFG.rcKey){try{
       let on=false;try{on=!!(await rc('isConfigured')).isConfigured}catch(e){}
       if(!on)await rc('configure',{apiKey:CFG.rcKey});
-      S.shop=true;readInfo(await rc('getCustomerInfo'))}catch(e){S.shop=false}}
+      S.shop=true;readInfo(await rc('getCustomerInfo'));
+      const o=await offerings();if(!o||!(o.yearly||o.monthly)){S.offer=null;S.shop=false}}catch(e){S.shop=false}}
+    /* Locks only switch on once Apple has products to sell, so nobody is locked out with no way to pay. */
     S.ready=true;paint();document.dispatchEvent(new CustomEvent('upro'));
     if(enforce()&&!S.pro&&!LS('seen')&&document.getElementById('home'))setTimeout(()=>{if(!S.pro&&!LS('seen')){LS('seen',1);paywall()}},1400)}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.shop)rc('getCustomerInfo').then(readInfo).catch(()=>{})});
