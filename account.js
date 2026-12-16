@@ -10,7 +10,7 @@
   const q=(location.search.match(/[?&]uacct=(on|off)\b/)||[])[1];if(q)LS('test',q==='off'?null:q);
   const SHOWN=()=>ON||LS('test')==='on';
   const NATIVE=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
-  const API=(/^https?:$/.test(location.protocol)&&!/^localhost$|^127\./.test(location.hostname)?'':'https://umacut.online')+'/api/account';
+  const API=(/^https?:$/.test(location.protocol)&&!/^localhost$|^127\./.test(location.hostname)?'':'https://www.umacut.online')+'/api/account';
   const S={user:LS('user'),token:LS('token'),cfg:null};
 
   async function call(action,data){

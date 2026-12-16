@@ -51,7 +51,7 @@ workflows:
           NEXT=$BUILD_NUMBER
           for n in $LAST_TF $LAST_AS; do case $n in ''|*[!0-9]*) ;; *) [ "$n" -ge "$NEXT" ] && NEXT=$((n+1));; esac; done
           echo "Build number: $NEXT (TestFlight $LAST_TF, App Store $LAST_AS)"
-          echo "App version: 1.5"
+          echo "App version: 1.6"
           agvtool new-version -all $NEXT
           # app version shown on the App Store (1.4 was already sent to Apple, so this update is 1.5)
           sed -i '' 's/MARKETING_VERSION = [0-9.]*;/MARKETING_VERSION = 1.6;/g' App.xcodeproj/project.pbxproj
