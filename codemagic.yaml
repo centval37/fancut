@@ -8,7 +8,8 @@ workflows:
       app_store_connect: Umacut Apple key
     environment:
       node: 20
-      xcode: latest
+      # Xcode 27 cannot compile the RevenueCat version our Capacitor 7 plugin uses (fixed only in RevenueCat 5.78+, which needs Capacitor 8). Stay on Xcode 26 until we move up.
+      xcode: 26.6
       cocoapods: default
       ios_signing:
         distribution_type: app_store
