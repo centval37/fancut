@@ -8,7 +8,7 @@
   if(window.UPro)return;
   const CFG={
     rcKey:'',                 // RevenueCat public iOS key (starts with appl_). Public on purpose; never a secret key.
-    entitlement:'pro',        // the "entitlement" name made in RevenueCat
+    entitlement:'Umacut Pro', // the entitlement made in RevenueCat (any active one also counts)
     tries:3,                  // free Auto Style / Motion video exports before Pro
     trialDays:7,
     preview:{yearly:'$49.99',monthly:'$9.99'}, // shown only in test mode, before Apple's real prices load
@@ -33,7 +33,7 @@
     tpl:'This template',live:'Live football tables and fixtures',max:'Best quality export',mark:'Exports without the Umacut mark'};
 
   /* ---------- RevenueCat ---------- */
-  function readInfo(r){const ci=(r&&(r.customerInfo||r))||{},act=(ci.entitlements&&ci.entitlements.active)||{},e=act[CFG.entitlement];
+  function readInfo(r){const ci=(r&&(r.customerInfo||r))||{},act=(ci.entitlements&&ci.entitlements.active)||{},e=act[CFG.entitlement]||act[Object.keys(act)[0]];
     S.pro=!!e||TEST==='pro';S.until=e&&e.expirationDate||null;LS('state',{pro:!!e,until:S.until,t:Date.now()});paint();return S.pro}
   async function start(){
     if(NATIVE()&&CFG.rcKey){try{
@@ -45,7 +45,7 @@
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.shop)rc('getCustomerInfo').then(readInfo).catch(()=>{})});
   async function offerings(){if(S.offer)return S.offer;if(!S.shop)return null;
     try{const r=await rc('getOfferings'),o=(r&&(r.current||(r.offerings&&r.offerings.current)))||null,ps=(o&&o.availablePackages)||[];
-      S.offer={yearly:ps.find(p=>p.packageType==='ANNUAL'||p.identifier==='$rc_annual'),monthly:ps.find(p=>p.packageType==='MONTHLY'||p.identifier==='$rc_monthly')};return S.offer}catch(e){return null}}
+      S.offer={yearly:ps.find(p=>p.packageType==='ANNUAL'||/annual|year/i.test(p.identifier||'')),monthly:ps.find(p=>p.packageType==='MONTHLY'||/month/i.test(p.identifier||''))};return S.offer}catch(e){return null}}
   async function buy(pkg){if(!pkg)throw new Error('none');const r=await rc('purchasePackage',{aPackage:pkg});return readInfo(r)}
   async function restore(){const r=await rc('restorePurchases');return readInfo(r)}
 
