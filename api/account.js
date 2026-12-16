@@ -156,7 +156,15 @@ module.exports = async (req, res) => {
   // GET ?check=1 says whether accounts are switched on (it never shows any key or address)
   if (req.method === 'GET') {
     if (!DB_URL) return send(200, { db: 'missing', google: GOOGLE_ID || null, pro: !!RC_KEY });
-    try { await setup(); return send(200, { db: 'works', google: GOOGLE_ID || null, pro: !!RC_KEY }); }
+    try {
+      await setup();
+      const out = { db: 'works', google: GOOGLE_ID || null, pro: !!RC_KEY };
+      if (/[?&]count=1(&|$)/.test(String(req.url || ''))) { // counts only, never emails or names
+        const c = await db().query(`select count(*)::int as accounts, count(p.photo)::int as with_photo, count(nullif(p.name,''))::int as with_name, max(u.created_at) as newest from users u left join profiles p on p.user_id=u.id`);
+        Object.assign(out, c[0]);
+      }
+      return send(200, out);
+    }
     catch (e) { return send(200, { db: 'error', google: GOOGLE_ID || null, pro: !!RC_KEY }); }
   }
   if (req.method !== 'POST') return send(405, { error: 'post_only' });
