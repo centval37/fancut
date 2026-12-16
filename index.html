@@ -1325,7 +1325,7 @@ function bindClip(el){
     try{el.setPointerCapture(e.pointerId)}catch(_){}if(mode==='move'){el.classList.add('drag');tlin.querySelectorAll('.trj,.addend').forEach(b=>b.style.visibility='hidden')}};
   el.addEventListener('pointerdown',e=>{
     const mode=e.target.dataset.h||'move';
-    if(E.sel!==it.id||(mode==='move'&&it.track==='main')){down={x:e.clientX,y:e.clientY,id:e.pointerId};
+    if(E.sel!==it.id||(mode==='move'&&it.track==='main'&&e.pointerType!=='mouse')){down={x:e.clientX,y:e.clientY,id:e.pointerId};
       /* hold a moment to pick the clip up and drag it */
       if(it.track==='main'||it.track==='overlay'){clearTimeout(hold);hold=setTimeout(()=>{if(!down)return;if(E.sel!==it.id){E.sel=it.id;el.classList.add('sel');renderTools()}
         if(navigator.vibrate)try{navigator.vibrate(12)}catch(_){}begin({clientX:down.x,clientY:down.y,pointerId:down.id},'move');down=null},320)}
