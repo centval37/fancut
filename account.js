@@ -5,7 +5,7 @@
    Testing: open a page with ?uacct=on to show it before it is switched on for everyone, ?uacct=off to hide. */
 (function(){
   if(window.UAcct)return;
-  const ON=false; // switched on for everyone once the database is live and tested
+  const ON=true; // on for everyone (set false to hide accounts again)
   const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('uacct_'+k)||'null');if(v===null)localStorage.removeItem('uacct_'+k);else localStorage.setItem('uacct_'+k,JSON.stringify(v))}catch(e){return null}};
   const q=(location.search.match(/[?&]uacct=(on|off)\b/)||[])[1];if(q)LS('test',q==='off'?null:q);
   const SHOWN=()=>ON||LS('test')==='on';
