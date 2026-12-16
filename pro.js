@@ -1,6 +1,6 @@
 /* Umacut Pro: who has Pro, the Pro screen, the small PRO tags and the free-try counter.
    On iPhone, purchases go through Apple using RevenueCat (its add-on is called "Purchases").
-   RevenueCat remembers Pro by the person's Apple ID, so no sign-in is needed.
+   RevenueCat remembers Pro by the person's Apple ID, and by their Umacut account once they sign in (account.js).
    Locks only switch on where Pro can be bought (the iPhone app, once RevenueCat is set up),
    so nobody is blocked from a feature they have no way to pay for.
    Testing on any device: open a page with ?upro=test (locks on, pretend shop), ?upro=pro (act as Pro), ?upro=off. */
@@ -24,22 +24,31 @@
     if(P&&typeof P[m]==='function'){const r=P[m](o);return r&&r.then?r:Promise.resolve(r)}
     if(m==='configure'&&C.nativeCallback){return new Promise(res=>{try{C.nativeCallback('Purchases','configure',o)}catch(e){}setTimeout(res,600)})}
     return C.nativePromise('Purchases',m,o)};
-  const S={ready:false,shop:false,offer:null,pro:false,until:null};
+  const S={ready:false,shop:false,offer:null,pro:false,until:null,rcPro:false,acPro:false,acUntil:null,acId:null};
+  // the Umacut account (account.js) signed in on this device, if any
+  const acct=()=>{try{return JSON.parse(localStorage.getItem('uacct_user')||'null')}catch(e){return null}};
+  const mix=()=>{S.pro=S.rcPro||S.acPro||TEST==='pro'};
   // last known state, so the app knows right away (also offline)
-  const c0=LS('state');if(c0&&c0.pro&&(!c0.until||new Date(c0.until)>new Date()))S.pro=true;
-  if(TEST==='pro')S.pro=true;
+  const c0=LS('state');if(c0&&c0.pro&&(!c0.until||new Date(c0.until)>new Date()))S.rcPro=true;
+  {const a=acct();if(a&&a.pro){S.acPro=true;S.acUntil=a.proUntil||null}}
+  mix();
   const enforce=()=>TEST==='test'||TEST==='pro'||(S.shop&&NATIVE());
   const FEAT={auto:'Auto Style and Motion videos',acut:'Auto cut',scut:'Cut silence',trans:'This transition',looks:'This look',vq:'Glow, halation and face smoothing',
     tpl:'This template',live:'Live football tables and fixtures',max:'Best quality export',mark:'Exports without the Umacut mark'};
 
   /* ---------- RevenueCat ---------- */
   function readInfo(r){const ci=(r&&(r.customerInfo||r))||{},act=(ci.entitlements&&ci.entitlements.active)||{},e=act[CFG.entitlement]||act[Object.keys(act)[0]];
-    S.pro=!!e||TEST==='pro';S.until=e&&e.expirationDate||null;LS('state',{pro:!!e,until:S.until,t:Date.now()});paint();return S.pro}
+    S.rcPro=!!e;S.until=e&&e.expirationDate||S.acUntil||null;mix();LS('state',{pro:!!e,until:e&&e.expirationDate||null,t:Date.now()});paint();return S.pro}
+  /* Signed in to a Umacut account: tell RevenueCat it's this person, so Pro follows them to
+     other phones and the website. Signed out: back to an anonymous buyer on this phone. */
+  async function rcWho(){if(!S.shop)return;const a=acct(),id=a&&a.id||null;if(id===S.acId)return;
+    try{if(id){readInfo(await rc('logIn',{appUserID:id}))}else if(S.acId){readInfo(await rc('logOut'))}S.acId=id}catch(e){S.acId=id}}
+  function account(u){S.acPro=!!(u&&u.pro);S.acUntil=u&&u.proUntil||null;if(!S.rcPro)S.until=S.acUntil;mix();paint();rcWho()}
   async function start(){
     if(NATIVE()&&CFG.rcKey){try{
       let on=false;try{on=!!(await rc('isConfigured')).isConfigured}catch(e){}
       if(!on)await rc('configure',{apiKey:CFG.rcKey});
-      S.shop=true;readInfo(await rc('getCustomerInfo'));
+      S.shop=true;readInfo(await rc('getCustomerInfo'));await rcWho();
       const o=await offerings();if(!o||!(o.yearly||o.monthly)){S.offer=null;S.shop=false}}catch(e){S.shop=false}}
     /* Locks only switch on once Apple has products to sell, so nobody is locked out with no way to pay. */
     S.ready=true;paint();document.dispatchEvent(new CustomEvent('upro'));
@@ -48,8 +57,9 @@
   async function offerings(){if(S.offer)return S.offer;if(!S.shop)return null;
     try{const r=await rc('getOfferings'),o=(r&&(r.current||(r.offerings&&r.offerings.current)))||null,ps=(o&&o.availablePackages)||[];
       S.offer={yearly:ps.find(p=>p.packageType==='ANNUAL'||/annual|year/i.test(p.identifier||'')),monthly:ps.find(p=>p.packageType==='MONTHLY'||/month/i.test(p.identifier||''))};return S.offer}catch(e){return null}}
-  async function buy(pkg){if(!pkg)throw new Error('none');const r=await rc('purchasePackage',{aPackage:pkg});return readInfo(r)}
-  async function restore(){const r=await rc('restorePurchases');return readInfo(r)}
+  const bought=ok=>{if(ok)document.dispatchEvent(new CustomEvent('upro-bought'));return ok};
+  async function buy(pkg){if(!pkg)throw new Error('none');const r=await rc('purchasePackage',{aPackage:pkg});return bought(readInfo(r))}
+  async function restore(){const r=await rc('restorePurchases');return bought(readInfo(r))}
 
   /* ---------- look ---------- */
   const st=document.createElement('style');
@@ -171,6 +181,6 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
   function proInfo(){const until=S.until?new Date(S.until).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'';
     toast(S.until?`You have Pro until ${until}. Manage it in iPhone Settings, then Apple ID, then Subscriptions.`:'You have Umacut Pro',4500)}
 
-  window.UPro={get pro(){return S.pro},get ready(){return S.ready},isPro:()=>S.pro,locked,enforce,paywall,tryUse,triesLeft,needMark,mark,markCanvas,restore,_s:S};
+  window.UPro={account,toast,get pro(){return S.pro},get ready(){return S.ready},isPro:()=>S.pro,locked,enforce,paywall,tryUse,triesLeft,needMark,mark,markCanvas,restore,_s:S};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{paint();start()});else{paint();start()}
 })();

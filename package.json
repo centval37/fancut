@@ -1,0 +1,8 @@
+{
+  "name": "umacut-site",
+  "private": true,
+  "description": "Umacut website. The only package here is the database driver used by /api/account.",
+  "dependencies": {
+    "@neondatabase/serverless": "1.2.2"
+  }
+}

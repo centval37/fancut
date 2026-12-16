@@ -1,0 +1,164 @@
+/* Umacut accounts: the round profile button on the home page, sign-up and sign-in,
+   and the profile sheet (name, Pro, change password, sign out, delete account).
+   The account lives in Umacut's own database through /api/account. Signing in also tells
+   RevenueCat who this is (see pro.js), so Pro follows the person to their other phones and the website.
+   Testing: open a page with ?uacct=on to show it before it is switched on for everyone, ?uacct=off to hide. */
+(function(){
+  if(window.UAcct)return;
+  const ON=false; // switched on for everyone once the database is live and tested
+  const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('uacct_'+k)||'null');if(v===null)localStorage.removeItem('uacct_'+k);else localStorage.setItem('uacct_'+k,JSON.stringify(v))}catch(e){return null}};
+  const q=(location.search.match(/[?&]uacct=(on|off)\b/)||[])[1];if(q)LS('test',q==='off'?null:q);
+  const SHOWN=()=>ON||LS('test')==='on';
+  const NATIVE=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+  const API=(/^https?:$/.test(location.protocol)&&!/^localhost$|^127\./.test(location.hostname)?'':'https://umacut.online')+'/api/account';
+  const S={user:LS('user'),token:LS('token'),cfg:null};
+
+  async function call(action,data){
+    const h={'Content-Type':'application/json'};if(S.token)h.Authorization='Bearer '+S.token;
+    let r;try{r=await fetch(API,{method:'POST',headers:h,body:JSON.stringify(Object.assign({action},data||{}))})}catch(e){throw new Error('offline')}
+    const j=await r.json().catch(()=>({}));
+    if(r.status===401&&j.error==='signed_out'){setUser(null,null);throw new Error('signed_out')}
+    if(!r.ok)throw new Error(j.error||'server');return j}
+  async function config(){if(S.cfg)return S.cfg;try{const r=await fetch(API+'?check=1');S.cfg=await r.json()}catch(e){S.cfg={db:'offline'}}return S.cfg}
+
+  function setUser(user,token){
+    if(token!==undefined){S.token=token;LS('token',token)}
+    S.user=user||null;LS('user',S.user);paint();
+    if(window.UPro&&UPro.account)UPro.account(S.user);
+    document.dispatchEvent(new CustomEvent('uacct',{detail:S.user}))}
+  // check the saved sign-in is still good (and pick up Pro bought elsewhere)
+  async function refresh(){if(!S.token)return;try{const j=await call('me');setUser(j.user)}catch(e){}}
+  // after a purchase or restore on this phone, ask the server to check Pro again
+  document.addEventListener('upro-bought',()=>{if(S.token)call('pro').then(j=>setUser(j.user)).catch(()=>{})});
+
+  /* ---------- look ---------- */
+  const st=document.createElement('style');
+  st.textContent=`
+.uaBtn{flex:none;width:34px;height:34px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;font:800 14px/1 system-ui,-apple-system,sans-serif;color:#fff;background:#334155;margin-left:8px}
+.uaBtn.in{background:linear-gradient(135deg,#0ea5e9,#6366f1)}
+.uaBtn svg{width:18px;height:18px}
+#home>h1.uaH{display:flex;align-items:center;gap:8px}
+.uaB{position:fixed;inset:0;z-index:305;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center;animation:uaF .2s ease both}
+.uaS{position:relative;width:100%;max-width:460px;max-height:94vh;overflow:auto;background:#fff;color:#0f172a;border-radius:26px 26px 0 0;padding:24px 20px calc(18px + env(safe-area-inset-bottom,0px));font:15px/1.4 system-ui,-apple-system,sans-serif;animation:uaU .3s cubic-bezier(.2,.9,.3,1) both}
+@media (min-width:600px){.uaB{align-items:center}.uaS{border-radius:26px}}
+.uaX{position:absolute;right:14px;top:14px;width:34px;height:34px;border:0;border-radius:50%;background:#f1f5f9;color:#475569;font:600 18px system-ui;cursor:pointer}
+.uaT{font:900 24px/1.1 system-ui,-apple-system,sans-serif;letter-spacing:-.01em;margin:2px 0 4px}
+.uaW{color:#475569;margin:0 0 14px;font-size:14px}
+.uaTabs{display:flex;gap:6px;background:#f1f5f9;border-radius:12px;padding:4px;margin:0 0 14px}
+.uaTabs button{flex:1;border:0;border-radius:9px;padding:9px;font:700 14px system-ui;background:none;color:#475569;cursor:pointer}
+.uaTabs button[aria-pressed=true]{background:#fff;color:#0f172a;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.uaS label{display:block;font:600 13px system-ui;color:#334155;margin:0 0 10px}
+.uaS input{display:block;width:100%;box-sizing:border-box;margin-top:5px;border:1.5px solid #cbd5e1;border-radius:12px;padding:12px;font:16px system-ui;color:#0f172a;background:#fff}
+.uaS input:focus{outline:none;border-color:#6366f1}
+.uaGo{display:block;width:100%;border:0;border-radius:14px;padding:14px;font:800 16px system-ui;color:#fff;cursor:pointer;background:#0f172a;margin-top:4px}
+.uaGo[disabled]{opacity:.6}
+.uaAlt{display:block;width:100%;border:1.5px solid #e2e8f0;border-radius:14px;padding:12px;font:700 15px system-ui;color:#0f172a;background:#fff;cursor:pointer;margin-top:10px}
+.uaAlt.red{color:#b91c1c;border-color:#fecaca}
+.uaMsg{margin:10px 0 0;text-align:center;font:600 13px system-ui;color:#b45309}
+.uaOr{display:flex;align-items:center;gap:10px;color:#94a3b8;font:600 12px system-ui;margin:14px 0}.uaOr:before,.uaOr:after{content:'';flex:1;height:1px;background:#e2e8f0}
+.uaG{display:flex;justify-content:center;min-height:44px}
+.uaRow{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #f1f5f9;font-size:14px}.uaRow span{color:#64748b}.uaRow b{text-align:right;word-break:break-all}
+.uaF{color:#64748b;font-size:11.5px;line-height:1.45;margin:12px 0 0;text-align:center}.uaF a{color:#475569}
+@keyframes uaF{from{opacity:0}}@keyframes uaU{from{transform:translateY(40px);opacity:0}}`;
+  (document.head||document.documentElement).appendChild(st);
+  const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const ERR={bad_email:'That email address doesn’t look right.',short_password:'Use at least 8 characters for the password.',email_taken:'That email already has an account. Try signing in.',
+    wrong:'That email or password doesn’t match.',wait:'Too many tries. Please wait 15 minutes and try again.',google_failed:'Google sign-in didn’t work. Please try again.',
+    offline:'You seem to be offline. Check your connection.',no_db:'Accounts aren’t open yet. Please try again soon.',signed_out:'Please sign in again.'};
+  const errText=e=>ERR[e&&e.message]||'Something went wrong. Please try again.';
+
+  /* ---------- the round button on the home page ---------- */
+  function paint(){
+    const home=document.getElementById('home'),h1=home&&home.querySelector('h1');if(!h1)return;
+    let b=document.getElementById('uaBtn');
+    if(!SHOWN()){if(b)b.remove();return}
+    if(!b){b=document.createElement('button');b.type='button';b.id='uaBtn';b.className='uaBtn';b.onclick=()=>open();h1.classList.add('uaH');h1.appendChild(b)}
+    const u=S.user;b.classList.toggle('in',!!u);b.setAttribute('aria-label',u?'Your profile':'Sign in');
+    b.innerHTML=u?esc(((u.name||u.email||'?').trim()[0]||'?').toUpperCase()):'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>'}
+
+  /* ---------- the sheet ---------- */
+  function sheet(html){
+    const old=document.getElementById('uaB');if(old)old.remove();
+    const b=document.createElement('div');b.className='uaB';b.id='uaB';
+    b.innerHTML=`<div class="uaS" role="dialog" aria-modal="true"><button class="uaX" aria-label="Close">✕</button>${html}</div>`;
+    document.body.appendChild(b);b.querySelector('.uaX').onclick=()=>b.remove();b.onclick=e=>{if(e.target===b)b.remove()};
+    return b}
+  const msgIn=b=>t=>{const m=b.querySelector('.uaMsg');if(m){m.hidden=!t;m.textContent=t||''}};
+
+  function open(mode){if(S.user)return profile();signIn(mode||'signup')}
+
+  async function signIn(mode){
+    const b=sheet(`<div class="uaT">Your Umacut account</div>
+      <p class="uaW">Keep your Pro and your settings when you change phones. Everything else in Umacut works without an account.</p>
+      <div class="uaTabs"><button data-m="signup">Create account</button><button data-m="login">Sign in</button></div>
+      <form novalidate>
+        <label class="uaName">Your name<input name="name" autocomplete="name" maxlength="60"></label>
+        <label>Email<input name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" required></label>
+        <label>Password<input name="password" type="password" minlength="8" required></label>
+        <button class="uaGo" type="submit"></button><div class="uaMsg" hidden></div>
+      </form>
+      <div class="uaGoogle" hidden><div class="uaOr">or</div><div class="uaG" id="uaG"></div></div>
+      <p class="uaF">By creating an account you agree to how we look after your data in our <a href="https://umacut.online/privacy.html" target="_blank" rel="noopener">Privacy notice</a>.</p>`);
+    const msg=msgIn(b),f=b.querySelector('form'),go=f.querySelector('.uaGo');
+    const setMode=m=>{mode=m;b.querySelectorAll('.uaTabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m));
+      b.querySelector('.uaName').hidden=m!=='signup';f.password.autocomplete=m==='signup'?'new-password':'current-password';go.textContent=m==='signup'?'Create account':'Sign in';msg('')};
+    b.querySelectorAll('.uaTabs button').forEach(x=>x.onclick=()=>setMode(x.dataset.m));setMode(mode);
+    f.onsubmit=async e=>{e.preventDefault();go.disabled=true;msg('');
+      try{const j=await call(mode,{name:f.name.value,email:f.email.value,password:f.password.value});setUser(j.user,j.token);b.remove();
+        toast(mode==='signup'?'Your account is ready':'You’re signed in')}
+      catch(err){msg(errText(err))}finally{go.disabled=false}};
+    // Google sign-in, on the website only (the iPhone app uses email for now)
+    if(!NATIVE()){const c=await config();if(c&&c.google&&document.body.contains(b))google(b,c.google,msg)}}
+
+  function google(b,clientId,msg){
+    const draw=()=>{try{google_.accounts.id.initialize({client_id:clientId,callback:async r=>{msg('');
+        try{const j=await call('google',{credential:r.credential});setUser(j.user,j.token);b.remove();toast('You’re signed in')}catch(e){msg(errText(e))}}});
+      google_.accounts.id.renderButton(b.querySelector('#uaG'),{theme:'outline',size:'large',shape:'pill',text:'continue_with',width:300});
+      b.querySelector('.uaGoogle').hidden=false}catch(e){}};
+    let google_=window.google;
+    if(google_&&google_.accounts)return draw();
+    const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>{google_=window.google;draw()};document.head.appendChild(s)}
+
+  function profile(){
+    const u=S.user||{};
+    const pro=u.pro?(u.proUntil?'Pro until '+new Date(u.proUntil).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'Pro'):((window.UPro&&UPro.pro)?'Pro (on this phone)':'Free');
+    const b=sheet(`<div class="uaT">Your profile</div>
+      <form class="uaPf" novalidate><label>Your name<input name="name" autocomplete="name" maxlength="60" value="${esc(u.name)}"></label></form>
+      <div class="uaRow"><span>Email</span><b>${esc(u.email||'Google account')}</b></div>
+      <div class="uaRow"><span>Plan</span><b>${esc(pro)}</b></div>
+      <div class="uaMsg" hidden></div>
+      <button class="uaGo" data-a="save" type="button">Save</button>
+      ${u.password?'<button class="uaAlt" data-a="pw" type="button">Change password</button>':''}
+      <button class="uaAlt" data-a="out" type="button">Sign out</button>
+      <button class="uaAlt red" data-a="del" type="button">Delete my account</button>
+      <p class="uaF">Deleting your account removes your name, email and sign-ins from Umacut. An Apple subscription keeps running until you cancel it in iPhone Settings.</p>`);
+    const msg=msgIn(b);
+    b.querySelector('[data-a=save]').onclick=async e=>{const t=e.target;t.disabled=true;msg('');
+      try{const j=await call('update',{name:b.querySelector('.uaPf').name.value});setUser(j.user);toast('Saved');b.remove()}catch(err){msg(errText(err))}finally{t.disabled=false}};
+    b.querySelector('.uaPf').onsubmit=e=>{e.preventDefault();b.querySelector('[data-a=save]').click()};
+    const pw=b.querySelector('[data-a=pw]');if(pw)pw.onclick=()=>changePw();
+    b.querySelector('[data-a=out]').onclick=async()=>{try{await call('logout')}catch(e){}setUser(null,null);b.remove();toast('You’re signed out')};
+    const del=b.querySelector('[data-a=del]');del.onclick=async()=>{
+      if(!del.dataset.sure){del.dataset.sure=1;del.textContent='Tap again to delete for good';return}
+      del.disabled=true;msg('');try{await call('delete');setUser(null,null);b.remove();toast('Your account is deleted')}catch(err){msg(errText(err));del.disabled=false}}}
+
+  function changePw(){
+    const b=sheet(`<div class="uaT">Change password</div>
+      <form novalidate><label>Current password<input name="old" type="password" autocomplete="current-password"></label>
+      <label>New password<input name="password" type="password" autocomplete="new-password" minlength="8"></label>
+      <button class="uaGo" type="submit">Change password</button><div class="uaMsg" hidden></div></form>
+      <p class="uaF">Your other devices will be signed out.</p>`);
+    const msg=msgIn(b),f=b.querySelector('form'),go=f.querySelector('.uaGo');
+    f.onsubmit=async e=>{e.preventDefault();go.disabled=true;msg('');
+      try{await call('password',{old:f.old.value,password:f.password.value});b.remove();toast('Password changed')}catch(err){msg(errText(err))}finally{go.disabled=false}}}
+
+  function toast(t){if(window.UPro&&UPro.toast)return UPro.toast(t);const d=document.createElement('div');d.textContent=t;
+    d.style.cssText='position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:310;background:#0f172a;color:#fff;font:600 14px system-ui;padding:10px 16px;border-radius:999px';
+    document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+
+  window.UAcct={get user(){return S.user},get signedIn(){return !!S.user},open,refresh,shown:SHOWN,_s:S};
+  const boot=()=>{paint();if(S.user&&window.UPro&&UPro.account)UPro.account(S.user);if(SHOWN())refresh()};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+  // the home title can be drawn after this file runs
+  new MutationObserver(()=>{if(!SHOWN()||document.getElementById('uaBtn'))return;clearTimeout(paint.t);paint.t=setTimeout(paint,60)}).observe(document.documentElement,{childList:true,subtree:true});
+})();

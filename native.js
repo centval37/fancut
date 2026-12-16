@@ -62,3 +62,6 @@ window.toPhotosBlob=async function(blob){
 
 /* Umacut Pro: locks, Pro screen and export mark (pro.js). */
 (function(){if(window.UPro||document.querySelector('script[src*="pro.js"]'))return;const s=document.createElement('script');s.src='/pro.js';s.defer=true;(document.head||document.documentElement).appendChild(s)})();
+
+/* Umacut accounts: profile button, sign-in and profile sheet (account.js). */
+(function(){if(window.UAcct||document.querySelector('script[src*="account.js"]'))return;const s=document.createElement('script');s.src='/account.js';s.defer=true;(document.head||document.documentElement).appendChild(s)})();
