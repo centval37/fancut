@@ -106,7 +106,7 @@ input[type=range]{width:100%;accent-color:var(--tally)}
 .ib{width:38px;height:38px;border-radius:10px;border:0;background:none;color:var(--e-fg);display:grid;place-items:center;cursor:pointer}
 .ib:disabled{opacity:.3}
 .tlwrap{position:relative;overflow:hidden;flex:none;height:min(236px,31vh);background:#0d0c0b}
-.tl{height:100%;overflow:auto;touch-action:pan-x pan-y;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tl{height:100%;overflow:auto;touch-action:pan-x pan-y;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:none}
 .tl::-webkit-scrollbar{display:none}
 .tlin{position:relative;padding:2px 0 14px}
 .tc{position:absolute;left:max(10px,env(safe-area-inset-left,0px));top:4px;z-index:5;font:500 11px var(--mono);color:var(--e-muted);font-variant-numeric:tabular-nums;pointer-events:none}
@@ -1204,10 +1204,11 @@ function play(){
 function pause(){if(!E.playing)return;E.playing=false;setPlayIcon(false);cancelAnimationFrame(raf);syncMedia(false);draw()}
 function masterAt(t){const m=mains().find(i=>activeAt(i,t));return m&&m.kind==='video'?m:null}
 function step(now){
-  const m=masterAt(E.t),el=m&&m.el;let master=null;
+  /* the play line moves on a smooth clock and is only nudged toward the video's own time,
+     because a phone reports video time in uneven steps and following it exactly makes the timeline judder */
+  const m=masterAt(E.t),el=m&&m.el,prev=E.t;let master=null;E.t=t0+(now-clock0)/1000;
   if(el&&!el.paused&&!el.seeking&&el.readyState>=2){const vt=m.start+(el.currentTime-m.in)/(m.speed||1);
-    if(vt>=E.t-0.5&&vt<=E.t+0.5){E.t=Math.max(E.t,vt);master=el}else E.t=t0+(now-clock0)/1000;clock0=now;t0=E.t}
-  else{E.t=t0+(now-clock0)/1000}
+    if(vt>=prev-0.5&&vt<=prev+0.5){master=el;const d=vt-E.t;if(d<-0.15)E.t=prev;else if(d>0.15)E.t=vt;else E.t+=d*0.05;clock0=now;t0=E.t}}
   const tt=total();
   if(E.t>=tt&&!E.recording){E.t=tt;if(E.exporting&&exportStop){exportStop();return}pause();scrollToT(E.t);return}
   syncMedia(true,master);draw();if(!tlTouch)scrollToT(E.t);
@@ -1226,7 +1227,13 @@ const tlSettle=()=>{clearTimeout(tlIdle);tlIdle=setTimeout(()=>{if(!tlTouch&&tlR
 tl.addEventListener('touchstart',e=>{if(e.touches.length===1){tlTouch=true;if(E.playing&&!E.exporting&&!E.recording){pause();tlResume=true}}},{passive:true});
 tl.addEventListener('touchend',()=>{tlTouch=false;tlSettle()},{passive:true});tl.addEventListener('touchcancel',()=>{tlTouch=false;tlSettle()},{passive:true});
 tl.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){tlTouch=true;if(E.playing&&!E.exporting&&!E.recording){pause();tlResume=true}}});addEventListener('pointerup',e=>{if(e.pointerType==='mouse'&&tlTouch){tlTouch=false;tlSettle()}});
-tl.addEventListener('scroll',()=>{if(progScroll||E.exporting||E.recording||!tl.clientWidth||($('edit').classList.contains('sheeton')&&!DESK())||Math.abs(tl.scrollLeft-E.t*E.pxs)<1.5)return;if(E.playing){pause();tlResume=true}if(tlResume)tlSettle();E.t=clamp(tl.scrollLeft/E.pxs,0,total());syncMedia(false);draw();const it=byId(E.sel),k=it?String(activeAt(it,E.t)&&E.t-it.start>0.1&&it.start+it.dur-E.t>0.1):'';if(k!==toolKey){toolKey=k;renderTools()}},{passive:true});
+let tlWheelT=0,scrubRaf=0,tlTop=-1;tl.addEventListener('wheel',()=>{tlWheelT=performance.now()},{passive:true});
+tl.addEventListener('scroll',()=>{if(progScroll||E.exporting||E.recording||!tl.clientWidth||($('edit').classList.contains('sheeton')&&!DESK())||Math.abs(tl.scrollLeft-E.t*E.pxs)<1.5)return;
+  /* while playing, the app moves the timeline itself; only a finger or a wheel counts as the user scrubbing (a late scroll event used to pause and jump it back) */
+  if(E.playing&&!tlTouch&&performance.now()-tlWheelT>300)return;
+  if(E.playing){pause();tlResume=true}if(tlResume)tlSettle();E.t=clamp(tl.scrollLeft/E.pxs,0,total());
+  /* one picture update per screen frame, not one per scroll event, so scrubbing stays smooth on a phone */
+  if(!scrubRaf)scrubRaf=requestAnimationFrame(()=>{scrubRaf=0;syncMedia(false);draw();const it=byId(E.sel),k=it?String(activeAt(it,E.t)&&E.t-it.start>0.1&&it.start+it.dur-E.t>0.1):'';if(k!==toolKey){toolKey=k;renderTools()}})},{passive:true});
 let toolKey='';
 function lanes(track){const its=E.items.filter(i=>i.track===track).sort((a,b)=>a.start-b.start),ends=[];
   if(track==='overlay')return ovLanes(its);
@@ -1253,6 +1260,8 @@ function renderTimeline(){
   tlin.querySelectorAll('[data-trj]').forEach(b=>{b.onpointerdown=e=>e.stopPropagation();b.onclick=e=>{e.stopPropagation();pause();const it=byId(+b.dataset.trj);if(!it)return;E.sel=it.id;renderTools();openPanel([['animIn','Transition']],'animIn',it);renderTimeline()}});
   const ae=tlin.querySelector('.addend');if(ae)ae.onclick=()=>addMenu();
   if($('laneAu'))$('laneAu').onclick=()=>{pause();openAudioMenu()};if($('laneTx'))$('laneTx').onclick=()=>{pause();addText()};
+  /* only let the timeline scroll up and down when the lines don't fit, so a sideways swipe can't wobble it */
+  const vfit=tlin.offsetHeight<=tl.clientHeight+1;tl.style.overflowY=vfit?'hidden':'auto';if(vfit&&tl.scrollTop)tl.scrollTop=0;
   progScroll=true;tl.scrollLeft=E.t*E.pxs;requestAnimationFrame(()=>progScroll=false);
   renderHead();
 }
@@ -1261,11 +1270,11 @@ function renderHead(){const hd=$('tlHead');let h='';
     if(tr==='main'&&mains().length)h+=`<button id="muteMain" class="${E.muteMain?'on':''}" style="top:${top}px;height:${ht}px">${HSV(E.muteMain?'<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M16 9l6 6M22 9l-6 6"/>':'<path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7"/>')}${E.muteMain?'Unmute':'Mute clip<br>audio'}</button>`;
     else if((tr==='audio'||tr==='addau')&&!h.includes('data-k="au"'))h+=`<span data-k="au" style="top:${top}px;height:${ht}px">${HSV('<path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',16)}</span>`;
     else if((tr==='text'||tr==='addtx')&&!h.includes('data-k="tx"'))h+=`<span data-k="tx" style="top:${top}px;height:${ht}px">${HSV('<path d="M4 7V5h16v2M9 19h6M12 5v14"/>',16)}</span>`});
-  hd.innerHTML=h;hd.style.transform=`translateY(${-tl.scrollTop}px)`;placeAdd();
+  hd.innerHTML=h;tlTop=tl.scrollTop;hd.style.transform=`translateY(${-tlTop}px)`;placeAdd();
   const mb=$('muteMain');if(mb)mb.onclick=()=>{E.muteMain=!E.muteMain;syncMedia(E.playing);renderHead();scheduleSave();toast(E.muteMain?'Clip sound muted':'Clip sound on')}}
 function placeAdd(){const r=tlin.querySelector('.trow[data-track="main"]'),b=$('addFix');if(!r||!b){if(b)b.hidden=true;return}b.hidden=false;b.style.top=(tl.offsetTop+r.offsetTop-tl.scrollTop+(r.offsetHeight-44)/2)+'px'}
 $('addFix').onclick=()=>addMenu();
-tl.addEventListener('scroll',()=>{$('tlHead').style.transform=`translateY(${-tl.scrollTop}px)`;placeAdd()},{passive:true});
+tl.addEventListener('scroll',()=>{if(tl.scrollTop===tlTop)return;tlTop=tl.scrollTop;$('tlHead').style.transform=`translateY(${-tlTop}px)`;placeAdd()},{passive:true});
 function stripHtml(it,wpx,h){const fr=it.el&&it.el._frames;if(!fr||!fr.length)return '';const ar=(it.w&&it.h)?it.w/it.h:(it.kind==='image'?(it.el.naturalWidth/it.el.naturalHeight):9/16);
   const fw=Math.max(24,Math.round(h*ar)),n=Math.min(200,Math.ceil(wpx/fw)),sp=it.speed||1,sd=isFinite(it.srcDur)?it.srcDur:1;let o='';
   for(let i=0;i<n;i++){const x=i*fw,st=it.kind==='image'?0:it.in+(x+fw/2)/E.pxs*sp,idx=it.kind==='image'?0:clamp(Math.floor(st/sd*fr.length),0,fr.length-1);const u=fr[idx]||fr.find(Boolean);if(u)o+=`<i class="fr" style="left:${x}px;width:${fw}px;background-image:url(${u})"></i>`}return o}
