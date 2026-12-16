@@ -126,6 +126,7 @@ input[type=range]{width:100%;accent-color:var(--tally)}
 .clip .du{position:absolute;left:6px;top:4px;z-index:1;font:600 10px var(--mono);color:#fff;background:rgba(0,0,0,.55);padding:1px 5px;border-radius:4px;pointer-events:none}
 .clip.sel{outline:3px solid #fff;outline-offset:-3px;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 14px rgba(255,255,255,.45);touch-action:none;z-index:2;overflow:visible}
 .clip.main.sel{touch-action:pan-x}
+.clip.drag{opacity:.92;box-shadow:0 8px 22px rgba(0,0,0,.6),0 0 0 2px #fff;transition:none;z-index:5}
 .clip .h{position:absolute;top:0;bottom:0;width:16px;background:#fff;display:none;touch-action:none;z-index:2}
 .clip.sel .h{display:block}
 .clip .h.l{left:-14px;border-radius:5px 0 0 5px}
@@ -970,9 +971,10 @@ function draw(){
   let m=mains().find(i=>activeAt(i,t));if(!m&&mains().length&&t>=total()-0.05)m=mains()[mains().length-1];
   if(m){const glT=typeof m.tr==='string'&&m.tr.startsWith('g:')&&window.UGL&&UGL.isT(m.tr.slice(2)),ms=mains(),pv=ms[ms.indexOf(m)-1];
     if(m.id!==glSt.id){glSt.ok=!!(pv&&glSt.id===pv.id&&glSt.last.width===W&&glSt.last.height===H);if(glT){const s=glSt.from;s.width=W;s.height=H;const sx=s.getContext('2d');sx.fillStyle=E.bg||'#000';sx.fillRect(0,0,W,H);if(glSt.ok)sx.drawImage(glSt.last,0,0)}glSt.id=m.id}
-    drawMain(m,t,W,H);const trd=m.trd||.8,tl0=t-m.start;
+    const lst=glSt.last,wait=m.kind==='video'&&!E.exporting&&m.el&&m.el.tagName==='VIDEO'&&(m.el.readyState<2||m.el.seeking)&&lst.width===W&&lst.height===H&&glSt.drawn;
+    if(wait){g.drawImage(lst,0,0,W,H);glSt.hold=1}else{drawMain(m,t,W,H);glSt.hold=0}const trd=m.trd||.8,tl0=t-m.start;
     if(glT&&tl0>=0&&tl0<trd){const r=UGL.transition(m.tr.slice(2),glSt.from,cv,tl0/trd);if(r)g.drawImage(r,0,0,W,H)}
-    else{const l=glSt.last;if(l.width!==W||l.height!==H){l.width=W;l.height=H}l.getContext('2d').drawImage(cv,0,0)}}
+    else if(!glSt.hold){const l=glSt.last;if(l.width!==W||l.height!==H){l.width=W;l.height=H}l.getContext('2d').drawImage(cv,0,0);glSt.drawn=1}}
   for(const it of E.items){if(it.track!=='overlay'||!activeAt(it,t))continue;const still=!E.playing&&!E.exporting&&it.id===E.sel,b=it.kind==='piece'?drawPiece(it,W,H,t,still):drawOv(it,W,H,t,still);it._box=b;
     if(b&&!E.exporting&&E.sel===it.id){const [x,y,w,h]=b;selBox(x,y,w,h);ovHandle(x+w,y+h)}}
   for(const it of E.items){if(it.track!=='text'||!activeAt(it,t))continue;drawText(it,W,H,t)}
@@ -1176,15 +1178,17 @@ function openCropper(it){pause();const [nw,nh]=natSize(it);let c=(it.cr||[0,0,0,
 function syncMedia(playing,masterEl){
   const want=new Map();
   for(const it of E.items){if(!it.el||it.kind==='image')continue;if(activeAt(it,E.t))want.set(it.el,it)}
+  /* the clip coming up next gets ready early, so the cut has no dark frame */
+  const soon=new Map();if(playing)for(const it of E.items){if(!it.el||it.kind==='image'||want.has(it.el)||soon.has(it.el))continue;const dt=it.start-E.t;if(dt>0&&dt<0.9)soon.set(it.el,it)}
   const els=new Set(E.items.filter(i=>i.el&&i.kind!=='image').map(i=>i.el));
   [...$('bin').children].forEach(el=>{if(!els.has(el)&&!el._pm&&!el.paused)el.pause()});
   if(typeof pmSync==='function')pmSync(playing);
   for(const el of els){const it=want.get(el);
-    if(!it){if(!el.paused)el.pause();continue}
+    if(!it){if(!el.paused)el.pause();const s2=soon.get(el);if(s2&&!el.seeking&&Math.abs(el.currentTime-s2.in)>0.05){try{el.currentTime=s2.in}catch(e){}}continue}
     const target=srcPos(it,E.t),vol=(E.muteMain&&it.track==='main'?0:it.vol)*fadeAmt(it,E.t);
     if(el._gain)el._gain.gain.value=vol;else el.volume=clamp(vol,0,1);
     if(el.playbackRate!==(it.speed||1))el.playbackRate=it.speed||1;
-    if(playing){if(el.paused){try{el.currentTime=target}catch(e){}el.play().catch(()=>{})}else if(el!==masterEl&&!el.seeking&&Math.abs(el.currentTime-target)>0.45){el.currentTime=target}}
+    if(playing){if(el.paused){if(Math.abs(el.currentTime-target)>0.12){try{el.currentTime=target}catch(e){}}el.play().catch(()=>{})}else if(el!==masterEl&&!el.seeking&&Math.abs(el.currentTime-target)>0.45){el.currentTime=target}}
     else{if(!el.paused)el.pause();el._want=target;if(!el.seeking&&Math.abs(el.currentTime-target)>0.03){try{el.currentTime=target}catch(e){}}}}
 }
 function setPlayIcon(p){$('playIcon').setAttribute('d',p?'M6 4h4v16H6zM14 4h4v16h-4z':'M7 4v16l13-8z');$('edPlay').setAttribute('aria-label',p?'Pause':'Play')}
@@ -1224,7 +1228,14 @@ tl.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){tlTouch=true;i
 tl.addEventListener('scroll',()=>{if(progScroll||E.exporting||E.recording||!tl.clientWidth||($('edit').classList.contains('sheeton')&&!DESK())||Math.abs(tl.scrollLeft-E.t*E.pxs)<1.5)return;if(E.playing){pause();tlResume=true}if(tlResume)tlSettle();E.t=clamp(tl.scrollLeft/E.pxs,0,total());syncMedia(false);draw();const it=byId(E.sel),k=it?String(activeAt(it,E.t)&&E.t-it.start>0.1&&it.start+it.dur-E.t>0.1):'';if(k!==toolKey){toolKey=k;renderTools()}},{passive:true});
 let toolKey='';
 function lanes(track){const its=E.items.filter(i=>i.track===track).sort((a,b)=>a.start-b.start),ends=[];
+  if(track==='overlay')return ovLanes(its);
   for(const it of its){let l=ends.findIndex(e=>e<=it.start+1e-6);if(l<0){l=ends.length;ends.push(0)}ends[l]=it.start+it.dur;it._lane=l}return ends.length}
+/* each overlay remembers its line (ln). Only a clash moves one to a free line. */
+function ovLanes(its){const L=[],fits=(l,it)=>!(L[l]||[]).some(o=>o.start<it.start+it.dur-1e-6&&it.start<o.start+o.dur-1e-6),put=(it,l)=>(L[l]||(L[l]=[])).push(it);
+  const has=its.filter(i=>Number.isInteger(i.ln)&&i.ln>=0).sort((a,b)=>a.ln-b.ln||a.start-b.start),no=its.filter(i=>!(Number.isInteger(i.ln)&&i.ln>=0));
+  for(const it of has){if(fits(it.ln,it))put(it,it.ln);else no.push(it)}
+  no.sort((a,b)=>a.start-b.start);for(const it of no){let l=0;while(!fits(l,it))l++;put(it,l)}
+  let n=0;L.forEach(a=>{if(a&&a.length){a.forEach(i=>{i.ln=n;i._lane=n});n++}});return n}
 const HSV=(p,sz=18)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 function renderTimeline(){
   fitTimeline();const tt=total(),width=padPx*2+Math.max(tt,1)*E.pxs+60;tlin.style.width=width+'px';
@@ -1259,7 +1270,7 @@ function stripHtml(it,wpx,h){const fr=it.el&&it.el._frames;if(!fr||!fr.length)re
   for(let i=0;i<n;i++){const x=i*fw,st=it.kind==='image'?0:it.in+(x+fw/2)/E.pxs*sp,idx=it.kind==='image'?0:clamp(Math.floor(st/sd*fr.length),0,fr.length-1);const u=fr[idx]||fr.find(Boolean);if(u)o+=`<i class="fr" style="left:${x}px;width:${fw}px;background-image:url(${u})"></i>`}return o}
 function row(track,lane,h,isMain){
   const its=E.items.filter(i=>i.track===track&&(isMain||i._lane===lane));
-  let s=`<div class="trow" data-track="${track}" style="height:${h}px">`;
+  let s=`<div class="trow" data-track="${track}"${isMain?'':` data-lane="${lane}"`} style="height:${h}px">`;
   for(const it of its){const cls={main:'main',overlay:'ov',text:'tx',audio:'au'}[track]+(it.kind==='image'&&track==='main'?' img':'')+(E.sel===it.id?' sel':'');
     const sp=(it.speed||1)!==1?` · ${+(it.speed).toFixed(2)}×`:'',wpx=Math.max(6,it.dur*E.pxs-(track==='main'?2:0));
     let inner;
@@ -1274,27 +1285,96 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 
 function snapTo(v,ex){const tol=10/E.pxs;let best=v,bd=tol;const ts=[0,E.t];for(const i of E.items){if(i===ex)continue;ts.push(i.start,i.start+i.dur)}
   for(const x of ts){const d=Math.abs(x-v);if(d<bd){bd=d;best=x}}return best}
+/* ---------- Moving clips on the timeline (CapCut style) ----------
+   Main line: clips always sit end to end. Hold a clip and drag it to a new place: the others make room.
+   Overlay lines: drop a clip into another and the other one is pushed along, never covered.
+   Drag a clip up onto an overlay line or down onto the main line to move it there. */
+const MAGNET=()=>Math.max(.35,18/E.pxs);
+function rowAt(cy){const top=tlin.getBoundingClientRect().top,y=cy-top;let hit=null,mainR=null;
+  tlin.querySelectorAll('.trow[data-track]').forEach(r=>{const tr=r.dataset.track;if(tr==='main')mainR=r;if(tr!=='main'&&tr!=='overlay')return;if(y>=r.offsetTop-4&&y<r.offsetTop+r.offsetHeight+4)hit=r});
+  if(hit)return hit.dataset.track==='main'?{main:1}:{lane:+hit.dataset.lane};
+  if(mainR&&y<mainR.offsetTop)return {lane:'new'};return null}
+const canMain=it=>it.kind==='video'||it.kind==='image';
+/* put "it" on overlay line l starting near s: land flush with a neighbour if close, push later clips along */
+function ovPlace(it,s,l){const others=E.items.filter(o=>o!==it&&o.track==='overlay'&&o.ln===l).sort((a,b)=>a.start-b.start),d=it.dur,mg=MAGNET();
+  s=Math.max(0,s);
+  for(const o of others){const oe=o.start+o.dur;if(o.start<s-1e-6&&s<oe-1e-6){s=(s-o.start<o.dur/2)?o.start:oe;break}}
+  let pv=null;for(const o of others)if(o.start+o.dur<=s+1e-6)pv=o;
+  const nx=others.find(o=>o.start>=s-1e-6);
+  if(pv&&s-(pv.start+pv.dur)<mg)s=pv.start+pv.dur;
+  else if(!pv&&s<mg)s=0;
+  else if(nx){const g2=nx.start-(s+d);if(g2>1e-6&&g2<mg)s=nx.start-d}
+  it.start=s;it.ln=l;let cur=s+d;
+  for(const o of others){if(o.start+o.dur<=s+1e-6)continue;if(o.start<cur-1e-6)o.start=cur;cur=Math.max(cur,o.start+o.dur)}}
+/* a longer overlay pushes the clips after it along its line */
+function ovPush(it){let cur=it.start+it.dur;for(const o of E.items.filter(o=>o!==it&&o.track==='overlay'&&o.ln===it.ln&&o.start>=it.start-1e-6).sort((a,b)=>a.start-b.start)){if(o.start<cur-1e-6)o.start=cur;cur=Math.max(cur,o.start+o.dur)}}
+/* where a clip dropped at time tc (its middle) goes in the main line */
+function mainIndexAt(tc,skip){const ms=mains().filter(m=>m!==skip);let s=0,k=0;for(const m of ms){if(tc>s+m.dur/2)k++;s+=m.dur}return k}
+function moveInMain(it,k){const ms=mains().filter(m=>m!==it);E.items.splice(E.items.indexOf(it),1);const ref=ms[k];
+  if(ref)E.items.splice(E.items.indexOf(ref),0,it);else{const last=ms[ms.length-1];E.items.splice(last?E.items.indexOf(last)+1:0,0,it)}}
+function toMain(it,k){it.track='main';delete it.ln;it.tr='none';it.to='none';it.fi=0;it.fo=0;it.path=null;
+  if(!it.fit)it.fit='fill';if(!it.look)it.look='normal';if(it.br==null)it.br=100;if(it.ct==null)it.ct=100;if(it.sa==null)it.sa=100;if(!it.fx)it.fx={};if(it.vol==null)it.vol=1;
+  moveInMain(it,k)}
+function toOverlay(it,s,l){it.track='overlay';it.x=.5;it.y=.38;it.scale=.55;if(it.op==null)it.op=1;it.tr='none';it.to='none';it.fi=0;it.fo=0;
+  const n=lanes('overlay');ovPlace(it,s,l==='new'?n:l)}
 function bindClip(el){
-  const it=byId(+el.dataset.id);let down=null,drag=null;
+  const it=byId(+el.dataset.id);let down=null,drag=null,hold=0;
+  const clipEl=id=>tlin.querySelector(`.clip[data-id="${id}"]`);
+  const begin=(e,mode)=>{pause();pushHist();const ov=new Map();E.items.forEach(o=>{if(o.track==='overlay')ov.set(o,o.start)});
+    drag={mode,x:e.clientX,y:e.clientY,o:{start:it.start,dur:it.dur,in:it.in},ov,track:it.track,ln:it.ln,tgt:null};
+    try{el.setPointerCapture(e.pointerId)}catch(_){}if(mode==='move'){el.classList.add('drag');tlin.querySelectorAll('.trj,.addend').forEach(b=>b.style.visibility='hidden')}};
   el.addEventListener('pointerdown',e=>{
-    if(E.sel!==it.id){down={x:e.clientX,y:e.clientY};return}
-    const mode=e.target.dataset.h||'move';if(mode==='move'&&it.track==='main'){down={x:e.clientX,y:e.clientY};return}
-    e.preventDefault();e.stopPropagation();pause();pushHist();
-    drag={mode,x:e.clientX,o:{start:it.start,dur:it.dur,in:it.in}};el.setPointerCapture(e.pointerId)});
+    const mode=e.target.dataset.h||'move';
+    if(E.sel!==it.id||(mode==='move'&&it.track==='main')){down={x:e.clientX,y:e.clientY,id:e.pointerId};
+      /* hold a moment to pick the clip up and drag it */
+      if(it.track==='main'||it.track==='overlay'){clearTimeout(hold);hold=setTimeout(()=>{if(!down)return;if(E.sel!==it.id){E.sel=it.id;el.classList.add('sel');renderTools()}
+        if(navigator.vibrate)try{navigator.vibrate(12)}catch(_){}begin({clientX:down.x,clientY:down.y,pointerId:down.id},'move');down=null},320)}
+      return}
+    e.preventDefault();e.stopPropagation();begin(e,mode)});
+  el.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});
   el.addEventListener('pointermove',e=>{
+    if(down&&!drag){if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>8){clearTimeout(hold);down=null}return}
     if(!drag)return;const dx=(e.clientX-drag.x)/E.pxs,o=drag.o,media=isMedia(it),sp=it.speed||1,free=it.track!=='main';
-    if(drag.mode==='move'){let s=Math.max(0,o.start+dx);const a=snapTo(s,it),b=snapTo(s+it.dur,it)-it.dur;s=Math.abs(a-s)<=Math.abs(b-s)?a:b;it.start=Math.max(0,s)}
-    else if(drag.mode==='r'){const max=media?(it.srcDur-o.in)/sp:600;let end=o.start+o.dur+dx;if(free)end=snapTo(end,it);it.dur=clamp(end-o.start,0.2,max)}
+    if(drag.mode==='move'){
+      const dy=e.clientY-drag.y,tg=rowAt(e.clientY);el.style.transform=`translateY(${dy}px)`;el.style.zIndex=5;
+      let s=Math.max(0,o.start+dx);
+      /* overlays go back where they were before each new try */
+      drag.ov.forEach((st,ob)=>{if(ob!==it)ob.start=st});
+      const toM=tg&&tg.main&&(drag.track==='main'||canMain(it)),toO=tg&&tg.lane!=null&&(drag.track==='overlay'||mains().length>1);
+      drag.tgt=toM?{main:1}:toO?tg:null;
+      if(drag.track==='main'){
+        if(toM){const k=mainIndexAt(s+it.dur/2,it);moveInMain(it,k)}
+        layoutMain();if(!toM){let c=0;for(const m of mains()){if(m===it)continue;m._px=c;c+=m.dur}}
+        for(const m of mains()){if(m===it)continue;const ce=clipEl(m.id);if(ce)ce.style.left=(padPx+(toM?m.start:m._px)*E.pxs)+'px'}
+        if(drag.tgt&&drag.tgt.lane!=null){const ln=drag.tgt.lane==='new'?999:drag.tgt.lane;const tmp={...it,ln:-1};ovPlace(tmp,s,ln);s=tmp.start;}
+        el.style.left=(padPx+s*E.pxs)+'px';drag.s=s}
+      else{
+        if(drag.tgt&&drag.tgt.lane!=null){const ln=drag.tgt.lane==='new'?999:drag.tgt.lane;s=snapTo(s,it);ovPlace(it,s,ln);it.ln=drag.ln;s=it.start}
+        drag.s=s;el.style.left=(padPx+s*E.pxs)+'px'}
+      drag.ov.forEach((st,ob)=>{if(ob===it)return;const ce=clipEl(ob.id);if(ce)ce.style.left=(padPx+ob.start*E.pxs)+'px'});
+      draw();return}
+    if(drag.mode==='r'){const max=media?(it.srcDur-o.in)/sp:600;let end=o.start+o.dur+dx;if(free)end=snapTo(end,it);it.dur=clamp(end-o.start,0.2,max)}
     else{let ns=o.start+dx;if(free)ns=snapTo(ns,it);let d=clamp(ns-o.start,-Infinity,o.dur-0.2);if(media)d=Math.max(d,-o.in/sp);if(free)d=Math.max(d,-o.start);
       it.in=o.in+(media?d*sp:0);it.dur=o.dur-d;if(free)it.start=o.start+d}
     el.style.left=(padPx+it.start*E.pxs)+'px';el.style.width=Math.max(6,it.dur*E.pxs)+'px';
-    if(drag.mode!=='move'){if(it.track==='main')layoutMain();E.t=drag.mode==='r'?it.start+it.dur-0.01:it.start+0.001}
+    if(it.track==='main')layoutMain();E.t=drag.mode==='r'?it.start+it.dur-0.01:it.start+0.001;
     syncMedia(false);draw()});
-  const end=e=>{
-    if(drag){const moved=drag.o.start!==it.start||drag.o.dur!==it.dur;drag=null;if(!moved){E.undo.pop();updBtns()}afterChange();return}
+  const end=e=>{clearTimeout(hold);
+    if(drag){const d=drag;drag=null;el.classList.remove('drag');el.style.transform='';el.style.zIndex='';
+      if(d.mode==='move'){const tg=d.tgt,s=d.s!=null?d.s:it.start;d.ov.forEach((st,ob)=>{if(ob!==it)ob.start=st});let msg='';
+        if(!tg){if(d.track==='overlay'){it.start=d.o.start}}
+        else if(tg.main){if(d.track==='overlay'){toMain(it,mainIndexAt(s+it.dur/2,it));msg='Moved to the main line'}}
+        else{const ln=tg.lane;if(d.track==='main'){toOverlay(it,s,ln);msg='Moved to an overlay line'}
+          else{const n=lanes('overlay');it.ln=d.ln;ovPlace(it,s,ln==='new'?n:ln)}}
+        layoutMain();
+        E.t=clamp(it.start+0.001,0,total());afterChange();if(msg)toast(msg);return}
+      const moved=d.o.start!==it.start||d.o.dur!==it.dur;
+      if(it.track==='overlay'&&moved)ovPush(it);
+      if(!moved){E.undo.pop();updBtns()}afterChange();return}
     if(down&&e.type==='pointerup'&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<8){E.sel=it.id;closeSheet();renderTimeline();renderTools();draw()}
     down=null};
-  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',()=>{down=null;if(drag)end({type:'cancel'})});
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',()=>{clearTimeout(hold);down=null;if(drag)end({type:'cancel'})});
+  el.addEventListener('contextmenu',e=>e.preventDefault());
 }
 tl.addEventListener('click',e=>{if(e.target===tl||e.target===tlin||e.target.classList.contains('trow')||e.target.closest('.ruler')){if(E.sel){E.sel=null;renderTimeline();renderTools();closeSheet();draw()}}});
 /* Pinch the timeline with two fingers to zoom in and out */
@@ -1364,9 +1444,9 @@ function renderTools(){
   if(!it){h=[['editc','Edit','split'],['addAu','Audio','au'],['addText','Text','text'],['ratio','Aspect ratio','ratio'],['motion','Motion video','motion'],['capt','Auto captions','cc'],['cam','Camera move','cam'],['tpls','Templates','tpl'],['stk','Stickers','stk'],['pfx','Effects','fx'],['addOv','Overlay','ov'],['pflt','Filters','flt'],['padj','Adjust','adj'],['bg','Background','bg'],['sfx','Sounds','sfx'],['voice','Voiceover','mic'],['addClip','Add clip','clip']].map(x=>tb(...x)).join('')}
   else{const can=activeAt(it,E.t)&&E.t-it.start>0.1&&it.start+it.dur-E.t>0.1,v=it.kind==='video',ms=mains();
     h=`<button class="tb-back" data-act="desel" aria-label="Back">${svg(IC.back,20)}</button>`;
-    if(it.track==='main')h+=(it.mot?tb('emot','Motion parts','motion',1):'')+(it.tst?tb('etpl','Change design','tpl',1):'')+tb('split','Split','split',0,!can)+(v?tb('pspeed','Speed','speed')+tb('pvol','Volume','vol'):tb('pdur','Duration','dur'))+tb('del','Delete','del')+(ms.indexOf(it)>0?tb('trans','Transition','anim'):'')+tb('panim','Animations','anim')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+tb('pvq','Video quality','vq')+tb('pfx','Effects','fx')+tb('pcam','Camera move','cam')+tb('mkov','Make overlay','ov')+tb('pcrop','Crop','crop')+tb('pmask','Mask','mask')+tb('pop','Opacity','op')+tb('dup','Duplicate','dup')+tb('rep','Replace','rep')+(v?tb('freeze','Freeze','freeze',0,!can)+tb('acut','Auto cut','split')+tb('scut','Cut silence','quiet'):'')+tb('mvL','Move left','left',0,ms[0]===it)+tb('mvR','Move right','right',0,ms[ms.length-1]===it);
+    if(it.track==='main')h+=(it.mot?tb('emot','Motion parts','motion',1):'')+(it.tst?tb('etpl','Change design','tpl',1):'')+tb('split','Split','split',0,!can)+(v?tb('pspeed','Speed','speed')+tb('pvol','Volume','vol'):tb('pdur','Duration','dur'))+tb('del','Delete','del')+(ms.indexOf(it)>0?tb('trans','Transition','anim'):'')+tb('panim','Animations','anim')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+tb('pvq','Video quality','vq')+tb('pfx','Effects','fx')+tb('pcam','Camera move','cam')+tb('mkov','Move to overlay','ov')+tb('pcrop','Crop','crop')+tb('pmask','Mask','mask')+tb('pop','Opacity','op')+tb('dup','Duplicate','dup')+tb('rep','Replace','rep')+(v?tb('freeze','Freeze','freeze',0,!can)+tb('acut','Auto cut','split')+tb('scut','Cut silence','quiet'):'')+tb('mvL','Move left','left',0,ms[0]===it)+tb('mvR','Move right','right',0,ms[ms.length-1]===it);
     else if(it.track==='overlay'&&it.kind==='piece')h+=tb('edit','Edit','edit',1)+tb(it.path?'nopath':'pathhelp',it.path?'Remove path':'Move path','path')+tb('oanim','Animations','anim')+tb('split','Split','split',0,!can)+tb('del','Delete','del')+tb('dup','Duplicate','dup');
-    else if(it.track==='overlay')h+=(it.tst?tb('etpl','Change design','tpl',1):'')+tb('edit','Edit','edit',1)+tb(it.path?'nopath':'pathhelp',it.path?'Remove path':'Move path','path')+tb('oanim','Animations','anim')+tb('split','Split','split',0,!can)+tb('del','Delete','del')+tb('ocrop','Crop','crop')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+(v?tb('pvol','Volume','vol'):'')+tb('dup','Duplicate','dup');
+    else if(it.track==='overlay')h+=(it.tst?tb('etpl','Change design','tpl',1):'')+tb('edit','Edit','edit',1)+tb(it.path?'nopath':'pathhelp',it.path?'Remove path':'Move path','path')+tb('oanim','Animations','anim')+tb('split','Split','split',0,!can)+tb('del','Delete','del')+tb('tomain','Move to main line','clip')+tb('ocrop','Crop','crop')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+(v?tb('pvol','Volume','vol'):'')+tb('dup','Duplicate','dup');
     else if(it.track==='text')h+=tb('edit','Edit','edit',1)+tb(it.path?'nopath':'pathhelp',it.path?'Remove path':'Move path','path')+tb('del','Delete','del')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup');
     else h+=tb('pvol','Volume','vol',1)+tb('pspeed','Speed','speed')+tb('del','Delete','del')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup')}
   const tk=it?it.id+':'+it.track:'none',same=renderTools._k===tk,keep=same?$('tools').scrollLeft:0,keepY=same?$('tools').scrollTop:0;renderTools._k=tk;$('tools').innerHTML=h;$('tools').scrollLeft=keep;$('tools').scrollTop=keepY;
@@ -1399,6 +1479,7 @@ function act(a){
   else if(a==='etpl'&&it&&it.tst)openTplEdit(it);
   else if(a==='cam'||a==='pcam'){if(!it||it.track!=='main')it=selectMain();if(it)openPanel([['cam','Camera move']],'cam',it)}
   else if(a==='mkov'&&it)makeOverlay(it);
+  else if(a==='tomain'&&it&&canMain(it)){pushHist();toMain(it,mainIndexAt(it.start+it.dur/2,it));layoutMain();E.t=it.start+0.001;afterChange();toast('Moved to the main line')}
   else if(a==='nopath'&&it){pushHist();it.path=null;afterChange();toast('Path removed')}
   else if(a==='pathhelp')toast('Hold it on the video for a moment, then drag. It moves with the video until you let go.',4500);
   else if(a==='ocrop'&&it&&it.kind!=='piece')openCropper(it);
