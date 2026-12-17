@@ -39,7 +39,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .modes button[aria-pressed=true]{opacity:1;color:var(--g)}
 .row{display:flex;align-items:center;justify-content:space-between;padding:0 28px}
 .shut{width:78px;height:78px;border-radius:50%;border:5px solid #fff;display:grid;place-items:center}
-.shut i{width:58px;height:58px;border-radius:50%;background:#fff;transition:all .15s}
+.shut i{width:58px;height:58px;border-radius:50%;background:#fff;transition:width .15s,height .15s,border-radius .15s,background-color .15s}
 .shut.vid i{background:#ff3b30}
 .shut.rec i{width:32px;height:32px;border-radius:8px;background:#ff3b30}
 .side{width:54px;height:54px;border-radius:14px;background:var(--pn);border:1px solid var(--ln);display:grid;place-items:center;overflow:hidden;position:relative}
@@ -84,6 +84,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .perm{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;z-index:3;background:#0b0d0c}
 .perm p{color:#9aa5a0;max-width:300px}
 </style>
+<link rel="stylesheet" href="/ui.css">
 </head>
 <body>
 <div id="app">

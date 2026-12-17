@@ -29,7 +29,7 @@ button{font:inherit;color:inherit}
 .stats b{color:var(--fg)}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
-.item{display:flex;align-items:center;gap:10px;background:#101210;border:1px solid var(--ln);border-radius:12px;padding:10px 12px;cursor:pointer}
+.item{display:flex;width:100%;font:inherit;color:inherit;text-align:left;align-items:center;gap:10px;background:#101210;border:1px solid var(--ln);border-radius:12px;padding:10px 12px;cursor:pointer}
 .item b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item small{color:var(--mu)}
 .item[aria-current="true"]{border-color:var(--g)}
@@ -58,7 +58,7 @@ button{font:inherit;color:inherit}
 .dockrow{display:flex;align-items:center;justify-content:center;gap:14px}
 #play{width:68px;height:68px;border-radius:50%;border:0;background:var(--g);color:var(--gi);display:grid;place-items:center;cursor:pointer}
 #rec{width:68px;height:68px;border-radius:50%;border:4px solid #fff;background:transparent;display:grid;place-items:center;cursor:pointer}
-#rec i{width:46px;height:46px;border-radius:50%;background:#ff3b30;transition:all .2s}
+#rec i{width:46px;height:46px;border-radius:50%;background:#ff3b30;transition:width .2s,height .2s,border-radius .2s,background-color .2s}
 #rec.on i{width:26px;height:26px;border-radius:7px}
 .speed{display:flex;align-items:center;gap:8px;justify-content:center;margin-top:8px;color:#cfd6d1;font:600 13px system-ui}
 .speed input{width:46%;accent-color:var(--g)}
@@ -82,6 +82,7 @@ button{font:inherit;color:inherit}
 .after .box{width:100%;max-width:420px;display:flex;flex-direction:column;gap:10px}
 .after video{width:100%;max-height:55vh;border-radius:12px;background:#000}
 </style>
+<link rel="stylesheet" href="/ui.css">
 </head>
 <body>
 <!-- Library and editor -->
@@ -142,14 +143,14 @@ const words=t=>(t.match(/[^\s\[\]*]+/g)||[]).filter(w=>!/^\[.*\]$/.test(w)).leng
 const mmss=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function stats(){const w=words($('text').value);$('sw').textContent=w;$('swpm').textContent=P.wpm;$('st').textContent=mmss(w/P.wpm*60)}
 function saveScripts(){store.set('tp-scripts',scripts);store.set('tp-cur',cur)}
-function renderList(){$('list').innerHTML=scripts.slice().sort((a,b)=>b.at-a.at).map(s=>'<div class="item" data-id="'+s.id+'" aria-current="'+(s.id===cur)+'"><b>'+(s.title||'Untitled').replace(/</g,'&lt;')+'</b><small>'+words(s.text)+' words</small></div>').join('');
+function renderList(){$('list').innerHTML=scripts.slice().sort((a,b)=>b.at-a.at).map(s=>'<button type="button" class="item" data-id="'+s.id+'" aria-current="'+(s.id===cur)+'"><b>'+(s.title||'Untitled').replace(/</g,'&lt;')+'</b><small>'+words(s.text)+' words</small></button>').join('');
   $('list').querySelectorAll('.item').forEach(el=>el.onclick=()=>{cur=+el.dataset.id;load();saveScripts()})}
 function load(){const s=S();$('title').value=s.title||'';$('text').value=s.text||'';stats();renderList()}
 $('title').oninput=()=>{S().title=$('title').value;S().at=Date.now();saveScripts();renderList()};
 $('text').oninput=()=>{S().text=$('text').value;S().at=Date.now();saveScripts();stats()};
 $('new').onclick=()=>{const s={id:Date.now(),title:'New script',text:'',at:Date.now()};scripts.push(s);cur=s.id;saveScripts();load();$('text').focus()};
 $('dup').onclick=()=>{const o=S(),s={id:Date.now(),title:(o.title||'Script')+' copy',text:o.text,at:Date.now()};scripts.push(s);cur=s.id;saveScripts();load();toast('Copied')};
-$('del').onclick=()=>{if(scripts.length<2){S().text='';S().title='';load();saveScripts();return}if(!confirm('Delete "'+(S().title||'this script')+'"?'))return;scripts=scripts.filter(s=>s.id!==cur);cur=scripts[0].id;saveScripts();load()};
+$('del').onclick=()=>{if(scripts.length<2){if(S().text.trim()&&!confirm('Clear "'+(S().title||'this script')+'"?'))return;S().text='';S().title='';load();saveScripts();return}if(!confirm('Delete "'+(S().title||'this script')+'"?'))return;scripts=scripts.filter(s=>s.id!==cur);cur=scripts[0].id;saveScripts();load()};
 $('paste').onclick=async()=>{try{const t=await navigator.clipboard.readText();if(t){$('text').value=($('text').value?$('text').value+'\n\n':'')+t;$('text').oninput()}}catch(e){toast('Press and hold in the box, then Paste')}};
 $('clean').onclick=()=>{$('text').value=$('text').value.replace(/[ \t]+/g,' ').replace(/ *\n */g,'\n').replace(/\n{3,}/g,'\n\n').trim();$('text').oninput();toast('Tidied')};
 $('toCam').onclick=()=>{try{localStorage.setItem('fc-script',$('text').value)}catch(e){}location.href='/camera.html#script'};

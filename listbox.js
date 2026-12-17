@@ -7,6 +7,7 @@
 .ulb-row{display:flex;gap:6px;align-items:center}
 .ulb-n{flex:none;width:22px;text-align:center;font:600 12px system-ui;opacity:.6}
 .ulb-row input{flex:1;min-width:0;box-sizing:border-box;padding:10px 11px;font:16px system-ui;outline:none}
+.ulb-row input:focus-visible{outline:2px solid #34d27b;outline-offset:1px}
 .ulb-del{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:rgba(127,127,127,.18);color:inherit;font:18px system-ui;line-height:34px;cursor:pointer}
 .ulb-add{align-self:flex-start;border:1px dashed rgba(127,127,127,.55);background:none;color:inherit;border-radius:999px;padding:8px 14px;font:600 14px system-ui;cursor:pointer}
 .ulb-add[disabled]{opacity:.4;cursor:default}`;

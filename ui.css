@@ -1,0 +1,69 @@
+/* Umacut shared look: one set of colours, spacing, corners and motion for every screen.
+   Loaded last on each page, so it only adds small finishing touches.
+   Most rules use :where(), which gives them zero weight: a page's own rules always win. */
+:root{
+  /* Action colour. Green on dark screens uses dark text; on light screens a deeper green uses white text. */
+  --u-accent:#34d27b;--u-accent-ink:#03140a;
+  --u-accent-light:#15803d;--u-accent-light-ink:#ffffff;--u-accent-text-light:#166534;
+  /* Blue is kept for the logo and brand art only. */
+  --u-brand:#2f6bff;
+  /* Dark screens */
+  --u-bg:#0d0f0e;--u-panel:#161a18;--u-line:#2a312d;--u-fg:#eef3f0;--u-muted:#93a09a;
+  /* Light screens */
+  --u-bg-light:#f4f2ee;--u-panel-light:#ffffff;--u-line-light:#dcd7ce;--u-fg-light:#1d1b18;--u-muted-light:#6b645a;
+  --u-danger:#ff3b30;
+  /* Type */
+  --u-display:"Bricolage Grotesque","Avenir Next",system-ui,sans-serif;
+  --u-body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --u-mono:ui-monospace,"SF Mono",Menlo,monospace;
+  /* Corners and spacing */
+  --u-r-sm:8px;--u-r:12px;--u-r-lg:18px;--u-r-pill:999px;
+  --u-s1:4px;--u-s2:8px;--u-s3:12px;--u-s4:16px;--u-s5:24px;--u-s6:32px;
+  /* Motion: quick, starts fast and settles gently. Nothing longer than about a quarter of a second. */
+  --u-ease:cubic-bezier(.23,1,.32,1);
+  --u-t-press:.14s;--u-t:.22s;
+}
+
+/* No 300ms double-tap delay on anything you tap */
+:where(button,a,[role=button],label,summary,select,input,textarea){touch-action:manipulation}
+
+/* Press feedback: buttons sink a little while held, then spring back.
+   Uses the separate `scale` property so it never fights a button's own position. */
+:where(button,[role=button],a.btn,.btn):where(:not(.tile,.bigc)){transition-property:scale,background-color,border-color,color,opacity,box-shadow;transition-duration:var(--u-t-press);transition-timing-function:var(--u-ease)}
+:where(button,[role=button],a.btn,.btn):where(:not(.tile,.bigc,:disabled,[aria-disabled=true])):where(:active){scale:.97}
+/* The editor timeline is dragged and scrolled, so its pieces stay still */
+:where(.tl,.tlwrap,.tlhead,.mtl,.ruler) :where(button,[role=button]):active,
+:where(.clip,.lane-add,.playhead,.tls,.tlsc,.tltr,.tlh,.tllane):active{scale:none}
+input[type=range]:active{scale:none}
+
+/* Computers: a gentle highlight on hover, only where a mouse is used */
+@media (hover:hover) and (pointer:fine){
+  :where(button,[role=button],.btn):not(:disabled):hover{filter:brightness(1.06)}
+}
+
+/* Keyboard focus ring, shown only when moving with a keyboard, not on tap */
+:where(button,a,[role=button],input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--u-accent);outline-offset:2px}
+.ulb-row input:focus-visible,#title:focus-visible{outline:2px solid var(--u-accent);outline-offset:2px}
+
+/* Editor panels slide up when they open (side panel on computers fades in from the right) */
+@keyframes u-up{from{opacity:0;translate:0 24px}}
+@keyframes u-side{from{opacity:0;translate:16px 0}}
+@keyframes u-fade{from{opacity:0}}
+@keyframes u-pop{from{opacity:0;scale:.96}}
+.ed .sheet:not([hidden]){animation:u-up var(--u-t) var(--u-ease)}
+@media (min-width:900px){.ed .sheet:not([hidden]){animation-name:u-side}}
+
+/* Lists come in one after another (short gaps, so the whole list is in within a third of a second) */
+@keyframes u-in{from{opacity:0;translate:0 8px}}
+:where(.u-stagger)>*{animation:u-in .24s var(--u-ease) both}
+:where(.u-stagger)>:nth-child(2){animation-delay:.03s}
+:where(.u-stagger)>:nth-child(3){animation-delay:.06s}
+:where(.u-stagger)>:nth-child(4){animation-delay:.09s}
+:where(.u-stagger)>:nth-child(5){animation-delay:.12s}
+:where(.u-stagger)>:nth-child(n+6){animation-delay:.15s}
+
+/* Phone's Reduce Motion setting: keep fades, drop movement and long animations */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  :where(button,[role=button],a.btn,.btn):active{scale:none}
+}
