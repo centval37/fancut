@@ -14,6 +14,16 @@
 <link rel="icon" type="image/png" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <title>Umacut</title>
+<script>
+/* First visit from a browser: show the welcome page. Never in the iPhone/Android app, an installed app icon,
+   or for anyone who has used Umacut on this device before. "?app=1" (the welcome page's buttons) opens the app. */
+(function(){try{var q=location.search,ls=localStorage;
+if(/[?&]app=1/.test(q)){ls.setItem('uma_seen','1');history.replaceState(null,'',location.pathname+location.hash);return}
+if(location.protocol!=='https:'||window.Capacitor||location.hash||ls.length>0)return;
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)return;
+if(document.referrer&&new URL(document.referrer).host===location.host)return;
+location.replace('/welcome.html')}catch(e){}})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Mono:wght@500&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>

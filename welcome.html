@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f5f1">
+<link rel="canonical" href="https://www.umacut.online/welcome.html">
+<title>Umacut · Make videos people watch to the end</title>
+<meta name="description" content="Umacut is a creator kit for your phone: teleprompter camera, video editor with auto captions, motion videos, charts, football graphics and chat stories.">
+<link rel="icon" type="image/png" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--fg:#141412;--muted:#5f5a52;--line:#e4e0d8;--acc:#15803d;--acc-soft:#dcf5e6;--brand:#2f6bff;
+  --display:"Bricolage Grotesque","Avenir Next",system-ui,sans-serif;--body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 var(--body);-webkit-tap-highlight-color:transparent}
+a{color:inherit}
+.skip{position:absolute;left:-999px;top:8px;background:var(--fg);color:#fff;padding:8px 12px;border-radius:8px;z-index:9}
+.skip:focus{left:8px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid transparent;padding-top:env(safe-area-inset-top)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 20px var(--display);letter-spacing:-.02em}
+.logo img{border-radius:9px}
+nav{display:flex;gap:6px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:999px;font:600 16px var(--body);text-decoration:none;border:1px solid var(--line);background:var(--card);color:var(--fg);transition:scale .14s cubic-bezier(.23,1,.32,1),background-color .14s,box-shadow .14s}
+.btn:active{scale:.97}
+.btn.pri{background:var(--fg);border-color:var(--fg);color:#fff}
+.btn.sm{min-height:40px;padding:0 16px;font-size:15px}
+@media (hover:hover){.btn:hover{box-shadow:0 6px 18px rgba(0,0,0,.08)}.btn.pri:hover{background:#2a2a27}}
+.hero{padding:44px 0 24px;text-align:center}
+.pill{display:inline-flex;gap:8px;align-items:center;font:600 14px var(--body);color:var(--acc);background:var(--acc-soft);padding:6px 12px;border-radius:999px}
+h1{font:800 clamp(40px,9vw,76px)/1.02 var(--display);letter-spacing:-.035em;margin:0 auto 16px;max-width:12ch;text-wrap:balance}
+h1 em{font-style:normal;background:linear-gradient(transparent 58%,#a7efc4 58%,#a7efc4 92%,transparent 92%)}
+.lead{font-size:clamp(17px,2.4vw,20px);color:var(--muted);max-width:34ch;margin:0 auto 28px;text-wrap:pretty}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.note{font-size:14px;color:var(--muted);margin-top:14px}
+.phones{display:flex;justify-content:center;gap:clamp(10px,3vw,28px);margin:44px auto 0;padding-bottom:8px}
+.phone{width:clamp(150px,26vw,250px);aspect-ratio:9/16;border-radius:clamp(22px,4vw,36px);padding:clamp(5px,1vw,9px);background:#111;box-shadow:0 30px 60px -20px rgba(20,20,18,.35);flex:none}
+.phone video,.phone img{display:block;width:100%;height:100%;object-fit:cover;border-radius:clamp(17px,3.2vw,28px);background:#ddd}
+.phone.side{translate:0 36px;opacity:.95}
+@media (max-width:560px){.phone.side{display:none}.phone{width:min(68vw,280px)}}
+section{padding:72px 0}
+h2{font:800 clamp(30px,5.4vw,48px)/1.06 var(--display);letter-spacing:-.03em;margin:0 0 12px;text-wrap:balance}
+.kicker{font:600 14px var(--body);color:var(--acc);text-transform:uppercase;letter-spacing:.08em;margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 28px;max-width:46ch}
+.feat{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,64px);align-items:center}
+.feat.flip .txt{order:2}
+@media (max-width:720px){.feat{grid-template-columns:1fr}.feat.flip .txt{order:0}}
+.feat .media{display:flex;justify-content:center}
+ul.ticks{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+ul.ticks li{display:flex;gap:10px;align-items:flex-start}
+ul.ticks li::before{content:"";flex:none;width:22px;height:22px;margin-top:2px;border-radius:50%;background:var(--acc-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2315803d' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/14px no-repeat}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media (max-width:720px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
+.card h3{font:700 19px var(--display);margin:12px 0 4px}
+.card p{margin:0;color:var(--muted);font-size:15px}
+.ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--acc-soft);color:var(--acc)}
+.tpls{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 20px 16px;margin:0 -20px;scrollbar-width:none;overscroll-behavior-x:contain}
+.tpls::-webkit-scrollbar{display:none}
+.tpls figure{margin:0;flex:none;width:150px;scroll-snap-align:start}
+.tpls img{display:block;width:150px;height:267px;object-fit:cover;border-radius:16px;border:1px solid var(--line);background:#e9e6df}
+.tpls figcaption{font:600 14px var(--body);margin-top:8px}
+.band{background:var(--fg);color:#fff;border-radius:32px;padding:clamp(36px,7vw,72px) clamp(22px,5vw,64px);text-align:center}
+.band h2{color:#fff}
+.band p{color:#bdb8ae;margin:0 auto 26px;max-width:40ch}
+.band .btn.pri{background:#34d27b;border-color:#34d27b;color:#03140a}
+footer{padding:36px 0 calc(36px + env(safe-area-inset-bottom));color:var(--muted);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+footer nav a{padding:6px 8px;text-decoration:none}
+.reveal{opacity:0;translate:0 16px;transition:opacity .5s cubic-bezier(.23,1,.32,1),translate .5s cubic-bezier(.23,1,.32,1)}
+.reveal.in{opacity:1;translate:0 0}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;translate:none;transition:none}.btn{transition:none}.btn:active{scale:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="Umacut home"><img src="/icons/icon-192.png" width="34" height="34" alt="">Umacut</a>
+    <nav aria-label="Main">
+      <a class="btn sm" href="/?app=1">Open&nbsp;app</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap hero" id="top">
+    <h1>Make videos people <em>watch</em> to the end</h1>
+    <p class="lead">Record with your script on screen, add captions in one tap, and turn ideas into motion videos, charts and chat stories.</p>
+    <div class="cta">
+      <a class="btn pri" href="https://apps.apple.com/app/umacut/id6840595849">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8s2.3-1.3 3.1-2.5c1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.8 5c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg>
+        Download on the App&nbsp;Store</a>
+      <a class="btn" href="/?app=1">Open in browser</a>
+    </div>
+    <p class="note">No sign-up needed to start.</p>
+    <div class="phones" aria-hidden="true">
+      <div class="phone side"><video src="/preview/media/tele.mp4" poster="/preview/media/tele.jpg" muted playsinline loop autoplay preload="metadata"></video></div>
+      <div class="phone"><video src="/preview/media/editor.mp4" poster="/preview/media/editor.jpg" muted playsinline loop autoplay preload="metadata"></video></div>
+      <div class="phone side"><video src="/preview/media/chat.mp4" poster="/preview/media/chat.jpg" muted playsinline loop autoplay preload="metadata"></video></div>
+    </div>
+  </div>
+
+  <section>
+    <div class="wrap feat reveal">
+      <div class="txt">
+        <p class="kicker">Teleprompter camera</p>
+        <h2>Read your script while you film</h2>
+        <p class="sub">Your words scroll right under the lens, so you look at the camera, not at a notes app.</p>
+        <ul class="ticks"><li>Change the speed while you talk</li><li>Works with Bluetooth clickers</li><li>Filters and a timer built in</li></ul>
+      </div>
+      <div class="media"><div class="phone"><img src="/preview/media/tele.jpg" width="360" height="640" loading="lazy" alt="Umacut teleprompter with a script ready to record"></div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap feat flip reveal">
+      <div class="txt">
+        <p class="kicker">Video editor</p>
+        <h2>Every tool in one place</h2>
+        <p class="sub">Cut, add music and text, then let auto captions write every word for you.</p>
+        <ul class="ticks"><li>Auto captions in many styles</li><li>Transitions, looks and camera moves</li><li>Cut silences automatically</li></ul>
+      </div>
+      <div class="media"><div class="phone"><img src="/preview/media/editor.jpg" width="360" height="640" loading="lazy" alt="Umacut video editor with a timeline of clips, audio and text"></div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap reveal">
+      <p class="kicker">Motion videos</p>
+      <h2>Pick a template, swap the words</h2>
+      <p class="sub">Studio-style animated videos, ready in a minute. Add your own clip and it moves with your voice.</p>
+      <div class="tpls" role="list">
+        <figure role="listitem"><img src="/motion-thumbs/pro-cine.jpg" width="150" height="267" loading="lazy" alt=""><figcaption>Cinematic Words</figcaption></figure>
+        <figure role="listitem"><img src="/motion-thumbs/pro-neon.jpg" width="150" height="267" loading="lazy" alt=""><figcaption>Neon Launch</figcaption></figure>
+        <figure role="listitem"><img src="/motion-thumbs/pro-card.jpg" width="150" height="267" loading="lazy" alt=""><figcaption>Profile Card</figcaption></figure>
+        <figure role="listitem"><img src="/motion-thumbs/cs-glow.jpg" width="150" height="267" loading="lazy" alt=""><figcaption>Glow App Window</figcaption></figure>
+        <figure role="listitem"><img src="/motion-thumbs/fb-matchday.jpg" width="150" height="267" loading="lazy" alt=""><figcaption>Match Day Hype</figcaption></figure>
+        <figure role="listitem"><img src="/motion-thumbs/as-bold.jpg" width="150" height="267" loading="lazy" alt=""><figcaption>Bold Behind</figcaption></figure>
+        <figure role="listitem"><img src="/motion-thumbs/cs-tilt.jpg" width="150" height="267" loading="lazy" alt=""><figcaption>3D Screen Tilt</figcaption></figure>
+        <figure role="listitem"><img src="/motion-thumbs/social-pov.jpg" width="150" height="267" loading="lazy" alt=""><figcaption>POV Trend</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap reveal">
+      <p class="kicker">And more</p>
+      <h2>Posts that stop the scroll</h2>
+      <p class="sub">Over 100 templates for faceless pages, football, small businesses and storytellers.</p>
+      <div class="grid">
+        <div class="card"><div class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 5h16v11H8l-4 4z"/></svg></div><h3>Chat stories</h3><p>iMessage, WhatsApp and Instagram chats that play as a video.</p></div>
+        <div class="card"><div class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></div><h3>Charts</h3><p>Bars, donuts and rankings from your own numbers.</p></div>
+        <div class="card"><div class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/></svg></div><h3>Football</h3><p>Lineups, live tables, results and goal alerts.</p></div>
+        <div class="card"><div class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v12M8 11l4 4 4-4M5 21h14"/></svg></div><h3>Voice &amp; audio</h3><p>Voice changer, sounds and video to MP3.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="band reveal">
+        <h2>Your next video starts here</h2>
+        <p>Make your first video in minutes.</p>
+        <div class="cta"><a class="btn pri" href="https://apps.apple.com/app/umacut/id6840595849">Get Umacut for iPhone</a><a class="btn" href="/?app=1">Open in browser</a></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Umacut</span>
+    <nav aria-label="Footer"><a href="/privacy.html">Privacy</a><a href="/support.html">Support</a></nav>
+  </div>
+</footer>
+<script>
+/* Sections fade up as you reach them. Videos pause when Reduce Motion is on. */
+(function(){
+  const rm=matchMedia('(prefers-reduced-motion: reduce)');
+  if(rm.matches)document.querySelectorAll('video[autoplay]').forEach(v=>{v.removeAttribute('autoplay');v.pause()});
+  const els=document.querySelectorAll('.reveal');
+  if(!('IntersectionObserver' in window)||rm.matches){els.forEach(e=>e.classList.add('in'));return}
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -10% 0px'});
+  els.forEach(e=>io.observe(e));
+})();
+</script>
+</body>
+</html>
