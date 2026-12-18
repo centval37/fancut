@@ -11,7 +11,7 @@ const BEST=['Floating card','Profile card','Glow title','Chapter card','Tag and 
   'Slam title','Number count up','Marker sweep','Stacked words','Rise from a line','Serif accent',
   'Boom burst','Bubble letters','Speech bubble','Circle and arrow','Confetti pop','Stamp','Spinning badge','Lightning','Progress ring','Crown drop','Sound bars','Glossy smiley'];
 const bestFirst=list=>list.slice().sort((a,b)=>{const i=BEST.indexOf(a[0]),j=BEST.indexOf(b[0]);return (i<0?999:i)-(j<0?999:j)});
-window.WG_NAMES=['Widgets','Frames','Tiles and 3D','Animated icons','Kinetic titles','Stickers'];
+window.WG_NAMES=['Widgets','Frames','Tiles and 3D','Animated icons','Kinetic titles','Stickers','Placeholders'];
 const PRO_TABS=new Set(['Stickers','Frames','Kinetic titles']);const proLock=()=>window.UPro&&UPro.locked&&UPro.locked();
 function wgGroup(U,name){const g=U.groups().find(([n])=>n===name);return g?g[1]:[]}
 const WG_LIGHT=/^(dots|ba|chapter|tag|profile|swatch|fprompt|fgraph|fphys|fpose|finfo|ffolder|tserif|tmark|iarrow|imascot|ecubes|sscrib|sstamp|sbubble|fchat|fprint|fportal|fedit)$/;
