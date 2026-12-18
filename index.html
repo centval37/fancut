@@ -164,7 +164,7 @@ input[type=range]{width:100%;accent-color:var(--tally)}
 .tb-back{position:sticky;left:0;z-index:2;flex:0 0 36px;border:0;background:#1d1b19;color:#fff;border-radius:6px;margin-right:6px;display:grid;place-items:center;cursor:pointer}
 .sheet{position:absolute;left:0;right:0;bottom:0;z-index:20;background:var(--e-panel);border-top:1px solid var(--e-line);border-radius:18px 18px 0 0;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px;max-height:62%;overflow-y:auto}
 .ed.sheeton .tlwrap,.ed.sheeton .tools{display:none}
-.ed.sheeton .sheet{position:relative;flex:none;max-height:52%;border-radius:0}
+.ed.sheeton .sheet{position:relative;flex:none;max-height:52%;border-radius:0}.ed.sheeton .sheet.tall{max-height:70%}
 .ed.full .ed-top,.ed.full .tlwrap,.ed.full .tools,.ed.full .sheet{display:none}
 .pgp{position:relative;flex:none;height:min(440px,58%);display:flex;flex-direction:column;background:#161513;border-top:1px solid var(--e-line);z-index:20}
 .pgp[hidden]{display:none}
@@ -355,7 +355,7 @@ input[type=range]{width:100%;accent-color:var(--tally)}
 <script src="/listbox.js"></script>
 <script src="/motion-pieces.js"></script>
 <script src="/wgsheet.js"></script>
-<script src="/brandkit.js"></script><script src="/readalong.js"></script><script src="/bgcut.js"></script><script src="/probg.js"></script>
+<script src="/brandkit.js"></script><script src="/readalong.js"></script><script src="/bgcut.js"></script><script src="/probg.js"></script><script src="/capstyles.js"></script>
 <script src="/edfast.js"></script>
 <link rel="stylesheet" href="/ui.css">
 </head>
@@ -885,7 +885,7 @@ function afterChange(){E.t=clamp(E.t,0,total());renderTimeline();renderTools();s
 
 function showBusy(m){let b=$('busyX');if(!b){b=document.createElement('div');b.id='busyX';b.style.cssText='position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)';b.innerHTML='<div style="display:flex;flex-direction:column;align-items:center;gap:14px;color:#fff;font:600 15px system-ui"><i style="width:38px;height:38px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;animation:spinX 0.8s linear infinite"></i><span></span></div><style>@keyframes spinX{to{transform:rotate(360deg)}}</style>';document.body.appendChild(b)}b.querySelector('span').textContent=m;b.hidden=false}
 function hideBusy(){const b=$('busyX');if(b)b.hidden=true}
-window.homeAct=function(a){go('edit');setTimeout(()=>{if(a==='music')openMusic();else if(a==='capt'){if(E.items.some(i=>i.kind==='video'||i.track==='audio'))autoCaptions();else toast('Add a video first')}},350)};
+window.homeAct=function(a){go('edit');setTimeout(()=>{if(a==='music')openMusic();else if(a==='capt'){if(E.items.some(i=>i.kind==='video'||i.track==='audio'))(window.openCaptions||autoCaptions)();else toast('Add a video first')}},350)};
 let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2400)}
 
 /* ---------- Media ---------- */
@@ -935,24 +935,24 @@ async function addAudio(f,name,at){try{const m=await loadMedia(f,'audio');pushHi
 /* ---------- Auto captions (Apple speech recognition, iPhone app) ---------- */
 function capPref(){try{return JSON.parse(localStorage.getItem('uma-capst')||'{}')}catch(e){return {}}}
 function capPrefSave(it){try{localStorage.setItem('uma-capst',JSON.stringify({cap:it.cap||'none',kc:it.kc||'',emo:it.emo?1:0}))}catch(e){}}
-async function autoCaptions(){primeAudio();
+async function autoCaptions(o){o=o||{};const T=m=>{if(!o.soft)toast(m)};primeAudio();
   const web=!window.UMA_NATIVE;
   const srcs=E.items.filter(i=>(i.track==='main'&&i.kind==='video')||(i.track==='overlay'&&i.kind==='video')||i.track==='audio').filter(i=>i.fk);
-  if(!srcs.length){toast('Add a video or voiceover first');return}
+  if(!srcs.length){T('Add a video or voiceover first');return 0}
   const old=E.items.filter(i=>i.track==='text'&&i.auto);
   showBusy('Creating captions…');let made=[],errs=0;
-  let all=null;if(web){try{all=await webWordsAll(srcs,m=>showBusy(m))}catch(e){hideBusy();const m=e&&e.message;toast(m==='no_key'?'Auto captions are not set up on the website yet':m==='no_audio'?'Umacut could not hear any sound in this clip. Check the clip has sound and is not muted.':m==='too_big'?'This clip is too big to caption here. Trim it first.':'Captions could not be made. Check your internet connection and try again.');return}}
-  try{for(const it of srcs){let r;try{if(web){r=all.get(it);if(all.fails&&all.fails>=all.tot)errs++}else{const id=await natSend(it);r=await Capacitor.nativePromise('SaveMedia','transcribe',{id,lang:navigator.language||'en-US'})}}catch(e){errs++;if(e&&e.message==='no_key'){toast('Auto captions are not set up on the website yet');break}if(e&&e.message==='no_audio'){errs--;continue}if(/denied/.test(String(e&&e.message||e))){toast('Speech Recognition access needed');break}continue}
+  let all=null;if(web){try{all=await webWordsAll(srcs,m=>showBusy(m))}catch(e){hideBusy();const m=e&&e.message;T(m==='no_key'?'Auto captions are not set up on the website yet':m==='no_audio'?'Umacut could not hear any sound in this clip. Check the clip has sound and is not muted.':m==='too_big'?'This clip is too big to caption here. Trim it first.':'Captions could not be made. Check your internet connection and try again.');return 0}}
+  try{for(const it of srcs){let r;try{if(web){r=all.get(it);if(all.fails&&all.fails>=all.tot)errs++}else{const id=await natSend(it);r=await Capacitor.nativePromise('SaveMedia','transcribe',{id,lang:navigator.language||'en-US'})}}catch(e){errs++;if(e&&e.message==='no_key'){T('Auto captions are not set up on the website yet');break}if(e&&e.message==='no_audio'){errs--;continue}if(/denied/.test(String(e&&e.message||e))){T('Speech Recognition access needed');break}continue}
     const sp=it.speed||1,a=it.in||0,b=a+it.dur*sp;let cur=null;
     (r.words||[]).filter(w=>w.t+w.d>a&&w.t<b).forEach(w=>{const t=it.start+(w.t-a)/sp,d=w.d/sp;
       if(!cur||cur.n>=3||t-(cur.e)>0.6||t+d-cur.s>1.8||/[.?!]$/.test(cur.txt)){if(cur)made.push(cur);cur={s:t,e:t+d,txt:w.s,n:1,ws:[{t,d}]}}
       else{cur.txt+=' '+w.s;cur.e=t+d;cur.n++;cur.ws.push({t,d})}});if(cur)made.push(cur)}}
   finally{hideBusy()}
-  if(!made.length){toast(errs?'Captions could not be made. Check your internet connection and try again.':'No speech found in this video');return}
+  if(!made.length){T(errs?'Captions could not be made. Check your internet connection and try again.':'No speech found in this video');return 0}
   pushHist();E.items=E.items.filter(i=>!old.includes(i));
   const cp=capPref();made.forEach((c,i)=>{const nx=made[i+1],end=nx?Math.min(nx.s,c.e+0.5):c.e+0.4;const ci={...base(),id:uid++,track:'text',kind:'text',auto:1,text:c.txt,style:'outline',anim:'pop',size:6.5,x:.5,y:.72,start:c.s,dur:Math.max(0.3,end-c.s),srcDur:Infinity,ws:(c.ws||[]).map(x=>({t:+Math.max(0,x.t-c.s).toFixed(3),d:+x.d.toFixed(3)}))};
     if(cp.cap&&cp.cap!=='none'){ci.cap=cp.cap;if(cp.cap!=='karaoke')ci.anim='none'}if(cp.kc)ci.kc=cp.kc;if(cp.emo)ci.emo=1;E.items.push(ci)});
-  renderTimeline();renderTools();draw();scheduleSave();toast(made.length+' captions added')}
+  renderTimeline();renderTools();draw();scheduleSave();T(made.length+' captions added');return made.length}
 function addText(){pushHist();E.items.push({...base(),id:uid++,track:'text',kind:'text',text:'Your text here',style:'outline',anim:'pop',size:7,x:.5,y:.78,start:E.t,dur:3,srcDur:Infinity});if(window.UBrand)try{UBrand.style(E.items[E.items.length-1])}catch(e){}
   E.sel=E.items[E.items.length-1].id;afterChange();openTextSheet(E.items[E.items.length-1],'edit');setTimeout(()=>{const t=$('sTxt');if(t){t.focus();t.select()}},80)}
 
@@ -1029,7 +1029,9 @@ function draw(){
   if(E.read&&window.URead)try{URead.draw(g,W,H,t)}catch(e){}
   for(const it of E.items){if(it.track!=='overlay'||!activeAt(it,t))continue;const still=!E.playing&&!E.exporting&&it.id===E.sel,b=it.kind==='piece'?drawPiece(it,W,H,t,still):drawOv(it,W,H,t,still);it._box=b;
     if(b&&!E.exporting&&E.sel===it.id){const [x,y,w,h]=b;selBox(x,y,w,h);ovHandle(x+w,y+h)}}
-  for(const it of E.items){if(it.track!=='text'||!activeAt(it,t))continue;drawText(it,W,H,t)}
+  const ovc=E.read&&window.UCapX&&UCapX.over(E.read.kind);
+  for(const it of E.items){if(it.track!=='text'||!activeAt(it,t)||(ovc&&it.auto))continue;drawText(it,W,H,t)}
+  if(ovc)try{UCapX.top(g,W,H,t)}catch(e){}
   if(E.exporting&&window.UPro)UPro.mark(g,W,H);
   const tcs=`<b>${fmt2(t)}</b> / ${fmt2(total())}`;if(tcs!==lastTc){lastTc=tcs;$('tc').innerHTML=tcs}
 }
@@ -1577,7 +1579,7 @@ const tb=(id,label,icon,acc,dis)=>`<button class="tool${acc?' acc':''}" data-act
 const curMain=()=>mains().find(i=>activeAt(i,E.t))||mains()[mains().length-1];
 function renderTools(){
   const it=byId(E.sel);let h='';
-  if(!it){h=[['editc','Edit','split'],['addAu','Audio','au'],['addText','Text','text'],['wgt','Elements','wg'],['brand','Brand kit','brand'],['ratio','Aspect ratio','ratio'],['motion','Motion video','motion'],['capt','Auto captions','cc'],['read','Read-along','cc'],['cam','Camera move','cam'],['tpls','Templates','tpl'],['stk','Stickers','stk'],['pfx','Effects','fx'],['addOv','Overlay','ov'],['pflt','Filters','flt'],['padj','Adjust','adj'],['bg','Background','bg'],['voice','Voiceover','mic'],['addClip','Add clip','clip']].map(x=>tb(...x)).join('')}
+  if(!it){h=[['editc','Edit','split'],['addAu','Audio','au'],['addText','Text','text'],['wgt','Elements','wg'],['brand','Brand kit','brand'],['ratio','Aspect ratio','ratio'],['motion','Motion video','motion'],['capt','Auto captions','cc'],['cam','Camera move','cam'],['tpls','Templates','tpl'],['stk','Stickers','stk'],['pfx','Effects','fx'],['addOv','Overlay','ov'],['pflt','Filters','flt'],['padj','Adjust','adj'],['bg','Background','bg'],['voice','Voiceover','mic'],['addClip','Add clip','clip']].map(x=>tb(...x)).join('')}
   else{const can=activeAt(it,E.t)&&E.t-it.start>0.1&&it.start+it.dur-E.t>0.1,v=it.kind==='video',ms=mains();
     h=`<button class="tb-back" data-act="desel" aria-label="Back">${svg(IC.back,20)}</button>`;
     if(it.track==='main')h+=(it.mot?tb('emot','Motion parts','motion',1):'')+(it.tst?tb('etpl','Change design','tpl',1):'')+tb('split','Split','split',0,!can)+(v?tb('pspeed','Speed','speed')+tb('pvol','Volume','vol'):tb('pdur','Duration','dur'))+tb('bgrm',it.bgrm?'Background back':'Remove background','bg')+(it.bgrm?tb('bgol',it.bgol?'No sticker edge':'Sticker edge','stk'):'')+tb('del','Delete','del')+(ms.indexOf(it)>0?tb('trans','Transition','anim'):'')+tb('panim','Animations','anim')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+tb('pvq','Video quality','vq')+tb('pfx','Effects','fx')+tb('pcam','Camera move','cam')+tb('mkov','Move to overlay','ov')+tb('pcrop','Crop','crop')+tb('pmask','Mask','mask')+tb('pop','Opacity','op')+tb('dup','Duplicate','dup')+tb('rep','Replace','rep')+(v?tb('freeze','Freeze','freeze',0,!can)+tb('acut','Auto cut','split')+tb('scut','Cut silence','quiet'):'')+tb('mvL','Move left','left',0,ms[0]===it)+tb('mvR','Move right','right',0,ms[ms.length-1]===it);
@@ -1633,7 +1635,7 @@ function act(a){
   else if(a==='acut'&&it)autoCut(it);
   else if(a==='scut'&&it)silenceCut(it);
   else if(a==='addText')addText();
-  else if(a==='capt')autoCaptions();
+  else if(a==='capt')(window.openCaptions||autoCaptions)();
   else if(a==='desel'){E.sel=null;closeSheet();renderTimeline();renderTools();draw()}
   else if(a==='edit'&&it&&it.kind==='piece')openPieceSheet(it);
   else if(a==='edit')openSheet();
@@ -1875,7 +1877,7 @@ async function freezeFrame(it){
 const STK='😂 🔥 💀 😱 🤯 😍 😭 🥶 👀 👏 💯 ✅ ❌ ⚠️ ❗ ❓ 👉 👈 ⬆️ ⬇️ ❤️ ⭐ 💥 🎬 🔔 💰 📈 🚨 🏆 👑 🎯'.split(' ');
 function openStickers(tab){const sh=$('sheet'),an=tab==='anim',lock=window.UPro&&UPro.locked&&UPro.locked();
   sh.innerHTML=`<div class="hd"><b>Stickers</b><button class="done" id="shDone">Close</button></div><div class="stabs"><button type="button" data-st="emoji" aria-pressed="${!an}">Emoji</button><button type="button" data-st="anim" aria-pressed="${an}">Animated${lock?' <em class="wgpro" style="position:static">PRO</em>':''}</button></div>`+
-    (an?'<div id="mpBox"></div><p class="hint">Motion pieces are now in Elements.</p>':'<div class="pills" id="stk">'+STK.map(s=>`<button data-v="${s}" style="font-size:26px;padding:6px 10px">${s}</button>`).join('')+'</div><p class="hint">Tap one to put it on the video. Drag it where you want it, and change its size in Edit. For animated stickers, tap Animated.</p>');
+    (an?'<div id="mpBox"></div><p class="hint">Motion pieces are now in Elements, under Basics.</p>':'<div class="pills" id="stk">'+STK.map(s=>`<button data-v="${s}" style="font-size:26px;padding:6px 10px">${s}</button>`).join('')+'</div><p class="hint">Tap one to put it on the video. Drag it where you want it, and change its size in Edit. For animated stickers, tap Animated.</p>');
   sh.className='sheet';showSheet();$('shDone').onclick=closeSheet;
   sh.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>openStickers(b.dataset.st));
   if(an){if(window.wgShowGroup)wgShowGroup($('mpBox'),'Stickers',true);return}

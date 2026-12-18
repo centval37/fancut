@@ -375,7 +375,7 @@ drawWidget = function (L, o, lt) {
 const WG_TILES = [
   ['Four tiles', () => ({ kind: 'wg', wg: 'etiles', items: ['CUT', 'ZOOM', 'TEXT', 'SOUND'], c1: '#3d5cf5', c2: '#d9c93a', c3: '#d9434b', c4: '#4fbf5f', nums: 'y', gap: .3, x: .5, y: .42, size: 1, at: .1, anim: 'none', loop: 'none', label: 'Four tiles' })],
   ['Cubes and stat card', () => ({ kind: 'wg', wg: 'ecubes', text: 'TEXT', sub: 'CHARTS', tag: 'Views this month', num: '+9%', fill: '#c8664e', bg: '#fbf8f2', x: .5, y: .45, size: 1, at: .1, anim: 'none', loop: 'none', label: 'Cubes and stat card' })],
-  ['Animated phone', () => ({ kind: 'wg', wg: 'ephone', text: 'Make video', sub: 'Your video is ready', mid: 'Edited, captioned, ready to post', fill: '#34d27b', x: .5, y: .46, size: 1, at: .1, anim: 'none', loop: 'none', label: 'Animated phone' })],
+  ['Animated phone', () => ({ kind: 'wg', wg: 'ephone', text: 'Make video', sub: 'Your video is ready', mid: 'Edited, captioned, ready to post', items: ['Your title here', 'A highlighted line', 'One more line'], fill: '#34d27b', x: .5, y: .46, size: 1, at: .1, anim: 'none', loop: 'none', label: 'Animated phone' })],
   ['3D bar chart', () => ({ kind: 'wg', wg: 'ebars', items: ['Mon 30', 'Tue 55', 'Wed 42', 'Thu 80', 'Fri 100'], text: 'Weekly views', fill: '#4f7dff', x: .5, y: .5, size: 1, at: .1, anim: 'none', loop: 'none', label: '3D bar chart' })],
   ['Spinning 3D card', () => ({ kind: 'wg', wg: 'ecard3d', text: 'NEW DROP', sub: 'out now', fill: '#e0301e', color: '#ffffff', x: .5, y: .45, size: 1, at: .1, anim: 'none', loop: 'none', label: 'Spinning 3D card' })],
   ['Word ring', () => ({ kind: 'wg', wg: 'ering', text: 'EDIT • CUT • ZOOM • POST • ', fill: '#ffd23f', color: '#ffffff', x: .5, y: .45, size: 1, at: .1, anim: 'none', loop: 'none', label: 'Word ring' })]
@@ -399,7 +399,7 @@ WG_GROUPS.push(['Tiles and 3D', WG_TILES], ['Stickers', WG_STICKERS]);
 Object.assign(WG_FIELDS, {
   etiles: [['items', 'Words on the tiles (up to 4)', 'lines'], ['c1', 'Tile 1 colour', 'color'], ['c2', 'Tile 2 colour', 'color'], ['c3', 'Tile 3 colour', 'color'], ['c4', 'Tile 4 colour', 'color'], ['nums', 'Numbers under the words', 'sel', [['y', 'Show'], ['n', 'Hide']]], ['gap', 'Time between tiles', 'num', .1, 1, .05]],
   ecubes: [['text', 'Left cube word', 'line'], ['sub', 'Right cube word', 'line'], ['tag', 'Card title', 'line'], ['num', 'Big number', 'line'], ['fill', 'Main cube colour', 'color'], ['bg', 'Card colour', 'color']],
-  ephone: [['img', 'Your video or picture on the screen', 'pic'], ['text', 'Button words', 'line'], ['sub', 'Pop-up words', 'line'], ['mid', 'Words under the phone (leave empty for none)', 'line'], ['fill', 'Button colour', 'color']],
+  ephone: [['img', 'Your video or picture on the screen', 'pic'], ['text', 'Button words', 'line'], ['sub', 'Pop-up words', 'line'], ['items', 'Lines on the screen (up to 3, one per line)', 'lines'], ['mid', 'Words under the phone (leave empty for none)', 'line'], ['fill', 'Button and highlight colour', 'color'], ['color', 'Screen text colour', 'color']],
   ebars: [['text', 'Title', 'line'], ['items', 'Bars: a name then a number (up to 6)', 'lines'], ['fill', 'Bar colour', 'color']],
   ecard3d: [['text', 'Big words', 'line'], ['sub', 'Small words', 'line'], ['img', 'Picture on the back (optional)', 'pic'], ['fill', 'Card colour', 'color'], ['color', 'Text colour', 'color']],
   ering: [['text', 'Words around the ring', 'line'], ['fill', 'Centre colour', 'color'], ['color', 'Text colour', 'color']],
@@ -481,7 +481,10 @@ drawWidget = function (L, o, lt) {
     if (L.img) cover(L.img, px, py, pw, ph); else { const g = X.createLinearGradient(0, py, 0, py + ph); g.addColorStop(0, '#2c2925'); g.addColorStop(1, '#1a1816'); X.fillStyle = g; X.fillRect(px, py, pw, ph);
       X.fillStyle = 'rgba(255,255,255,.16)'; X.beginPath(); X.arc(px + pw / 2, py + ph * .42, pw * .16, 0, TAU); X.fill(); X.beginPath(); X.ellipse(px + pw / 2, py + ph * 1.02, pw * .34, ph * .34, 0, Math.PI, TAU); X.fill(); }
     X.restore();
-    for (let rw = 0; rw < 3; rw++) { X.fillStyle = rw === 1 ? acc : '#2c2925'; for (let c = 0; c < 6; c++) { const bw = pw / 6 - sw * .015; rr(px + c * pw / 6, py + ph + sh * .04 + rw * sh * .045, bw * (rw === 1 && c > 3 ? .6 : 1), sh * .03, sw * .01); X.fill(); } }
+    { const ln = (L.items === undefined ? ['Your title here', 'A highlighted line', 'One more line'] : L.items).map(String).filter(s => s.trim()).slice(0, 3);
+      const tc = L.color || '#ffffff', lq = clamp((tt - .9) / .6);
+      ln.forEach((s, i) => { const q = clamp(lq * 3 - i); if (q <= 0) return; X.save(); X.globalAlpha *= q; X.fillStyle = i === 1 ? acc : i === 2 ? 'rgba(255,255,255,.6)' : tc;
+        wgFont(i === 0 ? '800' : '600', s, sh * (i === 0 ? .04 : .033), SANS, pw); X.textAlign = 'left'; X.textBaseline = 'middle'; X.fillText(s, px + (1 - q) * 14 * P, py + ph + sh * .055 + i * sh * .05); X.restore(); }); }
     const bx = px, by = sy + sh * .8, bh = sh * .075, bs = press > 0 && press < 1 ? 1 - .07 * Math.sin(Math.PI * press) : 1;
     X.save(); X.translate(bx + pw / 2, by + bh / 2); X.scale(bs, bs); X.fillStyle = acc; rr(-pw / 2, -bh / 2, pw, bh, bh / 2); X.fill(); X.fillStyle = wgLum(acc) > .5 ? '#03140a' : '#ffffff';
     wgFont('700', String(L.text || ''), bh * .42, SANS, pw * .8); X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText(String(L.text || ''), 0, 2 * P); X.restore();
