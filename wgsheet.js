@@ -12,7 +12,7 @@ const BEST=['Floating card','Profile card','Glow title','Chapter card','Tag and 
   'Boom burst','Bubble letters','Speech bubble','Circle and arrow','Confetti pop','Stamp','Spinning badge','Lightning','Progress ring','Crown drop','Sound bars','Glossy smiley'];
 const bestFirst=list=>list.slice().sort((a,b)=>{const i=BEST.indexOf(a[0]),j=BEST.indexOf(b[0]);return (i<0?999:i)-(j<0?999:j)});
 window.WG_NAMES=['Widgets','Frames','Tiles and 3D','Animated icons','Kinetic titles','Stickers'];
-const PRO_TABS=new Set(['Stickers']);const proLock=()=>window.UPro&&UPro.locked&&UPro.locked();
+const PRO_TABS=new Set(['Stickers','Frames','Kinetic titles']);const proLock=()=>window.UPro&&UPro.locked&&UPro.locked();
 function wgGroup(U,name){const g=U.groups().find(([n])=>n===name);return g?g[1]:[]}
 const WG_LIGHT=/^(dots|ba|chapter|tag|profile|swatch|fprompt|fgraph|fphys|fpose|finfo|ffolder|tserif|tmark|iarrow|imascot|ecubes|sscrib|sstamp|sbubble|fchat|fprint|fportal|fedit)$/;
 const FULL=/^(fexp|fsplit|fchat|fprint|fportal|fedit|emag)$/;
@@ -32,7 +32,7 @@ function wgTiles(box,list,U,pro){list=bestFirst(list);if(!list.length){box.inner
     const sh=$('sheet');
     tiles.forEach(b=>{const [label,mk]=list[+b.dataset.i];let d=null;
       const stopScroll=ev=>{if(d&&d.armed)ev.preventDefault()};b.addEventListener('touchmove',stopScroll,{passive:false});
-      b.addEventListener('pointerdown',e=>{if(e.button>0)return;if(pro&&proLock()){e.preventDefault();UPro.paywall('stick');return}d={x:e.clientX,y:e.clientY,moved:false,ghost:null,id:e.pointerId,armed:e.pointerType==='mouse'};
+      b.addEventListener('pointerdown',e=>{if(e.button>0)return;if(pro&&proLock()){e.preventDefault();UPro.paywall(typeof pro==='string'?pro:'stick');return}d={x:e.clientX,y:e.clientY,moved:false,ghost:null,id:e.pointerId,armed:e.pointerType==='mouse'};
         if(!d.armed){const dd=d;d.timer=setTimeout(()=>{if(d===dd&&!dd.gone){dd.armed=true;try{b.setPointerCapture(dd.id)}catch(_){}b.style.transform='scale(.94)';if(navigator.vibrate)try{navigator.vibrate(12)}catch(_){}}},320)}else{try{b.setPointerCapture(e.pointerId)}catch(_){}}});
       b.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;if(!d.armed){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>8){d.gone=true;clearTimeout(d.timer)}return}if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>10){d.moved=true;
           const gh=document.createElement('div'),bg=b.querySelector('i').style.backgroundImage;gh.style.cssText=`position:fixed;z-index:9999;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:16px;pointer-events:none;background:#fff center/cover no-repeat ${bg||''};box-shadow:0 10px 30px rgba(0,0,0,.35);opacity:.92`;
@@ -54,5 +54,5 @@ window.openWidgets=function(tab){if(tab)wgTab=tab;if(!WGN.some(([n])=>n===wgTab)
   const [,group]=WGN.find(([n])=>n===wgTab);
   if(wgTab==='Basics'){const a=document.createElement('div'),m=document.createElement('div');box.appendChild(a);box.appendChild(m);wgShowGroup(a,group,false);
     if(typeof stickerMotion==='function'){m.innerHTML='<span class="lbl" style="margin-top:14px;display:block">Motion pieces</span><div></div>';stickerMotion(m.lastChild)}return}
-  wgShowGroup(box,group,PRO_TABS.has(wgTab))};
+  wgShowGroup(box,group,PRO_TABS.has(wgTab)?(wgTab==='Stickers'?'stick':'elem'):false)};
 })();
