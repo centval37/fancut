@@ -21,7 +21,7 @@ const WG_FIELDS = {
   pill: [['text', 'Name', 'line'], ['fill', 'Pill colour', 'color'], ['color', 'Text colour', 'color']],
   profile: [['text', 'Name', 'line'], ['sub', 'Small line', 'line'], ['items', 'List (one per line, up to 8)', 'lines'], ['img', 'Your photo', 'pic'], ['fill', 'Card colour', 'color'], ['color', 'Name colour', 'color'], ['gap', 'Time between items', 'num', .1, 1.5, .05]],
   dots: [['items', 'Items (one per line, up to 10)', 'lines'], ['color', 'Text colour', 'color'], ['fill', 'Line and dot colour', 'color'], ['gap', 'Time between items', 'num', .1, 1.5, .05]],
-  chapter: [['label', 'Small word on top', 'line'], ['num', 'Number', 'line'], ['total', 'Out of', 'line'], ['text', 'Title', 'line'], ['fill', 'Tile colour', 'color'], ['color', 'Text colour', 'color']],
+  chapter: [['label', 'Small word on top', 'line'], ['num', 'Number', 'line'], ['ofw', 'Word between the numbers', 'line'], ['total', 'Out of', 'line'], ['text', 'Title', 'line'], ['fill', 'Tile colour', 'color'], ['color', 'Text colour', 'color']],
   emoji: [['text', 'Emoji', 'line'], ['fill', 'Burst colour', 'color']],
   tag: [['text', 'Words in the tag', 'line'], ['sub', 'Words after it (one by one)', 'line'], ['fill', 'Tag colour', 'color'], ['color', 'Tag text colour', 'color']],
   glowt: [['text', 'Title', 'line'], ['sub', 'Small spaced words', 'line'], ['color', 'Glow colour', 'color']],
@@ -111,7 +111,7 @@ function drawWidget(L, o, lt) {
     const gr = X.createLinearGradient(0, -ts / 2, 0, ts / 2); gr.addColorStop(0, L.fill || '#d9674e'); gr.addColorStop(1, '#00000033'); X.fillStyle = L.fill || '#d9674e'; X.fill(); X.shadowColor = 'transparent'; X.fillStyle = gr; X.fill();
     X.fillStyle = '#ffffff'; X.font = `italic 400 ${ts * .78}px "Instrument Serif", "Playfair Display", serif`; X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText(num.slice(0, 2), 0, ts * .04); X.restore();
     const oq = clamp((tt - .45) / .3); X.save(); X.globalAlpha *= oq; X.fillStyle = tc; X.textAlign = 'left'; X.textBaseline = 'alphabetic';
-    X.font = `400 ${56 * P}px Inter, sans-serif`; X.globalAlpha *= .5; X.fillText('of', 110 * P, cy + ts * .4); X.globalAlpha /= .5;
+    X.font = `400 ${56 * P}px Inter, sans-serif`; X.globalAlpha *= .5; X.fillText(String(L.ofw == null ? 'of' : L.ofw), 110 * P, cy + ts * .4); X.globalAlpha /= .5;
     X.font = `800 ${120 * P}px "Inter Tight", Inter, sans-serif`; X.fillText(String(tot), 170 * P, cy + ts * .4); X.restore();
     const tq = clamp((tt - .6) / .35); X.save(); X.globalAlpha *= tq; X.fillStyle = tc; X.textAlign = 'center'; X.textBaseline = 'middle'; let fs = 66 * P; X.font = `600 ${fs}px Inter, sans-serif`;
     const tw = X.measureText(String(L.text || '')).width; if (tw > w) { fs *= w / tw; X.font = `600 ${fs}px Inter, sans-serif`; }
@@ -183,13 +183,13 @@ const WG_TITLES = [
 ];
 const WG_GROUPS = [['Widgets', WG_LIST], ['Frames', WG_FRAMES], ['Animated icons', WG_ICONS], ['Kinetic titles', WG_TITLES]];
 Object.assign(WG_FIELDS, {
-  fexp: [['img', 'Your talking video (bottom)', 'pic'], ['img1', 'Picture or video in the top card', 'pic'], ['text', 'Title on the card', 'line'], ['sub', 'Small word on top', 'line'], ['fill', 'Glow colour', 'color'], ['bg', 'Background', 'color']],
-  fsplit: [['img1', 'Top video or picture', 'pic'], ['img', 'Bottom video (you talking)', 'pic'], ['fill', 'Border colour', 'color'], ['bg', 'Background', 'color']],
+  fexp: [['img', 'Your talking video (bottom)', 'pic'], ['hold', 'Words shown before you add a video', 'line'], ['img1', 'Picture or video in the top card', 'pic'], ['text', 'Title on the card', 'line'], ['sub', 'Small word on top', 'line'], ['fill', 'Glow colour', 'color'], ['bg', 'Background', 'color']],
+  fsplit: [['img1', 'Top video or picture', 'pic'], ['img', 'Bottom video (you talking)', 'pic'], ['hold', 'Words shown before you add a video', 'line'], ['fill', 'Border colour', 'color'], ['bg', 'Background', 'color']],
   fprompt: [['text', 'What you asked', 'line'], ['img', 'The scene (your picture or video)', 'pic'], ['sub', 'Tag under it', 'line'], ['fill', 'Colour', 'color']],
   fgraph: [['text', 'Equation on top', 'line'], ['sub', 'Small label', 'line'], ['fill', 'Line colour', 'color']],
   fphys: [['text', 'Small label', 'line'], ['sub', 'Gravity tag', 'line'], ['fill', 'Main ball colour', 'color']],
   fpose: [['text', 'Small label', 'line'], ['fill', 'Body colour', 'color']],
-  finfo: [['text', 'Big title', 'line'], ['sub', 'Small line', 'line'], ['items', 'Point to highlight', 'lines'], ['tag', 'Tag on the corner', 'line'], ['img', 'Small picture (optional)', 'pic'], ['fill', 'Colour', 'color']],
+  finfo: [['text', 'Big title', 'line'], ['sub', 'Small line', 'line'], ['items', 'Points to highlight (up to 4)', 'lines'], ['tag', 'Tag on the corner', 'line'], ['img', 'Small picture (optional)', 'pic'], ['fill', 'Colour', 'color']],
   ffolder: [['label', 'Small word on top', 'line'], ['text', 'Title', 'line'], ['items', 'Checklist (one per line, up to 5)', 'lines'], ['img', 'Picture on the folder (optional)', 'pic'], ['fill', 'Colour', 'color'], ['gap', 'Time between items', 'num', .2, 1.5, .05]],
   imascot: [['fill', 'Body colour', 'color']],
   ibulb: [['fill', 'Light colour', 'color']], ifire: [['fill', 'Flame colour', 'color']], iheart: [['fill', 'Heart colour', 'color']], icheck: [['fill', 'Circle colour', 'color']],
@@ -223,7 +223,7 @@ drawWidget = function (L, o, lt) {
     const bw = W * .9, bh = H * (k === 'fsplit' ? .44 : .38), by = H / 2 - bh - H * .06, q = clamp(tt / .5), e = E.out(q);
     // your talking video in a rounded frame with a soft glow border
     X.save(); X.translate(0, (1 - e) * H * .2); X.shadowColor = A; X.shadowBlur = 50 * P; rr(-bw / 2, by, bw, bh, 34 * P); X.fillStyle = '#ffffff'; X.fill(); X.shadowColor = 'transparent';
-    X.lineWidth = 8 * P; X.strokeStyle = A; X.stroke(); X.save(); rr(-bw / 2, by, bw, bh, 34 * P); X.clip(); if (L.img) cover(L.img, -bw / 2, by, bw, bh); else { X.fillStyle = '#c9c3bb'; X.fillRect(-bw / 2, by, bw, bh); X.fillStyle = '#8f877d'; X.font = `600 ${40 * P}px Inter, sans-serif`; X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText('Your video here', 0, by + bh / 2); } X.restore(); X.restore();
+    X.lineWidth = 8 * P; X.strokeStyle = A; X.stroke(); X.save(); rr(-bw / 2, by, bw, bh, 34 * P); X.clip(); if (L.img) cover(L.img, -bw / 2, by, bw, bh); else { X.fillStyle = '#c9c3bb'; X.fillRect(-bw / 2, by, bw, bh); X.fillStyle = '#8f877d'; X.font = `600 ${40 * P}px Inter, sans-serif`; X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText(String(L.hold == null ? 'Your video here' : L.hold), 0, by + bh / 2); } X.restore(); X.restore();
     const tq = clamp((tt - .2) / .5), te = E.back(tq), ch = H * (k === 'fsplit' ? .4 : .34), cw = W * .9, cy = -H / 2 + H * .07;
     X.save(); X.globalAlpha *= clamp(tq * 2); X.translate(0, cy + ch / 2); X.scale(.85 + .15 * te, .85 + .15 * te); X.translate(0, -ch / 2);
     wgCard(-cw / 2, 0, cw, ch, 30 * P, '#ffffff'); X.lineWidth = 3 * P; X.strokeStyle = A + '88'; rr(-cw / 2, 0, cw, ch, 30 * P); X.stroke();
@@ -278,14 +278,14 @@ drawWidget = function (L, o, lt) {
     X.restore(); return { hw: w / 2, hh: h / 2 };
   }
   if (k === 'finfo') {
-    const w = 800 * P, h = 420 * P, q = clamp(tt / .4), e = E.back(q); X.save(); X.globalAlpha *= clamp(q * 3); X.scale(.85 + .15 * e, .85 + .15 * e);
+    const w = 800 * P, h = 360 * P + Math.min(4, (L.items || []).length) * 56 * P, q = clamp(tt / .4), e = E.back(q); X.save(); X.globalAlpha *= clamp(q * 3); X.scale(.85 + .15 * e, .85 + .15 * e);
     wgCard(-w / 2, -h / 2, w, h, 22 * P, '#ffffff'); X.lineWidth = 3 * P; X.strokeStyle = A; rr(-w / 2, -h / 2, w, h, 22 * P); X.stroke();
     if (L.tag) { X.save(); X.font = `700 ${22 * P}px Inter, sans-serif`; const tw = X.measureText(L.tag).width + 30 * P; rr(w / 2 - tw - 24 * P, -h / 2 + 22 * P, tw, 40 * P, 8 * P); X.fillStyle = A; X.fill(); X.fillStyle = '#fff'; X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText(L.tag, w / 2 - tw / 2 - 24 * P, -h / 2 + 43 * P); X.restore(); }
     let lx = -w / 2 + 40 * P; if (L.img) { X.save(); rr(lx, -h / 2 + 80 * P, 120 * P, 120 * P, 20 * P); X.clip(); cover(L.img, lx, -h / 2 + 80 * P, 120 * P, 120 * P); X.restore(); lx += 150 * P; }
     const tq = clamp((tt - .2) / .4); X.save(); X.globalAlpha *= tq; X.fillStyle = '#1d1b19'; X.textAlign = 'left'; X.textBaseline = 'alphabetic'; wgFont('italic 400', String(L.text || ''), 120 * P, SERIF, w / 2 - lx + w / 2 - 60 * P); X.fillText(String(L.text || ''), lx, -h / 2 + 190 * P);
     X.font = `500 ${28 * P}px "JetBrains Mono", ui-monospace, monospace`; X.fillStyle = '#6b655e'; X.fillText(String(L.sub || ''), lx, -h / 2 + 245 * P); X.restore();
-    const it = (L.items || [])[0]; if (it) { const iq = clamp((tt - .7) / .8), y = h / 2 - 80 * P; X.save(); X.fillStyle = A; X.beginPath(); X.arc(-w / 2 + 60 * P, y, 20 * P, 0, 7); X.fill(); X.fillStyle = '#fff'; X.font = `700 ${22 * P}px Inter, sans-serif`; X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText('1', -w / 2 + 60 * P, y + 1 * P);
-      X.font = `600 ${34 * P}px Inter, sans-serif`; X.textAlign = 'left'; const tw = X.measureText(it).width; X.fillStyle = A + '33'; X.fillRect(-w / 2 + 100 * P, y - 22 * P, tw * iq, 44 * P); X.fillStyle = '#1d1b19'; X.fillText(it, -w / 2 + 100 * P, y + 2 * P); X.restore(); }
+    const its = (L.items || []).slice(0, 4), ih = 56 * P, h2 = its.length * ih; its.forEach((it, n) => { const iq = clamp((tt - .7 - n * .45) / .8), y = h / 2 - 50 * P - (its.length - 1 - n) * ih; X.save(); X.fillStyle = A; X.beginPath(); X.arc(-w / 2 + 60 * P, y, 20 * P, 0, 7); X.fill(); X.fillStyle = '#fff'; X.font = `700 ${22 * P}px Inter, sans-serif`; X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText(String(n + 1), -w / 2 + 60 * P, y + 1 * P);
+      X.font = `600 ${34 * P}px Inter, sans-serif`; X.textAlign = 'left'; const tw = X.measureText(it).width; X.fillStyle = A + '33'; X.fillRect(-w / 2 + 100 * P, y - 22 * P, tw * iq, 44 * P); X.fillStyle = '#1d1b19'; X.fillText(it, -w / 2 + 100 * P, y + 2 * P); X.restore(); });
     X.restore(); return { hw: w / 2, hh: h / 2 };
   }
   if (k === 'ffolder') {
