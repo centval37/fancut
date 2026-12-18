@@ -428,7 +428,7 @@ const AQ={
   "vec3 lv(vec3 c){return pow(clamp((c-u_lo)/max(u_hi-u_lo,vec3(0.05)),0.0,1.0),vec3(u_gam));}"+
   "vec3 tone(vec3 c,vec3 bl){vec3 t=lv(c);float yb=lum(lv(bl));"+
    /* local tone: lift shadows (faces in shade, dark rooms) and hold back bright skies, judged on the blurred picture so detail keeps its contrast */
-   "t=clamp(t*(1.0+0.38*pow(1.0-smoothstep(0.04,0.54,yb),1.6)-0.12*smoothstep(0.72,1.0,yb)),0.0,1.0);"+
+   "float lf=0.38*pow(1.0-smoothstep(0.04,0.54,yb),1.6)-0.12*smoothstep(0.72,1.0,yb);t=clamp(t+lf*(vec3(lum(t))*0.6+t*0.4),0.0,1.0);"+
    "float y=lum(t);float mx=max(t.r,max(t.g,t.b)),mn=min(t.r,min(t.g,t.b));float sat=mx-mn;"+
    "float skin=smoothstep(0.02,0.08,t.r-t.g)*smoothstep(0.0,0.05,t.g-t.b)*(1.0-smoothstep(0.25,0.4,sat));"+
    "t=mix(vec3(y),t,1.0+u_vib*(1.0-sat)*(1.0-skin*0.85));"+
