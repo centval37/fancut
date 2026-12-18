@@ -251,7 +251,8 @@ input[type=range]{width:100%;accent-color:var(--tally)}
 .sheet input[type=text]{width:100%;border:1px solid var(--e-line);background:#121110;color:var(--e-fg);border-radius:12px;padding:12px 14px;font:16px var(--body)}
 .sheet input[type=range]{accent-color:var(--e-acc)}
 .stabs{display:flex;gap:6px;margin:0 0 12px}.stabs button{flex:1;border:1px solid var(--e-line);background:#121110;color:var(--e-fg);font:600 14px var(--body);padding:10px;border-radius:12px;cursor:pointer}.stabs button[aria-pressed="true"]{border-color:var(--e-acc);color:var(--e-acc)}
-.bkit{background:#ffffff0d;border:1px solid #ffffff1a;border-radius:16px;padding:12px;margin:10px 0}.bkhd{display:flex;align-items:center;gap:10px;margin-bottom:6px}.bkhd img{width:40px;height:40px;border-radius:10px;object-fit:contain;background:#fff}.bkhd small{opacity:.6;margin-left:auto}.bksw{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}.bksw button{width:40px;height:40px;border-radius:12px;border:2px solid #ffffff33}
+.bkit{background:#ffffff0d;border:1px solid #ffffff1a;border-radius:16px;padding:12px;margin:10px 0}.bkhd{display:flex;align-items:center;gap:10px;margin-bottom:6px}.bkhd img{width:40px;height:40px;border-radius:10px;object-fit:contain;background:#fff}.bkhd small{opacity:.6;margin-left:auto}.bksw{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}.swl{display:flex;flex-direction:column;gap:8px;margin:4px 0 8px}.swr{display:flex;align-items:center;gap:8px}.swr input[type=text]{flex:1;min-width:0}.swc{width:42px;height:42px;border-radius:50%;flex:none;overflow:hidden;border:2px solid #ffffff33;display:block}.swc input{opacity:0;width:100%;height:100%;border:0;padding:0}.swx{width:36px;height:36px;border-radius:50%;flex:none}.swadd{width:100%;margin-bottom:8px}
+.bksw button,.bksw label{width:40px;height:40px;border-radius:12px;border:2px solid #ffffff33;display:block;overflow:hidden}.bksw label{border-radius:50%;width:46px;height:46px}
 .mpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:6px 0 14px}
 .mpc{display:flex;flex-direction:column;align-items:center;gap:6px;border:1px solid var(--e-line);background:#121110;color:var(--e-fg);border-radius:12px;padding:8px 6px;cursor:pointer;font:500 12px/1.25 var(--body);text-align:center}
 .mpc i{display:block;width:64px;height:64px;border-radius:10px;background:#1b1530 center/contain no-repeat}
@@ -950,7 +951,7 @@ async function autoCaptions(){primeAudio();
   const cp=capPref();made.forEach((c,i)=>{const nx=made[i+1],end=nx?Math.min(nx.s,c.e+0.5):c.e+0.4;const ci={...base(),id:uid++,track:'text',kind:'text',auto:1,text:c.txt,style:'outline',anim:'pop',size:6.5,x:.5,y:.72,start:c.s,dur:Math.max(0.3,end-c.s),srcDur:Infinity,ws:(c.ws||[]).map(x=>({t:+Math.max(0,x.t-c.s).toFixed(3),d:+x.d.toFixed(3)}))};
     if(cp.cap&&cp.cap!=='none'){ci.cap=cp.cap;if(cp.cap!=='karaoke')ci.anim='none'}if(cp.kc)ci.kc=cp.kc;if(cp.emo)ci.emo=1;E.items.push(ci)});
   renderTimeline();renderTools();draw();scheduleSave();toast(made.length+' captions added')}
-function addText(){pushHist();E.items.push({...base(),id:uid++,track:'text',kind:'text',text:'Your text here',style:'outline',anim:'pop',size:7,x:.5,y:.78,start:E.t,dur:3,srcDur:Infinity});
+function addText(){pushHist();E.items.push({...base(),id:uid++,track:'text',kind:'text',text:'Your text here',style:'outline',anim:'pop',size:7,x:.5,y:.78,start:E.t,dur:3,srcDur:Infinity});if(window.UBrand)try{UBrand.style(E.items[E.items.length-1])}catch(e){}
   E.sel=E.items[E.items.length-1].id;afterChange();openTextSheet(E.items[E.items.length-1],'edit');setTimeout(()=>{const t=$('sTxt');if(t){t.focus();t.select()}},80)}
 
 $('fMain').onchange=e=>{addMainFiles(e.target.files);e.target.value=''};
@@ -1185,6 +1186,8 @@ cv.addEventListener('pointerdown',e=>{
     if(Math.hypot(px-(x+w),py-(y+h/2))<26*pvK()){e.preventDefault();if(E.playing)pause();pushHist();pvDrag={it:sel,mode:'bw',sx:px,obw:sel.bw||84,moved:false};return}}
   if(sel&&sel.track==='overlay'&&sel._box&&activeAt(sel,E.t)){const [x,y,w,h]=sel._box;
     if(Math.hypot(px-(x+w),py-(y+h))<30*pvK()){e.preventDefault();if(E.playing)pause();pushHist();const cx=sel.x*cv.width,cy=sel.y*cv.height;pvDrag={it:sel,mode:'sc',cx,cy,d0:Math.max(8,Math.hypot(px-cx,py-cy)),os:sel.scale,moved:false};return}}
+  if(window.__pathArm&&sel&&sel.id===window.__pathArm&&(sel.track==='text'||sel.track==='overlay')){window.__pathArm=0;e.preventDefault();if(E.playing)pause();if(!activeAt(sel,E.t))E.t=sel.start+0.01;
+    pushHist();pvDrag={it:sel,mode:'move',sx:px,sy:py,ox:sel.x,oy:sel.y,moved:false,fx:px/cv.width,fy:py/cv.height};E.t=sel.start+0.01;pathStart(pvDrag);draw();return}
   let hit=pvHit(px,py),mode='move';
   if(!hit){const m=mains().find(i=>activeAt(i,E.t));if(!m){pvPts.delete(e.pointerId);return}hit=m;mode='main'}
   e.preventDefault();if(E.playing)pause();
@@ -1192,6 +1195,25 @@ cv.addEventListener('pointerdown',e=>{
   pushHist();pvDrag={it:hit,mode,sx:px,sy:py,ox:hit.x,oy:hit.y,opx:hit.px||0,opy:hit.py||0,moved:false};
   if(mode==='move'){const d=pvDrag;d.fx=px/cv.width;d.fy=py/cv.height;d.hold=setTimeout(()=>{if(pvDrag===d&&!d.moved&&!d.pinch&&pvPts.size===1)pathStart(d)},450)}
   draw()});
+/* Move path: pick a ready path (one tap), or draw your own: tap Draw, then drag the item on the video */
+const PATHS=[['lr','Left to right',t=>[-.42+.84*t,0]],['rl','Right to left',t=>[.42-.84*t,0]],['up','Rise up',t=>[0,.34-.68*t]],['down','Drop down',t=>[0,-.34+.68*t]],
+  ['circle','Circle',t=>[.2*Math.sin(2*Math.PI*t),.13*(Math.cos(2*Math.PI*t)-1)]],['eight','Figure 8',t=>[.2*Math.sin(2*Math.PI*t),.1*Math.sin(4*Math.PI*t)]],
+  ['wave','Wave',t=>[-.32+.64*t,.08*Math.sin(4*Math.PI*t)]],['zig','Zig-zag',t=>{const k=(t*4)%1,z=(Math.floor(t*4)%2?1-k:k);return [-.32+.64*t,.1*(z*2-1)]}],
+  ['bounce','Bounce',t=>[-.3+.6*t,-.24*Math.abs(Math.sin(3*Math.PI*t))*(1-t*.5)]],['float','Float',t=>[.035*Math.sin(2*Math.PI*t),.045*Math.sin(4*Math.PI*t)]],
+  ['diag','Corner to corner',t=>[-.3+.6*t,.3-.6*t]],['spiral','Spiral in',t=>{const r=.24*(1-t),a=t*Math.PI*5;return [r*Math.cos(a),r*Math.sin(a)]}]];
+const PATH_SVG=f=>{let d='';for(let i=0;i<=24;i++){const [x,y]=f(i/24);d+=(i?'L':'M')+(30+x*55).toFixed(1)+' '+(22+y*55).toFixed(1)}const [ex,ey]=f(1);return `<svg viewBox="0 0 60 44" width="60" height="44"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="${(30+ex*55).toFixed(1)}" cy="${(22+ey*55).toFixed(1)}" r="3.4" fill="currentColor"/></svg>`};
+function openPathSheet(it){pause();const sh=$('sheet');
+  sh.className='sheet';sh.innerHTML=`<div class="hd"><b>Move path</b><button class="done" id="shDone">Done</button></div><div class="mpsheet">
+    <p class="hint">Tap a path and it moves along it while it is on screen.</p>
+    <div class="mpgrid">${PATHS.map(([k,n,f])=>`<button type="button" class="mpc" data-pp="${k}" aria-pressed="${it.pathKind===k}"><i style="display:flex;align-items:center;justify-content:center;color:var(--e-acc,#2bd96b)">${PATH_SVG(f)}</i><span>${n}</span></button>`).join('')}</div>
+    <div class="row2" style="gap:8px;margin-top:10px"><button type="button" class="pri" id="ppDraw" style="flex:1">Draw my own path</button>${it.path?'<button type="button" id="ppOff">Remove path</button>':''}</div>
+    <p class="hint">Draw my own: tap it, then drag the item on the video with one finger. The video plays while you drag and the item follows. Let go to stop.</p></div>`;
+  showSheet();$('shDone').onclick=closeSheet;
+  sh.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>{const P=PATHS.find(p=>p[0]===b.dataset.pp);if(!P)return;pushHist();const n=48,D=Math.max(.5,it.dur);
+    it.path=[];for(let i=0;i<=n;i++){const [dx,dy]=P[2](i/n);it.path.push({t:+(D*i/n).toFixed(3),dx:+dx.toFixed(4),dy:+dy.toFixed(4)})}it.pathKind=P[0];
+    sh.querySelectorAll('[data-pp]').forEach(x=>x.setAttribute('aria-pressed',x===b));E.t=it.start+0.01;afterChange();play();toast(P[1]+' path added')});
+  $('ppDraw').onclick=()=>{window.__pathArm=it.id;E.sel=it.id;E.t=Math.min(it.start+0.01,total());closeSheet();renderTimeline();renderTools();draw();toast('Now drag it on the video. Let go to stop.',4000)};
+  if($('ppOff'))$('ppOff').onclick=()=>{pushHist();it.path=null;delete it.pathKind;afterChange();closeSheet();toast('Path removed')}}
 /* Hold an item for a moment, then drag: the video plays and the item follows your finger until you let go */
 function pathStart(d){const it=d.it;d.mode='path';d.moved=true;d.rec=[];d.last=-1;it.path=null;it.x=d.fx;it.y=d.fy;
   if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}
@@ -1201,7 +1223,7 @@ function pathLoop(){const d=pvDrag;if(!d||d.mode!=='path')return;const it=d.it,t
   const lt=E.t-it.start;it.x=d.fx;it.y=d.fy;
   if(lt>=0&&lt-d.last>=0.03){d.rec.push({t:+lt.toFixed(3),x:d.fx,y:d.fy});d.last=lt}
   requestAnimationFrame(pathLoop)}
-function pathEnd(d){const it=d.it;pause();const R=d.rec;
+function pathEnd(d){const it=d.it;pause();const R=d.rec;delete it.pathKind;
   if(R.length<3){it.path=null;toast('Hold a little longer while you drag');}
   else{const x0=R[0].x,y0=R[0].y;it.x=x0;it.y=y0;it.path=R.map(p=>({t:p.t,dx:+(p.x-x0).toFixed(4),dy:+(p.y-y0).toFixed(4)}));
     if(it.start+it.dur<it.start+R[R.length-1].t)it.dur=R[R.length-1].t;toast('Path saved. Play to see it move.')}
@@ -1555,9 +1577,9 @@ function renderTools(){
   else{const can=activeAt(it,E.t)&&E.t-it.start>0.1&&it.start+it.dur-E.t>0.1,v=it.kind==='video',ms=mains();
     h=`<button class="tb-back" data-act="desel" aria-label="Back">${svg(IC.back,20)}</button>`;
     if(it.track==='main')h+=(it.mot?tb('emot','Motion parts','motion',1):'')+(it.tst?tb('etpl','Change design','tpl',1):'')+tb('split','Split','split',0,!can)+(v?tb('pspeed','Speed','speed')+tb('pvol','Volume','vol'):tb('pdur','Duration','dur'))+tb('del','Delete','del')+(ms.indexOf(it)>0?tb('trans','Transition','anim'):'')+tb('panim','Animations','anim')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+tb('pvq','Video quality','vq')+tb('pfx','Effects','fx')+tb('pcam','Camera move','cam')+tb('mkov','Move to overlay','ov')+tb('pcrop','Crop','crop')+tb('pmask','Mask','mask')+tb('pop','Opacity','op')+tb('dup','Duplicate','dup')+tb('rep','Replace','rep')+(v?tb('freeze','Freeze','freeze',0,!can)+tb('acut','Auto cut','split')+tb('scut','Cut silence','quiet'):'')+tb('mvL','Move left','left',0,ms[0]===it)+tb('mvR','Move right','right',0,ms[ms.length-1]===it);
-    else if(it.track==='overlay'&&it.kind==='piece')h+=tb('edit','Edit','edit',1)+tb(it.path?'nopath':'pathhelp',it.path?'Remove path':'Move path','path')+tb('oanim','Animations','anim')+tb('split','Split','split',0,!can)+tb('del','Delete','del')+tb('dup','Duplicate','dup');
-    else if(it.track==='overlay')h+=(it.tst?tb('etpl','Change design','tpl',1):'')+tb('edit','Edit','edit',1)+tb(it.path?'nopath':'pathhelp',it.path?'Remove path':'Move path','path')+tb('oanim','Animations','anim')+tb('split','Split','split',0,!can)+tb('del','Delete','del')+tb('tomain','Move to main line','clip')+tb('ocrop','Crop','crop')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+(v?tb('pvol','Volume','vol'):'')+tb('dup','Duplicate','dup');
-    else if(it.track==='text')h+=tb('edit','Edit','edit',1)+tb(it.path?'nopath':'pathhelp',it.path?'Remove path':'Move path','path')+tb('del','Delete','del')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup');
+    else if(it.track==='overlay'&&it.kind==='piece')h+=tb('edit','Edit','edit',1)+tb('mpath','Move path','path')+tb('oanim','Animations','anim')+tb('split','Split','split',0,!can)+tb('del','Delete','del')+tb('dup','Duplicate','dup');
+    else if(it.track==='overlay')h+=(it.tst?tb('etpl','Change design','tpl',1):'')+tb('edit','Edit','edit',1)+tb('mpath','Move path','path')+tb('oanim','Animations','anim')+tb('split','Split','split',0,!can)+tb('del','Delete','del')+tb('tomain','Move to main line','clip')+tb('ocrop','Crop','crop')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+(v?tb('pvol','Volume','vol'):'')+tb('dup','Duplicate','dup');
+    else if(it.track==='text')h+=tb('edit','Edit','edit',1)+tb('mpath','Move path','path')+tb('del','Delete','del')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup');
     else h+=tb('pvol','Volume','vol',1)+tb('pspeed','Speed','speed')+tb('del','Delete','del')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup')}
   const tk=it?it.id+':'+it.track:'none',same=renderTools._k===tk,keep=same?$('tools').scrollLeft:0,keepY=same?$('tools').scrollTop:0;renderTools._k=tk;$('tools').innerHTML=h;$('tools').scrollLeft=keep;$('tools').scrollTop=keepY;
   $('tools').querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act))}
@@ -1594,6 +1616,7 @@ function act(a){
   else if(a==='tomain'&&it&&canMain(it)){pushHist();toMain(it,mainIndexAt(it.start+it.dur/2,it));layoutMain();E.t=it.start+0.001;afterChange();toast('Moved to the main line')}
   else if(a==='nopath'&&it){pushHist();it.path=null;afterChange();toast('Path removed')}
   else if(a==='pathhelp')toast('Hold it on the video for a moment, then drag. It moves with the video until you let go.',4500);
+  else if(a==='mpath'&&it)openPathSheet(it);
   else if(a==='ocrop'&&it&&it.kind!=='piece')openCropper(it);
   else if(a==='oanim'&&it)openPanel([['ovIn','Way in'],['ovLoop','Loop']],'ovIn',it);
   else if(a==='trans'&&it)openPanel([['animIn','Transition']],'animIn',it);

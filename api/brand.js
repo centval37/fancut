@@ -48,8 +48,13 @@ module.exports = async (req, res) => {
   if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
   const send = (code, obj) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(obj)); };
   let q = ''; try { q = new URL(req.url, 'http://x').searchParams.get('url') || ''; } catch (e) {}
-  q = q.trim(); if (!q) return send(400, { error: 'no_url' }); if (!/^https?:\/\//i.test(q)) q = 'https://' + q; if (q.length > 300) return send(400, { error: 'bad_url' });
-  let page; try { page = await get(q, 1500000, 'text/html'); } catch (e) { return send(200, { error: e.message === 'bad_url' ? 'bad_url' : 'unreachable' }); }
+  q = q.trim(); if (!q) return send(400, { error: 'no_url' }); if (q.length > 300) return send(400, { error: 'bad_url' });
+  // people can type just a name ("nike"), a site ("nike.com") or a full address
+  if (!/^https?:\/\//i.test(q)) { q = q.replace(/\s+/g, ''); const host = q.split(/[/?#]/)[0]; if (!host.includes('.')) q = host.toLowerCase().replace(/[^a-z0-9-]/g, '') + '.com' + q.slice(host.length); q = 'https://' + q; }
+  const tries = [q]; try { const u = new URL(q); if (!/^www\./i.test(u.hostname)) { u.hostname = 'www.' + u.hostname; tries.push(u.href); } } catch (e) {}
+  let page, err = 'bad_url';
+  for (const t of tries) { try { page = await get(t, 1500000, 'text/html'); break; } catch (e) { if (e.message !== 'bad_url') err = 'unreachable'; } }
+  if (!page) return send(200, { error: err });
   const html = page.buf.toString('utf8'), base = page.url;
   const attr = (tag, a) => { const m = new RegExp(a + '\\s*=\\s*("([^"]*)"|\'([^\']*)\')', 'i').exec(tag); return m ? (m[2] != null ? m[2] : m[3]) : ''; };
   const tags = (name) => html.match(new RegExp('<' + name + '\\b[^>]*>', 'gi')) || [];

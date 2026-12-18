@@ -37,7 +37,7 @@ function parse(f){if(cache.has(f))return cache.get(f);let M=I(),blur=0,id=true;c
   const r={M,blur,id};if(cache.size>200)cache.clear();cache.set(f,r);return r}
 // one shared WebGL canvas that applies the colour matrix
 let G=null;
-function gl(){if(G!==null)return G;try{const c=document.createElement('canvas'),x=c.getContext('webgl',{premultipliedAlpha:true,preserveDrawingBuffer:true,alpha:true});if(!x)return G=false;
+function gl(){if(G!==null)return G;if(/[?&]cfpoly=2/.test(location.search))return G=false;try{const c=document.createElement('canvas'),x=c.getContext('webgl',{premultipliedAlpha:true,preserveDrawingBuffer:true,alpha:true});if(!x)return G=false;
   const sh=(t,s)=>{const o=x.createShader(t);x.shaderSource(o,s);x.compileShader(o);return o},p=x.createProgram();
   x.attachShader(p,sh(x.VERTEX_SHADER,'attribute vec2 a;uniform vec4 cr;varying vec2 v;void main(){v=cr.xy+(a*.5+.5)*cr.zw;v.y=v.y;gl_Position=vec4(a.x,-a.y,0,1);}'));
   x.attachShader(p,sh(x.FRAGMENT_SHADER,'precision mediump float;varying vec2 v;uniform sampler2D t;uniform mat4 m;uniform vec4 o;void main(){vec4 c=texture2D(t,v);c=clamp(m*c+o,0.,1.);gl_FragColor=vec4(c.rgb*c.a,c.a);}'));
@@ -47,6 +47,14 @@ function gl(){if(G!==null)return G;try{const c=document.createElement('canvas'),
   x.pixelStorei(x.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
   return G={c,x,um:x.getUniformLocation(p,'m'),uo:x.getUniformLocation(p,'o'),ucr:x.getUniformLocation(p,'cr')}}catch(e){return G=false}}
 const tmp=document.createElement('canvas'),tctx=tmp.getContext('2d');
+// no WebGL: do the colour maths on the picture's pixels (smaller size, still quick enough for the preview)
+const cc=document.createElement('canvas'),cctx=cc.getContext('2d',{willReadFrequently:true});
+function cpu(src,sx,sy,sw,sh,ow,oh,M){const s=Math.min(1,640/Math.max(ow,oh)),w=Math.max(1,Math.round(ow*s)),h=Math.max(1,Math.round(oh*s));
+  if(cc.width!==w||cc.height!==h){cc.width=w;cc.height=h}else cctx.clearRect(0,0,w,h);
+  dI.call(cctx,src,sx,sy,sw,sh,0,0,w,h);const im=cctx.getImageData(0,0,w,h),d=im.data,n=d.length;
+  const a0=M[0],a1=M[1],a2=M[2],a3=M[3],a4=M[4]*255,b0=M[5],b1=M[6],b2=M[7],b3=M[8],b4=M[9]*255,c0=M[10],c1=M[11],c2=M[12],c3=M[13],c4=M[14]*255,e0=M[15],e1=M[16],e2=M[17],e3=M[18],e4=M[19]*255;
+  for(let i=0;i<n;i+=4){const r=d[i],g=d[i+1],b=d[i+2],a=d[i+3];d[i]=a0*r+a1*g+a2*b+a3*a+a4;d[i+1]=b0*r+b1*g+b2*b+b3*a+b4;d[i+2]=c0*r+c1*g+c2*b+c3*a+c4;d[i+3]=e0*r+e1*g+e2*b+e3*a+e4}
+  cctx.putImageData(im,0,0);return [cc,w,h]}
 const dims=s=>[s.videoWidth||s.naturalWidth||s.displayWidth||s.width||0,s.videoHeight||s.naturalHeight||s.displayHeight||s.height||0];
 P.drawImage=function(src,...a){const f=this.__f;if(!f||f==='none'||!src)return dI.call(this,src,...a);
   const F=parse(f);if(F.id&&!F.blur)return dI.call(this,src,...a);
@@ -61,7 +69,8 @@ P.drawImage=function(src,...a){const f=this.__f;if(!f||f==='none'||!src)return d
         x.texImage2D(x.TEXTURE_2D,0,x.RGBA,x.RGBA,x.UNSIGNED_BYTE,src);
         const M=F.M;x.uniformMatrix4fv(g.um,false,new Float32Array([M[0],M[5],M[10],M[15], M[1],M[6],M[11],M[16], M[2],M[7],M[12],M[17], M[3],M[8],M[13],M[18]]));
         x.uniform4f(g.uo,M[4],M[9],M[14],M[19]);x.uniform4f(g.ucr,sx/iw,sy/ih,sw/iw,sh/ih);x.clearColor(0,0,0,0);x.clear(x.COLOR_BUFFER_BIT);x.drawArrays(x.TRIANGLE_STRIP,0,4);
-        out=g.c;os=[0,0,ow,oh]}catch(e){out=src;os=[sx,sy,sw,sh]}}}
+        out=g.c;os=[0,0,ow,oh]}catch(e){out=src;os=[sx,sy,sw,sh]}}
+    else{try{const [c,w,h]=cpu(src,sx,sy,sw,sh,ow,oh,F.M);out=c;os=[0,0,w,h]}catch(e){out=src;os=[sx,sy,sw,sh]}}}
   if(F.blur>.3){const r=Math.max(1,F.blur*k),q=Math.max(1,r/1.6),bw=Math.max(1,Math.round(ow/q)),bh=Math.max(1,Math.round(oh/q));
     if(tmp.width!==bw||tmp.height!==bh){tmp.width=bw;tmp.height=bh}else tctx.clearRect(0,0,bw,bh);tctx.imageSmoothingEnabled=true;
     try{dI.call(tctx,out,os[0],os[1],os[2],os[3],0,0,bw,bh);out=tmp;os=[0,0,bw,bh]}catch(e){}}

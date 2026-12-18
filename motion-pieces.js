@@ -64,6 +64,8 @@ function openPieceSheet(it){const U=ENG.get();if(!U){toast('One moment, the piec
     else if(ty==='lines'||ty==='pairs')h+=`<span class="lbl">${esc(window.ULB?ULB.clean(lab):lab)}</span><textarea class="mpta" data-pf="${i}" data-list="${ty}" rows="4">${esc(Array.isArray(v)?v.join('\n'):(v==null?'':String(v)))}</textarea>`;
     else if(ty==='text')h+=`<span class="lbl">${esc(lab)}</span><textarea class="mpta" data-pf="${i}" rows="3">${esc(v==null?'':v)}</textarea>`;
     else if(ty==='pic'){const el=it._pm&&it._pm[k];h+=`<span class="lbl">${esc(lab)}</span><div class="pmrow"><i class="pmth" id="pmTh${i}">${el?'':svg(IC.media,22)}</i><button type="button" class="pmadd" data-pm="${esc(k)}">${el?'Change':'Add photo or video'}</button>${el?`<button type="button" class="pmdel" data-pmx="${esc(k)}" aria-label="Remove ${esc(lab)}">Remove</button>`:''}</div>`}
+    else if(ty==='swatches'){const L2=(Array.isArray(v)?v:[]).map(x=>{const m=String(x).match(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/i);return [String(x).replace(/#[0-9a-f]{3,6}\b/i,'').trim(),m?(m[0].length===4?'#'+m[0].slice(1).split('').map(c=>c+c).join(''):m[0]):'#e0301e']});
+      h+=`<span class="lbl">${esc(lab)}</span><div class="swl" data-sw="${i}">`+L2.map(([n,c],j)=>`<div class="swr"><label class="swc" style="background:${c}"><input type="color" value="${c}" aria-label="Colour"></label><input type="text" value="${esc(n)}" placeholder="Colour name"><button type="button" class="swx" aria-label="Remove this colour">✕</button></div>`).join('')+`</div><button type="button" class="swadd" data-swadd="${i}">+ Add a colour</button>`}
     else if(ty==='color')h+=`<div class="mpcol"><span>${esc(lab)}</span><input type="color" data-pf="${i}" value="${/^#[0-9a-f]{6}$/i.test(v||'')?v:'#ffffff'}"></div>`;
     else if(ty==='sel')h+=`<span class="lbl">${esc(lab)}</span><div class="pills" data-pfsel="${i}">`+(mn||[]).map(([ov,on])=>`<button type="button" data-v="${esc(ov)}" aria-pressed="${String(ov||'')===String(v||'')}">${esc(on)}</button>`).join('')+'</div>';
     else if(ty==='num'){const cur=v==null?(k==='to'?100:k==='glow'?1:mn):+v;h+=`<div class="ctl"><span>${esc(lab)} <b id="pfV${i}">${+cur.toFixed(2)}</b></span><input type="range" data-pf="${i}" min="${mn}" max="${mx}" step="${st}" value="${cur}"></div>`}});
@@ -77,6 +79,16 @@ function openPieceSheet(it){const U=ENG.get();if(!U){toast('One moment, the piec
   const set=(k,v)=>{once();it.ly=Object.assign({},it.ly,{[k]:v});if(k==='text'&&it.ly.kind==='gcard')it.name='Card: '+v;it._th=null;draw();scheduleSave()};
   const done=()=>{renderTimeline();scheduleSave()};
   sh.querySelectorAll('[data-pfsel]').forEach(box=>{const [k]=F[+box.dataset.pfsel];box.querySelectorAll('button').forEach(bt=>bt.onclick=()=>{set(k,bt.dataset.v||'');box.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===bt));done();E.t=it.start+.02;scrollToT(E.t);if(!E.playing)play()})});
+  // colour cards: tap a circle to pick a colour, type its name, add or remove cards
+  sh.querySelectorAll('[data-sw]').forEach(box=>{const [k]=F[+box.dataset.sw],add=sh.querySelector(`[data-swadd="${box.dataset.sw}"]`);
+    const read=()=>{const v=[...box.querySelectorAll('.swr')].map(r=>{const n=r.querySelector('input[type=text]').value.trim(),c=r.querySelector('input[type=color]').value;return (n||'Colour')+' '+c});set(k,v.length?v:[' '])};
+    const wire=r=>{const ci=r.querySelector('input[type=color]');ci.addEventListener('input',()=>{r.querySelector('.swc').style.background=ci.value;read()});ci.addEventListener('change',done);
+      r.querySelector('input[type=text]').addEventListener('input',read);r.querySelector('input[type=text]').addEventListener('change',done);
+      r.querySelector('.swx').onclick=()=>{r.remove();read();done();if(add)add.disabled=false}};
+    box.querySelectorAll('.swr').forEach(wire);
+    if(add){add.disabled=box.children.length>=8;add.onclick=()=>{if(box.children.length>=8)return;const P=['#e0301e','#2563eb','#22c55e','#ffd23f','#b07bc4','#ff8a00','#111111','#f3efe9'],c=P[box.children.length%P.length];
+      const r=document.createElement('div');r.className='swr';r.innerHTML=`<label class="swc" style="background:${c}"><input type="color" value="${c}" aria-label="Colour"></label><input type="text" value="" placeholder="Colour name"><button type="button" class="swx" aria-label="Remove this colour">✕</button>`;
+      box.appendChild(r);wire(r);read();done();add.disabled=box.children.length>=8;r.querySelector('input[type=color]').click()}}});
   sh.querySelectorAll('[data-pf]').forEach(el=>{const [k,,ty]=F[+el.dataset.pf];
     el.addEventListener('input',()=>{let v=el.value;if(ty==='lines'||ty==='pairs')v=v.split('\n').map(s=>s.trim()).filter(Boolean);else if(ty==='num'){v=+v;const o=$('pfV'+el.dataset.pf);if(o)o.textContent=+v.toFixed(2)}if((ty==='lines'||ty==='pairs')&&!v.length)v=[' '];set(k,v)});
     el.addEventListener('change',done)});

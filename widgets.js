@@ -16,7 +16,7 @@ const WG_LIST = [
   ['Before and after labels', () => ({ kind: 'wg', wg: 'ba', text: 'Before', sub: 'After', color: '#111111', x: .5, y: .15, size: 1, at: .1, anim: 'none', loop: 'none', label: 'Before and after' })]
 ];
 const WG_FIELDS = {
-  swatch: [['items', 'Colours, one per line: a name then a colour code like #e0301e', 'lines'], ['gap', 'Time between cards', 'num', .1, 1.5, .05]],
+  swatch: [['items', 'Colours (up to 8)', 'swatches'], ['gap', 'Time between cards', 'num', .1, 1.5, .05]],
   shot: [['text', 'Words at the top', 'line'], ['sub', 'Small words on the right', 'line'], ['img', 'Picture 1', 'pic'], ['img1', 'Picture 2', 'pic'], ['img2', 'Picture 3', 'pic'], ['step', 'Time on each picture', 'num', .6, 5, .1], ['fill', 'Card colour', 'color']],
   pill: [['text', 'Name', 'line'], ['fill', 'Pill colour', 'color'], ['color', 'Text colour', 'color']],
   profile: [['text', 'Name', 'line'], ['sub', 'Small line', 'line'], ['items', 'List (one per line, up to 8)', 'lines'], ['img', 'Your photo', 'pic'], ['fill', 'Card colour', 'color'], ['color', 'Name colour', 'color'], ['gap', 'Time between items', 'num', .1, 1.5, .05]],
