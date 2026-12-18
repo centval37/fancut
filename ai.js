@@ -478,4 +478,5 @@ function route(){
   if(t){cleanup=t.render($('tool'))||null;scrollTo(0,0)}else $('tool').innerHTML='';
 }
 addEventListener('hashchange',route);route();
+if(/[?&]selftest\b/.test(location.search)){const s=document.createElement('script');s.src='/ai-selftest.js?v='+Date.now();document.body.appendChild(s)}
 })();
