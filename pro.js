@@ -167,8 +167,7 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
         <tr><td>Transitions, looks, glow, face smooth</td><td>A few</td><td class="p">All</td></tr>
         <tr><td>Saved videos</td><td>Small mark</td><td class="p">No mark, best quality</td></tr>
       </tbody></table>
-      <ol class="upTl" id="upTl" hidden></ol>
-      <div class="upP" id="upP"><div class="upW">Loading prices…</div></div>
+      <div class="upP" id="upP"><div class="upW">Loading prices…</div></div><ol class="upTl" id="upTl" hidden></ol>
       <button class="upGo" id="upGo" disabled>Continue</button><div class="upMsg" id="upMsg" hidden></div>
       <p class="upF" id="upF"></p></div>`;
     document.body.appendChild(b);
