@@ -107,6 +107,9 @@ input[type=range]{width:100%;accent-color:var(--tally)}
 .ed-top .go:disabled{opacity:.4}
 .pv{flex:1;min-height:0;display:grid;place-items:center;padding:4px 12px;position:relative;overflow:hidden}
 .pv canvas{background:#000;border-radius:2px;touch-action:none;display:block}
+.edhint{position:absolute;left:10px;top:8px;z-index:7;display:flex;align-items:center;gap:5px;padding:5px 10px 5px 8px;border-radius:999px;font:600 11px/1 var(--body,system-ui);color:#fff;background:rgba(30,28,33,.82);border:1px solid rgba(255,255,255,.16);box-shadow:0 3px 10px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);pointer-events:none;opacity:0;transform:translateX(-8px);transition:opacity .25s,transform .25s}
+.edhint.on{opacity:1;transform:none}
+.edhint svg{color:#2bd96b}
 .empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none}
 .empty div{display:flex;flex-direction:column;gap:12px;align-items:center;pointer-events:auto}
 .empty button{border:0;background:var(--e-acc);color:#140a07;font:600 16px var(--body);border-radius:14px;padding:16px 24px;cursor:pointer}
@@ -937,7 +940,11 @@ function afterChange(){E.t=clamp(E.t,0,total());renderTimeline();renderTools();s
 function showBusy(m){let b=$('busyX');if(!b){b=document.createElement('div');b.id='busyX';b.style.cssText='position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)';b.innerHTML='<div style="display:flex;flex-direction:column;align-items:center;gap:14px;color:#fff;font:600 15px system-ui"><i style="width:38px;height:38px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;animation:spinX 0.8s linear infinite"></i><span></span></div><style>@keyframes spinX{to{transform:rotate(360deg)}}</style>';document.body.appendChild(b)}b.querySelector('span').textContent=m;b.hidden=false}
 function hideBusy(){const b=$('busyX');if(b)b.hidden=true}
 window.homeAct=function(a){go('edit');setTimeout(()=>{if(a==='music')openMusic();else if(a==='capt'){if(E.items.some(i=>i.kind==='video'||i.track==='audio'))(window.openCaptions||autoCaptions)();else toast('Add a video first')}},350)};
-let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2400)}
+let toastT=0,hintT=0;
+/* "Added" notes in the editor: a small "Tap To Edit" hint in the left corner instead of a big note over the video */
+function edHint(){const pv=$('pv');if(!pv)return;let h=$('edHint');if(!h){h=document.createElement('div');h.id='edHint';h.className='edhint';h.innerHTML='<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/></svg>Tap To Edit';pv.appendChild(h)}
+  h.classList.remove('on');void h.offsetWidth;h.classList.add('on');clearTimeout(hintT);hintT=setTimeout(()=>h.classList.remove('on'),2600)}
+function toast(m){if(/^(added\b|news bar added)/i.test(String(m))&&$('pv')&&$('pv').offsetParent){edHint();return}const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2400)}
 
 /* ---------- Media ---------- */
 function loadMedia(file,as,hint){return new Promise((res,rej)=>{
