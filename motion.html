@@ -2794,6 +2794,18 @@ function renderEdit() {
     textBox(sh, 'Left label', L.a, v => { L.a = v; }, 1); textBox(sh, 'Right label', L.b, v => { L.b = v; }, 1);
     sh.appendChild(el('h4', null, 'Right label colour')); sh.appendChild(colorRow(L.fill || '#ffd166', c => { L.fill = c || '#ffd166'; }));
   }
+  if (L.kind === 'wg' && typeof WG_FIELDS !== 'undefined' && WG_FIELDS[L.wg]) {
+    // an element's own words, colours, pictures and text look, the same as in the main editor
+    sh.appendChild(el('p', 'note', 'Change its words, colours and pictures. The video updates as you go.'));
+    WG_FIELDS[L.wg].forEach(([k, lab, kind, mn, mx, st]) => {
+      if (kind === 'pic') { sh.appendChild(el('h4', null, lab)); picRow(sh, L, k); return; }
+      if (kind === 'lines' || kind === 'pairs' || kind === 'swatches') { listBox(sh, kind === 'swatches' ? lab + ': a name then a colour, like Red #e0301e' : lab, L[k], ULB_MAX(lab, 8), v => { L[k] = v.length ? v : [' ']; }); return; }
+      if (kind === 'color') { sh.appendChild(el('h4', null, lab)); sh.appendChild(colorRow(L[k], c => { L[k] = c || undefined; })); return; }
+      if (kind === 'num') { sh.appendChild(rangeRow(lab, mn, mx, st, L[k] == null ? mn : +L[k], v => (+v).toFixed(2).replace(/\.?0+$/, ''), v => { L[k] = v; })); return; }
+      if (kind === 'sel') { sh.appendChild(el('h4', null, lab)); const b = el('div', 'opts'); sh.appendChild(b); pills(b, mn || [], L[k] || '', v => { L[k] = v; }); return; }
+      textBox(sh, lab, L[k] == null ? '' : String(L[k]), v => { L[k] = v; }, kind === 'line');
+    });
+  }
   if (L.kind === 'pro') {
     sh.appendChild(el('p', 'note', 'Change any words below and the video updates as you type. Each box is one text in the video.'));
     (PRO_FIELDS[L.pro] || []).forEach(([k, lab, kind]) => {
