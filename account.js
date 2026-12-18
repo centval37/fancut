@@ -39,6 +39,7 @@
 #home>h1 .upPill{order:98}
 .uaBtn.pic{box-shadow:0 0 0 2px #fff,0 2px 8px rgba(0,0,0,.25)}
 .uaBtn.in{background:linear-gradient(135deg,#0ea5e9,#6366f1)}
+.uaBtn.pic{background-color:#334155;background-size:cover;background-position:center;background-repeat:no-repeat}
 .uaBtn svg{width:18px;height:18px}
 #home>h1.uaH{display:flex;align-items:center;gap:8px}
 .uaB{position:fixed;inset:0;z-index:305;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center;animation:uaF .2s ease both}

@@ -505,10 +505,10 @@ input[type=range]{width:100%;accent-color:var(--tally)}
       .ct .gt::after{content:'';position:absolute;left:16%;right:16%;bottom:4%;height:10%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.4),rgba(255,255,255,0));pointer-events:none}
       .ct .gt svg{position:relative;width:52%;height:52%;display:block;stroke-width:2.2;filter:drop-shadow(0 1.5px 0 rgba(0,0,0,.28)) drop-shadow(0 3px 4px rgba(0,0,0,.3))}
       .ct:active .gt{transform:translateY(0);box-shadow:inset 0 2px 1px rgba(255,255,255,.6),inset 0 -4px 7px rgba(0,0,0,.3),0 1px 0 rgba(0,0,0,.4),0 3px 8px rgba(0,0,0,.3)}
-      .ct .ci{background:linear-gradient(180deg,#ffffff 0%,#eef3fc 100%);border:1px solid #fff;box-shadow:inset 0 1px 0 #fff,inset 0 -3px 0 rgba(148,163,184,.18),0 2px 0 #e3e9f5,0 4px 0 #d5ddee,0 6px 0 #c8d2e6,0 8px 0 #b9c5dd,0 9px 0 #a9b7d2,0 16px 20px rgba(37,99,235,.2);transform:translateY(-5px);transition:transform .12s,box-shadow .12s}
+      .ct .ci{background:linear-gradient(180deg,#ffffff 0%,#eef3fc 100%);border:1px solid #fff;--e1:#d5ddee;--e2:#c3cee3;--e3:#a9b7d2;box-shadow:inset 0 1px 0 #fff,inset 0 -3px 0 rgba(148,163,184,.18),0 2px 0 var(--e1),0 4px 0 var(--e1),0 6px 0 var(--e2),0 8px 0 var(--e2),0 9px 0 var(--e3),0 16px 20px rgba(37,99,235,.2);transform:translateY(-5px) rotate(var(--rot,0deg));transition:transform .12s,box-shadow .12s}
       .ct{gap:12px}
-      .ct:active .ci{transform:translateY(4px);box-shadow:inset 0 1px 0 #fff,0 1px 0 #c2cde3,0 3px 6px rgba(37,99,235,.12)}
-      .bigc{background:linear-gradient(180deg,#ffffff 0%,#edf2fc 100%);border:1px solid #fff;box-shadow:inset 0 1px 0 #fff,inset 0 -4px 0 rgba(148,163,184,.18),0 3px 0 #e3e9f5,0 6px 0 #d5ddee,0 8px 0 #c8d2e6,0 10px 0 #b9c5dd,0 11px 0 #a9b7d2,0 22px 30px rgba(37,99,235,.22);transform:translateY(-6px);transition:transform .12s,box-shadow .12s}
+      .ct:active .ci{transform:translateY(4px) rotate(var(--rot,0deg));box-shadow:inset 0 1px 0 #fff,0 1px 0 #c2cde3,0 3px 6px rgba(37,99,235,.12)}
+      .bigc{background:linear-gradient(180deg,#ffffff 0%,#edf2fc 100%);border:1px solid #fff;--e1:#d5ddee;--e2:#c3cee3;--e3:#a9b7d2;position:relative;overflow:hidden;box-shadow:inset 0 1px 0 #fff,inset 0 -4px 0 rgba(148,163,184,.18),0 3px 0 var(--e1),0 6px 0 var(--e1),0 8px 0 var(--e2),0 10px 0 var(--e2),0 11px 0 var(--e3),0 22px 30px rgba(37,99,235,.22);transform:translateY(-6px);transition:transform .12s,box-shadow .12s}
       .bigc:active{transform:translateY(4px);box-shadow:inset 0 1px 0 #fff,0 1px 0 #c2cde3,0 4px 8px rgba(37,99,235,.14)}
       @media (hover:hover){.ct:hover .gt{transform:translateY(-3px) rotate(-2deg)}}
       .ct b{font-weight:600;font-size:.78rem;line-height:1.2;text-align:center;letter-spacing:-.005em}
@@ -523,8 +523,24 @@ input[type=range]{width:100%;accent-color:var(--tally)}
         .sky i{opacity:.35}.sky i:nth-child(1){background:#2b5cff}.sky i:nth-child(2){background:#6d4dff}.sky i:nth-child(3){background:#0ea5e9}
         .bigc{background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.05));border-color:rgba(255,255,255,.1);color:#f2f5fb;box-shadow:0 10px 30px rgba(0,0,0,.3)}
         .bigc .bi2{color:#fff}
-        .ct{color:#e8ecf4}.ct .ci{background:linear-gradient(180deg,#2b3244,#1b2130);border-color:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 3px 0 #131927,0 6px 0 #0d111b,0 9px 0 #05070c,0 16px 20px rgba(0,0,0,.5)}
-        .bigc{background:linear-gradient(180deg,#2b3244,#1b2130);border-color:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 0 #131927,0 8px 0 #0d111b,0 11px 0 #05070c,0 22px 30px rgba(0,0,0,.5)}}
+        .ct{color:#e8ecf4}.ct .ci{--e1:#141a28;--e2:#0d111b;--e3:#05070c;background:linear-gradient(180deg,#2b3244,#1b2130);border-color:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 0 var(--e1),0 4px 0 var(--e1),0 6px 0 var(--e2),0 8px 0 var(--e2),0 9px 0 var(--e3),0 16px 20px rgba(0,0,0,.5)}
+        .bigc{--e1:#141a28;--e2:#0d111b;--e3:#05070c;background:linear-gradient(180deg,#2b3244,#1b2130);border-color:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 3px 0 var(--e1),0 6px 0 var(--e1),0 8px 0 var(--e2),0 10px 0 var(--e2),0 11px 0 var(--e3),0 22px 30px rgba(0,0,0,.5)}
+        .bigc::before,.bigc::after{opacity:.13!important}}
+      /* Matte off-white edges on some holders, a slight tilt and a gentle float so the home page feels alive */
+      .tools4 .ct:nth-child(1) .ci,.tools4 .ct:nth-child(9) .ci,.bigc:first-child{--e1:#eee6d6;--e2:#e0d5c0;--e3:#c9bca2}
+      .tools4 .ct:nth-child(3) .ci,.tools4 .ct:nth-child(11) .ci{--e1:#dde6d5;--e2:#cbd7c1;--e3:#b2c1a5}
+      .tools4 .ct:nth-child(6) .ci{--e1:#f1ded9;--e2:#e3c9c2;--e3:#cdafa7}
+      .tools4 .ct:nth-child(8) .ci,.bigc:nth-child(2){--e1:#e7e5e0;--e2:#d7d4cd;--e3:#bdb9b0}
+      .tools4 .ct:nth-child(2) .ci{--rot:1.4deg}.tools4 .ct:nth-child(4) .ci{--rot:-1.1deg}.tools4 .ct:nth-child(5) .ci{--rot:-1.6deg}.tools4 .ct:nth-child(7) .ci{--rot:1deg}.tools4 .ct:nth-child(10) .ci{--rot:1.3deg}.tools4 .ct:nth-child(11) .ci{--rot:-1deg}
+      .tools4 .ct .gt{animation:gtBob 5s ease-in-out infinite}
+      .tools4 .ct:nth-child(2n) .gt{animation-delay:-1.3s}.tools4 .ct:nth-child(3n) .gt{animation-delay:-2.6s;animation-duration:6s}.tools4 .ct:nth-child(5n) .gt{animation-delay:-3.7s}
+      .bigc .bi{animation:gtBob 5.5s ease-in-out infinite}.bigc:nth-child(2) .bi{animation-delay:-2s}
+      @keyframes gtBob{0%,100%{transform:translateY(-3px)}50%{transform:translateY(-7px)}}
+      .bigc::before{content:'';position:absolute;width:150px;height:150px;border-radius:50%;right:-46px;top:-58px;background:var(--deco,#d6e4ff);opacity:.55;pointer-events:none}
+      .bigc::after{content:'';position:absolute;width:70px;height:70px;border-radius:50%;left:-24px;bottom:-30px;background:var(--deco2,#efe6d4);opacity:.6;pointer-events:none}
+      .bigc:nth-child(2){--deco:#efe6d4;--deco2:#dde6d5}.bigc>*{position:relative;z-index:1}
+      .ct:active .gt,.bigc:active .bi{animation-play-state:paused}
+      @media (prefers-reduced-motion:reduce){.tools4 .ct .gt,.bigc .bi{animation:none}}
             #fcEdit .cat{margin-top:14px}
             #fcEdit .tile small{display:block;font:400 .78rem var(--body);color:var(--muted);margin-top:-6px}
     </style>
