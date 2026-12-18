@@ -126,6 +126,8 @@ input[type=range]{width:100%;accent-color:var(--tally)}
 .ruler span{position:absolute;top:5px;font:500 11px var(--mono);color:#8b847b;transform:translateX(-50%)}
 .ruler i{position:absolute;top:11px;width:2px;height:2px;border-radius:1px;background:#4a453f;margin-left:-1px}
 .trow{position:relative;margin-top:7px}
+.lanebg{position:absolute;top:0;bottom:0;border-radius:4px;background:#ffffff0d;border-left:2px solid #ffffff26;pointer-events:none}
+.tlin::before{content:'';position:absolute;top:0;bottom:0;left:var(--pad0,0);width:2px;background:#ffffff22;pointer-events:none}
 .clip{position:absolute;top:0;bottom:0;border-radius:4px;overflow:hidden;display:flex;align-items:center;padding:0 8px;font:600 11px var(--body);white-space:nowrap;color:#fff;cursor:pointer;touch-action:pan-x;user-select:none;-webkit-user-select:none}
 .clip.main{background:#2d3b48;padding:0}
 .clip.main.img{background:#3b3448}
@@ -340,6 +342,7 @@ input[type=range]{width:100%;accent-color:var(--tally)}
 @keyframes spinX{to{transform:rotate(360deg)}}
 .mediabin{position:fixed;left:-10px;top:-10px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
 </style>
+<script src="/cfilter.js"></script>
 <script src="/native.js"></script>
 <script src="/textkit.js"></script>
 <script src="/mtext.js"></script>
@@ -929,13 +932,13 @@ async function addAudio(f,name,at){try{const m=await loadMedia(f,'audio');pushHi
 /* ---------- Auto captions (Apple speech recognition, iPhone app) ---------- */
 function capPref(){try{return JSON.parse(localStorage.getItem('uma-capst')||'{}')}catch(e){return {}}}
 function capPrefSave(it){try{localStorage.setItem('uma-capst',JSON.stringify({cap:it.cap||'none',kc:it.kc||'',emo:it.emo?1:0}))}catch(e){}}
-async function autoCaptions(){
+async function autoCaptions(){primeAudio();
   const web=!window.UMA_NATIVE;
   const srcs=E.items.filter(i=>(i.track==='main'&&i.kind==='video')||(i.track==='overlay'&&i.kind==='video')||i.track==='audio').filter(i=>i.fk);
   if(!srcs.length){toast('Add a video or voiceover first');return}
   const old=E.items.filter(i=>i.track==='text'&&i.auto);
   showBusy('Creating captions…');let made=[],errs=0;
-  let all=null;if(web){try{all=await webWordsAll(srcs,m=>showBusy(m))}catch(e){hideBusy();toast(e&&e.message==='no_key'?'Auto captions are not set up on the website yet':'Captions could not be made. Check your internet connection and try again.');return}}
+  let all=null;if(web){try{all=await webWordsAll(srcs,m=>showBusy(m))}catch(e){hideBusy();const m=e&&e.message;toast(m==='no_key'?'Auto captions are not set up on the website yet':m==='no_audio'?'Umacut could not hear any sound in this clip. Check the clip has sound and is not muted.':m==='too_big'?'This clip is too big to caption here. Trim it first.':'Captions could not be made. Check your internet connection and try again.');return}}
   try{for(const it of srcs){let r;try{if(web){r=all.get(it);if(all.fails&&all.fails>=all.tot)errs++}else{const id=await natSend(it);r=await Capacitor.nativePromise('SaveMedia','transcribe',{id,lang:navigator.language||'en-US'})}}catch(e){errs++;if(e&&e.message==='no_key'){toast('Auto captions are not set up on the website yet');break}if(e&&e.message==='no_audio'){errs--;continue}if(/denied/.test(String(e&&e.message||e))){toast('Speech Recognition access needed');break}continue}
     const sp=it.speed||1,a=it.in||0,b=a+it.dur*sp;let cur=null;
     (r.words||[]).filter(w=>w.t+w.d>a&&w.t<b).forEach(w=>{const t=it.start+(w.t-a)/sp,d=w.d/sp;
@@ -1041,18 +1044,20 @@ function maskPath(kind,W,H,size,inv){const s=size/100,cx=W/2,cy=H/2,r=Math.min(W
 /* Camera move on a main clip: a zoom, pan or turn that runs across the whole clip */
 const CAMS=[['none','None'],['in','Zoom in'],['out','Zoom out'],['pl','Pan left'],['pr','Pan right'],['pu','Pan up'],['pd','Pan down'],['kb','Ken Burns'],['dolly','Dolly in'],['punch','Punch in'],['hand','Handheld'],['shake','Shake'],['rot','Rotate'],['orbit','Orbit'],['beat','Pulse']];
 const inOut=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
-function camOf(m,p,lt,W,H){const o={z:1,x:0,y:0,r:0},c=m.cam||'none';if(c==='none')return o;const a=(m.camAmt==null?50:m.camAmt)/50,e=inOut(p);
-  if(c==='in')o.z=1+.22*a*e;else if(c==='out')o.z=1+.22*a*(1-e);
-  else if(c==='pl'||c==='pr'){o.z=1+.16*a;o.x=(c==='pl'?1:-1)*(.5-e)*W*.14*a}
-  else if(c==='pu'||c==='pd'){o.z=1+.16*a;o.y=(c==='pu'?1:-1)*(.5-e)*H*.12*a}
-  else if(c==='kb'){o.z=1.04+.2*a*e;o.x=(e-.5)*W*.05*a;o.y=(.5-e)*H*.04*a}
-  else if(c==='dolly')o.z=1+.4*a*e*e*e;
-  else if(c==='punch')o.z=1+.22*a*easeOut(clamp((p-.45)/.08,0,1));
-  else if(c==='hand'){o.z=1.05+.02*a;o.x=(Math.sin(lt*1.3)+.5*Math.sin(lt*2.9+1))*W*.008*a;o.y=(Math.sin(lt*1.1+2)+.5*Math.sin(lt*3.3))*H*.006*a;o.r=Math.sin(lt*.9)*.006*a}
-  else if(c==='shake'){o.z=1.06;o.x=(Math.sin(lt*37)+Math.sin(lt*23)*.7)*W*.008*a;o.y=(Math.cos(lt*29)+Math.sin(lt*17)*.6)*H*.006*a}
-  else if(c==='rot'){o.z=1+.14*a;o.r=(e-.5)*.14*a}
-  else if(c==='orbit'){const q=p*Math.PI*2;o.z=1+.1*a;o.r=Math.sin(q)*.035*a;o.x=Math.cos(q)*W*.025*a;o.y=Math.sin(q)*H*.02*a}
-  else if(c==='beat')o.z=1+.06*a*Math.pow(Math.max(0,Math.cos(lt*Math.PI*2.2)),8);
+function camOf(m,p,lt,W,H){const o={z:1,x:0,y:0,r:0},c=m.cam||'none';if(c==='none')return o;const a=(m.camAmt==null?50:m.camAmt)/50;
+  // a move takes about 4 seconds; on a longer clip it goes there and back, so you always see it moving
+  const D=Math.min(Math.max(.5,m.dur||4),4),cyc=Math.max(0,lt)/D,leg=Math.floor(cyc),fr=cyc-leg;p=(m.dur||4)<=4.2?clamp(lt/Math.max(.01,m.dur),0,1):(c==='dolly'||c==='punch'?fr:(leg%2?1-fr:fr));const e=inOut(p);
+  if(c==='in')o.z=1+.38*a*e;else if(c==='out')o.z=1+.38*a*(1-e);
+  else if(c==='pl'||c==='pr'){o.z=1+.28*a;o.x=(c==='pl'?1:-1)*(.5-e)*W*.26*a}
+  else if(c==='pu'||c==='pd'){o.z=1+.28*a;o.y=(c==='pu'?1:-1)*(.5-e)*H*.22*a}
+  else if(c==='kb'){o.z=1.08+.3*a*e;o.x=(e-.5)*W*.12*a;o.y=(.5-e)*H*.09*a}
+  else if(c==='dolly')o.z=1+.6*a*p*p*p;
+  else if(c==='punch')o.z=1+.32*a*easeOut(clamp((p-.4)/.06,0,1));
+  else if(c==='hand'){o.z=1.08+.02*a;o.x=(Math.sin(lt*1.3)+.5*Math.sin(lt*2.9+1))*W*.018*a;o.y=(Math.sin(lt*1.1+2)+.5*Math.sin(lt*3.3))*H*.014*a;o.r=Math.sin(lt*.9)*.014*a}
+  else if(c==='shake'){o.z=1.1;o.x=(Math.sin(lt*37)+Math.sin(lt*23)*.7)*W*.018*a;o.y=(Math.cos(lt*29)+Math.sin(lt*17)*.6)*H*.014*a}
+  else if(c==='rot'){o.z=1+.22*a;o.r=(e-.5)*.3*a}
+  else if(c==='orbit'){const q=lt/4*Math.PI*2;o.z=1+.16*a;o.r=Math.sin(q)*.06*a;o.x=Math.cos(q)*W*.05*a;o.y=Math.sin(q)*H*.04*a}
+  else if(c==='beat')o.z=1+.12*a*Math.pow(Math.max(0,Math.cos(lt*Math.PI*2.2)),8);
   return o}
 function drawMain(m,t,W,H){
   const [sw0,sh0]=srcSize(m),rt=((m.rot||0)%360+360)%360,sw=rt%180?sh0:sw0,sh=rt%180?sw0:sh0,a=fadeAmt(m,t)*(m.op==null?1:m.op);if(a<=0)return;const fx=m.fx||{},A=m.adj||{},p=clamp((t-m.start)/Math.max(0.01,m.dur),0,1);
@@ -1340,7 +1345,7 @@ function ovLanes(its){const L=[],fits=(l,it)=>!(L[l]||[]).some(o=>o.start<it.sta
   let n=0;L.forEach(a=>{if(a&&a.length){a.forEach(i=>{i.ln=n;i._lane=n});n++}});return n}
 const HSV=(p,sz=18)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 function renderTimeline(){
-  fitTimeline();const tt=total(),width=padPx*2+Math.max(tt,1)*E.pxs+60;tlin.style.width=width+'px';
+  fitTimeline();const tt=total(),width=padPx*2+Math.max(tt,1)*E.pxs+60;tlin.style.width=width+'px';tlin.style.setProperty('--pad0',padPx+'px');
   let html='<div class="ruler">';const stepS=E.pxs>=60?1:E.pxs>=25?2:E.pxs>=12?5:10;
   for(let s=0;s<=Math.ceil(tt)+2;s+=stepS){const x=padPx+s*E.pxs;html+=`<span style="left:${x}px">${fmt2(s)}</span><i style="left:${x+stepS*E.pxs/2}px"></i>`}
   html+='</div>';
@@ -1374,6 +1379,8 @@ function stripHtml(it,wpx,h){const fr=it.el&&it.el._frames;if(!fr||!fr.length)re
 function row(track,lane,h,isMain){
   const its=E.items.filter(i=>i.track===track&&(isMain||i._lane===lane));
   let s=`<div class="trow" data-track="${track}"${isMain?'':` data-lane="${lane}"`} style="height:${h}px">`;
+  // every line starts at 0 with the clip, so the lines stay together; empty parts show as a dim track
+  if(!isMain)s+=`<i class="lanebg" style="left:${padPx}px;width:${Math.max(total(),1)*E.pxs}px"></i>`;
   for(const it of its){const cls={main:'main',overlay:'ov',text:'tx',audio:'au'}[track]+(it.kind==='image'&&track==='main'?' img':'')+(E.sel===it.id?' sel':'');
     const sp=(it.speed||1)!==1?` · ${+(it.speed).toFixed(2)}×`:'',wpx=Math.max(6,it.dur*E.pxs-(track==='main'?2:0));
     let inner;
@@ -1703,7 +1710,7 @@ const PANES={
       $('pReset').onclick=()=>{once();it.zm=100;it.px=0;it.py=0;it.rot=0;it.flipH=false;it.fit='fill';draw();render()}};render()},
   mask(it,b,once){const render=()=>{const m=it.mask||'none';b.innerHTML=`<div class="rrow">${Object.entries(MASKS).map(([k,l])=>rt(k,l,k==='none'?'none':'mask',m===k)).join('')}</div>`+(m!=='none'?sl('mzV','Size',20,160,it.msz||100,v=>v+'%')+`<div class="rrow">${rt('inv','Invert','contrast',!!it.minv)}</div>`:'')+`<p class="hint2">Areas outside the shape show the background colour. Change it in Background.</p>`;
       b.querySelectorAll('.rt').forEach(x=>x.onclick=()=>{once();if(x.dataset.k==='inv')it.minv=!it.minv;else it.mask=x.dataset.k;draw();render()});bindSl('mzV',v=>it.msz=v,v=>v+'%',once)};render()},
-  cam(it,b,once){const render=()=>{b.innerHTML=`<div class="rrow" style="flex-wrap:wrap;row-gap:14px">${CAMS.map(([k,l])=>rt(k,l,k==='none'?'reset':'cam',(it.cam||'none')===k)).join('')}</div>`+sl('camA','Strength',10,100,it.camAmt==null?50:it.camAmt,v=>v+'%')+`<p class="hint2">The move runs across the whole clip. It plays once so you can see it.</p>`+foot(false,true);
+  cam(it,b,once){const render=()=>{b.innerHTML=`<div class="rrow" style="flex-wrap:wrap;row-gap:14px">${CAMS.map(([k,l])=>rt(k,l,k==='none'?'reset':'cam',(it.cam||'none')===k)).join('')}</div>`+sl('camA','Strength',10,100,it.camAmt==null?50:it.camAmt,v=>v+'%')+`<p class="hint2">Each move takes about 4 seconds. On a longer clip it goes there and back, so it keeps moving.</p>`+foot(false,true);
       b.querySelectorAll('.rt').forEach(x=>x.onclick=()=>{once();it.cam=x.dataset.k;render();previewFrom(it,it.start)});
       bindSl('camA',v=>{it.camAmt=v},v=>v+'%',once);$('pAll').onclick=()=>{once();mains().forEach(m=>{m.cam=it.cam;m.camAmt=it.camAmt});draw();toast('Camera move added to all clips')}};render()},
   op(it,b,once){b.innerHTML=sl('oV','Opacity',0,100,Math.round((it.op==null?1:it.op)*100),v=>v+'%')+`<p class="hint2">Lower it to let the background colour show through.</p>`;bindSl('oV',v=>it.op=v/100,v=>v+'%',once)},
@@ -1953,16 +1960,39 @@ const natFiles={};
    Silence cut follows the idea of auto-editor (public domain): keep the loud parts,
    keep a short margin around them, drop the quiet gaps. The code here is Umacut's own. */
 const audCache=new Map();
-async function clipAudio(it){const src=it.el&&(it.el.currentSrc||it.el.src);if(!src)throw new Error('no_src');
-  if(audCache.has(src))return audCache.get(src);
-  const ab=await (await fetch(src)).arrayBuffer();if(ab.byteLength>400e6)throw new Error('too_big');
+/* Reading a clip's sound. Three ways, so it works on iPhone Safari too:
+   1) the browser decodes the whole file, 2) Mediabunny reads the sound track piece by piece (WebCodecs),
+   3) the clip plays quietly out of sight and its sound is recorded as it plays (slow but always works). */
+let capAC=null;
+function primeAudio(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!capAC||capAC.state==='closed')capAC=new AC();if(capAC.state==='suspended')capAC.resume().catch(()=>{})}catch(e){}}
+async function audViaDecode(src){const r=await fetch(src),bl=await r.blob();if(bl.size>150e6)throw new Error('too_big');const ab=await bl.arrayBuffer();
   const AC=window.AudioContext||window.webkitAudioContext,ac=new AC();
-  let buf;try{buf=await new Promise((ok,no)=>{const p=ac.decodeAudioData(ab,ok,no);if(p&&p.then)p.then(ok,no)})}catch(e){throw new Error('no_audio')}finally{try{ac.close()}catch(e){}}
+  try{return await new Promise((ok,no)=>{const p=ac.decodeAudioData(ab,ok,no);if(p&&p.then)p.then(ok,no)})}finally{try{ac.close()}catch(e){}}}
+async function audViaMB(src){const M=await import('/vendor/mediabunny.min.js'),bl=await (await fetch(src)).blob(),inp=new M.Input({source:new M.BlobSource(bl),formats:M.ALL_FORMATS});
+  const tr=await inp.getPrimaryAudioTrack();if(!tr)throw new Error('no_audio');if(!(await tr.canDecode()))throw new Error('cant');
+  const first=await tr.getFirstTimestamp(),sink=new M.AudioBufferSink(tr),parts=[];let sr=0,n=0;
+  for await(const wb of sink.buffers()){const b=wb.buffer;sr=sr||b.sampleRate;const ch=b.numberOfChannels,d=new Float32Array(b.length);for(let c=0;c<ch;c++){const x=b.getChannelData(c);for(let i=0;i<d.length;i++)d[i]+=x[i]/ch}parts.push([Math.round((wb.timestamp-first)*sr),d]);n=Math.max(n,Math.round((wb.timestamp-first)*sr)+d.length)}
+  if(!n)throw new Error('no_audio');const out=new AudioBuffer({length:n,numberOfChannels:1,sampleRate:sr}),o=out.getChannelData(0);for(const [at,d] of parts)o.set(d.subarray(0,Math.max(0,Math.min(d.length,n-at))),Math.max(0,at));return out}
+async function audViaPlay(it){const src=it.el.currentSrc||it.el.src;primeAudio();const ac=capAC;if(!ac)throw new Error('no_audio');try{await ac.resume()}catch(e){}
+  const v=document.createElement('video');v.src=src;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.crossOrigin='anonymous';
+  await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=()=>no(new Error('no_audio'));setTimeout(ok,8000)});
+  const dur=v.duration||it.srcDur||it.dur,sr=ac.sampleRate,src2=ac.createMediaElementSource(v),sp=ac.createScriptProcessor(4096,2,1),mute=ac.createGain();mute.gain.value=0;
+  const chunks=[];let got=0;sp.onaudioprocess=e=>{const ib=e.inputBuffer,n=ib.length,d=new Float32Array(n);for(let c=0;c<ib.numberOfChannels;c++){const x=ib.getChannelData(c);for(let i=0;i<n;i++)d[i]+=x[i]/ib.numberOfChannels}chunks.push([v.currentTime,d]);got+=n};
+  src2.connect(sp);sp.connect(mute);mute.connect(ac.destination);
+  await new Promise(res=>{let t0=Date.now();v.onended=res;const tick=setInterval(()=>{showBusy('Listening to your clip… '+Math.min(99,Math.round(v.currentTime/Math.max(.1,dur)*100))+'%');if(v.ended||Date.now()-t0>(dur+20)*1000){clearInterval(tick);res()}},400);v.play().catch(()=>{clearInterval(tick);res()})});
+  try{v.pause();src2.disconnect();sp.disconnect()}catch(e){}
+  if(!got)throw new Error('no_audio');const n=Math.ceil(dur*sr),out=new AudioBuffer({length:n,numberOfChannels:1,sampleRate:sr}),o=out.getChannelData(0);
+  // place each piece where the video was when it arrived (minus the piece's own length)
+  for(const [ct,d] of chunks){const at=Math.max(0,Math.round(ct*sr)-d.length);o.set(d.subarray(0,Math.max(0,Math.min(d.length,n-at))),at)}return out}
+async function clipAudio(it){const src=it.el&&(it.el.currentSrc||it.el.src);if(!src)throw new Error('no_src');
+  if(audCache.has(src))return audCache.get(src);let buf=null,last=null;
+  for(const way of [()=>audViaDecode(src),()=>audViaMB(src),()=>audViaPlay(it)]){try{buf=await way();if(buf&&buf.length)break}catch(e){last=e;buf=null}}
+  if(!buf)throw new Error(last&&last.message==='too_big'?'too_big':'no_audio');
   if(audCache.size>3)audCache.delete(audCache.keys().next().value);audCache.set(src,buf);return buf}
 function rmsFrames(buf,a,b,fr){const sr=buf.sampleRate,ch=[];for(let c=0;c<buf.numberOfChannels;c++)ch.push(buf.getChannelData(c));
   const n=Math.max(0,Math.floor((b-a)/fr)),out=new Float32Array(n),len=Math.floor(sr*fr),st=Math.max(1,len>>7);
   for(let i=0;i<n;i++){const i0=Math.floor((a+i*fr)*sr);let sum=0,k=0;for(let j=0;j<len;j+=st){const ix=i0+j;if(ix>=ch[0].length)break;let v=0;for(const d of ch)v+=d[ix];v/=ch.length;sum+=v*v;k++}out[i]=k?Math.sqrt(sum/k):0}return out}
-async function silenceCut(it){
+async function silenceCut(it){primeAudio();
   if(!it||it.kind!=='video'||it.track!=='main'||silenceCut.busy)return;silenceCut.busy=true;showBusy('Listening for quiet parts…');
   try{let buf;try{buf=await clipAudio(it)}catch(e){toast(e.message==='too_big'?'This clip is too big to scan here':'This clip has no sound to check');return}
     const sp=it.speed||1,a=it.in||0,b=Math.min(a+it.dur*sp,buf.duration),fr=.02,rm=rmsFrames(buf,a,b,fr),n=rm.length;if(n<10){toast('This clip is too short');return}
@@ -2016,9 +2046,27 @@ async function webWords(it,busy){const buf=await clipAudio(it),sp=it.speed||1,a=
     if(r.status===503)throw new Error('no_key');if(!r.ok)throw new Error('failed');
     (j.words||[]).filter(w=>/[\p{L}\p{N}]/u.test(w.w||'')).forEach(w=>words.push({s:w.w,t:c0+w.s,d:Math.max(.05,w.e-w.s)}))}
   return {words}}
+/* scene changes read with Mediabunny (works on iPhone Safari, where a hidden video gives no pictures) */
+async function sceneCutsMB(src,a,b,prog){const M=await import('/vendor/mediabunny.min.js'),bl=await (await fetch(src)).blob(),inp=new M.Input({source:new M.BlobSource(bl),formats:M.ALL_FORMATS});
+  const tr=await inp.getPrimaryVideoTrack();if(!tr||!(await tr.canDecode()))throw new Error('cant');const first=await tr.getFirstTimestamp(),step=(b-a)>180?.4:.2,times=[];for(let t=a;t<b-.05;t+=step)times.push(t);
+  const sink=new M.CanvasSink(tr,{width:32,height:32,fit:'fill',poolSize:2}),x=document.createElement('canvas').getContext('2d',{willReadFrequently:true});x.canvas.width=x.canvas.height=32;
+  const hist=c=>{x.drawImage(c,0,0,32,32);const d=x.getImageData(0,0,32,32).data,h=new Float32Array(64);let lum=0;for(let i=0;i<d.length;i+=4){h[(d[i]>>6)*16+(d[i+1]>>6)*4+(d[i+2]>>6)]++;lum+=d[i]+d[i+1]+d[i+2]}for(let i=0;i<64;i++)h[i]/=1024;h.lum=lum;return h};
+  const dif=(p,q)=>{let s=0;for(let i=0;i<64;i++)s+=Math.abs(p[i]-q[i]);return s/2};
+  const cuts=[],recent=[];let prev=null,last=a,k=0,lit=0;
+  for await(const w of sink.canvasesAtTimestamps(times.map(t=>t+first))){const tm=times[k++];if(!w)continue;const h=hist(w.canvas);if(h.lum>0)lit++;
+    if(prev){const d=dif(prev,h),avg=recent.length?recent.reduce((p,q)=>p+q,0)/recent.length:0;recent.push(d);if(recent.length>8)recent.shift();
+      if(d>Math.max(.3,avg*3)&&tm-last>=.8&&tm-a>.5&&b-tm>.5){cuts.push(tm-step/2);last=tm}}
+    prev=h;if(prog&&k%10===0)prog(k/times.length)}
+  if(!lit)throw new Error('dark');return cuts}
 async function autoCut(it){
   if(!it||it.kind!=='video'||it.track!=='main'||autoCut.busy)return;const src=it.el&&(it.el.currentSrc||it.el.src);if(!src){toast('This clip cannot be scanned');return}
-  autoCut.busy=true;const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.src=src;
+  {const sp=it.speed||1,a=it.in||0,b=a+it.dur*sp;let cuts=null;autoCut.busy=true;showBusy('Looking for scene changes…');
+    try{cuts=await sceneCutsMB(src,a,b,f=>showBusy('Looking for scene changes… '+Math.round(f*100)+'%'))}catch(e){cuts=null}finally{hideBusy();autoCut.busy=false}
+    if(cuts){if(!cuts.length){toast('No scene changes found. Auto cut splits a clip where the shot changes, like a jump to another camera or place.',4500);return}
+      pushHist();let cur=it,n=0;for(const ct of cuts){const tl=it.start+(ct-a)/sp,local=tl-cur.start;if(local<.3||cur.dur-local<.3)continue;
+        const nb={...cur,id:uid++,start:tl,dur:cur.dur-local,in:cur.in+local*sp,fi:0,tr:'none'};cur.dur=local;cur.fo=0;cur.to='none';E.items.splice(E.items.indexOf(cur)+1,0,nb);cur=nb;n++}
+      E.sel=null;afterChange();toast(n?`Cut into ${n+1} parts at each scene change`:'No scene changes found in this clip');return}}
+  autoCut.busy=true;const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.src=src;v.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none';document.body.appendChild(v);
   const wait=(ev,ms)=>new Promise(r=>{let d=false;const f=()=>{if(!d){d=true;v.removeEventListener(ev,f);r()}};v.addEventListener(ev,f);setTimeout(f,ms)});
   try{
     if(v.readyState<2){await wait('loadeddata',8000)}
@@ -2042,7 +2090,7 @@ async function autoCut(it){
       E.items.splice(E.items.indexOf(cur)+1,0,nb);cur=nb;n++}
     E.sel=null;afterChange();toast(n?`Cut into ${n+1} parts at each scene change`:'No scene changes found in this clip')
   }catch(e){toast('Auto cut could not read this clip')}
-  finally{autoCut.busy=false;v.removeAttribute('src');try{v.load()}catch(e){}}
+  finally{autoCut.busy=false;v.removeAttribute('src');try{v.load()}catch(e){}v.remove()}
 }
 const loopSecs=()=>E.items.filter(i=>i.loop&&i.loop!=='none').reduce((a,i)=>a+i.dur,0);
 function natEligible(){return mains().length>0&&!hasPieces()&&!mains().some(hasEnh)&&loopSecs()<=20&&!E.items.some(it=>it.track==='overlay'&&it.kind==='video'&&((it.loop&&it.loop!=='none')||NEW_IN.includes(it.anim||'')))&&!mains().some(it=>it.fx&&(it.fx.drift||it.fx.breathe))&&!mains().some(it=>String(it.tr||'').startsWith('g:')||(LOOKS[it.look]||{}).gl)&&E.items.every(it=>it.track==='text'||!!it.fk)&&!E.items.some(it=>it.track==='overlay'&&it.kind==='video'&&(it.cr||it.rot))}
