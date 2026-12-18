@@ -2916,7 +2916,7 @@ function addLayer(L) {
 }
 function addLists() {
   return {
-  addWg: typeof WG_LIST !== 'undefined' ? WG_LIST : [],
+  addWg: typeof WG_GROUPS !== 'undefined' ? WG_GROUPS.reduce((a, [, l]) => a.concat(l), []) : [],
   addText: [
     ['Big title', () => ({ kind: 'text', st: 'big', text: 'BIG TITLE', x: .5, y: .5, size: 1, color: '#ffffff', fill: '#d62828', at: .1, anim: 'zoom', loop: 'none', label: 'Big title' })],
     ['Elegant line', () => ({ kind: 'text', st: 'serif', text: 'your words here', x: .5, y: .5, size: 1, color: '#ffffff', at: .1, anim: 'rise', loop: 'float', label: 'Elegant line' })],
@@ -3532,7 +3532,7 @@ if (EMBED) addEventListener('message', e => {
 if (ENGINE) {
   const ec = document.createElement('canvas'), ex = ec.getContext('2d');
   const GROUPS = () => { const A = addLists(), ok = list => list.filter(([, mk]) => { try { return pieceOk(mk()); } catch (_) { return false; } });
-    return [['Widgets', ok(A.addWg || [])], ['Cards and boxes', ok(A.addBox)], ['Pictures and lists', ok(A.addPic)], ['Viral pieces', ok(A.addVir)], ['Effects', ok(A.addFx)]].filter(g => g[1].length); };
+    return [...(typeof WG_GROUPS !== 'undefined' ? WG_GROUPS.map(([n, l]) => [n, ok(l)]) : []), ['Cards and boxes', ok(A.addBox)], ['Pictures and lists', ok(A.addPic)], ['Viral pieces', ok(A.addVir)], ['Effects', ok(A.addFx)]].filter(g => g[1].length); };
   // what the editor's Edit sheet lets you change on each kind: [key, label, type]
   const FIELDS = {
     gcard: [['text', 'Words on the card', 'line'], ['color', 'Card colour', 'color'], ['glow', 'Glow', 'num', 0, 3, .1]],

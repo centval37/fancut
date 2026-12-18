@@ -65,6 +65,7 @@ function openPieceSheet(it){const U=ENG.get();if(!U){toast('One moment, the piec
     else if(ty==='text')h+=`<span class="lbl">${esc(lab)}</span><textarea class="mpta" data-pf="${i}" rows="3">${esc(v==null?'':v)}</textarea>`;
     else if(ty==='pic'){const el=it._pm&&it._pm[k];h+=`<span class="lbl">${esc(lab)}</span><div class="pmrow"><i class="pmth" id="pmTh${i}">${el?'':svg(IC.media,22)}</i><button type="button" class="pmadd" data-pm="${esc(k)}">${el?'Change':'Add photo or video'}</button>${el?`<button type="button" class="pmdel" data-pmx="${esc(k)}" aria-label="Remove ${esc(lab)}">Remove</button>`:''}</div>`}
     else if(ty==='color')h+=`<div class="mpcol"><span>${esc(lab)}</span><input type="color" data-pf="${i}" value="${/^#[0-9a-f]{6}$/i.test(v||'')?v:'#ffffff'}"></div>`;
+    else if(ty==='sel')h+=`<span class="lbl">${esc(lab)}</span><div class="pills" data-pfsel="${i}">`+(mn||[]).map(([ov,on])=>`<button type="button" data-v="${esc(ov)}" aria-pressed="${String(ov||'')===String(v||'')}">${esc(on)}</button>`).join('')+'</div>';
     else if(ty==='num'){const cur=v==null?(k==='to'?100:k==='glow'?1:mn):+v;h+=`<div class="ctl"><span>${esc(lab)} <b id="pfV${i}">${+cur.toFixed(2)}</b></span><input type="range" data-pf="${i}" min="${mn}" max="${mx}" step="${st}" value="${cur}"></div>`}});
   if(L.kind!=='fx')h+=rng('sScale','Size',10,300,Math.round(it.scale*100),Math.round(it.scale*100)+'%');
   h+=rng('sOp','See-through',10,100,Math.round((it.op==null?1:it.op)*100),Math.round((it.op==null?1:it.op)*100)+'%')+fadeHtml(it);
@@ -75,6 +76,7 @@ function openPieceSheet(it){const U=ENG.get();if(!U){toast('One moment, the piec
   // a new copy of the piece each time, so Undo can bring the old one back
   const set=(k,v)=>{once();it.ly=Object.assign({},it.ly,{[k]:v});if(k==='text'&&it.ly.kind==='gcard')it.name='Card: '+v;it._th=null;draw();scheduleSave()};
   const done=()=>{renderTimeline();scheduleSave()};
+  sh.querySelectorAll('[data-pfsel]').forEach(box=>{const [k]=F[+box.dataset.pfsel];box.querySelectorAll('button').forEach(bt=>bt.onclick=()=>{set(k,bt.dataset.v||'');box.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===bt));done();E.t=it.start+.02;scrollToT(E.t);if(!E.playing)play()})});
   sh.querySelectorAll('[data-pf]').forEach(el=>{const [k,,ty]=F[+el.dataset.pf];
     el.addEventListener('input',()=>{let v=el.value;if(ty==='lines'||ty==='pairs')v=v.split('\n').map(s=>s.trim()).filter(Boolean);else if(ty==='num'){v=+v;const o=$('pfV'+el.dataset.pf);if(o)o.textContent=+v.toFixed(2)}if((ty==='lines'||ty==='pairs')&&!v.length)v=[' '];set(k,v)});
     el.addEventListener('change',done)});
