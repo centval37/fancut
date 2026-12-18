@@ -1,0 +1,15 @@
+<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>save test</title>
+<body style="font:16px system-ui;padding:16px;background:#f3f1ec">
+<p id="o">waiting</p>
+<button id="go" style="font-size:18px;padding:12px">Export video (waits 6s)</button> <button id="go2" style="font-size:18px;padding:12px">Picture</button>
+<script>
+Object.defineProperty(navigator,'userAgent',{get:()=>'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)'});
+navigator.canShare=()=>true;
+navigator.share=async d=>{document.getElementById('o').textContent='SHARE SHEET opened with '+d.files.map(f=>f.name+' '+f.type).join(', ');};
+</script>
+<script src="/native.js"></script>
+<script>
+const run=(t,n)=>{document.getElementById('o').textContent='exporting...';setTimeout(async()=>{
+ const r=await umaDeliver(new Blob([new Uint8Array(100)],{type:t}),n);document.getElementById('o').textContent+=' | result='+r},6000)};
+document.getElementById('go').onclick=()=>run('video/mp4','a.mp4');document.getElementById('go2').onclick=()=>run('image/png','a.png');
+</script>

@@ -25,19 +25,24 @@ window.umaDeliver=async function(blobs,names,o){o=o||{};blobs=[].concat(blobs);n
   if(navigator.userActivation&&navigator.userActivation.isActive){const r=await share();if(r!=='blocked')return r}
   return new Promise(res=>{const vid=blobs.some(b=>/^video/.test(b.type||'')),what=!media?(files.length>1?'files':'file'):files.length>1?(vid?'videos':'pictures'):(vid?'video':'picture');
     const w=document.createElement('div');w.className='umaSave';w.setAttribute('role','dialog');w.setAttribute('aria-label','Save');
-    w.innerHTML='<div class="umaSaveIn"><b>Your '+what+(files.length>1?' are':' is')+' ready</b>'+(media?'<p>Tap Save to Photos, then choose <i>Save '+(vid?'Video':'Image')+(files.length>1?'s':'')+'</i>.</p>':'')+
-      '<button type="button" class="umaSaveGo">'+(media?'Save to Photos':'Save')+'</button><button type="button" class="umaSaveFile">Save as file</button><button type="button" class="umaSaveX" aria-label="Close">✕</button></div>';
-    if(!document.getElementById('umaSaveCss')){const st=document.createElement('style');st.id='umaSaveCss';st.textContent='.umaSave{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45);animation:umaFade .2s ease both}'+
-      '.umaSaveIn{position:relative;width:100%;max-width:520px;margin:0 10px calc(12px + env(safe-area-inset-bottom,0px));padding:20px 18px 16px;border-radius:24px;background:#fff;color:#111827;font:15px/1.4 system-ui,-apple-system,sans-serif;box-shadow:0 20px 50px rgba(0,0,0,.35);animation:umaUp .35s cubic-bezier(.2,.9,.3,1.1) both}'+
-      '.umaSaveIn b{display:block;font-size:18px;margin:0 34px 4px 0}.umaSaveIn p{margin:0 0 14px;color:#6b7280;font-size:14px}.umaSaveIn i{font-style:normal;font-weight:600;color:#111827}'+
-      '.umaSaveGo{display:block;width:100%;border:0;border-radius:16px;padding:15px;font:700 16px system-ui;color:#fff;background:linear-gradient(180deg,#2f8f5b,#1f7a49);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 3px 0 #155c36;cursor:pointer}'+
-      '.umaSaveFile{display:block;width:100%;margin-top:8px;border:0;background:none;padding:12px;font:600 15px system-ui;color:#374151;cursor:pointer}'+
-      '.umaSaveX{position:absolute;top:12px;right:12px;width:32px;height:32px;border:0;border-radius:50%;background:#f3f4f6;color:#374151;font-size:15px;cursor:pointer}'+
-      '@keyframes umaFade{from{opacity:0}}@keyframes umaUp{from{opacity:0;transform:translateY(30px)}}';document.head.appendChild(st)}
+    const ic=vid?'<path d="M4 7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M16 10l4-2.5v9L16 14"/>':'<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M20 16l-5-5-8.5 8.5"/>';
+    w.innerHTML='<div class="umaSaveIn"><i class="umaSaveIc"><svg viewBox="0 0 24 24" aria-hidden="true">'+ic+'</svg></i><span class="umaSaveT"><b>'+(what.charAt(0).toUpperCase()+what.slice(1))+' ready</b><button type="button" class="umaSaveFile">Save as file</button></span>'+
+      '<button type="button" class="umaSaveGo">'+(media?'Save to Photos':'Save')+'</button><button type="button" class="umaSaveX" aria-label="Close">✕</button></div>';
+    if(!document.getElementById('umaSaveCss')){const st=document.createElement('style');st.id='umaSaveCss';st.textContent='.umaSave{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:2147483000;display:flex;justify-content:center;pointer-events:none}'+
+      '.umaSaveIn{pointer-events:auto;display:flex;align-items:center;gap:10px;width:calc(100% - 28px);max-width:360px;box-sizing:border-box;padding:7px 7px 7px 8px;border-radius:20px;background:linear-gradient(180deg,rgba(38,44,56,.96),rgba(17,21,30,.96));color:#f8fafc;font:14px/1.2 system-ui,-apple-system,sans-serif;'+
+        'box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 0 rgba(0,0,0,.35),0 14px 34px rgba(0,0,0,.32);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:umaUp .28s cubic-bezier(.2,.9,.3,1.2) both}'+
+      '.umaSaveIc{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(180deg,#46c37b,#1f8a4f);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.18),0 2px 0 #145c35}'+
+      '.umaSaveIc svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}'+
+      '.umaSaveT{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px}.umaSaveT b{font-size:14px;font-weight:700;white-space:nowrap}'+
+      '.umaSaveFile{border:0;background:none;padding:0;font:500 12px system-ui,-apple-system,sans-serif;color:#9ca3af;text-decoration:underline;text-underline-offset:2px;cursor:pointer}'+
+      '.umaSaveGo{flex:none;border:0;border-radius:14px;padding:10px 14px;font:700 14px system-ui,-apple-system,sans-serif;color:#fff;white-space:nowrap;background:linear-gradient(180deg,#3fb872,#1f8a4f);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 2px 0 #145c35;cursor:pointer}'+
+      '.umaSaveGo:active{transform:translateY(1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 1px 0 #145c35}'+
+      '.umaSaveX{flex:none;width:26px;height:26px;margin-right:1px;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#cbd5e1;font-size:12px;line-height:26px;padding:0;cursor:pointer}'+
+      '@keyframes umaUp{from{opacity:0;transform:translateY(24px) scale(.96)}}';document.head.appendChild(st)}
     const end=r=>{w.remove();res(r)};
     w.querySelector('.umaSaveGo').onclick=async()=>{const r=await share();if(r==='blocked'){end(dl())}else end(r)};
     w.querySelector('.umaSaveFile').onclick=()=>end(dl());
-    w.querySelector('.umaSaveX').onclick=()=>end('cancelled');w.onclick=e=>{if(e.target===w)end('cancelled')};
+    w.querySelector('.umaSaveX').onclick=()=>end('cancelled');
     document.body.appendChild(w);setTimeout(()=>{const g=w.querySelector('.umaSaveGo');g&&g.focus()},50)})};
 
 /* ---------- App feel: smooth page changes, real back button, update notices ---------- */
