@@ -137,17 +137,22 @@ const MODES={
   punch:{n:'Make it punchier',ask:'Rewrite the text below so it is punchier and easier to say on camera: shorter sentences, no filler words, same meaning. Return only the rewritten text.'}
 };
 const INSTR='You are a writing helper inside Umacut, an app for short-form video creators. Write in clear, natural English for a general audience. Never invent facts, numbers or quotes about real people. Keep it friendly and suitable for all ages.';
-const HOOKS=['Nobody talks about this part of {t}.','Stop scrolling if you care about {t}.','I tried {t} so you don\'t have to.','The biggest mistake people make with {t}.','3 things I wish I knew about {t} sooner.','You\'re doing {t} wrong. Here\'s why.','This changed how I see {t} forever.','Watch this before you start {t}.','Here\'s {t} explained in 30 seconds.','The truth about {t} that nobody tells you.','If {t} confuses you, watch this.','Try this {t} trick today.'];
-const TITLES=['{T} in 30 Seconds','The Truth About {T}','{T}: What Nobody Tells You','I Tried {T} So You Don\'t Have To','{T} Explained Simply','5 {T} Mistakes to Avoid','How to Get Better at {T}','{T} Made Easy'];
+const HOOKS=['Nobody talks about this side of {t}.','Stop scrolling if you care about {t}.','The truth about {t} that nobody tells you.','3 things I wish I knew about {t} sooner.','This changed how I see {t} forever.','{T} explained in 30 seconds.','If {t} confuses you, watch this.','Here\'s what most people get wrong about {t}.','The biggest mistake people make with {t}.'];
+const TITLES=['{T} in 30 Seconds','The Truth About {T}','{T}: What Nobody Tells You','{T} Explained Simply','5 Things to Know About {T}','Why Everyone Is Talking About {T}'];
 const FILLER=/\b(really|very|just|actually|basically|honestly|literally|so basically|kind of|sort of|you know|i think that|i think|in order to)\b\s*/gi;
-const cap=s=>s.replace(/\b\w/g,c=>c.toUpperCase());
+const SMALL=new Set(['a','an','the','as','of','to','in','on','for','and','or','at','by','with']);const cap=s=>s.split(' ').map((w,i)=>i&&SMALL.has(w.toLowerCase())?w.toLowerCase():(w===w.toLowerCase()?w.charAt(0).toUpperCase()+w.slice(1):w)).join(' ');
 const pick=(a,n)=>a.slice().sort(()=>Math.random()-.5).slice(0,n);
+const HOW_HOOKS=['Here\'s how to {v} (and it actually works).','The fastest way to {v}.','Stop scrolling if you want to {v}.','3 ways to {v} that nobody tells you about.','If you want to {v}, watch this.','The biggest mistake people make when they try to {v}.','I wish someone showed me how to {v} sooner.','You can {v} with one simple change.'];
+const HOW_TITLES=['How to {V} (The Easy Way)','How to {V} in 30 Seconds','3 Simple Ways to {V}','The Fastest Way to {V}','How I Learned to {V}','Want to {V}? Watch This'];
 function formulas(mode,text){
   const t=text.trim().replace(/[.!?]+$/,'').slice(0,80)||'this';
-  if(mode==='hooks')return pick(HOOKS,5).map(h=>h.replace('{t}',t.toLowerCase()));
+  const how=t.match(/^\s*how (?:to|do i|can i|do you|can you)\s+(.+)$/i);
+  if(how&&(mode==='hooks'||mode==='titles')){const v=how[1].trim();return mode==='hooks'?pick(HOW_HOOKS,5).map(h=>h.replace('{v}',v.toLowerCase())):pick(HOW_TITLES,5).map(h=>h.replace('{V}',cap(v.toLowerCase())))}
+  const tl=/^[A-Z][a-z]/.test(t)&&!/^(The|A|An|My|Our|Your|How|Why|What|When)\b/.test(t)?t:t.charAt(0).toLowerCase()+t.slice(1),fill=h=>h.replace('{t}',tl).replace('{T}',t.charAt(0).toUpperCase()+t.slice(1));
+  if(mode==='hooks')return pick(HOOKS,5).map(fill);
   if(mode==='titles')return pick(TITLES,5).map(h=>h.replace('{T}',cap(t)));
-  if(mode==='caption'){const tags=[...new Set((t.toLowerCase().match(/[a-z0-9]{4,}/g)||[]).slice(0,4))].map(w=>'#'+w);return [`Everything you need to know about ${t.toLowerCase()}, in under a minute. Save this for later!`+'\n\n'+tags.concat(['#contentcreator','#fyp','#learnontiktok','#shorts']).slice(0,8).join(' ')]}
-  if(mode==='script')return [`${pick(HOOKS,1)[0].replace('{t}',t.toLowerCase())}\n\nFirst, [your first point about ${t.toLowerCase()}].\n\nSecond, [your second point].\n\nAnd third, [the one most people miss].\n\nFollow for more like this.`];
+  if(mode==='caption'){const tags=[...new Set((t.toLowerCase().match(/[a-z0-9]{4,}/g)||[]).slice(0,4))].map(w=>'#'+w);return [`${how?'Here\'s how to '+how[1].trim().toLowerCase():'Everything you need to know about '+tl}, in under a minute. Save this for later!`+'\n\n'+tags.concat(['#contentcreator','#fyp','#learnontiktok','#shorts']).slice(0,8).join(' ')]}
+  if(mode==='script')return [`${how?pick(HOW_HOOKS,1)[0].replace('{v}',how[1].trim().toLowerCase()):fill(pick(HOOKS,1)[0])}\n\nFirst, [your first point].\n\nSecond, [your second point].\n\nAnd third, [the one most people miss].\n\nFollow for more like this.`];
   // punchier
   const out=text.replace(FILLER,'').split(/(?<=[.!?])\s+/).flatMap(s=>s.length>90?s.split(/,\s+(?:and|but|so)\s+|;\s+/):[s]).map(s=>s.trim()).filter(Boolean).map(s=>s.charAt(0).toUpperCase()+s.slice(1).replace(/[,;]$/,'')).map(s=>/[.!?]$/.test(s)?s:s+'.');
   return [out.join(' ')];
