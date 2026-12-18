@@ -212,4 +212,6 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
 
   window.UPro={account,toast,get pro(){return S.pro},get ready(){return S.ready},isPro:()=>S.pro,locked,enforce,paywall,tryUse,triesLeft,needMark,mark,markCanvas,restore,_s:S};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{paint();start()});else{paint();start()}
+  // checking the Pro screen's look: ?upro=test&paywall=1 opens it (test mode only, nothing can be bought)
+  if(TEST==='test'&&/[?&]paywall=1\b/.test(location.search))setTimeout(()=>paywall(),900);
 })();
