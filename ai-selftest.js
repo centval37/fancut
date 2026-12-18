@@ -76,7 +76,7 @@
   try{let q=await open('beatsync');lastSave=null;const drum=drumWav(20,120);setFiles(q('song'),[new File([UAI.wav(drum)],'drums.wav',{type:'audio/wav'})]);
     await waitFor(()=>/beats a minute|No clear|could not/i.test(q('si').textContent),20000);log('beat: '+q('si').textContent);
     const files=[new File([await (await fetch('/samples/person.jpg')).blob()],'person.jpg',{type:'image/jpeg'}),new File([await (await fetch('/samples/beach.jpg')).blob()],'beach.jpg',{type:'image/jpeg'})];if(wideVideo)files.push(wideVideo);
-    setFiles(q('clips'),files);await waitFor(()=>!q('go').disabled,20000);q('go').click();await waitFor(()=>lastSave||done(q)==='err',120000);if(!lastSave)throw new Error(statusOf(q));
+    setFiles(q('clips'),files);await waitFor(()=>!q('go').disabled,20000);log('beat clips shown: '+q('cl').textContent+' go disabled='+q('go').disabled);q('go').click();await waitFor(()=>lastSave||done(q)==='err',120000);if(!lastSave)throw new Error(statusOf(q));
     const i=await thumbVideo(lastSave.blob,'beat sync');const bpm=+(q('si').textContent.match(/about (\d+)/)||[])[1];
     (i&&i.dur>14&&Math.abs(bpm-120)<=3?ok:bad)('Beat sync',`found ${bpm} BPM (true 120), ${(lastSave.blob.size/1024|0)} KB ${i&&i.w}x${i&&i.h} ${i&&i.dur.toFixed(2)}s`)}catch(e){bad('Beat sync',e.message)}
 

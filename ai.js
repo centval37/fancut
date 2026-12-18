@@ -365,7 +365,7 @@ render(root){
     q('cl').innerHTML=clips.map(c=>`<span>${c.kind==='image'?'🖼️':'🎬'} ${esc(c.name)}</span>`).join('');ready()};
   q('go').onclick=async()=>{q('go').disabled=true;
     try{const W=1080,H=1920,K=window.UFast&&await UFast.kit(W,H,true);if(!K)throw plain('This browser cannot make videos here. Try Safari or Chrome.');
-      const T=Math.min(len,song.duration);
+      if(!clips.length)throw plain('Add at least one clip or photo.');const T=Math.min(len,song.duration);
       // cut points: the start, then every N beats
       const cuts=[0];beats.beats.forEach((b,i)=>{if(i%every===0&&b>.25&&b<T-.3)cuts.push(b)});cuts.push(T);
       const segs=[];const used=new Map();for(let i=0;i<cuts.length-1;i++){const c=clips[i%clips.length],from=used.get(c)||0,d=cuts[i+1]-cuts[i];segs.push({c,a:cuts[i],b:cuts[i+1],from:c.kind==='video'&&c.dur?(from+d<=c.dur?from:0):0});if(c.kind==='video')used.set(c,(segs[i].from+d)%Math.max(c.dur,.1))}
