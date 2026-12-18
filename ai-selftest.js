@@ -68,7 +68,7 @@
     (diff>200?ok:bad)('Magic eraser',`${q('cv').width}x${q('cv').height}, ${diff} pixels changed, ${((performance.now()-t0)/1000).toFixed(1)} s`)}catch(e){bad('Magic eraser',e.message)}
 
   /* ---- 5. Auto reframe ---- */
-  if(wideVideo)try{let q=await open('reframe');lastSave=null;setFiles(q('f'),[wideVideo]);await waitFor(()=>/Face found|No face|err/.test(statusOf(q)),90000);log('reframe: '+statusOf(q));
+  if(wideVideo)try{let q=await open('reframe');lastSave=null;setFiles(q('f'),[wideVideo]);await waitFor(()=>/Face found|No face|look for faces|err/.test(statusOf(q)),90000);log('reframe: '+statusOf(q));
     q('go').click();await waitFor(()=>lastSave||done(q)==='err',120000);if(!lastSave)throw new Error(statusOf(q));const i=await thumbVideo(lastSave.blob,'reframe');
     (i&&i.w===1080&&i.h===1920?ok:bad)('Auto reframe',`${(lastSave.blob.size/1024|0)} KB ${i&&i.w}x${i&&i.h} ${i&&i.dur.toFixed(2)}s`)}catch(e){bad('Auto reframe',e.message)}
 

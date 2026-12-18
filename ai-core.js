@@ -76,7 +76,7 @@
       }catch(e){if(/nothing/i.test(String(e&&e.message||e)))throw new Error('No clear subject was found in this photo.')}
     }
     // In the browser: MediaPipe finds people (not objects)
-    const seg=await segmenter();
+    let seg;try{seg=await segmenter()}catch(e){console.warn('segmenter',e);throw Object.assign(new Error('This browser can\'t run the cutout. Try Safari or Chrome, or the Umacut iPhone app.'),{plain:true})}
     const res=seg.segment(base),mask=res.confidenceMasks[0],mw=mask.width,mh=mask.height,f=mask.getAsFloat32Array();
     const mc=mk(mw,mh),mx=mc.getContext('2d'),id=mx.createImageData(mw,mh);let hit=0;
     for(let i=0;i<f.length;i++){const a=Math.max(0,Math.min(1,(f[i]-.3)/.4));id.data[i*4+3]=Math.round(a*255);if(a>.5)hit++}

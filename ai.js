@@ -271,11 +271,13 @@ render(root){
       const dt=.2,n=Math.max(1,Math.floor(info.dur/dt)),ts=Array.from({length:n},(_,i)=>i*dt),xs=[],ys=[];
       const feed=await UFast.frames(K,url,ts,480);
       try{let lx=.5,ly=.4,seen=0;
-        for(let i=0;i<n;i++){const fr=await feed.next(ts[i]);let fs=[];try{fs=fr?await UAI.findFaces(fr):[]}catch(err){if(i===0)throw Object.assign(plain('Face finding could not start in this browser.'),{message:'Face finding could not start in this browser.'+(DEBUG?' '+(err&&err.message):'')})}
+        let noFinder=false;
+        for(let i=0;i<n;i++){const fr=await feed.next(ts[i]);let fs=[];try{fs=fr?await UAI.findFaces(fr):[]}catch(err){if(i===0){console.warn('face finder',err);noFinder=true;break}}
           if(fs.length){fs.sort((a,b)=>b.w*b.h-a.w*a.h);lx=fs[0].x+fs[0].w/2;ly=fs[0].y+fs[0].h/2;seen++}
           xs.push(lx);ys.push(ly);if(i%10===9){P.set(.02+.3*i/n);await sleep(0)}}
         path={dt,x:smoothPath(xs,.12),y:smoothPath(ys,.08)};
-        P.set(.33,seen?'Face found. Tap Make 9:16 video.':'No face found, so it will stay in the centre.');if(!seen){follow='center';chips(q('fol'),follow,v=>{follow=v;drawPrev()})}
+        if(noFinder){xs.length=0;ys.length=0;xs.push(.5);ys.push(.4)}
+        P.set(.33,noFinder?'This browser can\'t look for faces, so the frame stays in the centre. Tap Make 9:16 video.':seen?'Face found. Tap Make 9:16 video.':'No face found, so it will stay in the centre.');if(!seen||noFinder){follow='center';chips(q('fol'),follow,v=>{follow=v;drawPrev()})}
       }finally{feed.close()}
       drawPrev();
     }catch(err){P.err(err)}};
