@@ -34,7 +34,7 @@
   mix();
   const enforce=()=>TEST==='test'||TEST==='pro'||(S.shop&&NATIVE());
   const FEAT={auto:'Auto Style and Motion videos',acut:'Auto cut',scut:'Cut silence',trans:'This transition',looks:'This look',vq:'Glow, halation and face smoothing',
-    tpl:'This template',live:'Live football tables and fixtures',max:'Best quality export',mark:'Exports without the Umacut mark',
+    tpl:'This template',aitool:'This AI tool',live:'Live football tables and fixtures',max:'Best quality export',mark:'Exports without the Umacut mark',
     brand:'Brand kit',stick:'This sticker',cutout:'Background removal',bgpro:'This background',fx:'This effect',elem:'This element',read:'Read-along captions'};
 
   /* ---------- RevenueCat ---------- */
@@ -139,6 +139,11 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
   function tryUse(){if(!locked())return true;const left=triesLeft();
     if(left<=0){paywall('auto');return false}
     LS('tries',(LS('tries')||0)+1);toast(left-1>0?`Free try used. ${left-1} left before Pro`:'That was your last free try');return true}
+  /* free tries for one AI tool (ai.html): its own counter, 3 each. Returns false and opens the Pro screen when used up. */
+  function tryTool(k){if(!locked())return true;const key='tries_'+k,used=LS(key)||0,left=CFG.tries-used;
+    if(left<=0){paywall('aitool');return false}
+    LS(key,used+1);toast(left-1>0?`Free try used. ${left-1} left before Pro`:'That was your last free try');return true}
+  function toolTriesLeft(k){return locked()?Math.max(0,CFG.tries-(LS('tries_'+k)||0)):Infinity}
   // the Make button on Auto Style and Motion videos
   function hookMake(){const mk=document.getElementById('make');if(!mk||mk._up||!/\/(motion|autostyle)\.html$/.test(location.pathname))return;
     const orig=mk.onclick;if(!orig)return;mk._up=1;mk.onclick=function(...a){if(!tryUse())return;return orig.apply(this,a)}}
@@ -163,6 +168,7 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
         <tr><td>Teleprompter, editor, auto captions</td><td><span class="y">✓</span></td><td class="p"><span class="y">✓</span></td></tr>
         <tr><td>Templates in every group</td><td>4 each</td><td class="p">All</td></tr>
         <tr><td>Motion videos and Auto Style</td><td>${CFG.tries} saves</td><td class="p">No limit</td></tr>
+        <tr><td>Magic eraser, AI voiceover, beat sync, 3D wall text</td><td>${CFG.tries} tries each</td><td class="p">No limit</td></tr>
         <tr><td>Cut silence and auto cut</td><td><span class="n">–</span></td><td class="p"><span class="y">✓</span></td></tr>
         <tr><td>Transitions, looks, glow, face smooth</td><td>A few</td><td class="p">All</td></tr>
         <tr><td>Saved videos</td><td>Small mark</td><td class="p">No mark, best quality</td></tr>
@@ -209,7 +215,7 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
   function proInfo(){const until=S.until?new Date(S.until).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'';
     toast(S.until?`You have Pro until ${until}. Manage it in iPhone Settings, then Apple ID, then Subscriptions.`:'You have Umacut Pro',4500)}
 
-  window.UPro={account,toast,get pro(){return S.pro},get ready(){return S.ready},isPro:()=>S.pro,locked,enforce,paywall,tryUse,triesLeft,needMark,mark,markCanvas,restore,_s:S};
+  window.UPro={account,toast,get pro(){return S.pro},get ready(){return S.ready},isPro:()=>S.pro,locked,enforce,paywall,tryUse,triesLeft,tryTool,toolTriesLeft,needMark,mark,markCanvas,restore,_s:S};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{paint();start()});else{paint();start()}
   // checking the Pro screen's look: ?upro=test&paywall=1 opens it (test mode only, nothing can be bought)
   if(TEST==='test'&&/[?&]paywall=1\b/.test(location.search))setTimeout(()=>paywall(),900);

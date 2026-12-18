@@ -21,6 +21,8 @@ function progress(barEl,noteEl){return {set(f,t){if(barEl)barEl.style.width=Math
 function videoInfo(url){return new Promise((res,rej)=>{const v=document.createElement('video');v.preload='metadata';v.muted=true;v.playsInline=true;
   const t=setTimeout(()=>rej(plain('That video could not be opened.')),20000);
   v.onloadedmetadata=()=>{clearTimeout(t);res({dur:v.duration,w:v.videoWidth,h:v.videoHeight,el:v})};v.onerror=()=>{clearTimeout(t);rej(plain('That video could not be opened.'))};v.src=url})}
+const proOK=k=>!window.UPro||UPro.tryTool(k);
+const proTag=k=>window.UPro&&UPro.locked&&UPro.locked()?(UPro.toolTriesLeft(k)>0?`<p class="note">${UPro.toolTriesLeft(k)} free tries left, then Umacut Pro.</p>`:'<p class="note">Part of Umacut Pro.</p>'):'';
 const even=n=>Math.max(2,Math.round(n/2)*2);
 async function saved(how,p){if(how==='photos')p.ok('Saved to your Photos.');else if(how==='shared')p.ok('Done.');else if(how==='download')p.ok('Saved to your downloads.')}
 
@@ -237,6 +239,7 @@ render(root){
   q('clr').onclick=()=>{hist.push(mg.getImageData(0,0,mk.width,mk.height));mg.clearRect(0,0,mk.width,mk.height)};
   q('go').onclick=async()=>{if(!img)return;const d=mg.getImageData(0,0,mk.width,mk.height).data;let any=false;for(let i=3;i<d.length;i+=16)if(d[i]>20){any=true;break}
     if(!any){toast('Paint over something first');return}
+    if(!proOK('eraser'))return;
     q('go').disabled=true;try{P.set(.05,'Getting the eraser ready…');
       // make the painted area a little bigger so edges blend
       const grow=UAI.mk(mk.width,mk.height),gg=grow.getContext('2d');gg.filter=`blur(${Math.max(2,mk.width/200)}px)`;gg.drawImage(mk,0,0);gg.drawImage(mk,0,0);
@@ -325,6 +328,7 @@ render(root){
     q('eng').textContent='Runs in your browser with a free open voice model. The first time it downloads once (about 90 MB).';
   })();
   q('go').onclick=async()=>{const text=q('tx').value.trim();if(!text){toast('Type your script first');return}if(text.length>4000){toast('Please keep it under 4,000 characters');return}
+    if(!proOK('voiceover'))return;
     q('go').disabled=true;q('c2').hidden=false;q('save').disabled=true;
     try{let buf;const sp=+q('sp').value/100;
       if(apple){P.set(.3,'Making your voiceover…');const ab=await UAI.speak(text,{voice:q('vc').value,rate:clamp(.5*sp,.1,1)});buf=await UAI.decode(ab,48000)}
@@ -376,7 +380,7 @@ render(root){
     if(run!==pickRun){list.forEach(c=>URL.revokeObjectURL(c.url));return}
     clips.forEach(c=>URL.revokeObjectURL(c.url));clips=list;
     q('cl').innerHTML=clips.length?clips.map(c=>`<span>${c.kind==='image'?'🖼️':'🎬'} ${esc(c.name)}</span>`).join(''):'<span>None of those could be opened</span>';ready()};
-  q('go').onclick=async()=>{q('go').disabled=true;
+  q('go').onclick=async()=>{if(!proOK('beatsync'))return;q('go').disabled=true;
     try{const W=1080,H=1920,K=window.UFast&&await UFast.kit(W,H,true);if(!K)throw plain('This browser cannot make videos here. Try Safari or Chrome.');
       if(!clips.length)throw plain('Add at least one clip or photo.');const T=Math.min(len,song.duration);
       // cut points: the start, then every N beats
@@ -468,7 +472,7 @@ render(root){
   q('f').onchange=async e=>{const f=e.target.files[0];if(!f)return;q('c2').hidden=false;bg=null;info=null;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);
     try{if(/^image/.test(f.type))bg=await UAI.toCanvas(f,1920);else{info=await videoInfo(url);info.el.currentTime=.05;await new Promise(r=>{info.el.onseeked=r;setTimeout(r,1500)})}
       await (document.fonts?document.fonts.ready:0);draw(9);P.set(0,'Drag to place the word, then tap Preview.')}catch(err){P.err(err)}};
-  q('go').onclick=async()=>{if(!bg&&!info)return;cancelAnimationFrame(anim);q('go').disabled=true;
+  q('go').onclick=async()=>{if(!bg&&!info)return;if(!proOK('walltext'))return;cancelAnimationFrame(anim);q('go').disabled=true;
     try{const W=1080,H=1920,K=window.UFast&&await UFast.kit(W,H,!!info);if(!K)throw plain('This browser cannot make videos here. Try Safari or Chrome.');const T=DUR(),fps=30,cv=UAI.mk(W,H),g=cv.getContext('2d');
       let feed=null,audio=null;if(info){audio=await UFast.mix(K,T,[{url,at:0,from:0,len:T,gain:1}]).catch(()=>null);feed=await UFast.frames(K,url,Array.from({length:Math.ceil(T*fps)},(_,i)=>Math.min(i/fps,T-.001)),1920)}
       try{const blob=await UFast.encode({kit:K,canvas:cv,w:W,fps,dur:T,audio,onProgress:f=>P.set(f,'Making your video…'),
@@ -480,16 +484,16 @@ render(root){
 
 /* ---------- the page: list of tools, one tool open at a time (#voice, #cutout, …) ---------- */
 const TOOLS={voice,cutout,writer,eraser,reframe,voiceover,beatsync,walltext};
-const NEW=new Set(['walltext']);
+const NEW=new Set(['walltext']),PRO=new Set(['eraser','voiceover','beatsync','walltext']);
 let cleanup=null;
-$('hubList').innerHTML=Object.entries(TOOLS).map(([k,t])=>`<button class="tool" data-k="${k}"><i>${t.icon}</i><b>${esc(t.name)}</b><small>${esc(t.blurb)}</small>${NEW.has(k)?'<em>NEW</em>':''}</button>`).join('');
+$('hubList').innerHTML=Object.entries(TOOLS).map(([k,t])=>`<button class="tool" data-k="${k}"><i>${t.icon}</i><b>${esc(t.name)}</b><small>${esc(t.blurb)}</small>${PRO.has(k)?'<em class="pro">PRO</em>':NEW.has(k)?'<em>NEW</em>':''}</button>`).join('');
 $('hubList').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.k});
 $('backHub').onclick=()=>{location.hash=''};
 function route(){
   if(cleanup){try{cleanup()}catch(_){}cleanup=null}
   const k=location.hash.slice(1),t=TOOLS[k];
   $('hub').hidden=!!t;$('tool').hidden=!t;$('backHub').hidden=!t;$('homeLink').hidden=!!t;
-  if(t){cleanup=t.render($('tool'))||null;scrollTo(0,0)}else $('tool').innerHTML='';
+  if(t){cleanup=t.render($('tool'))||null;if(PRO.has(k)){const sub=$('tool').querySelector('.sub'),n=proTag(k);if(sub&&n)sub.insertAdjacentHTML('afterend',n)}scrollTo(0,0)}else $('tool').innerHTML='';
 }
 addEventListener('hashchange',route);route();
 if(/[?&]selftest\b/.test(location.search)){const s=document.createElement('script');s.src='/ai-selftest.js?v='+Date.now();document.body.appendChild(s)}
