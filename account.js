@@ -147,6 +147,7 @@
       <form class="uaPf" novalidate><label>Your name<input name="name" autocomplete="name" maxlength="60" value="${esc(u.name)}"></label></form>
       <div class="uaRow"><span>Email</span><b>${esc(u.email||'Google account')}</b></div>
       <div class="uaRow"><span>Plan</span><b>${esc(pro)}</b></div>
+      <div class="uaRow"><span>Account ID</span><button type="button" class="lnk" data-a="cpid" style="font:inherit;border:0;background:none;color:#2563eb;font-weight:600;padding:0;cursor:pointer;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Copy</button></div>
       <div class="uaMsg" hidden></div>
       <button class="uaGo" data-a="save" type="button">Save</button>
       ${u.password?'<button class="uaAlt" data-a="pw" type="button">Change password</button>':''}
@@ -155,6 +156,7 @@
       <p class="uaF">Deleting your account removes your name, email and sign-ins from Umacut. An Apple subscription keeps running until you cancel it in iPhone Settings.</p>`);
     const msg=msgIn(b),av=b.querySelector('.uaAv'),fi=b.querySelector('.uaPic input'),pb=b.querySelector('[data-a=pic]'),rb=b.querySelector('[data-a=nopic]');
     const showPic=()=>{av.style.backgroundImage=photo?`url("${photo}")`:'';av.textContent=photo?'':initial(u);pb.textContent=photo?'Change photo':'Add a photo';rb.hidden=!photo};showPic();
+    {const cb=b.querySelector('[data-a=cpid]');if(cb)cb.onclick=async()=>{const id=String(u.id||'');try{await navigator.clipboard.writeText(id);cb.textContent='Copied'}catch(e){cb.textContent=id}}}
     pb.onclick=()=>fi.click();
     fi.onchange=async()=>{const f=fi.files&&fi.files[0];fi.value='';if(!f)return;msg('');try{const d=await squarePhoto(f);if(!okPhoto(d))throw new Error('bad_photo');photo=d;showPic();msg('Tap Save to keep your new photo.')}catch(e){msg(errText(e))}};
     rb.onclick=()=>{photo=null;showPic();msg('Tap Save to remove your photo.')};

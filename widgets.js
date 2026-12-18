@@ -731,6 +731,162 @@ drawWidget = function (L, o, lt) {
   return null;
 };
 
+/* ---------- Placeholders: shaped holders for your photo or video, a voice note card for audio, and text holders ----------
+   Before you add anything, a holder shows a dashed outline with a plus and a hint. Tap Edit to put your media in. */
+const WG_HOLD = [
+  ['Circle holder', () => ({ kind: 'wg', wg: 'hcircle', hold: 'Your photo or video', fill: '#ffd23f', zoom: 'y', x: .5, y: .4, size: 1, at: .1, anim: 'none', loop: 'none', label: 'Circle holder' })],
+  ['Arch holder', () => ({ kind: 'wg', wg: 'harch', hold: 'Your photo or video', fill: '#ffffff', zoom: 'y', x: .5, y: .42, size: 1, at: .1, anim: 'none', loop: 'none', label: 'Arch holder' })],
+  ['Blob holder', () => ({ kind: 'wg', wg: 'hblob', hold: 'Your photo or video', fill: '#ff5a8a', zoom: 'y', x: .5, y: .42, size: 1, at: .1, anim: 'none', loop: 'none', label: 'Blob holder' })],
+  ['Split holder', () => ({ kind: 'wg', wg: 'hsplit', text: 'Before', sub: 'After', fill: '#ffffff', x: .5, y: .45, size: 1, at: .1, anim: 'none', loop: 'none', label: 'Split holder' })],
+  ['Grid holder', () => ({ kind: 'wg', wg: 'hgrid', fill: '#111111', gap: .25, x: .5, y: .45, size: 1, at: .1, anim: 'none', loop: 'none', label: 'Grid holder' })],
+  ['Stacked cards holder', () => ({ kind: 'wg', wg: 'hstack', fill: '#ffffff', x: .5, y: .45, size: 1, at: .1, anim: 'none', loop: 'none', label: 'Stacked cards holder' })],
+  ['Film strip holder', () => ({ kind: 'wg', wg: 'hfilm', fill: '#141210', x: .5, y: .45, size: 1, at: .1, anim: 'none', loop: 'none', label: 'Film strip holder' })],
+  ['Photo print holder', () => ({ kind: 'wg', wg: 'hpolar', text: 'Words under the photo', fill: '#ffffff', x: .5, y: .43, size: 1, at: .1, anim: 'none', loop: 'none', label: 'Photo print holder' })],
+  ['Hexagon holder', () => ({ kind: 'wg', wg: 'hhex', hold: 'Your photo or video', fill: '#34d27b', zoom: 'y', x: .5, y: .42, size: 1, at: .1, anim: 'none', loop: 'none', label: 'Hexagon holder' })],
+  ['Voice note holder', () => ({ kind: 'wg', wg: 'hvoice', text: 'Your name', sub: '0:24', fill: '#34d27b', bg: '#1d1b19', x: .5, y: .7, size: 1, at: .1, anim: 'none', loop: 'none', label: 'Voice note holder' })],
+  ['Title holder', () => ({ kind: 'wg', wg: 'htitle', text: 'Your big title', sub: 'A short line under it', fill: '#ffd23f', color: '#111111', x: .5, y: .3, size: 1, at: .1, anim: 'none', loop: 'none', label: 'Title holder' })],
+  ['Name holder', () => ({ kind: 'wg', wg: 'hlower', text: 'Your Name', sub: 'What you do', fill: '#e0301e', color: '#ffffff', x: .5, y: .78, size: 1, at: .1, anim: 'none', loop: 'none', label: 'Name holder' })],
+  ['Quote holder', () => ({ kind: 'wg', wg: 'hquote', text: 'Your quote goes here, in your own words', sub: 'Who said it', fill: '#ffd23f', color: '#1d1b19', bg: '#fbfaf7', x: .5, y: .45, size: 1, at: .1, anim: 'none', loop: 'none', label: 'Quote holder' })],
+  ['List holder', () => ({ kind: 'wg', wg: 'hlist', text: 'Three things', items: ['First point', 'Second point', 'Third point'], fill: '#2f6bff', color: '#ffffff', gap: .5, x: .5, y: .45, size: 1, at: .1, anim: 'none', loop: 'none', label: 'List holder' })]
+];
+WG_GROUPS.push(['Placeholders', WG_HOLD]);
+{
+  const one = [['img', 'Your photo or video', 'pic'], ['hold', 'Words shown before you add one', 'line'], ['fill', 'Outline colour', 'color'], ['zoom', 'Slow zoom', 'sel', [['y', 'On'], ['n', 'Off']]]];
+  Object.assign(WG_FIELDS, {
+    hcircle: one, harch: one, hblob: one, hhex: one,
+    hsplit: [['img', 'Left photo or video', 'pic'], ['img1', 'Right photo or video', 'pic'], ['text', 'Left label (leave empty for none)', 'line'], ['sub', 'Right label', 'line'], ['fill', 'Line colour', 'color']],
+    hgrid: [['img', 'Photo or video 1', 'pic'], ['img1', 'Photo or video 2', 'pic'], ['img2', 'Photo or video 3', 'pic'], ['img3', 'Photo or video 4', 'pic'], ['fill', 'Gap colour', 'color'], ['gap', 'Time between tiles', 'num', .05, 1, .05]],
+    hstack: [['img', 'Top card', 'pic'], ['img1', 'Second card', 'pic'], ['img2', 'Third card', 'pic'], ['fill', 'Card edge colour', 'color']],
+    hfilm: [['img', 'Frame 1', 'pic'], ['img1', 'Frame 2', 'pic'], ['img2', 'Frame 3', 'pic'], ['fill', 'Strip colour', 'color']],
+    hpolar: [['img', 'Your photo or video', 'pic'], ['text', 'Words under the photo', 'line'], ['fill', 'Frame colour', 'color']],
+    hvoice: [['img', 'Your photo (small circle)', 'pic'], ['text', 'Name', 'line'], ['sub', 'Length shown', 'line'], ['fill', 'Wave colour', 'color'], ['bg', 'Card colour', 'color']],
+    htitle: [['text', 'Title', 'line'], ['sub', 'Line under it (leave empty for none)', 'line'], ['fill', 'Box colour', 'color'], ['color', 'Text colour', 'color']],
+    hlower: [['text', 'Name', 'line'], ['sub', 'What you do', 'line'], ['fill', 'Colour', 'color'], ['color', 'Text colour', 'color']],
+    hquote: [['text', 'Quote', 'text'], ['sub', 'Who said it', 'line'], ['fill', 'Quote mark colour', 'color'], ['color', 'Text colour', 'color'], ['bg', 'Card colour', 'color']],
+    hlist: [['text', 'Title (leave empty for none)', 'line'], ['items', 'Points, one per line (up to 6)', 'lines'], ['fill', 'Number colour', 'color'], ['color', 'Text colour', 'color'], ['gap', 'Time between points', 'num', .1, 2, .05]]
+  });
+}
+const WG_BASE5 = drawWidget;
+// eslint-disable-next-line no-func-assign
+drawWidget = function (L, o, lt) {
+  const r0 = WG_BASE5(L, o, lt); if (r0) return r0;
+  const k = L.wg; if (!/^h(circle|arch|blob|hex|split|grid|stack|film|polar|voice|title|lower|quote|list)$/.test(k || '')) return null;
+  const tt = lt - (L.at || 0) * (S.k || 1), P = U, A = L.fill || '#ffd23f', TAU = Math.PI * 2;
+  // put a photo or video inside a shape; with nothing in it yet, show a dashed outline, a plus and a hint
+  const hold = (path, x, y, w, h, img, hint, z) => {
+    X.save(); path(); X.clip();
+    if (img) cover(img, x, y, w, h, z || 1);
+    else { X.fillStyle = 'rgba(255,255,255,.10)'; X.fillRect(x, y, w, h); const m = Math.min(w, h), cx = x + w / 2, cy = y + h / 2 - m * .06;
+      X.fillStyle = 'rgba(255,255,255,.9)'; X.beginPath(); X.arc(cx, cy, m * .09, 0, TAU); X.fill(); X.strokeStyle = '#1d1b19'; X.lineWidth = m * .018; X.lineCap = 'round';
+      X.beginPath(); X.moveTo(cx - m * .04, cy); X.lineTo(cx + m * .04, cy); X.moveTo(cx, cy - m * .04); X.lineTo(cx, cy + m * .04); X.stroke();
+      if (hint) { X.fillStyle = 'rgba(255,255,255,.85)'; wgFont('600', String(hint), m * .065, SANS, w * .85); X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText(String(hint), cx, cy + m * .2); } }
+    X.restore();
+    if (!img) { X.save(); X.setLineDash([16 * P, 11 * P]); X.lineDashOffset = -tt * 24 * P; X.strokeStyle = 'rgba(255,255,255,.75)'; X.lineWidth = 4 * P; path(); X.stroke(); X.restore(); }
+  };
+  const zoom = L.zoom !== 'n' ? 1 + .08 * clamp(tt / 8) : 1, pop = E.spring(clamp(tt / .7)), fade = clamp(tt / .25);
+  const ring = (path, lw) => { X.strokeStyle = A; X.lineWidth = lw; path(); X.stroke(); };
+  if (k === 'hcircle' || k === 'hhex' || k === 'hblob' || k === 'harch') {
+    X.save(); X.globalAlpha *= fade; X.scale(.6 + .4 * pop, .6 + .4 * pop); let path, w, h;
+    if (k === 'hcircle') { const r = 310 * P; w = h = r * 2; path = () => { X.beginPath(); X.arc(0, 0, r, 0, TAU); }; }
+    else if (k === 'hhex') { const r = 330 * P; w = h = r * 2; path = () => { X.beginPath(); for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + Math.PI / 6; X.lineTo(Math.cos(a) * r, Math.sin(a) * r); } X.closePath(); }; }
+    else if (k === 'harch') { w = 560 * P; h = 760 * P; path = () => { X.beginPath(); X.moveTo(-w / 2, h / 2); X.lineTo(-w / 2, -h / 2 + w / 2); X.arc(0, -h / 2 + w / 2, w / 2, Math.PI, 0); X.lineTo(w / 2, h / 2); X.closePath(); }; }
+    else { const r = 320 * P, N = 9; w = h = r * 2.3; path = () => { const pts = []; for (let i = 0; i < N; i++) { const a = i * TAU / N, rr2 = r * (1 + .1 * Math.sin(tt * 1.3 + i * 1.9) + .05 * Math.sin(tt * 2.1 + i * 3.1)); pts.push([Math.cos(a) * rr2, Math.sin(a) * rr2]); }
+        X.beginPath(); for (let i = 0; i < N; i++) { const p = pts[i], q = pts[(i + 1) % N], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; if (!i) { const l = pts[N - 1]; X.moveTo((l[0] + p[0]) / 2, (l[1] + p[1]) / 2); } X.quadraticCurveTo(p[0], p[1], m[0], m[1]); } X.closePath(); }; }
+    if (L.img) { X.save(); X.translate(14 * P, 18 * P); X.fillStyle = 'rgba(0,0,0,.28)'; path(); X.fill(); X.restore(); }
+    hold(path, -w / 2, -h / 2, w, h, L.img, L.hold, zoom); if (L.img) ring(path, 9 * P);
+    X.restore(); return { hw: w / 2 + 20 * P, hh: h / 2 + 20 * P };
+  }
+  if (k === 'hsplit') {
+    const w = 900 * P, h = 1100 * P, g = 10 * P, q = E.out(clamp(tt / .7)), lw = (w - g) / 2;
+    X.save(); X.globalAlpha *= fade;
+    const L1 = () => { X.beginPath(); X.rect(-w / 2, -h / 2, lw * q, h); }, R1 = () => { X.beginPath(); X.rect(w / 2 - lw * q, -h / 2, lw * q, h); };
+    hold(L1, -w / 2, -h / 2, lw, h, L.img, 'Left', zoom); hold(R1, w / 2 - lw, -h / 2, lw, h, L.img1, 'Right', zoom);
+    X.fillStyle = A; X.fillRect(-g / 2, -h / 2 + h * (1 - q), g, h * q);
+    const tag = (s, x) => { if (!String(s || '').trim()) return; s = String(s); const f = wgFont('800', s, 44 * P, SANS, lw * .8), tw = X.measureText(s).width + f * 1.2;
+      X.fillStyle = 'rgba(0,0,0,.65)'; rr(x - tw / 2, h / 2 - f * 2.6, tw, f * 1.6, f * .8); X.fill(); X.fillStyle = '#fff'; X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText(s, x, h / 2 - f * 1.8); };
+    X.globalAlpha *= clamp((tt - .6) / .3); tag(L.text, -w / 2 + lw / 2); tag(L.sub, w / 2 - lw / 2);
+    X.restore(); return { hw: w / 2, hh: h / 2 };
+  }
+  if (k === 'hgrid') {
+    const s = 420 * P, g = 18 * P, gap = L.gap == null ? .25 : +L.gap, im = [L.img, L.img1, L.img2, L.img3];
+    X.save(); X.fillStyle = A; X.globalAlpha *= fade; rr(-s - g * 1.5, -s - g * 1.5, s * 2 + g * 3, s * 2 + g * 3, 30 * P); X.fill(); X.globalAlpha = 1;
+    for (let i = 0; i < 4; i++) { const q = E.spring(clamp((tt - i * gap) / .55)); if (q <= 0) continue; const x = (i % 2 ? g / 2 : -s - g / 2), y = (i > 1 ? g / 2 : -s - g / 2);
+      X.save(); X.translate(x + s / 2, y + s / 2); X.scale(q, q); hold(() => rr(-s / 2, -s / 2, s, s, 22 * P), -s / 2, -s / 2, s, s, im[i], String(i + 1), zoom); X.restore(); }
+    X.restore(); return { hw: s + g * 1.5, hh: s + g * 1.5 };
+  }
+  if (k === 'hstack') {
+    const w = 560 * P, h = 760 * P, im = [L.img2, L.img1, L.img], rot = [-.16, .1, 0], q = E.out(clamp(tt / .9));
+    X.save(); X.globalAlpha *= fade;
+    for (let i = 0; i < 3; i++) { X.save(); X.translate((i - 1) * 70 * P * q * (i === 2 ? 0 : 1), (2 - i) * 10 * P); X.rotate(rot[i] * q + (i === 2 ? Math.sin(tt * 1.2) * .02 : 0));
+      X.shadowColor = 'rgba(0,0,0,.35)'; X.shadowBlur = 30 * P; X.shadowOffsetY = 14 * P; X.fillStyle = A; rr(-w / 2 - 10 * P, -h / 2 - 10 * P, w + 20 * P, h + 20 * P, 34 * P); X.fill(); X.shadowColor = 'transparent';
+      hold(() => rr(-w / 2, -h / 2, w, h, 26 * P), -w / 2, -h / 2, w, h, im[i], i === 2 ? 'Top card' : '', i === 2 ? zoom : 1); X.restore(); }
+    X.restore(); return { hw: w / 2 + 90 * P, hh: h / 2 + 30 * P };
+  }
+  if (k === 'hfilm') {
+    const fh = 440 * P, fw = 560 * P, bw = W * 1.4, im = [L.img, L.img1, L.img2], off = (tt * 90 * P) % (fw + 40 * P);
+    X.save(); X.globalAlpha *= fade; X.rotate(-.05); X.fillStyle = A; X.fillRect(-bw / 2, -fh / 2 - 70 * P, bw, fh + 140 * P);
+    X.fillStyle = 'rgba(255,255,255,.85)'; for (let x = -bw / 2 - (tt * 90 * P) % (60 * P); x < bw / 2; x += 60 * P) { rr(x, -fh / 2 - 52 * P, 30 * P, 22 * P, 5 * P); X.fill(); rr(x, fh / 2 + 30 * P, 30 * P, 22 * P, 5 * P); X.fill(); }
+    for (let j = -3; j <= 3; j++) { const x = j * (fw + 40 * P) - off - fw / 2 + fw * .3, i = ((j % 3) + 3) % 3; hold(() => { X.beginPath(); X.rect(x, -fh / 2, fw, fh); }, x, -fh / 2, fw, fh, im[i], 'Frame ' + (i + 1)); }
+    X.restore(); return { hw: Math.min(bw, W) / 2, hh: fh / 2 + 70 * P };
+  }
+  if (k === 'hpolar') {
+    const w = 640 * P, pad = 34 * P, ih = w - pad * 2, h = ih + pad + 170 * P, q = E.spring(clamp(tt / .8));
+    X.save(); X.globalAlpha *= fade; X.translate(0, (1 - q) * -300 * P); X.rotate(-.05 + (1 - q) * -.25 + Math.sin(tt * .9) * .012);
+    X.shadowColor = 'rgba(0,0,0,.35)'; X.shadowBlur = 40 * P; X.shadowOffsetY = 20 * P; X.fillStyle = A; X.fillRect(-w / 2, -h / 2, w, h); X.shadowColor = 'transparent';
+    hold(() => { X.beginPath(); X.rect(-w / 2 + pad, -h / 2 + pad, w - pad * 2, ih); }, -w / 2 + pad, -h / 2 + pad, w - pad * 2, ih, L.img, 'Your photo or video', zoom);
+    const s = String(L.text || ''); if (s.trim()) { X.fillStyle = wgLum(A) > .5 ? '#1d1b19' : '#ffffff'; wgFont('600', s, 46 * P, '"Bricolage Grotesque", ' + SANS, w - pad * 2); X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText(s, 0, h / 2 - 85 * P); }
+    X.restore(); return { hw: w / 2 + 20 * P, hh: h / 2 + 20 * P };
+  }
+  if (k === 'hvoice') {
+    const w = 860 * P, h = 230 * P, q = E.out(clamp(tt / .6)), bars = 30, av = 150 * P, prog = clamp((tt - .5) / 6);
+    X.save(); X.globalAlpha *= fade; X.translate(0, (1 - q) * 120 * P);
+    X.shadowColor = 'rgba(0,0,0,.35)'; X.shadowBlur = 30 * P; X.shadowOffsetY = 12 * P; X.fillStyle = L.bg || '#1d1b19'; rr(-w / 2, -h / 2, w, h, h / 2); X.fill(); X.shadowColor = 'transparent';
+    const ax = -w / 2 + 40 * P + av / 2; hold(() => { X.beginPath(); X.arc(ax, 0, av / 2, 0, TAU); }, ax - av / 2, -av / 2, av, av, L.img, '', 1);
+    const light = wgLum(L.bg || '#1d1b19') < .5, ink = light ? '#ffffff' : '#1d1b19';
+    X.fillStyle = A; X.beginPath(); X.arc(ax + av * .36, av * .36, 26 * P, 0, TAU); X.fill(); X.fillStyle = wgLum(A) > .5 ? '#111' : '#fff'; X.beginPath(); X.moveTo(ax + av * .36 - 7 * P, av * .36 - 11 * P); X.lineTo(ax + av * .36 + 11 * P, av * .36); X.lineTo(ax + av * .36 - 7 * P, av * .36 + 11 * P); X.fill();
+    const x0 = ax + av / 2 + 40 * P, x1 = w / 2 - 140 * P, bw = (x1 - x0) / bars;
+    X.fillStyle = ink; wgFont('700', String(L.text || ''), 34 * P, SANS, x1 - x0); X.textAlign = 'left'; X.textBaseline = 'middle'; X.fillText(String(L.text || ''), x0, -h * .22);
+    for (let i = 0; i < bars; i++) { const on = i / bars < prog, amp = .25 + .75 * Math.abs(Math.sin(i * 1.7 + 1) * Math.sin(i * .45)), live = on && i / bars > prog - .12 ? 1 + .35 * Math.sin(tt * 14 + i) : 1, bh = 70 * P * amp * live;
+      X.fillStyle = on ? A : (light ? 'rgba(255,255,255,.3)' : 'rgba(0,0,0,.25)'); rr(x0 + i * bw, h * .14 - bh / 2, bw * .55, bh, bw * .3); X.fill(); }
+    X.fillStyle = light ? 'rgba(255,255,255,.7)' : 'rgba(0,0,0,.6)'; wgFont('600', String(L.sub || ''), 30 * P, SANS, 120 * P); X.textAlign = 'right'; X.fillText(String(L.sub || ''), w / 2 - 44 * P, h * .14);
+    X.restore(); return { hw: w / 2, hh: h / 2 + 20 * P };
+  }
+  if (k === 'htitle') {
+    const s = String(L.text || ''), sub = String(L.sub || ''), q = E.out(clamp(tt / .55)), f = wgFont('900', s, 92 * P, '"Anton", ' + SANS, W * .82), tw = X.measureText(s).width, bh = f * 1.35, padX = f * .35;
+    X.save(); X.fillStyle = A; X.fillRect(-tw / 2 - padX, -bh / 2, (tw + padX * 2) * q, bh);
+    X.save(); X.beginPath(); X.rect(-tw / 2 - padX, -bh / 2, (tw + padX * 2) * q, bh); X.clip(); X.fillStyle = L.color || '#111'; X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText(s, 0, f * .04); X.restore();
+    if (sub.trim()) { const q2 = E.out(clamp((tt - .45) / .5)); X.globalAlpha *= q2; X.fillStyle = '#ffffff'; X.shadowColor = 'rgba(0,0,0,.55)'; X.shadowBlur = 10 * P; wgFont('600', sub, 40 * P, SANS, W * .8); X.textAlign = 'center'; X.fillText(sub, 0, bh / 2 + 44 * P + (1 - q2) * 16 * P); }
+    X.restore(); return { hw: tw / 2 + padX, hh: bh / 2 + 70 * P };
+  }
+  if (k === 'hlower') {
+    const s = String(L.text || ''), sub = String(L.sub || ''), q = E.out(clamp(tt / .5)), q2 = E.out(clamp((tt - .25) / .5)), f = wgFont('800', s, 54 * P, SANS, W * .7), tw = X.measureText(s).width, h1 = f * 1.5, x0 = -W * .42;
+    X.save(); X.fillStyle = A; X.fillRect(x0, -h1, 14 * P, h1 * 1.75 * q); X.fillStyle = 'rgba(12,12,14,.9)'; X.fillRect(x0 + 14 * P, -h1, (tw + f) * q, h1);
+    X.save(); X.beginPath(); X.rect(x0 + 14 * P, -h1, (tw + f) * q, h1); X.clip(); X.fillStyle = L.color || '#fff'; X.textAlign = 'left'; X.textBaseline = 'middle'; X.fillText(s, x0 + 14 * P + f * .5, -h1 / 2); X.restore();
+    if (sub.trim()) { const f2 = wgFont('600', sub, 34 * P, SANS, W * .6), sw = X.measureText(sub).width; X.fillStyle = A; X.fillRect(x0 + 14 * P, 0, (sw + f2) * q2, f2 * 1.5); X.save(); X.beginPath(); X.rect(x0 + 14 * P, 0, (sw + f2) * q2, f2 * 1.5); X.clip(); X.fillStyle = wgLum(A) > .5 ? '#111' : '#fff'; X.fillText(sub, x0 + 14 * P + f2 * .5, f2 * .75); X.restore(); }
+    X.restore(); return { hw: W * .45, hh: h1 * 1.1 };
+  }
+  if (k === 'hquote') {
+    const w = 860 * P, pad = 60 * P, s = String(L.text || ''), q = E.out(clamp(tt / .6)); X.save(); X.globalAlpha *= fade;
+    X.font = `600 ${52 * P}px "Playfair Display", Georgia, serif`; const lines = wrap(s, w - pad * 2).slice(0, 6), lh = 66 * P, h = lines.length * lh + pad * 2 + 120 * P;
+    X.translate(0, (1 - q) * 60 * P); X.shadowColor = 'rgba(0,0,0,.3)'; X.shadowBlur = 30 * P; X.shadowOffsetY = 12 * P; X.fillStyle = L.bg || '#fbfaf7'; rr(-w / 2, -h / 2, w, h, 36 * P); X.fill(); X.shadowColor = 'transparent';
+    X.fillStyle = A; X.font = `900 ${200 * P}px Georgia, serif`; X.textAlign = 'left'; X.textBaseline = 'top'; X.fillText('\u201C', -w / 2 + pad * .6, -h / 2 - 10 * P);
+    X.fillStyle = L.color || '#1d1b19'; X.font = `600 ${52 * P}px "Playfair Display", Georgia, serif`; X.textBaseline = 'middle';
+    lines.forEach((l, i) => { const qi = clamp((tt - .3 - i * .25) / .4); X.save(); X.globalAlpha *= qi; X.fillText(l, -w / 2 + pad, -h / 2 + pad + 80 * P + i * lh + (1 - qi) * 12 * P); X.restore(); });
+    const who = String(L.sub || ''); if (who.trim()) { X.globalAlpha *= clamp((tt - .4 - lines.length * .25) / .4); X.font = `700 ${34 * P}px ${SANS}`; X.fillText('\u2014 ' + who, -w / 2 + pad, h / 2 - pad * .9); }
+    X.restore(); return { hw: w / 2, hh: h / 2 };
+  }
+  if (k === 'hlist') {
+    const t = String(L.text || ''), it = (L.items || []).map(String).filter(x => x.trim()).slice(0, 6), gap = L.gap == null ? .5 : +L.gap, lh = 110 * P, top = t.trim() ? 110 * P : 0, h = top + it.length * lh, y0 = -h / 2;
+    X.save(); X.textBaseline = 'middle'; X.textAlign = 'left';
+    if (t.trim()) { X.globalAlpha *= fade; X.fillStyle = L.color || '#fff'; X.shadowColor = 'rgba(0,0,0,.5)'; X.shadowBlur = 10 * P; wgFont('900', t, 70 * P, '"Anton", ' + SANS, W * .8); X.textAlign = 'center'; X.fillText(t, 0, y0 + 40 * P); X.textAlign = 'left'; X.shadowColor = 'transparent'; X.globalAlpha = 1; }
+    it.forEach((s, i) => { const q = E.spring(clamp((tt - .3 - i * gap) / .5)); if (q <= 0) return; const y = y0 + top + i * lh + lh / 2, x = -W * .36;
+      X.save(); X.translate(x, y); X.scale(q, q); X.fillStyle = A; X.beginPath(); X.arc(0, 0, 38 * P, 0, TAU); X.fill(); X.fillStyle = wgLum(A) > .5 ? '#111' : '#fff'; X.font = `900 ${38 * P}px ${SANS}`; X.textAlign = 'center'; X.fillText(String(i + 1), 0, 2 * P); X.restore();
+      X.save(); X.globalAlpha *= clamp(q); X.fillStyle = L.color || '#fff'; X.shadowColor = 'rgba(0,0,0,.5)'; X.shadowBlur = 10 * P; wgFont('700', s, 50 * P, SANS, W * .62); X.fillText(s, x + 66 * P + (1 - q) * 30 * P, y); X.restore(); });
+    X.restore(); return { hw: W * .42, hh: h / 2 + 10 * P };
+  }
+  return null;
+};
+
 /* ---------- Text look for every widget: font, bold, italic, colour and a text effect (some animated) ---------- */
 const WG_FONTS = [['', 'Original'], ['Inter', 'Inter'], ['Inter Tight', 'Inter Tight'], ['Bricolage Grotesque', 'Bricolage'], ['Anton', 'Anton'], ['Playfair Display', 'Playfair'], ['Instrument Serif', 'Serif'], ['JetBrains Mono', 'Mono']];
 const WG_TFX = [['', 'None'], ['glow', 'Glow'], ['outline', 'Outline'], ['shadow', 'Shadow'], ['wave', 'Wave'], ['bounce', 'Letters pop in'], ['type', 'Typewriter'], ['shake', 'Shake'], ['rainbow', 'Rainbow'], ['flicker', 'Neon flicker']];

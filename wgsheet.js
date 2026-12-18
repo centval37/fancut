@@ -3,7 +3,7 @@
    move, pinch, trim and export all work the same as any other piece. Drawn by widgets.js inside Motion videos' engine. */
 (function(){
 // tabs: [what the tab says, the group it shows]; Motion pieces are the pieces from Motion videos (no backgrounds)
-const WGN=[['Basics','Widgets'],['Tiles and 3D','Tiles and 3D'],['Frames','Frames'],['Kinetic titles','Kinetic titles'],['Animated icons','Animated icons'],['Stickers','Stickers']];let wgTab='Basics';
+const WGN=[['Basics','Widgets'],['Placeholders','Placeholders'],['Tiles and 3D','Tiles and 3D'],['Frames','Frames'],['Kinetic titles','Kinetic titles'],['Animated icons','Animated icons'],['Stickers','Stickers']];let wgTab='Basics';
 // the strongest ones first in each tab
 const BEST=['Floating card','Profile card','Glow title','Chapter card','Tag and words','Name pill','Colour swatches','Growing dot list','Emoji pop','Before and after labels',
   'Animated phone','Four tiles','Cubes and stat card','Spinning 3D card','3D bar chart','Checklist pop','Growth curve','Headline storm','Magazine cover','Word ring',
