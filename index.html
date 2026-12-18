@@ -251,7 +251,8 @@ input[type=range]{width:100%;accent-color:var(--tally)}
 .sheet input[type=text]{width:100%;border:1px solid var(--e-line);background:#121110;color:var(--e-fg);border-radius:12px;padding:12px 14px;font:16px var(--body)}
 .sheet input[type=range]{accent-color:var(--e-acc)}
 .stabs{display:flex;gap:6px;margin:0 0 12px}.stabs button{flex:1;border:1px solid var(--e-line);background:#121110;color:var(--e-fg);font:600 14px var(--body);padding:10px;border-radius:12px;cursor:pointer}.stabs button[aria-pressed="true"]{border-color:var(--e-acc);color:var(--e-acc)}
-.bkit{background:#ffffff0d;border:1px solid #ffffff1a;border-radius:16px;padding:12px;margin:10px 0}.bkhd{display:flex;align-items:center;gap:10px;margin-bottom:6px}.bkhd img{width:40px;height:40px;border-radius:10px;object-fit:contain;background:#fff}.bkhd small{opacity:.6;margin-left:auto}.bksw{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}.swl{display:flex;flex-direction:column;gap:8px;margin:4px 0 8px}.swr{display:flex;align-items:center;gap:8px}.swr input[type=text]{flex:1;min-width:0}.swc{width:42px;height:42px;border-radius:50%;flex:none;overflow:hidden;border:2px solid #ffffff33;display:block}.swc input{opacity:0;width:100%;height:100%;border:0;padding:0}.swx{width:36px;height:36px;border-radius:50%;flex:none}.swadd{width:100%;margin-bottom:8px}
+.bkit{background:#ffffff0d;border:1px solid #ffffff1a;border-radius:16px;padding:12px;margin:10px 0}.bkhd{display:flex;align-items:center;gap:10px;margin-bottom:6px}.bkhd img{width:40px;height:40px;border-radius:10px;object-fit:contain;background:#fff}.bkhd small{opacity:.6;margin-left:auto}.bksw{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}.wgpro{position:absolute;top:4px;right:4px;font:900 8.5px/1 system-ui;letter-spacing:.05em;color:#fff;background:linear-gradient(135deg,#f59e0b,#ef4444);border-radius:5px;padding:3px 4px;pointer-events:none;font-style:normal}
+.swl{display:flex;flex-direction:column;gap:8px;margin:4px 0 8px}.swr{display:flex;align-items:center;gap:8px}.swr input[type=text]{flex:1;min-width:0}.swc{width:42px;height:42px;border-radius:50%;flex:none;overflow:hidden;border:2px solid #ffffff33;display:block}.swc input{opacity:0;width:100%;height:100%;border:0;padding:0}.swx{width:36px;height:36px;border-radius:50%;flex:none}.swadd{width:100%;margin-bottom:8px}
 .bksw button,.bksw label{width:40px;height:40px;border-radius:12px;border:2px solid #ffffff33;display:block;overflow:hidden}.bksw label{border-radius:50%;width:46px;height:46px}
 .mpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:6px 0 14px}
 .mpc{display:flex;flex-direction:column;align-items:center;gap:6px;border:1px solid var(--e-line);background:#121110;color:var(--e-fg);border-radius:12px;padding:8px 6px;cursor:pointer;font:500 12px/1.25 var(--body);text-align:center}
@@ -1573,14 +1574,14 @@ const tb=(id,label,icon,acc,dis)=>`<button class="tool${acc?' acc':''}" data-act
 const curMain=()=>mains().find(i=>activeAt(i,E.t))||mains()[mains().length-1];
 function renderTools(){
   const it=byId(E.sel);let h='';
-  if(!it){h=[['editc','Edit','split'],['addAu','Audio','au'],['addText','Text','text'],['wgt','Widgets','wg'],['brand','Brand kit','brand'],['ratio','Aspect ratio','ratio'],['motion','Motion video','motion'],['capt','Auto captions','cc'],['cam','Camera move','cam'],['tpls','Templates','tpl'],['stk','Stickers','stk'],['pfx','Effects','fx'],['addOv','Overlay','ov'],['pflt','Filters','flt'],['padj','Adjust','adj'],['bg','Background','bg'],['sfx','Sounds','sfx'],['voice','Voiceover','mic'],['addClip','Add clip','clip']].map(x=>tb(...x)).join('')}
+  if(!it){h=[['editc','Edit','split'],['addAu','Audio','au'],['addText','Text','text'],['wgt','Elements','wg'],['brand','Brand kit','brand'],['ratio','Aspect ratio','ratio'],['motion','Motion video','motion'],['capt','Auto captions','cc'],['cam','Camera move','cam'],['tpls','Templates','tpl'],['stk','Stickers','stk'],['pfx','Effects','fx'],['addOv','Overlay','ov'],['pflt','Filters','flt'],['padj','Adjust','adj'],['bg','Background','bg'],['voice','Voiceover','mic'],['addClip','Add clip','clip']].map(x=>tb(...x)).join('')}
   else{const can=activeAt(it,E.t)&&E.t-it.start>0.1&&it.start+it.dur-E.t>0.1,v=it.kind==='video',ms=mains();
     h=`<button class="tb-back" data-act="desel" aria-label="Back">${svg(IC.back,20)}</button>`;
     if(it.track==='main')h+=(it.mot?tb('emot','Motion parts','motion',1):'')+(it.tst?tb('etpl','Change design','tpl',1):'')+tb('split','Split','split',0,!can)+(v?tb('pspeed','Speed','speed')+tb('pvol','Volume','vol'):tb('pdur','Duration','dur'))+tb('del','Delete','del')+(ms.indexOf(it)>0?tb('trans','Transition','anim'):'')+tb('panim','Animations','anim')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+tb('pvq','Video quality','vq')+tb('pfx','Effects','fx')+tb('pcam','Camera move','cam')+tb('mkov','Move to overlay','ov')+tb('pcrop','Crop','crop')+tb('pmask','Mask','mask')+tb('pop','Opacity','op')+tb('dup','Duplicate','dup')+tb('rep','Replace','rep')+(v?tb('freeze','Freeze','freeze',0,!can)+tb('acut','Auto cut','split')+tb('scut','Cut silence','quiet'):'')+tb('mvL','Move left','left',0,ms[0]===it)+tb('mvR','Move right','right',0,ms[ms.length-1]===it);
     else if(it.track==='overlay'&&it.kind==='piece')h+=tb('edit','Edit','edit',1)+tb('mpath','Move path','path')+tb('oanim','Animations','anim')+tb('split','Split','split',0,!can)+tb('del','Delete','del')+tb('dup','Duplicate','dup');
     else if(it.track==='overlay')h+=(it.tst?tb('etpl','Change design','tpl',1):'')+tb('edit','Edit','edit',1)+tb('mpath','Move path','path')+tb('oanim','Animations','anim')+tb('split','Split','split',0,!can)+tb('del','Delete','del')+tb('tomain','Move to main line','clip')+tb('ocrop','Crop','crop')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+(v?tb('pvol','Volume','vol'):'')+tb('dup','Duplicate','dup');
     else if(it.track==='text')h+=tb('edit','Edit','edit',1)+tb('mpath','Move path','path')+tb('del','Delete','del')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup');
-    else h+=tb('pvol','Volume','vol',1)+tb('pspeed','Speed','speed')+tb('del','Delete','del')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup')}
+    else h+=tb('pvol','Volume','vol',1)+tb('vchg','Change voice','mic')+tb('pspeed','Speed','speed')+tb('del','Delete','del')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup')}
   const tk=it?it.id+':'+it.track:'none',same=renderTools._k===tk,keep=same?$('tools').scrollLeft:0,keepY=same?$('tools').scrollTop:0;renderTools._k=tk;$('tools').innerHTML=h;$('tools').scrollLeft=keep;$('tools').scrollTop=keepY;
   $('tools').querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act))}
 function selectMain(){const m=curMain();if(!m){toast('Add a clip first');return null}E.sel=m.id;renderTimeline();renderTools();draw();return m}
@@ -1604,7 +1605,7 @@ function act(a){
   else if(a==='voice')openVoice();
   else if(a==='stk')openStickers();
   else if(a==='brand'){if(window.openBrand)openBrand()}
-  else if(a==='wgt'){if(!mains().length)toast('Add a clip first, then put widgets on it.');else if(window.openWidgets)openWidgets()}
+  else if(a==='wgt'){if(!mains().length)toast('Add a clip first, then put elements on it.');else if(window.openWidgets)openWidgets()}
   else if(a==='editc')selectMain();
   else if(a==='ratio')openPanel([['ratio','Aspect ratio']],'ratio',null);
   else if(a==='motion')openMotion();
@@ -1617,6 +1618,7 @@ function act(a){
   else if(a==='nopath'&&it){pushHist();it.path=null;afterChange();toast('Path removed')}
   else if(a==='pathhelp')toast('Hold it on the video for a moment, then drag. It moves with the video until you let go.',4500);
   else if(a==='mpath'&&it)openPathSheet(it);
+  else if(a==='vchg'&&it)openVoiceFor(it);
   else if(a==='ocrop'&&it&&it.kind!=='piece')openCropper(it);
   else if(a==='oanim'&&it)openPanel([['ovIn','Way in'],['ovLoop','Loop']],'ovIn',it);
   else if(a==='trans'&&it)openPanel([['animIn','Transition']],'animIn',it);
@@ -1865,12 +1867,12 @@ async function freezeFrame(it){
   const f={...it,id:uid++,kind:'image',el:m.el,fk:storeFile(file),w:m.w,h:m.h,name:'Freeze',dur:2,srcDur:m.dur,in:0,speed:1,fi:0,fo:0,tr:'none',fx:{},vol:0};
   const i=E.items.indexOf(it);E.items.splice(i+1,0,f,b);E.sel=f.id;afterChange();toast('Frozen for 2 seconds. Drag its end to make it longer.')}
 const STK='😂 🔥 💀 😱 🤯 😍 😭 🥶 👀 👏 💯 ✅ ❌ ⚠️ ❗ ❓ 👉 👈 ⬆️ ⬇️ ❤️ ⭐ 💥 🎬 🔔 💰 📈 🚨 🏆 👑 🎯'.split(' ');
-function openStickers(tab){const sh=$('sheet'),mo=tab==='motion';
-  sh.innerHTML=`<div class="hd"><b>Stickers</b><button class="done" id="shDone">Close</button></div><div class="stabs"><button type="button" data-st="emoji" aria-pressed="${!mo}">Emoji</button><button type="button" data-st="motion" aria-pressed="${mo}">Motion pieces</button></div>`+
-    (mo?'<div id="mpBox"></div>':'<div class="pills" id="stk">'+STK.map(s=>`<button data-v="${s}" style="font-size:26px;padding:6px 10px">${s}</button>`).join('')+'</div><p class="hint">Tap one to put it on the video. Drag it where you want it, and change its size in Edit.</p>');
+function openStickers(tab){const sh=$('sheet'),an=tab==='anim',lock=window.UPro&&UPro.locked&&UPro.locked();
+  sh.innerHTML=`<div class="hd"><b>Stickers</b><button class="done" id="shDone">Close</button></div><div class="stabs"><button type="button" data-st="emoji" aria-pressed="${!an}">Emoji</button><button type="button" data-st="anim" aria-pressed="${an}">Animated${lock?' <em class="wgpro" style="position:static">PRO</em>':''}</button></div>`+
+    (an?'<div id="mpBox"></div><p class="hint">Motion pieces are now in Elements.</p>':'<div class="pills" id="stk">'+STK.map(s=>`<button data-v="${s}" style="font-size:26px;padding:6px 10px">${s}</button>`).join('')+'</div><p class="hint">Tap one to put it on the video. Drag it where you want it, and change its size in Edit. For animated stickers, tap Animated.</p>');
   sh.className='sheet';showSheet();$('shDone').onclick=closeSheet;
   sh.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>openStickers(b.dataset.st));
-  if(mo){stickerMotion($('mpBox'));return}
+  if(an){if(window.wgShowGroup)wgShowGroup($('mpBox'),'Stickers',true);return}
   $('stk').querySelectorAll('button').forEach(b=>b.onclick=()=>{pushHist();E.items.push({...base(),id:uid++,track:'text',kind:'text',text:b.dataset.v,style:'none',anim:'pop',size:16,x:.5,y:.45,start:E.t,dur:3,srcDur:Infinity});E.sel=E.items[E.items.length-1].id;afterChange();toast('Added. Drag it on the video.')})}
 
 /* ---------- Audio menu, voiceover ---------- */
@@ -1898,11 +1900,27 @@ function openMusic(){const sh=$('sheet'),moods=['All',...new Set(UMusic.tracks.m
     try{const buf=await UMusic.render(t.id,len,44100);const f=new File([UMusic.toWav(buf)],t.name+'.wav',{type:'audio/wav'});hideBusy();const ok=await addAudio(f,t.name,0);
       if(ok){const it=E.items[E.items.length-1];if(it&&it.track==='audio'&&mains().length)it.vol=.35;closeSheet();renderTimeline();draw();scheduleSave();toast('Music added')}}catch(e){hideBusy();toast('Could not make the track')}})}
 let vr=null,vrParts=[],vrStream=null,vrStart=0;
+/* Voice changer inside Voiceover: the voices come from the Voice changer page, loaded hidden when needed */
+const VC_LIST=[['orig','Your voice','🎤'],['clear','Clear','☀️'],['bright','Bright','✨'],['soft','Soft','🌙'],['anchor','News','📰'],['deep','Deep Man','🎙️'],['narrator','Narrator','📖'],['youngman','Young Man','🧢'],['mature','Mature Man','🧔'],['chip','Chipmunk','🐿️'],['monster','Monster','👹']];
+let vcPick='orig',vcFrame=null;
+function vcEngine(){if(vcFrame&&vcFrame._p)return vcFrame._p;const f=document.createElement('iframe');f.style.cssText='position:fixed;width:1px;height:1px;left:-9px;top:-9px;opacity:0;pointer-events:none;border:0';f.setAttribute('aria-hidden','true');
+  f.src='/voice.html?engine=1';document.body.appendChild(f);vcFrame=f;f._p=new Promise((res,rej)=>{let n=0;const chk=()=>{try{if(f.contentWindow&&f.contentWindow.UVOICE)return res(f.contentWindow.UVOICE)}catch(e){}if(++n>150){f._p=null;f.remove();vcFrame=null;return rej(new Error('load'))}setTimeout(chk,100)};f.onload=chk});return f._p}
+async function vcChange(blob,id){const V=await vcEngine();showBusy('Changing the voice… 0%');try{return await V.run(blob,id,p=>{const b=document.querySelector('#busy span,#busyT');if(b)b.textContent='Changing the voice… '+Math.round(p*100)+'%'})}finally{hideBusy()}}
+function vcRow(cur){return `<span class="lbl">Voice</span><div class="pills" id="vcRow" style="flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none">`+VC_LIST.map(([k,n,e])=>`<button type="button" data-vc="${k}" aria-pressed="${k===cur}" style="flex:none">${e} ${n}</button>`).join('')+'</div>'}
+// change the voice of a sound already on the timeline (a voiceover or any sound)
+async function openVoiceFor(it){const sh=$('sheet');sh.innerHTML=`<div class="hd"><b>Change voice</b><button class="done" id="shDone">Close</button></div><p class="hint">Pick a voice for “${esc(it.name||'this sound')}”. Your old sound stays until the new one is ready, and Undo brings it back.</p>${vcRow(it.vc||'orig')}`;
+  sh.className='sheet';showSheet();$('shDone').onclick=closeSheet;
+  $('vcRow').querySelectorAll('[data-vc]').forEach(b=>b.onclick=async()=>{const id=b.dataset.vc;let src=it.vcSrc||it.fk;const blob=await DB.get('files',src);if(!blob){toast('This sound could not be read');return}
+    try{let out=blob,nm='Voiceover';if(id!=='orig'){out=await vcChange(blob,id);nm='Voice: '+VC_LIST.find(v=>v[0]===id)[1]}const f=new File([out],nm+'.wav',{type:out.type||'audio/wav'}),m=await loadMedia(f,'audio');pushHist();
+      if(!it.vcSrc)it.vcSrc=it.fk;if(it.el&&it.el.pause)it.el.pause();it.el=m.el;it.fk=id==='orig'?it.vcSrc:storeFile(f);it.vc=id;it.name=id==='orig'?(it.name||'').replace(/^Voice: .*/,'Voiceover'):nm;
+      $('vcRow').querySelectorAll('[data-vc]').forEach(x=>x.setAttribute('aria-pressed',x===b));afterChange();toast(id==='orig'?'Your own voice is back':'New voice on')}catch(e){toast('The voice could not be changed. Try again.')}})}
 function openVoice(){
   const sh=$('sheet');sh.innerHTML=`<div class="hd"><b>Voiceover</b><button class="done" id="shDone">Close</button></div>
   <p class="hint">Recording starts from the white line and your video plays while you talk. Use earphones for clean sound.</p>
+  ${vcRow(vcPick)}<p class="hint">Pick a voice before you record, or tap a voiceover on the timeline later and use Change voice.</p>
   <div class="recbox"><button class="recbtn" id="vrBtn" aria-label="Start recording"><i></i></button><span id="recTime">0:00.0</span></div>`;
-  sh.className='sheet';showSheet();$('shDone').onclick=closeSheet;$('vrBtn').onclick=()=>E.recording?stopVoice():startVoice()}
+  sh.className='sheet';showSheet();$('shDone').onclick=closeSheet;$('vrBtn').onclick=()=>E.recording?stopVoice():startVoice();
+  $('vcRow').querySelectorAll('[data-vc]').forEach(b=>b.onclick=()=>{vcPick=b.dataset.vc;$('vcRow').querySelectorAll('[data-vc]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(vcPick!=='orig')vcEngine().catch(()=>{})})}
 async function startVoice(){
   try{vrStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}
   catch(e){toast('The microphone is blocked. Allow it for this site in Safari settings.');return}
@@ -1918,7 +1936,10 @@ async function stopVoice(){
   const btn=$('vrBtn');if(btn){btn.classList.remove('on');btn.setAttribute('aria-label','Start recording')}
   const type=r.mimeType||'audio/mp4',ext=type.includes('mp4')?'m4a':'webm';
   const f=new File(vrParts,`voiceover.${ext}`,{type});if(f.size<2000){toast('Nothing was recorded');return}
-  const ok=await addAudio(f,'Voiceover',vrStart);if(ok){toast('Voiceover added');closeSheet()}}
+  const ok=await addAudio(f,'Voiceover',vrStart);if(!ok)return;closeSheet();
+  if(vcPick!=='orig'){const it=E.items[E.items.length-1];try{const out=await vcChange(f,vcPick),nm='Voice: '+VC_LIST.find(v=>v[0]===vcPick)[1],nf=new File([out],nm+'.wav',{type:'audio/wav'}),m=await loadMedia(nf,'audio');
+      it.vcSrc=it.fk;if(it.el&&it.el.pause)it.el.pause();it.el=m.el;it.fk=storeFile(nf);it.vc=vcPick;it.name=nm;afterChange();toast('Voiceover added with the '+VC_LIST.find(v=>v[0]===vcPick)[1]+' voice')}
+    catch(e){toast('Voiceover added. The voice could not be changed, so it has your own voice.')}}else toast('Voiceover added')}
 
 /* ---------- Sound effects library (made here, free to use anywhere) ---------- */
 const SR=44100;

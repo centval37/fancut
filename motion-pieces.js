@@ -45,7 +45,7 @@ function addPiece(L,name){if(!mains().length){toast('Add a clip first, then put 
   E.items.push(it);E.sel=it.id;closeSheet();E.t=st+Math.min(1,it.dur/2);afterChange();scrollToT(E.t);toast(L.kind==='fx'?'Added. Trim it on the timeline, or tap Edit to change it.':'Added. Drag it on the video, or tap Edit to change it.',3500)}
 function stickerMotion(box){const U=ENG.get();
   if(!U){box.innerHTML='<p class="hint">Getting the motion pieces ready…</p>';ENG.load().then(u=>{if(!box.isConnected)return;if(u)stickerMotion(box);else box.innerHTML='<p class="hint">The motion pieces could not load. Check your connection and try again.</p>'});return}
-  const groups=U.groups();
+  const groups=U.groups().filter(([n])=>!(window.WG_NAMES||[]).includes(n));
   box.innerHTML=groups.map(([name,list],gi)=>`<span class="lbl">${esc(name)}</span><div class="mpgrid">`+list.map(([label],i)=>`<button type="button" class="mpc" data-g="${gi}" data-i="${i}"><i></i><span>${esc(label)}</span></button>`).join('')+'</div>').join('')+
     '<p class="hint">Each piece is its own overlay: drag it on the video, trim it on the timeline, and tap Edit to change its words, colours and motion.</p>';
   box.querySelectorAll('.mpc').forEach(b=>b.onclick=()=>{const [,mk]=groups[+b.dataset.g][1][+b.dataset.i];addPiece(mk(),groups[+b.dataset.g][1][+b.dataset.i][0])});

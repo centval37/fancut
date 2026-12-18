@@ -371,6 +371,260 @@ drawWidget = function (L, o, lt) {
   return null;
 };
 
+/* ---------- Tiles and 3D: tiles that pop in, connected cubes with a stat card, an animated phone, 3D bars ---------- */
+const WG_TILES = [
+  ['Four tiles', () => ({ kind: 'wg', wg: 'etiles', items: ['CUT', 'ZOOM', 'TEXT', 'SOUND'], c1: '#3d5cf5', c2: '#d9c93a', c3: '#d9434b', c4: '#4fbf5f', nums: 'y', gap: .3, x: .5, y: .42, size: 1, at: .1, anim: 'none', loop: 'none', label: 'Four tiles' })],
+  ['Cubes and stat card', () => ({ kind: 'wg', wg: 'ecubes', text: 'TEXT', sub: 'CHARTS', tag: 'Views this month', num: '+9%', fill: '#c8664e', bg: '#fbf8f2', x: .5, y: .45, size: 1, at: .1, anim: 'none', loop: 'none', label: 'Cubes and stat card' })],
+  ['Animated phone', () => ({ kind: 'wg', wg: 'ephone', text: 'Make video', sub: 'Your video is ready', mid: 'Edited, captioned, ready to post', fill: '#34d27b', x: .5, y: .46, size: 1, at: .1, anim: 'none', loop: 'none', label: 'Animated phone' })],
+  ['3D bar chart', () => ({ kind: 'wg', wg: 'ebars', items: ['Mon 30', 'Tue 55', 'Wed 42', 'Thu 80', 'Fri 100'], text: 'Weekly views', fill: '#4f7dff', x: .5, y: .5, size: 1, at: .1, anim: 'none', loop: 'none', label: '3D bar chart' })],
+  ['Spinning 3D card', () => ({ kind: 'wg', wg: 'ecard3d', text: 'NEW DROP', sub: 'out now', fill: '#e0301e', color: '#ffffff', x: .5, y: .45, size: 1, at: .1, anim: 'none', loop: 'none', label: 'Spinning 3D card' })],
+  ['Word ring', () => ({ kind: 'wg', wg: 'ering', text: 'EDIT • CUT • ZOOM • POST • ', fill: '#ffd23f', color: '#ffffff', x: .5, y: .45, size: 1, at: .1, anim: 'none', loop: 'none', label: 'Word ring' })]
+];
+/* ---------- Stickers (Pro): richer animated stickers ---------- */
+const WG_STICKERS = [
+  ['Boom burst', () => ({ kind: 'wg', wg: 'sboom', text: 'BOOM!', fill: '#ffd23f', color: '#e0301e', x: .5, y: .4, size: 1, at: .05, anim: 'none', loop: 'none', label: 'Boom burst' })],
+  ['Speech bubble', () => ({ kind: 'wg', wg: 'sbubble', text: 'Wait for it…', fill: '#ffffff', color: '#111111', x: .5, y: .3, size: 1, at: .05, anim: 'none', loop: 'none', label: 'Speech bubble' })],
+  ['Confetti pop', () => ({ kind: 'wg', wg: 'sconf', fill: '#ff3d6e', x: .5, y: .45, size: 1, at: .05, anim: 'none', loop: 'none', label: 'Confetti pop' })],
+  ['Circle and arrow', () => ({ kind: 'wg', wg: 'sscrib', text: 'look here', fill: '#e0301e', x: .5, y: .45, size: 1, at: .05, anim: 'none', loop: 'none', label: 'Circle and arrow' })],
+  ['Stamp', () => ({ kind: 'wg', wg: 'sstamp', text: 'DONE', fill: '#e0301e', x: .5, y: .45, size: 1, at: .05, anim: 'none', loop: 'none', label: 'Stamp' })],
+  ['Spinning badge', () => ({ kind: 'wg', wg: 'sbadge', text: 'NEW', sub: 'MUST SEE • MUST SEE • ', fill: '#ffd23f', color: '#111111', x: .72, y: .3, size: 1, at: .05, anim: 'none', loop: 'none', label: 'Spinning badge' })],
+  ['Lightning', () => ({ kind: 'wg', wg: 'sbolt', fill: '#ffe14d', x: .5, y: .4, size: 1, at: .05, anim: 'none', loop: 'none', label: 'Lightning' })],
+  ['Bubble letters', () => ({ kind: 'wg', wg: 'swow', text: 'WOW', fill: '#ff7ac6', color: '#ffffff', x: .5, y: .4, size: 1, at: .05, anim: 'none', loop: 'none', label: 'Bubble letters' })],
+  ['Crown drop', () => ({ kind: 'wg', wg: 'scrown', fill: '#ffc83d', x: .5, y: .3, size: 1, at: .05, anim: 'none', loop: 'none', label: 'Crown drop' })],
+  ['Sound bars', () => ({ kind: 'wg', wg: 'swave', fill: '#2bd96b', x: .5, y: .8, size: 1, at: .05, anim: 'none', loop: 'none', label: 'Sound bars' })],
+  ['Progress ring', () => ({ kind: 'wg', wg: 'sring', text: '100', sub: 'done', len: 2, fill: '#2bd96b', color: '#ffffff', x: .5, y: .45, size: 1, at: .05, anim: 'none', loop: 'none', label: 'Progress ring' })],
+  ['Glossy smiley', () => ({ kind: 'wg', wg: 'ssmile', fill: '#ffcf33', x: .5, y: .45, size: 1, at: .05, anim: 'none', loop: 'none', label: 'Glossy smiley' })]
+];
+WG_GROUPS.push(['Tiles and 3D', WG_TILES], ['Stickers', WG_STICKERS]);
+Object.assign(WG_FIELDS, {
+  etiles: [['items', 'Words on the tiles (up to 4)', 'lines'], ['c1', 'Tile 1 colour', 'color'], ['c2', 'Tile 2 colour', 'color'], ['c3', 'Tile 3 colour', 'color'], ['c4', 'Tile 4 colour', 'color'], ['nums', 'Numbers under the words', 'sel', [['y', 'Show'], ['n', 'Hide']]], ['gap', 'Time between tiles', 'num', .1, 1, .05]],
+  ecubes: [['text', 'Left cube word', 'line'], ['sub', 'Right cube word', 'line'], ['tag', 'Card title', 'line'], ['num', 'Big number', 'line'], ['fill', 'Main cube colour', 'color'], ['bg', 'Card colour', 'color']],
+  ephone: [['img', 'Your video or picture on the screen', 'pic'], ['text', 'Button words', 'line'], ['sub', 'Pop-up words', 'line'], ['mid', 'Words under the phone (leave empty for none)', 'line'], ['fill', 'Button colour', 'color']],
+  ebars: [['text', 'Title', 'line'], ['items', 'Bars: a name then a number (up to 6)', 'lines'], ['fill', 'Bar colour', 'color']],
+  ecard3d: [['text', 'Big words', 'line'], ['sub', 'Small words', 'line'], ['img', 'Picture on the back (optional)', 'pic'], ['fill', 'Card colour', 'color'], ['color', 'Text colour', 'color']],
+  ering: [['text', 'Words around the ring', 'line'], ['fill', 'Centre colour', 'color'], ['color', 'Text colour', 'color']],
+  sboom: [['text', 'Word', 'line'], ['fill', 'Burst colour', 'color'], ['color', 'Text colour', 'color']],
+  sbubble: [['text', 'Words in the bubble', 'line'], ['fill', 'Bubble colour', 'color'], ['color', 'Text colour', 'color']],
+  sconf: [['fill', 'Main colour', 'color']],
+  sscrib: [['text', 'Hand-written words', 'line'], ['fill', 'Pen colour', 'color']],
+  sstamp: [['text', 'Stamp word', 'line'], ['fill', 'Ink colour', 'color']],
+  sbadge: [['text', 'Middle word', 'line'], ['sub', 'Words around it', 'line'], ['fill', 'Badge colour', 'color'], ['color', 'Text colour', 'color']],
+  sbolt: [['fill', 'Bolt colour', 'color']],
+  swow: [['text', 'Word', 'line'], ['fill', 'Letter colour', 'color'], ['color', 'Shine colour', 'color']],
+  scrown: [['fill', 'Crown colour', 'color']],
+  swave: [['fill', 'Bar colour', 'color']],
+  sring: [['text', 'Number to count to', 'line'], ['sub', 'Word under it', 'line'], ['len', 'Time to fill', 'num', .3, 6, .1], ['fill', 'Ring colour', 'color'], ['color', 'Number colour', 'color']],
+  ssmile: [['fill', 'Face colour', 'color']]
+});
+function wgShade(hex, f) { const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '')); if (!m) return hex; const n = parseInt(m[1], 16); let r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
+  if (f >= 0) { r += (255 - r) * f; g += (255 - g) * f; b += (255 - b) * f; } else { r *= 1 + f; g *= 1 + f; b *= 1 + f; } return `rgb(${r | 0},${g | 0},${b | 0})`; }
+// an iso cube centred at (cx, cy) with edge s; top, left and right faces
+function wgCube(cx, cy, s, col, ln) {
+  const dx = s * .866, dy = s * .5; X.save(); X.lineJoin = 'round'; X.lineWidth = Math.max(1, s * .02); X.strokeStyle = ln || 'rgba(0,0,0,.35)';
+  const face = (pts, f) => { X.beginPath(); pts.forEach(([x, y], i) => i ? X.lineTo(cx + x, cy + y) : X.moveTo(cx + x, cy + y)); X.closePath(); X.fillStyle = f; X.fill(); X.stroke(); };
+  face([[0, -s], [dx, -s + dy], [0, -s + 2 * dy], [-dx, -s + dy]], wgShade(col, .18));
+  face([[-dx, -s + dy], [0, -s + 2 * dy], [0, s], [-dx, s - dy]], col);
+  face([[0, -s + 2 * dy], [dx, -s + dy], [dx, s - dy], [0, s]], wgShade(col, -.18)); X.restore();
+}
+function wgStar(n, r1, r2) { X.beginPath(); for (let i = 0; i < n * 2; i++) { const a = i * Math.PI / n - Math.PI / 2, r = i % 2 ? r2 : r1; i ? X.lineTo(Math.cos(a) * r, Math.sin(a) * r) : X.moveTo(Math.cos(a) * r, Math.sin(a) * r); } X.closePath(); }
+const WG_BASE3 = drawWidget;
+// eslint-disable-next-line no-func-assign
+drawWidget = function (L, o, lt) {
+  const r0 = WG_BASE3(L, o, lt); if (r0) return r0;
+  const tt = lt - (L.at || 0) * (S.k || 1), k = L.wg, P = U, A = L.fill || '#d9674e', TAU = Math.PI * 2;
+  if (!/^(e|s)[a-z0-9]+$/.test(k || '')) return null;
+  if (tt < 0) return { hw: 60 * P, hh: 60 * P };
+  if (k === 'etiles') {
+    const it = (L.items || []).map(String).filter(s => s.trim()).slice(0, 4), cols = [L.c1, L.c2, L.c3, L.c4], n = Math.max(1, it.length), ts = 250 * P, gp = 26 * P;
+    const cn = n === 1 ? 1 : 2, rn = Math.ceil(n / cn), tw = cn * ts + (cn - 1) * gp, th = rn * ts + (rn - 1) * gp, all = (n - 1) * (L.gap || .3) + .5;
+    it.forEach((s, i) => { const q = clamp((tt - i * (L.gap || .3)) / .45); if (q <= 0) return; const cx = -tw / 2 + (i % cn) * (ts + gp) + ts / 2, cy = -th / 2 + Math.floor(i / cn) * (ts + gp) + ts / 2;
+      const hot = tt > all ? Math.floor((tt - all) / .7) % n === i : false, hp = hot ? Math.sin(((tt - all) % .7) / .7 * Math.PI) : 0, sc = E.back(q) * (1 + hp * .06), c = cols[i] || ['#3d5cf5', '#d9c93a', '#d9434b', '#4fbf5f'][i];
+      X.save(); X.translate(cx, cy + (1 - q) * 60 * P); X.scale(sc, sc); X.globalAlpha *= clamp(q * 2.5);
+      X.shadowColor = 'rgba(0,0,0,.35)'; X.shadowBlur = 26 * P; X.shadowOffsetY = 12 * P; rr(-ts / 2, -ts / 2, ts, ts, 30 * P);
+      const g = X.createLinearGradient(0, -ts / 2, 0, ts / 2); g.addColorStop(0, wgShade(c, .14)); g.addColorStop(1, wgShade(c, -.22)); X.fillStyle = g; X.fill(); X.shadowColor = 'transparent';
+      X.lineWidth = 4 * P; X.strokeStyle = `rgba(255,255,255,${.55 + hp * .45})`; X.stroke();
+      const fs = wgFont('900', s, 64 * P, SANS, ts * .8); X.textAlign = 'center'; X.textBaseline = 'middle'; const ty = L.nums === 'n' ? 0 : -18 * P;
+      X.fillStyle = 'rgba(20,20,40,.85)'; X.fillText(s, 3 * P, ty + 6 * P); X.fillStyle = '#ffffff'; X.fillText(s, 0, ty);
+      if (L.nums !== 'n') { X.font = `800 ${40 * P}px ${SANS}`; X.globalAlpha *= .9; X.fillText(String(i + 1), 0, ts * .26); }
+      X.restore(); });
+    return { hw: tw / 2, hh: th / 2 };
+  }
+  if (k === 'ecubes') {
+    const bob = Math.sin(tt * 1.6) * 6 * P, qa = clamp((tt - .1) / .5), qb = clamp((tt - .3) / .5), qm = clamp((tt - .6) / .55), qc = clamp((tt - 1) / .6), qn = clamp((tt - 1.3) / 1.2);
+    const ink = '#2a2622', small = (cx, cy, q, label, glyph) => { if (q <= 0) return; X.save(); X.globalAlpha *= clamp(q * 2); X.translate(cx, cy + (1 - E.back(q)) * 40 * P); wgCube(0, 0, 70 * P, '#ece6da', 'rgba(60,50,40,.55)');
+      X.fillStyle = ink; X.font = `600 ${30 * P}px ${SERIF}`; X.textAlign = 'center'; X.textBaseline = 'middle'; X.save(); X.transform(1, .5, 0, 1, -30 * P, 6 * P); X.fillText(glyph, 0, 0); X.restore();
+      X.font = `700 ${20 * P}px ${SANS}`; X.fillStyle = 'rgba(42,38,34,.7)'; X.fillText(String(label || '').toUpperCase().split('').join(' '), 0, 108 * P); X.restore(); };
+    // lines from the small cubes to the big one
+    X.save(); X.strokeStyle = 'rgba(42,38,34,.45)'; X.lineWidth = 2.4 * P; const lq = clamp((tt - .5) / .5);
+    [[-210, -260], [210, -260]].forEach(([x0, y0]) => { X.beginPath(); X.moveTo(x0 * P, y0 * P + 40 * P); X.lineTo((x0 + (0 - x0) * .78 * lq) * P, (y0 + 40 + (-60 - y0 - 40) * lq) * P); X.stroke(); }); X.restore();
+    small(-210 * P, -260 * P + bob, qa, L.text, 'Aa'); small(210 * P, -260 * P - bob, qb, L.sub, '▮▮');
+    if (qm > 0) { X.save(); X.globalAlpha *= clamp(qm * 2); X.translate(0, -40 * P + (1 - E.back(qm)) * 50 * P + bob * .5); wgCube(0, 0, 100 * P, A, 'rgba(60,20,10,.45)');
+      X.save(); X.transform(1, .5, 0, 1, -50 * P, 18 * P); rr(-26 * P, -26 * P, 52 * P, 52 * P, 8 * P); X.fillStyle = '#3fbf5a'; X.fill(); X.fillStyle = '#fff'; wgStar(6, 16 * P, 6 * P); X.fill(); X.restore(); X.restore(); }
+    if (qc > 0) { const cw = 560 * P, ch = 330 * P, cy = 260 * P; X.save(); X.globalAlpha *= clamp(qc * 2); X.translate(0, cy + (1 - E.out(qc)) * 50 * P); wgCard(-cw / 2, -ch / 2, cw, ch, 22 * P, L.bg || '#fbf8f2');
+      X.strokeStyle = wgShade(A, .3); X.lineWidth = 2 * P; rr(-cw / 2, -ch / 2, cw, ch, 22 * P); X.stroke();
+      X.fillStyle = ink; X.textAlign = 'left'; X.textBaseline = 'alphabetic'; wgFont('400', String(L.tag || ''), 30 * P, SERIF, cw * .8); X.fillText(String(L.tag || ''), -cw / 2 + 40 * P, -ch / 2 + 70 * P);
+      const raw = String(L.num || '+9%'), m = /(-?[\d.,]+)/.exec(raw), shown = m ? raw.replace(m[1], (() => { const v = parseFloat(m[1].replace(/,/g, '')), d = (m[1].split('.')[1] || '').length; return (v * E.out(qn)).toFixed(d); })()) : raw;
+      X.fillStyle = A; wgFont('400', shown, 110 * P, SERIF, cw * .55); X.fillText(shown, -cw / 2 + 36 * P, ch / 2 - 70 * P);
+      [.5, .8, .6, .55].forEach((h, i) => { const bq = clamp((tt - 1.4 - i * .12) / .5); X.fillStyle = wgShade(A, .55); const bw = 30 * P, bh = 60 * P * h * E.back(bq); X.fillRect(cw / 2 - 180 * P + i * 40 * P, ch / 2 - 62 * P - bh, bw, bh); });
+      X.fillStyle = 'rgba(42,38,34,.18)'; X.fillRect(-cw / 2 + 36 * P, ch / 2 - 50 * P, cw - 72 * P, 2 * P); X.restore(); }
+    return { hw: 300 * P, hh: 460 * P };
+  }
+  if (k === 'ephone') {
+    const w = 380 * P, h = w * 2.06, pq = E.spring(clamp(tt / 1.1)), float = tt > 1.2 ? Math.sin((tt - 1.2) * 1.4) * 10 * P : 0, yaw = tt > 1.2 ? Math.sin((tt - 1.2) * .9) * .08 : 0;
+    const press = clamp((tt - 1.6) / .5), sq = E.spring(clamp((tt - 2.2) / .9)), mq = clamp((tt - 2.8) / .5), acc = A;
+    X.save(); X.translate(0, (1 - pq) * 900 * P + float); X.rotate((1 - pq) * .25); X.scale(Math.cos(yaw), 1); X.transform(1, yaw * .6, 0, 1, 0, 0);
+    const x = -w / 2, y = -h / 2, r = w * .17, b = w * .045;
+    X.shadowColor = 'rgba(0,0,0,.35)'; X.shadowBlur = 60 * P; X.shadowOffsetY = 26 * P; X.fillStyle = '#121212'; rr(x, y, w, h, r); X.fill(); X.shadowColor = 'transparent';
+    X.strokeStyle = '#3a3a3c'; X.lineWidth = 3 * P; rr(x + 2, y + 2, w - 4, h - 4, r); X.stroke();
+    const sx = x + b, sy = y + b, sw = w - 2 * b, sh = h - 2 * b; X.save(); rr(sx, sy, sw, sh, r - b); X.clip(); X.fillStyle = '#0d0c0b'; X.fillRect(sx, sy, sw, sh);
+    const px = sx + sw * .07, py = sy + sh * .1, pw = sw * .86, ph = sh * .5; X.save(); rr(px, py, pw, ph, sw * .05); X.clip();
+    if (L.img) cover(L.img, px, py, pw, ph); else { const g = X.createLinearGradient(0, py, 0, py + ph); g.addColorStop(0, '#2c2925'); g.addColorStop(1, '#1a1816'); X.fillStyle = g; X.fillRect(px, py, pw, ph);
+      X.fillStyle = 'rgba(255,255,255,.16)'; X.beginPath(); X.arc(px + pw / 2, py + ph * .42, pw * .16, 0, TAU); X.fill(); X.beginPath(); X.ellipse(px + pw / 2, py + ph * 1.02, pw * .34, ph * .34, 0, Math.PI, TAU); X.fill(); }
+    X.restore();
+    for (let rw = 0; rw < 3; rw++) { X.fillStyle = rw === 1 ? acc : '#2c2925'; for (let c = 0; c < 6; c++) { const bw = pw / 6 - sw * .015; rr(px + c * pw / 6, py + ph + sh * .04 + rw * sh * .045, bw * (rw === 1 && c > 3 ? .6 : 1), sh * .03, sw * .01); X.fill(); } }
+    const bx = px, by = sy + sh * .8, bh = sh * .075, bs = press > 0 && press < 1 ? 1 - .07 * Math.sin(Math.PI * press) : 1;
+    X.save(); X.translate(bx + pw / 2, by + bh / 2); X.scale(bs, bs); X.fillStyle = acc; rr(-pw / 2, -bh / 2, pw, bh, bh / 2); X.fill(); X.fillStyle = wgLum(acc) > .5 ? '#03140a' : '#ffffff';
+    wgFont('700', String(L.text || ''), bh * .42, SANS, pw * .8); X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText(String(L.text || ''), 0, 2 * P); X.restore();
+    if (press > 0 && press < 1) { X.save(); X.globalAlpha *= 1 - press; X.strokeStyle = '#fff'; X.lineWidth = 4 * P; X.beginPath(); X.arc(bx + pw / 2, by + bh / 2, 20 * P + press * sw * .3, 0, TAU); X.stroke(); X.restore(); }
+    if (sq > 0) { X.fillStyle = `rgba(0,0,0,${.45 * Math.min(1, sq)})`; X.fillRect(sx, sy, sw, sh); const shy = sy + sh - sh * .55 * sq;
+      X.fillStyle = '#f4f2ef'; rr(sx + sw * .02, shy, sw * .96, sh * .62, sw * .08); X.fill(); X.fillStyle = '#cfc9c0'; rr(sx + sw / 2 - sw * .08, shy + sh * .015, sw * .16, sh * .008, 4 * P); X.fill();
+      X.fillStyle = '#1d1a17'; wgFont('700', String(L.sub || ''), sw * .07, SANS, sw * .84); X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText(String(L.sub || ''), sx + sw / 2, shy + sh * .06);
+      const cw = sw * .5, ch = cw * 1.5, cx2 = sx + sw / 2 - cw / 2, cy2 = shy + sh * .1; X.save(); X.shadowColor = 'rgba(0,0,0,.25)'; X.shadowBlur = 24 * P; X.fillStyle = '#222'; rr(cx2, cy2, cw, ch, sw * .05); X.fill(); X.shadowColor = 'transparent'; rr(cx2, cy2, cw, ch, sw * .05); X.clip();
+      if (L.img) cover(L.img, cx2, cy2, cw, ch); else { X.fillStyle = '#2c2925'; X.fillRect(cx2, cy2, cw, ch); }
+      X.fillStyle = acc; rr(cx2 + cw * .1, cy2 + ch * .82, cw * .8 * clamp((tt - 2.6) / 1.2), ch * .05, 6 * P); X.fill(); X.restore(); }
+    X.restore(); X.fillStyle = '#050505'; rr(-w * .16, sy + w * .035, w * .32, w * .085, w * .045); X.fill(); X.restore();
+    if (mq > 0 && String(L.mid || '').trim()) { X.save(); X.globalAlpha *= mq; X.fillStyle = '#ffffff'; X.shadowColor = 'rgba(0,0,0,.5)'; X.shadowBlur = 12 * P; wgFont('700', String(L.mid), 40 * P, SANS, 820 * P); X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText(String(L.mid), 0, h / 2 + 70 * P + (1 - mq) * 20 * P); X.restore(); }
+    return { hw: w / 2 + 20 * P, hh: h / 2 + 100 * P };
+  }
+  if (k === 'ebars') {
+    const it = (L.items || []).map(String).filter(s => s.trim()).slice(0, 6).map(s => { const m = /(-?[\d.]+)\s*$/.exec(s); return [m ? s.slice(0, m.index).trim() : s, m ? parseFloat(m[1]) : 50]; }), n = Math.max(1, it.length);
+    const mx = Math.max(1, ...it.map(v => v[1])), bw = 80 * P, gp = 34 * P, tot = n * bw + (n - 1) * gp, H0 = 420 * P, d = 26 * P;
+    X.fillStyle = '#ffffff'; X.shadowColor = 'rgba(0,0,0,.45)'; X.shadowBlur = 10 * P; wgFont('800', String(L.text || ''), 46 * P, SANS, tot + 80 * P); X.textAlign = 'center'; X.textBaseline = 'alphabetic'; X.globalAlpha *= clamp(tt / .4); X.fillText(String(L.text || ''), 0, -H0 / 2 - 50 * P); X.shadowColor = 'transparent';
+    it.forEach(([nm, v], i) => { const q = E.back(clamp((tt - .3 - i * .15) / .7)), hh = Math.max(2, H0 * v / mx * q), x = -tot / 2 + i * (bw + gp), yb = H0 / 2;
+      X.fillStyle = wgShade(A, -.25); X.beginPath(); X.moveTo(x + bw, yb); X.lineTo(x + bw + d, yb - d); X.lineTo(x + bw + d, yb - hh - d); X.lineTo(x + bw, yb - hh); X.closePath(); X.fill();
+      X.fillStyle = wgShade(A, .3); X.beginPath(); X.moveTo(x, yb - hh); X.lineTo(x + d, yb - hh - d); X.lineTo(x + bw + d, yb - hh - d); X.lineTo(x + bw, yb - hh); X.closePath(); X.fill();
+      const g = X.createLinearGradient(0, yb - hh, 0, yb); g.addColorStop(0, A); g.addColorStop(1, wgShade(A, -.15)); X.fillStyle = g; X.fillRect(x, yb - hh, bw, hh);
+      X.fillStyle = '#ffffff'; X.font = `800 ${26 * P}px ${SANS}`; X.textAlign = 'center'; if (q > .6) X.fillText(String(Math.round(v * Math.min(1, q))), x + bw / 2, yb - hh - d - 12 * P);
+      wgFont('600', nm, 24 * P, SANS, bw + gp); X.globalAlpha *= .85; X.fillText(nm, x + bw / 2, yb + 38 * P); X.globalAlpha /= .85; });
+    return { hw: tot / 2 + 50 * P, hh: H0 / 2 + 100 * P };
+  }
+  if (k === 'ecard3d') {
+    const w = 520 * P, h = 680 * P, q = E.back(clamp(tt / .6)), ang = tt < .6 ? (1 - q) * 1.2 : (tt - .6) * 1.6, c = Math.cos(ang), front = c >= 0;
+    X.save(); X.globalAlpha *= clamp(tt * 4); X.scale(Math.max(.02, Math.abs(c)) * (.7 + .3 * q), .7 + .3 * q); X.transform(1, Math.sin(ang) * .12, 0, 1, 0, 0);
+    X.shadowColor = 'rgba(0,0,0,.4)'; X.shadowBlur = 40 * P; X.shadowOffsetY = 20 * P; rr(-w / 2, -h / 2, w, h, 40 * P);
+    const g = X.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); g.addColorStop(0, wgShade(A, .25)); g.addColorStop(1, wgShade(A, -.25)); X.fillStyle = g; X.fill(); X.shadowColor = 'transparent';
+    if (front) { X.fillStyle = L.color || '#ffffff'; X.textAlign = 'center'; X.textBaseline = 'middle'; const ws = String(L.text || '').split(/\s+/).filter(Boolean).slice(0, 3);
+      ws.forEach((s, i) => { wgFont('900', s, 120 * P, SANS, w * .82); X.fillText(s, 0, (i - (ws.length - 1) / 2) * 120 * P - 30 * P); });
+      wgFont('600', String(L.sub || ''), 40 * P, SANS, w * .8); X.globalAlpha *= .85; X.fillText(String(L.sub || ''), 0, h / 2 - 80 * P);
+    } else { X.save(); rr(-w / 2 + 24 * P, -h / 2 + 24 * P, w - 48 * P, h - 48 * P, 26 * P); X.clip(); X.scale(-1, 1); if (L.img) cover(L.img, -w / 2 + 24 * P, -h / 2 + 24 * P, w - 48 * P, h - 48 * P); else { X.fillStyle = 'rgba(255,255,255,.15)'; for (let i = -6; i < 8; i++) { X.fillRect(i * 80 * P, -h, 30 * P, h * 2); } } X.restore(); }
+    const sh = X.createLinearGradient(-w / 2 + Math.sin(ang) * w, 0, w / 2 + Math.sin(ang) * w, 0); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(.5, 'rgba(255,255,255,.22)'); sh.addColorStop(1, 'rgba(255,255,255,0)'); X.fillStyle = sh; rr(-w / 2, -h / 2, w, h, 40 * P); X.fill();
+    X.restore(); return { hw: w / 2, hh: h / 2 };
+  }
+  if (k === 'ering') {
+    const s = String(L.text || 'EDIT • '), R = 230 * P, q = E.back(clamp(tt / .6)), rot = tt * .6;
+    X.save(); X.scale(q, q); X.globalAlpha *= clamp(tt * 3); X.fillStyle = A; X.beginPath(); X.arc(0, 0, R * .62, 0, TAU); X.fill();
+    X.fillStyle = wgLum(A) > .5 ? '#111' : '#fff'; X.font = `900 ${110 * P}px ${SANS}`; X.textAlign = 'center'; X.textBaseline = 'middle'; X.save(); X.rotate(Math.sin(tt * 2) * .15); X.fillText('★', 0, 6 * P); X.restore();
+    X.font = `800 ${44 * P}px ${SANS}`; X.fillStyle = L.color || '#ffffff'; const ch = [...s], per = TAU / Math.max(ch.length, 1);
+    ch.forEach((c, i) => { X.save(); X.rotate(rot + i * per); X.translate(0, -R); X.fillText(c, 0, 0); X.restore(); }); X.restore();
+    return { hw: R + 40 * P, hh: R + 40 * P };
+  }
+  /* ---- stickers ---- */
+  if (k === 'sboom') {
+    const q = clamp(tt / .35), sc = E.back(q) * (1 + Math.sin(tt * 8) * .02), sh = tt < .6 ? Math.sin(tt * 70) * 8 * P * (1 - tt / .6) : 0;
+    X.save(); X.translate(sh, 0); X.scale(sc, sc); X.rotate(-.08);
+    X.fillStyle = '#111'; wgStar(14, 330 * P, 210 * P); X.fill(); X.fillStyle = A; X.save(); X.scale(.9, .9); wgStar(14, 330 * P, 210 * P); X.fill();
+    X.clip(); X.fillStyle = 'rgba(0,0,0,.12)'; for (let i = -8; i < 9; i++) for (let j = -8; j < 9; j++) { X.beginPath(); X.arc(i * 40 * P, j * 40 * P, 7 * P, 0, TAU); X.fill(); } X.restore();
+    const s = String(L.text || 'BOOM!'); wgFont('900', s, 150 * P, '"Bangers", "Anton", Impact, sans-serif', 480 * P); X.textAlign = 'center'; X.textBaseline = 'middle';
+    X.lineWidth = 18 * P; X.lineJoin = 'round'; X.strokeStyle = '#111'; X.strokeText(s, 0, 10 * P); X.fillStyle = L.color || '#e0301e'; X.fillText(s, 0, 10 * P); X.restore();
+    return { hw: 340 * P, hh: 340 * P };
+  }
+  if (k === 'sbubble') {
+    const q = E.back(clamp(tt / .4)), s = String(L.text || ''), typ = clamp((tt - .9) / Math.max(.3, s.length * .05)), dots = tt > .35 && tt < .9;
+    X.font = `700 ${54 * P}px ${SANS}`; const tw = Math.max(240 * P, Math.min(800 * P, X.measureText(s).width + 90 * P)), th = 140 * P;
+    X.save(); X.translate(-tw * .3, th * .7); X.scale(q, q); X.translate(tw * .3, -th * .7);
+    X.shadowColor = 'rgba(0,0,0,.3)'; X.shadowBlur = 24 * P; X.shadowOffsetY = 10 * P; X.fillStyle = A; rr(-tw / 2, -th / 2, tw, th, th / 2); X.fill();
+    X.beginPath(); X.moveTo(-tw * .3, th * .3); X.lineTo(-tw * .38, th * .78); X.lineTo(-tw * .12, th * .4); X.closePath(); X.fill(); X.shadowColor = 'transparent';
+    X.fillStyle = L.color || '#111'; X.textAlign = 'center'; X.textBaseline = 'middle';
+    if (dots) for (let i = 0; i < 3; i++) { X.globalAlpha = .4 + .6 * Math.max(0, Math.sin(tt * 9 - i * .9)); X.beginPath(); X.arc((i - 1) * 34 * P, 0, 11 * P, 0, TAU); X.fill(); }
+    X.globalAlpha = 1; if (tt >= .9) { wgFont('700', s, 54 * P, SANS, tw - 70 * P); X.fillText([...s].slice(0, Math.ceil(typ * s.length)).join(''), 0, 2 * P); }
+    X.restore(); return { hw: tw / 2, hh: th };
+  }
+  if (k === 'sconf') {
+    const cols = [A, '#ffd23f', '#2bd96b', '#4f7dff', '#ff8a00', '#b07bc4'];
+    for (let i = 0; i < 70; i++) { const a = (i / 70) * TAU + rnd(i) * .5, sp = (500 + rnd(i + 9) * 600) * P, t2 = Math.min(tt, 3), x = Math.cos(a) * sp * (1 - Math.exp(-t2 * 3)) * .55, y = Math.sin(a) * sp * (1 - Math.exp(-t2 * 3)) * .45 + 380 * P * t2 * t2 * .35;
+      X.save(); X.globalAlpha *= clamp(3.2 - tt); X.translate(x, y); X.rotate(tt * (4 + rnd(i + 3) * 8)); X.scale(1, Math.cos(tt * 6 + i)); X.fillStyle = cols[i % cols.length]; X.fillRect(-12 * P, -6 * P, 24 * P, 12 * P); X.restore(); }
+    if (tt < .3) { X.save(); X.globalAlpha *= 1 - tt / .3; X.fillStyle = '#fff'; X.beginPath(); X.arc(0, 0, 80 * P * (tt / .3 + .3), 0, TAU); X.fill(); X.restore(); }
+    return { hw: 420 * P, hh: 420 * P };
+  }
+  if (k === 'sscrib') {
+    const q = E.inOut(clamp(tt / .8)), aq = E.out(clamp((tt - .7) / .4)); X.save(); X.strokeStyle = A; X.lineCap = 'round'; X.lineJoin = 'round'; X.lineWidth = 12 * P;
+    X.beginPath(); for (let i = 0; i <= 80 * q; i++) { const a = -2.2 + i / 80 * TAU * 1.08, r = 1 + Math.sin(i * .4) * .03; const x = Math.cos(a) * 240 * P * r, y = Math.sin(a) * 140 * P * r; i ? X.lineTo(x, y) : X.moveTo(x, y); } X.stroke();
+    if (aq > 0) { X.beginPath(); X.moveTo(330 * P, 260 * P); X.quadraticCurveTo(320 * P, 170 * P, 330 * P - 100 * P * aq, 260 * P - 140 * P * aq); X.stroke();
+      if (aq > .9) { X.beginPath(); X.moveTo(230 * P, 120 * P); X.lineTo(232 * P, 172 * P); X.moveTo(230 * P, 120 * P); X.lineTo(276 * P, 136 * P); X.stroke(); } }
+    const s = String(L.text || ''); if (s && tt > 1) { X.fillStyle = A; X.font = `700 ${50 * P}px "Caveat", "Comic Sans MS", cursive`; X.textAlign = 'left'; X.textBaseline = 'middle'; X.fillText([...s].slice(0, Math.ceil((tt - 1) * 14)).join(''), 300 * P, 320 * P); }
+    X.restore(); return { hw: 380 * P, hh: 360 * P };
+  }
+  if (k === 'sstamp') {
+    const q = clamp(tt / .28), sc = q < 1 ? 2.4 - 1.4 * E.out(q) : 1 + Math.max(0, .06 - (tt - .28) * .3), s = String(L.text || 'DONE');
+    X.save(); X.rotate(-.18); X.scale(sc, sc); X.globalAlpha *= clamp(q * 3) * .92; X.strokeStyle = A; X.fillStyle = A; X.lineWidth = 12 * P;
+    X.font = `900 ${110 * P}px ${SANS}`; const tw = Math.max(260 * P, X.measureText(s).width + 80 * P), th = 180 * P; rr(-tw / 2, -th / 2, tw, th, 22 * P); X.stroke(); X.lineWidth = 4 * P; rr(-tw / 2 + 16 * P, -th / 2 + 16 * P, tw - 32 * P, th - 32 * P, 14 * P); X.stroke();
+    wgFont('900', s, 110 * P, SANS, tw - 70 * P); X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText(s, 0, 6 * P);
+    X.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 60; i++) { X.beginPath(); X.arc((rnd(i) - .5) * tw, (rnd(i + 50) - .5) * th, (2 + rnd(i + 7) * 6) * P, 0, TAU); X.fill(); }
+    X.restore(); return { hw: 320 * P, hh: 160 * P };
+  }
+  if (k === 'sbadge') {
+    const q = E.back(clamp(tt / .5)), R = 200 * P; X.save(); X.scale(q, q); X.rotate(tt * .5);
+    X.fillStyle = A; X.beginPath(); for (let i = 0; i <= 48; i++) { const a = i / 48 * TAU, r = R * (i % 2 ? .93 : 1); i ? X.lineTo(Math.cos(a) * r, Math.sin(a) * r) : X.moveTo(Math.cos(a) * r, Math.sin(a) * r); } X.closePath(); X.fill();
+    X.fillStyle = L.color || '#111'; X.font = `800 ${28 * P}px ${SANS}`; X.textAlign = 'center'; X.textBaseline = 'middle'; const s2 = [...String(L.sub || '')]; s2.forEach((c, i) => { X.save(); X.rotate(i * TAU / s2.length); X.translate(0, -R * .74); X.fillText(c, 0, 0); X.restore(); });
+    X.rotate(-tt * .5); X.rotate(Math.sin(tt * 3) * .08); wgFont('900', String(L.text || ''), 96 * P, SANS, R * 1.1); X.fillText(String(L.text || ''), 0, 6 * P); X.restore();
+    return { hw: R, hh: R };
+  }
+  if (k === 'sbolt') {
+    const fl = (Math.floor(tt * 12) % 5 === 0) ? 1 : .75, q = E.back(clamp(tt / .3)); X.save(); X.scale(q, q); X.rotate(.12);
+    X.shadowColor = A; X.shadowBlur = 60 * P * fl; X.fillStyle = A; X.beginPath(); [[40, -300], [-120, 30], [10, 30], [-60, 300], [150, -60], [20, -60], [110, -300]].forEach(([x, y], i) => i ? X.lineTo(x * P, y * P) : X.moveTo(x * P, y * P)); X.closePath(); X.fill();
+    X.shadowColor = 'transparent'; X.lineWidth = 8 * P; X.strokeStyle = '#111'; X.stroke(); X.globalAlpha *= .5 * fl; X.fillStyle = '#fff'; X.beginPath(); X.moveTo(40 * P, -280 * P); X.lineTo(-60 * P, 10 * P); X.lineTo(-20 * P, 10 * P); X.closePath(); X.fill(); X.restore();
+    return { hw: 200 * P, hh: 320 * P };
+  }
+  if (k === 'swow') {
+    const s = [...String(L.text || 'WOW')], fs = 190 * P; X.font = `900 ${fs}px "Bricolage Grotesque", "Fredoka", ${SANS}`; const ws = s.map(c => X.measureText(c).width), tw = ws.reduce((a, b) => a + b, 0); let x = -tw / 2;
+    X.textAlign = 'left'; X.textBaseline = 'middle'; X.lineJoin = 'round';
+    s.forEach((c, i) => { const q = E.back(clamp((tt - i * .1) / .45)), by = Math.sin(tt * 4 - i * .8) * 14 * P; X.save(); X.translate(x + ws[i] / 2, by); X.scale(q, q); X.rotate(Math.sin(tt * 3 + i) * .06);
+      for (let d = 14; d > 0; d -= 2) { X.fillStyle = wgShade(A, -.45); X.fillText(c, -ws[i] / 2 + d * P * .5, d * P); }
+      X.lineWidth = 14 * P; X.strokeStyle = '#ffffff'; X.strokeText(c, -ws[i] / 2, 0); X.fillStyle = A; X.fillText(c, -ws[i] / 2, 0);
+      X.globalAlpha *= .55; X.fillStyle = L.color || '#ffffff'; X.beginPath(); X.ellipse(-ws[i] * .12, -fs * .22, ws[i] * .16, fs * .07, -.4, 0, TAU); X.fill(); X.restore(); x += ws[i]; });
+    return { hw: tw / 2 + 20 * P, hh: fs * .7 };
+  }
+  if (k === 'scrown') {
+    const q = clamp(tt / .5), y = -(1 - E.bounce(q)) * 400 * P; X.save(); X.translate(0, y); X.rotate(Math.sin(tt * 2.4) * .06);
+    X.fillStyle = A; X.strokeStyle = wgShade(A, -.45); X.lineWidth = 8 * P; X.lineJoin = 'round'; X.beginPath(); X.moveTo(-190 * P, 110 * P); X.lineTo(-210 * P, -90 * P); X.lineTo(-100 * P, 10 * P); X.lineTo(0, -140 * P); X.lineTo(100 * P, 10 * P); X.lineTo(210 * P, -90 * P); X.lineTo(190 * P, 110 * P); X.closePath(); X.fill(); X.stroke();
+    X.fillStyle = wgShade(A, -.2); X.fillRect(-190 * P, 80 * P, 380 * P, 36 * P); [['#e0301e', -120], ['#2563eb', 0], ['#2bd96b', 120]].forEach(([c, xx]) => { X.fillStyle = c; X.beginPath(); X.arc(xx * P, 40 * P, 20 * P, 0, TAU); X.fill(); });
+    for (let i = 0; i < 5; i++) { const a = tt * 2 + i * 1.3, tw = Math.max(0, Math.sin(tt * 5 + i * 2)); X.save(); X.translate(Math.cos(a) * 260 * P, -60 * P + Math.sin(a) * 120 * P); X.scale(tw, tw); X.fillStyle = '#fff8c8'; wgStar(4, 26 * P, 7 * P); X.fill(); X.restore(); }
+    X.restore(); return { hw: 280 * P, hh: 220 * P };
+  }
+  if (k === 'swave') {
+    const n = 15, bw = 26 * P, gp = 14 * P, tot = n * bw + (n - 1) * gp, q = clamp(tt / .4);
+    for (let i = 0; i < n; i++) { const h = (40 + 140 * Math.abs(Math.sin(tt * (3 + rnd(i) * 3) + i * .7)) * (1 - Math.abs(i - n / 2) / n)) * P * q; X.fillStyle = A; X.shadowColor = A; X.shadowBlur = 16 * P; rr(-tot / 2 + i * (bw + gp), -h / 2, bw, h, bw / 2); X.fill(); }
+    X.shadowColor = 'transparent'; return { hw: tot / 2, hh: 110 * P };
+  }
+  if (k === 'sring') {
+    const R = 170 * P, q = E.inOut(clamp(tt / Math.max(.3, L.len || 2))), tgt = parseFloat(String(L.text || '100').replace(/[^\d.-]/g, '')) || 100;
+    X.save(); X.lineCap = 'round'; X.lineWidth = 30 * P; X.strokeStyle = 'rgba(255,255,255,.18)'; X.beginPath(); X.arc(0, 0, R, 0, TAU); X.stroke();
+    X.strokeStyle = A; X.shadowColor = A; X.shadowBlur = 24 * P; X.beginPath(); X.arc(0, 0, R, -Math.PI / 2, -Math.PI / 2 + TAU * q); X.stroke(); X.shadowColor = 'transparent';
+    X.fillStyle = L.color || '#fff'; X.textAlign = 'center'; X.textBaseline = 'middle'; X.font = `900 ${110 * P}px ${SANS}`; X.fillText(String(Math.round(tgt * q)), 0, -8 * P);
+    X.font = `600 ${34 * P}px ${SANS}`; X.globalAlpha *= .8; X.fillText(String(L.sub || ''), 0, 70 * P); X.restore();
+    return { hw: R + 30 * P, hh: R + 30 * P };
+  }
+  if (k === 'ssmile') {
+    const q = E.back(clamp(tt / .45)), R = 170 * P, bl = (tt % 3) > 2.85 ? .15 : 1; X.save(); X.translate(0, Math.sin(tt * 3) * 10 * P); X.scale(q, q); X.rotate(Math.sin(tt * 2) * .1);
+    const g = X.createRadialGradient(-R * .35, -R * .4, R * .1, 0, 0, R); g.addColorStop(0, wgShade(A, .5)); g.addColorStop(.6, A); g.addColorStop(1, wgShade(A, -.35)); X.fillStyle = g; X.beginPath(); X.arc(0, 0, R, 0, TAU); X.fill();
+    X.fillStyle = '#3a2410'; [-1, 1].forEach(s => { X.beginPath(); X.ellipse(s * R * .32, -R * .2, R * .09, R * .16 * bl, 0, 0, TAU); X.fill(); });
+    X.lineWidth = R * .09; X.lineCap = 'round'; X.strokeStyle = '#3a2410'; X.beginPath(); X.arc(0, R * .05, R * .5, .25 * Math.PI, .75 * Math.PI); X.stroke();
+    X.globalAlpha *= .7; X.fillStyle = '#ffffff'; X.beginPath(); X.ellipse(-R * .38, -R * .52, R * .28, R * .12, -.6, 0, TAU); X.fill(); X.restore();
+    return { hw: R, hh: R };
+  }
+  return null;
+};
+
 /* ---------- Text look for every widget: font, bold, italic, colour and a text effect (some animated) ---------- */
 const WG_FONTS = [['', 'Original'], ['Inter', 'Inter'], ['Inter Tight', 'Inter Tight'], ['Bricolage Grotesque', 'Bricolage'], ['Anton', 'Anton'], ['Playfair Display', 'Playfair'], ['Instrument Serif', 'Serif'], ['JetBrains Mono', 'Mono']];
 const WG_TFX = [['', 'None'], ['glow', 'Glow'], ['outline', 'Outline'], ['shadow', 'Shadow'], ['wave', 'Wave'], ['bounce', 'Letters pop in'], ['type', 'Typewriter'], ['shake', 'Shake'], ['rainbow', 'Rainbow'], ['flicker', 'Neon flicker']];

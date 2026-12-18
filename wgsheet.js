@@ -2,9 +2,12 @@
    that you tap to add, or press and drag straight onto the video. They become motion-piece overlays, so Edit,
    move, pinch, trim and export all work the same as any other piece. Drawn by widgets.js inside Motion videos' engine. */
 (function(){
-const WGN=['Widgets','Frames','Animated icons','Kinetic titles'];let wgTab='Widgets';
+// tabs: [what the tab says, the group it shows]; Motion pieces are the pieces from Motion videos (no backgrounds)
+const WGN=[['Basics','Widgets'],['Frames','Frames'],['Tiles and 3D','Tiles and 3D'],['Animated icons','Animated icons'],['Kinetic titles','Kinetic titles'],['Stickers','Stickers'],['Motion pieces','']];let wgTab='Basics';
+window.WG_NAMES=['Widgets','Frames','Tiles and 3D','Animated icons','Kinetic titles','Stickers'];
+const PRO_TABS=new Set(['Stickers']);const proLock=()=>window.UPro&&UPro.locked&&UPro.locked();
 function wgGroup(U,name){const g=U.groups().find(([n])=>n===name);return g?g[1]:[]}
-const WG_LIGHT=/^(dots|ba|chapter|tag|profile|swatch|fprompt|fgraph|fphys|fpose|finfo|ffolder|tserif|tmark|iarrow|imascot)$/;
+const WG_LIGHT=/^(dots|ba|chapter|tag|profile|swatch|fprompt|fgraph|fphys|fpose|finfo|ffolder|tserif|tmark|iarrow|imascot|ecubes|sscrib|sstamp|sbubble)$/;
 const FULL=/^(fexp|fsplit)$/;
 function addW(L,name){addPiece(L,name);const it=byId(E.sel);if(it&&it.kind==='piece'&&FULL.test(L.wg||'')){it.x=.5;it.y=.5;it.start=0;it.dur=Math.max(.5,total());draw();renderTimeline();scheduleSave();
   // your main clip goes straight into the frame's video spot (muted there; its sound still plays from the main line)
@@ -12,18 +15,16 @@ function addW(L,name){addPiece(L,name);const it=byId(E.sel);if(it&&it.kind==='pi
   toast('Frame added with your clip in it. Tap Edit to change the video, pictures and words.',3500)}}
 function dropAt(L,name,px,py){if(FULL.test(L.wg||'')){addW(L,name);return true}const r=cv.getBoundingClientRect();if(px<r.left||px>r.right||py<r.top||py>r.bottom)return false;
   addPiece(L,name);const it=byId(E.sel);if(it&&it.kind==='piece'){it.x=clamp((px-r.left)/r.width,.05,.95);it.y=clamp((py-r.top)/r.height,.05,.95);draw();scheduleSave()}return true}
-window.openWidgets=function(tab){if(tab)wgTab=tab;pause();const sh=$('sheet');
-  sh.className='sheet';sh.innerHTML=`<div class="hd"><b>Widgets</b><button class="done" id="shDone">Close</button></div><div class="stabs" id="wgTabs">${WGN.map(n=>`<button type="button" data-wt="${n}" aria-pressed="${n===wgTab}">${n}</button>`).join('')}</div><div id="wgBox"><p class="hint">Getting the widgets ready…</p></div>`;
-  showSheet();$('shDone').onclick=closeSheet;const box=$('wgBox');
-  sh.querySelectorAll('[data-wt]').forEach(b=>b.onclick=()=>openWidgets(b.dataset.wt));
-  const fill=U=>{if(!box.isConnected)return;const list=wgGroup(U,wgTab);
-    if(!list.length){box.innerHTML='<p class="hint">The widgets could not load. Check your connection and try again.</p>';return}
-    box.innerHTML='<div class="mpgrid wggrid">'+list.map(([label],i)=>`<button type="button" class="mpc" data-i="${i}" style="touch-action:none"><i></i><span>${esc(label)}</span></button>`).join('')+'</div>'+
-      '<p class="hint">Tap a widget to add it, or press and drag it onto the video to drop it right where you want. Then tap Edit to change its words, colours and pictures.</p>';
+// the tiles of one group, tap to add or press and drag onto the video; pro: each tap asks for Pro first
+function wgTiles(box,list,U,pro){if(!list.length){box.innerHTML='<p class="hint">These could not load. Check your connection and try again.</p>';return}
+    const lock=pro&&proLock();
+    box.innerHTML='<div class="mpgrid wggrid">'+list.map(([label],i)=>`<button type="button" class="mpc" data-i="${i}" style="touch-action:none;position:relative"><i></i><span>${esc(label)}</span>${lock?'<em class="wgpro">PRO</em>':''}</button>`).join('')+'</div>'+
+      '<p class="hint">Tap one to add it, or press and drag it onto the video to drop it right where you want. Then tap Edit to change its words, colours and pictures.</p>';
     const tiles=[...box.querySelectorAll('.mpc')];let k=0;
     const step=()=>{if(!box.isConnected)return;const end=Math.min(tiles.length,k+3);for(;k<end;k++){const b=tiles[k],[,mk]=list[+b.dataset.i];try{const L0=mk(),u=U.thumb(L0,1,96),ic=b.querySelector('i');if(WG_LIGHT.test(L0.wg||''))ic.style.backgroundColor='#ece9e4';if(u)ic.style.backgroundImage=`url(${u})`}catch(e){}}if(k<tiles.length)setTimeout(step,16)};setTimeout(step,30);
+    const sh=$('sheet');
     tiles.forEach(b=>{const [label,mk]=list[+b.dataset.i];let d=null;
-      b.addEventListener('pointerdown',e=>{if(e.button>0)return;d={x:e.clientX,y:e.clientY,moved:false,ghost:null,id:e.pointerId};try{b.setPointerCapture(e.pointerId)}catch(_){}});
+      b.addEventListener('pointerdown',e=>{if(e.button>0)return;if(pro&&proLock()){e.preventDefault();UPro.paywall('stick');return}d={x:e.clientX,y:e.clientY,moved:false,ghost:null,id:e.pointerId};try{b.setPointerCapture(e.pointerId)}catch(_){}});
       b.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>10){d.moved=true;
           const gh=document.createElement('div'),bg=b.querySelector('i').style.backgroundImage;gh.style.cssText=`position:fixed;z-index:9999;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:16px;pointer-events:none;background:#fff center/cover no-repeat ${bg||''};box-shadow:0 10px 30px rgba(0,0,0,.35);opacity:.92`;
           document.body.appendChild(gh);d.ghost=gh;sh.style.opacity='.25';cv.style.outline='3px dashed #34d27b'}
@@ -33,6 +34,15 @@ window.openWidgets=function(tab){if(tab)wgTab=tab;pause();const sh=$('sheet');
         if(!dd.moved){addW(mk(),label);return}
         if(!dropAt(mk(),label,e.clientX,e.clientY))toast('Drop it on the video to add it')};
       b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);
-      b.addEventListener('click',e=>e.preventDefault())})};
-  const U=ENG.get();if(U)fill(U);else ENG.load().then(u=>{if(u)fill(u);else if(box.isConnected)box.innerHTML='<p class="hint">The widgets could not load. Check your connection and try again.</p>'})};
+      b.addEventListener('click',e=>e.preventDefault())})}
+// load the engine, then show one group in a box (used by Elements and by Stickers)
+window.wgShowGroup=function(box,group,pro){const go=U=>{if(box.isConnected)wgTiles(box,wgGroup(U,group),U,pro)};const U=ENG.get();if(U)go(U);else{box.innerHTML='<p class="hint">Getting them ready…</p>';ENG.load().then(u=>{if(u)go(u);else if(box.isConnected)box.innerHTML='<p class="hint">These could not load. Check your connection and try again.</p>'})}};
+window.openWidgets=function(tab){if(tab)wgTab=tab;if(!WGN.some(([n])=>n===wgTab))wgTab='Basics';pause();const sh=$('sheet');
+  sh.className='sheet';sh.innerHTML=`<div class="hd"><b>Elements</b><button class="done" id="shDone">Close</button></div><div class="stabs" id="wgTabs" style="overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none">${WGN.map(([n])=>`<button type="button" data-wt="${n}" aria-pressed="${n===wgTab}" style="flex:none">${n}${PRO_TABS.has(n)&&proLock()?' <em class="wgpro" style="position:static">PRO</em>':''}</button>`).join('')}</div><div id="wgBox"></div>`;
+  showSheet();$('shDone').onclick=closeSheet;const box=$('wgBox');
+  sh.querySelectorAll('[data-wt]').forEach(b=>b.onclick=()=>openWidgets(b.dataset.wt));
+  const cur=$('wgTabs').querySelector('[aria-pressed="true"]');if(cur)try{cur.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}
+  const [,group]=WGN.find(([n])=>n===wgTab);
+  if(!group){if(typeof stickerMotion==='function')stickerMotion(box);return}
+  wgShowGroup(box,group,PRO_TABS.has(wgTab))};
 })();

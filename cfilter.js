@@ -45,7 +45,13 @@ function gl(){if(G!==null)return G;if(/[?&]cfpoly=2/.test(location.search))retur
   const b=x.createBuffer();x.bindBuffer(x.ARRAY_BUFFER,b);x.bufferData(x.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),x.STATIC_DRAW);const al=x.getAttribLocation(p,'a');x.enableVertexAttribArray(al);x.vertexAttribPointer(al,2,x.FLOAT,false,0,0);
   const tx=x.createTexture();x.bindTexture(x.TEXTURE_2D,tx);[x.TEXTURE_WRAP_S,x.TEXTURE_WRAP_T].forEach(k=>x.texParameteri(x.TEXTURE_2D,k,x.CLAMP_TO_EDGE));[x.TEXTURE_MIN_FILTER,x.TEXTURE_MAG_FILTER].forEach(k=>x.texParameteri(x.TEXTURE_2D,k,x.LINEAR));
   x.pixelStorei(x.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
-  return G={c,x,um:x.getUniformLocation(p,'m'),uo:x.getUniformLocation(p,'o'),ucr:x.getUniformLocation(p,'cr')}}catch(e){return G=false}}
+  G={c,x,um:x.getUniformLocation(p,'m'),uo:x.getUniformLocation(p,'o'),ucr:x.getUniformLocation(p,'cr')};
+  // check it really works: a red square through "swap red and blue" must come out blue, else use the pixel way
+  try{const t=document.createElement('canvas');t.width=t.height=4;const tx2=t.getContext('2d');tx2.fillStyle='#ff0000';tx2.fillRect(0,0,4,4);c.width=c.height=4;x.viewport(0,0,4,4);
+    x.texImage2D(x.TEXTURE_2D,0,x.RGBA,x.RGBA,x.UNSIGNED_BYTE,t);x.uniformMatrix4fv(G.um,false,new Float32Array([0,0,1,0, 0,1,0,0, 1,0,0,0, 0,0,0,1]));x.uniform4f(G.uo,0,0,0,0);x.uniform4f(G.ucr,0,0,1,1);
+    x.clearColor(0,0,0,0);x.clear(x.COLOR_BUFFER_BIT);x.drawArrays(x.TRIANGLE_STRIP,0,4);const px=new Uint8Array(4);x.readPixels(1,1,1,1,x.RGBA,x.UNSIGNED_BYTE,px);
+    if(!(px[2]>200&&px[0]<60&&px[3]>200))return G=false}catch(e){return G=false}
+  return G}catch(e){return G=false}}
 const tmp=document.createElement('canvas'),tctx=tmp.getContext('2d');
 // no WebGL: do the colour maths on the picture's pixels (smaller size, still quick enough for the preview)
 const cc=document.createElement('canvas'),cctx=cc.getContext('2d',{willReadFrequently:true});
