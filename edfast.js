@@ -43,6 +43,6 @@ async function edFast(xq){
   finally{feeds.forEach(f=>{try{f.close()}catch(_){}});swaps.forEach(s=>{if(s.put)s.put();else s.it.el=s.el});E.exporting=false;setCanvasSize();E.sel=keepSel;E.t=keepT;$('expBox').hidden=true;draw()}
   if(cancelled){toast('Export cancelled');return 'done'}
   if(fb||err){if(err)console.warn('Fast export did not work, using the standard way',err);return 'fallback'}
-  const fname=`umacut-${Date.now()}.mp4`,res=await deliver(blob,fname);
-  toast(doneMsg[res]||'Done.');if(E.pid)plistUpd(E.pid,{exp:1});setTimeout(()=>openShare({file:new File([blob],fname,{type:'video/mp4'}),res}),350);
+  const fname=`umacut-${Date.now()}.mp4`,res=window.toPhotosBlob&&await toPhotosBlob(blob)?'photos':null;
+  if(res)toast('Video saved');if(E.pid)plistUpd(E.pid,{exp:1});openShare({file:new File([blob],fname,{type:'video/mp4'}),res});
   return 'done'}

@@ -55,7 +55,7 @@ async function saveAll(tp,count,setCur,base){if(tp.busy)return;tp.busy=true;cons
  blobs.forEach((b,i)=>{try{if(window.UMALIB)UMALIB.add(b,tp.name+' '+(i+1),tp.id)}catch(e){}});
  if(window.toPhotosBlob){let ok=0;for(const b of blobs){if(await toPhotosBlob(b))ok++}if(ok){toast(ok+' slides saved to Photos, in order');return}}
  const files=blobs.map((b,i)=>new File([b],base+'-'+String(i+1).padStart(2,'0')+'.png',{type:'image/png'}));
- if(window.umaDeliver){const r=await umaDeliver(files,files.map(f=>f.name));toast(r==='photos'?files.length+' slides saved to Photos':r==='shared'?'Done. Your '+files.length+' slides are saved.':r==='downloaded'?files.length+' slides saved as files':'Not saved. Tap the button to try again.');return}
+ if(window.umaDeliver){const r=await umaDeliver(files,files.map(f=>f.name));toast(r==='photos'||r==='shared'?files.length+' photos saved':r==='downloaded'?files.length+' slides saved as files':'Not saved. Tap the button to try again.');return}
  try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files});toast('Done. Choose "Save Images" to keep all '+files.length+'.');return}}catch(e){if(e.name==='AbortError'){toast('Not saved. Tap the button to try again.');return}}
  files.forEach((f,i)=>setTimeout(()=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)},i*350));
  toast(files.length+' slides saved to your Downloads')}

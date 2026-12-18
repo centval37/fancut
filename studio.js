@@ -292,12 +292,12 @@ async function deliver(blob,name){
   const file=new File([blob],name,{type:blob.type});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return 'shared'}}catch(e){if(e.name==='AbortError')return 'cancelled'}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);return 'downloaded'}
-const MSG={added:'Added to your video',photos:'Saved to Photos',shared:'Done. If you chose Save Image or Save Video, it is in your Photos.',downloaded:'Saved as a file. Find it in Files or Downloads.',cancelled:'Not saved. Tap Save to try again.'};
+const MSG={added:'Added to your video',photos:'Saved to Photos',shared:'Done. If you chose Save Image or Save Video, it is in your Photos.',downloaded:'Saved as a file',cancelled:'Not saved. Tap Save to try again.'};
 async function saveImage(){
   if(!T||T.busy)return;EXP=true;render();
   const blob=await new Promise(r=>cv.toBlob(r,'image/png'));EXP=false;draw();
   if(!blob){toast('Could not make the image');return}
-  toast(MSG[await deliver(blob,'umacut-'+T.id+'-'+Date.now()+'.png')]||'Done.')}
+  {const r=await deliver(blob,'umacut-'+T.id+'-'+Date.now()+'.png');toast(r==='photos'||r==='shared'?'Photo saved':MSG[r]||'Done.')}}
 const bestType=()=>window.MediaRecorder?(['video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||''):'';
 function runAnim(dur,fn){return new Promise(res=>{const t0=performance.now();const f=now=>{const t=Math.min(dur,(now-t0)/1000);fn(t);if(t<dur)requestAnimationFrame(f);else res()};requestAnimationFrame(f)})}
 /* Fast saving (fastexport.js): draws each frame as quickly as the phone can and lets its video chip
@@ -326,7 +326,7 @@ function showVideo(blob){
   const url=URL.createObjectURL(blob),ext=blob.type.indexOf('mp4')>-1?'mp4':'webm';
   $('note').innerHTML='<video src="'+url+'" controls playsinline muted loop autoplay></video><div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="sva" type="button">Add to editor</button><button class="btn pri" id="svv" type="button">Save video</button></div>';
   $('sva').onclick=()=>toEditor(blob,'umacut-'+T.id,false);
-  $('svv').onclick=async()=>{toast(MSG[await deliver(blob,'umacut-'+T.id+'-'+Date.now()+'.'+ext)]||'Done.')};
+  $('svv').onclick=async()=>{const r=await deliver(blob,'umacut-'+T.id+'-'+Date.now()+'.'+ext);toast(r==='photos'||r==='shared'?'Video saved':MSG[r]||'Done.')};
   $('note').scrollIntoView({behavior:'smooth',block:'center'})}
 
 /* shared drag for text templates */
@@ -563,7 +563,7 @@ removeAI(){const b=this.im.photo;if(!b){toast('Add a photo first');return}toast(
  // AI cutout first (Apple Vision in the iPhone app, MediaPipe for people in the browser: ai-core.js), then the older colour way
  (async()=>{let c=null;try{if(window.UAI){const w=b.naturalWidth||b.width,h=b.naturalHeight||b.height,r=await UAI.cutout(b,{max:Math.max(w,h)});if(r.canvas.width===w&&r.canvas.height===h)c=r.canvas}}catch(e){}
   if(!c){try{c=autoCut(b,this.s.tol)}catch(e){}}if(!c)c=plainCut(b,this.s.tol);if(!c){toast('Could not find the subject. Try the touch-up brush.');return}this.cut=c;this.cache=null;draw();toast('Background removed')})()},
-savePNG(){const c=this.cut;if(!c){toast('Remove the background first');return}c.toBlob(async bl=>{if(window.toPhotosBlob&&await toPhotosBlob(bl)){toast('Saved to Photos');return}if(window.umaDeliver){const r=await umaDeliver(bl,'cutout.png');if(r==='downloaded')toast('Saved as a file');return}const f=new File([bl],'cutout.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){}}const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='cutout.png';a.click()},'image/png')},
+savePNG(){const c=this.cut;if(!c){toast('Remove the background first');return}c.toBlob(async bl=>{if(window.toPhotosBlob&&await toPhotosBlob(bl)){toast('Photo saved');return}if(window.umaDeliver){const r=await umaDeliver(bl,'cutout.png');toast(r==='downloaded'?'Saved as a file':r==='cancelled'?'Not saved':'Photo saved');return}const f=new File([bl],'cutout.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){}}const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='cutout.png';a.click()},'image/png')},
 brushAt(x,y){const s=this.s,b=this.im.photo;if(!b)return;if(!this.cut){this.cut=document.createElement('canvas');this.cut.width=b.width;this.cut.height=b.height;this.cut.getContext('2d').drawImage(b,0,0)}
  const st=this.cache;if(!st)return;const s0=st.s0,dw=st.c.width*s0,dh=st.c.height*s0,ox=s.sx*W-dw/2,oy=s.sy*H-dh/2,px=(x-ox)/s0-st.pad,py=(y-oy)/s0-st.pad,sc=this.cut.width/(st.c.width-st.pad*2),r=s.bsize/s0*sc*.5;
  const cx=this.cut.getContext('2d');cx.save();cx.beginPath();cx.arc(px*sc,py*sc,r,0,7);if(s.brush==='erase'){cx.globalCompositeOperation='destination-out';cx.fill()}else{cx.clip();cx.globalCompositeOperation='source-over';cx.drawImage(b,0,0)}cx.restore();this.cache=null;draw()}
