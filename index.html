@@ -732,12 +732,12 @@ document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>b.dataset.go==='
 setTimeout(renderProjects,600);
 
 /* Saving: share sheet on phones, then a download link */
-async function deliver(blob,name){if(window.toPhotosBlob&&await toPhotosBlob(blob))return 'photos';
+async function deliver(blob,name){if(window.toPhotosBlob&&await toPhotosBlob(blob))return 'photos';if(window.umaDeliver)return umaDeliver(blob,name);
   const file=new File([blob],name,{type:blob.type});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return 'shared'}}catch(e){if(e.name==='AbortError')return 'cancelled'}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);return 'downloaded';
 }
-const doneMsg={photos:'Saved to Photos',shared:'Done. Choose "Save Video" or "Save to Files" to keep it.',downloaded:'Done. Check your Downloads.',cancelled:'Not saved. Tap the button to try again.'};
+const doneMsg={photos:'Saved to Photos',shared:'Done. If you chose Save Video, it is in your Photos.',downloaded:'Saved as a file. Find it in Files or Downloads.',cancelled:'Not saved. Tap the button to try again.'};
 const bestType=()=>window.MediaRecorder?(['video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||''):'';
 
 /* ---------- Teleprompter ---------- */
@@ -2439,7 +2439,7 @@ const PLAT=[['tiktok','TikTok','9:16','Vertical 9:16, up to 10 min'],['reels','I
   ['youtube','YouTube video','16:9','Wide 16:9, best for long videos'],['facebook','Facebook','4:5','4:5 for the feed, 9:16 for Reels'],['igfeed','Instagram post','4:5','4:5 portrait fills the feed']];
 const PICO={tiktok:'#000000',reels:'linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5)',shorts:'#ff0000',youtube:'#ff0000',facebook:'#1877f2',igfeed:'linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5)'};
 function openShare(src){const sh=$('sheet');const cur=E.shape==='Original'?(()=>{const [w,h]=origSize();return w>h?'16:9':Math.abs(w/h-.8)<.06?'4:5':'9:16'})():E.shape;
-  sh.innerHTML=`<div class="hd"><b>Share your video</b><button class="done" id="shDone">Close</button></div><p class="hint">Saved to Photos. Pick where to post it.</p><div class="shgrid">`+
+  sh.innerHTML=`<div class="hd"><b>Share your video</b><button class="done" id="shDone">Close</button></div><p class="hint">${src.res==='downloaded'?'Saved as a file. ':src.res==='cancelled'?'':'Saved. '}Pick where to post it.</p><div class="shgrid">`+
     PLAT.map(([k,n,ar,tip])=>`<button type="button" class="shb" data-sh="${k}"><i style="background:${PICO[k]}">${n[0]}</i><b>${n}</b><span>${ar===cur?'✓ Right size':'Best: '+ar}</span></button>`).join('')+
     `</div><button type="button" class="shmore" data-sh="more">More apps…</button><p class="hint" id="shTip"></p>`;
   sh.className='sheet';showSheet();$('shDone').onclick=closeSheet;
@@ -2468,7 +2468,7 @@ async function runExport(xq){
   E.exporting=false;setCanvasSize();E.sel=keepSel;$('expBox').hidden=true;draw();
   if(cancelled){toast('Export cancelled');return}
   const type=r.mimeType||'video/mp4',fname=`umacut-${Date.now()}.${type.includes('mp4')?'mp4':'webm'}`,vb=new Blob(parts,{type});const res=await deliver(vb,fname);
-  toast(doneMsg[res]||'Done.');if(E.pid)plistUpd(E.pid,{exp:1});setTimeout(()=>openShare({file:new File([vb],fname,{type})}),350);
+  toast(doneMsg[res]||'Done.');if(E.pid)plistUpd(E.pid,{exp:1});setTimeout(()=>openShare({file:new File([vb],fname,{type}),res}),350);
 }
 $('expBtn').onclick=()=>{if(!E.items.length)return;pause();const sh=$('sheet');sh.innerHTML='<div class="hd"><b>Export quality</b><button class="done" id="shDone">Close</button></div><div class="pills" id="xq">'+Object.entries(EXPQ).map(([k,v])=>`<button data-v="${k}" aria-pressed="${k==='hd'}">${v.n}</button>`).join('')+'</div><p class="hint">Higher quality makes a sharper video and a bigger file.'+(window.UMA_NATIVE?'':' Keep this screen open while it exports.')+'</p><div class="row2"><button id="xGo" style="background:var(--e-acc);color:#03140a;border-color:var(--e-acc)">Export</button></div>';sh.className='sheet';showSheet();let cur='hd';$('shDone').onclick=closeSheet;
   $('xq').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=b.dataset.v;$('xq').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});$('xGo').onclick=()=>{closeSheet();runExport(EXPQ[cur])}};

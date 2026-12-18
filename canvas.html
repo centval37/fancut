@@ -271,10 +271,10 @@ function openProps(){const o=byId(sel);if(!o){closeSheet();return}tool='props';
   T('pde',()=>{push();O=O.filter(x=>x!==o);sel=null;render();closeSheet()});$('shX').onclick=()=>{sel=null;render();closeSheet()}}
 
 /* ---------- export ---------- */
-async function deliver(blob,name){if(window.UMA_EMBED){umaAdd(blob,name);return 'added'}if(window.toPhotosBlob&&await toPhotosBlob(blob))return 'photos';const f=new File([blob],name,{type:blob.type});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return 'shared'}}catch(e){if(e.name==='AbortError')return 'cancelled'}
+async function deliver(blob,name){if(window.UMA_EMBED){umaAdd(blob,name);return 'added'}if(window.toPhotosBlob&&await toPhotosBlob(blob))return 'photos';if(window.umaDeliver)return umaDeliver(blob,name);const f=new File([blob],name,{type:blob.type});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return 'shared'}}catch(e){if(e.name==='AbortError')return 'cancelled'}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);return 'downloaded'}
 $('exp').onclick=async()=>{const keep=sel;ex=true;render();const png=D.transp;const blob=await new Promise(r=>cv.toBlob(r,png?'image/png':'image/jpeg',png?undefined:.95));ex=false;sel=keep;render();
-  const r=await deliver(blob,'umacut-canvas-'+Date.now()+(png?'.png':'.jpg'));toast(r==='added'?'Added to your video':r==='photos'?'Saved to Photos':r==='shared'?'Choose "Save Image" to keep it':r==='downloaded'?'Saved to your Downloads':'Not saved')};
+  const r=await deliver(blob,'umacut-canvas-'+Date.now()+(png?'.png':'.jpg'));toast(r==='added'?'Added to your video':r==='photos'?'Saved to Photos':r==='shared'?'Done. If you chose Save Image, it is in your Photos':r==='downloaded'?'Saved as a file':'Not saved')};
 $('size').onclick=()=>{tool='bg';dockMark();openBg()};
 
 /* ---------- layout + boot ---------- */

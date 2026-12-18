@@ -304,10 +304,10 @@ $('libOk').onclick=async()=>{const ids=[...pick];if(!ids.length){toast('Tap the 
 $('fImp').onchange=async e=>{const fs=[...e.target.files];e.target.value='';$('lib').hidden=true;for(const f of fs)await addBlob(f,f.name);goto(0);ui()};
 $('emptyAdd').onclick=openLib;
 /* ---------- save ---------- */
-async function deliver(blob,name){if(window.toPhotosBlob&&await toPhotosBlob(blob))return 'photos';const file=new File([blob],name,{type:blob.type});
+async function deliver(blob,name){if(window.toPhotosBlob&&await toPhotosBlob(blob))return 'photos';if(window.umaDeliver)return umaDeliver(blob,name);const file=new File([blob],name,{type:blob.type});
  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return 'shared'}}catch(e){if(e.name==='AbortError')return 'cancelled'}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);return 'downloaded'}
-const MSG={photos:'Saved to Photos',shared:'Done. Choose "Save Video" to keep it.',downloaded:'Saved to your Downloads.',cancelled:'Not saved. Tap Save video to try again.'};
+const MSG={photos:'Saved to Photos',shared:'Done. If you chose Save Video, it is in your Photos.',downloaded:'Saved as a file. Find it in Files or Downloads.',cancelled:'Not saved. Tap Save video to try again.'};
 let actx=null;
 async function exportVideo(){if(!slides.length){toast('Add a design first');return null}
  if(!window.MediaRecorder||!cv.captureStream){toast('This browser cannot make videos. Use Safari or Chrome.');return null}

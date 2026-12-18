@@ -105,6 +105,7 @@
   /* ---------- save or share a finished file ---------- */
   async function save(blob,name){
     if(window.toPhotosBlob&&/^(image|video)\//.test(blob.type)&&await toPhotosBlob(blob))return 'photos';
+    if(!isApp()&&window.umaDeliver&&/^(image|video)\//.test(blob.type)){const r=await umaDeliver(blob,name);return r==='cancelled'?'cancel':r==='downloaded'?'download':r}
     if(isApp()){try{await call('shareData',{data:await b64(blob),name});return 'shared'}catch(e){}}
     const f=new File([blob],name,{type:blob.type});
     if(navigator.canShare&&navigator.canShare({files:[f]})&&/iPhone|iPad|Android/i.test(navigator.userAgent)){try{await navigator.share({files:[f]});return 'shared'}catch(e){if(e&&e.name==='AbortError')return 'cancel'}}

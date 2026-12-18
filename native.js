@@ -9,6 +9,37 @@ window.toPhotosBlob=async function(blob){
     for(let i=0;i<blob.size;i+=CH)await Capacitor.nativePromise('SaveMedia','append',{id,data:await b64(blob.slice(i,i+CH))});
     await Capacitor.nativePromise('SaveMedia','finish',{id,kind});return true}catch(e){return false}};
 
+/* Saving from the website: photos and videos go to the Photos app by default.
+   iPhone Safari cannot write to Photos directly; the share sheet's "Save Image" / "Save Video" does it, and Safari
+   only opens that sheet straight after a tap. Long exports lose that tap, so a small "ready" sheet asks for one:
+   Save to Photos (share sheet) or Save as file (download). On a computer it downloads as before. */
+window.umaDeliver=async function(blobs,names,o){o=o||{};blobs=[].concat(blobs);names=[].concat(names);
+  const media=blobs.every(b=>/^(image|video)\//.test(b.type||''));
+  if(media&&window.toPhotosBlob&&(UMA_NATIVE||UMA_ANDROID)){let ok=true;for(const b of blobs)ok=(await toPhotosBlob(b))&&ok;if(ok)return 'photos'}
+  const files=blobs.map((b,i)=>new File([b],names[i]||names[0]||('umacut-'+Date.now()),{type:b.type}));
+  const dl=()=>{files.forEach((f,i)=>setTimeout(()=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)},i*350));return 'downloaded'};
+  const phone=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  let can=false;try{can=!!(navigator.canShare&&navigator.canShare({files}))}catch(_){}
+  if(!can||!phone||o.file)return dl();
+  const share=async()=>{try{await navigator.share({files});return 'shared'}catch(e){return e&&e.name==='AbortError'?'cancelled':'blocked'}};
+  if(navigator.userActivation&&navigator.userActivation.isActive){const r=await share();if(r!=='blocked')return r}
+  return new Promise(res=>{const vid=blobs.some(b=>/^video/.test(b.type||'')),what=!media?(files.length>1?'files':'file'):files.length>1?(vid?'videos':'pictures'):(vid?'video':'picture');
+    const w=document.createElement('div');w.className='umaSave';w.setAttribute('role','dialog');w.setAttribute('aria-label','Save');
+    w.innerHTML='<div class="umaSaveIn"><b>Your '+what+(files.length>1?' are':' is')+' ready</b>'+(media?'<p>Tap Save to Photos, then choose <i>Save '+(vid?'Video':'Image')+(files.length>1?'s':'')+'</i>.</p>':'')+
+      '<button type="button" class="umaSaveGo">'+(media?'Save to Photos':'Save')+'</button><button type="button" class="umaSaveFile">Save as file</button><button type="button" class="umaSaveX" aria-label="Close">✕</button></div>';
+    if(!document.getElementById('umaSaveCss')){const st=document.createElement('style');st.id='umaSaveCss';st.textContent='.umaSave{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45);animation:umaFade .2s ease both}'+
+      '.umaSaveIn{position:relative;width:100%;max-width:520px;margin:0 10px calc(12px + env(safe-area-inset-bottom,0px));padding:20px 18px 16px;border-radius:24px;background:#fff;color:#111827;font:15px/1.4 system-ui,-apple-system,sans-serif;box-shadow:0 20px 50px rgba(0,0,0,.35);animation:umaUp .35s cubic-bezier(.2,.9,.3,1.1) both}'+
+      '.umaSaveIn b{display:block;font-size:18px;margin:0 34px 4px 0}.umaSaveIn p{margin:0 0 14px;color:#6b7280;font-size:14px}.umaSaveIn i{font-style:normal;font-weight:600;color:#111827}'+
+      '.umaSaveGo{display:block;width:100%;border:0;border-radius:16px;padding:15px;font:700 16px system-ui;color:#fff;background:linear-gradient(180deg,#2f8f5b,#1f7a49);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 3px 0 #155c36;cursor:pointer}'+
+      '.umaSaveFile{display:block;width:100%;margin-top:8px;border:0;background:none;padding:12px;font:600 15px system-ui;color:#374151;cursor:pointer}'+
+      '.umaSaveX{position:absolute;top:12px;right:12px;width:32px;height:32px;border:0;border-radius:50%;background:#f3f4f6;color:#374151;font-size:15px;cursor:pointer}'+
+      '@keyframes umaFade{from{opacity:0}}@keyframes umaUp{from{opacity:0;transform:translateY(30px)}}';document.head.appendChild(st)}
+    const end=r=>{w.remove();res(r)};
+    w.querySelector('.umaSaveGo').onclick=async()=>{const r=await share();if(r==='blocked'){end(dl())}else end(r)};
+    w.querySelector('.umaSaveFile').onclick=()=>end(dl());
+    w.querySelector('.umaSaveX').onclick=()=>end('cancelled');w.onclick=e=>{if(e.target===w)end('cancelled')};
+    document.body.appendChild(w);setTimeout(()=>{const g=w.querySelector('.umaSaveGo');g&&g.focus()},50)})};
+
 /* ---------- App feel: smooth page changes, real back button, update notices ---------- */
 (function(){
   const APP_VER='1.3';

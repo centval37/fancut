@@ -321,7 +321,7 @@ function viewer(s,u,g){
   v.innerHTML='<div class="top" style="position:static;background:none"><button class="chip" id="vX">‹ Back</button></div><div class="m">'+(s.type==='photo'?'<img src="'+u+'" alt="">':'<video src="'+u+'" controls playsinline autoplay loop></video>')+'</div><div class="acts"><button class="btn pri" id="vSave">Save / Share</button><button class="btn" id="vEdit">'+(s.type==='photo'?'Open in canvas':'Edit video')+'</button><button class="btn bad" id="vDel">Delete</button></div>';
   g.appendChild(v);
   $('vX').onclick=()=>v.remove();
-  $('vSave').onclick=async()=>{if(NATIVE){if(await toPhotos(s)){toast('Saved to Photos');return}}const ext=s.type==='photo'?'jpg':(s.mime||'').includes('mp4')?'mp4':'webm',f=new File([s.blob],'umacut-'+s.id+'.'+ext,{type:s.blob.type});
+  $('vSave').onclick=async()=>{if(NATIVE){if(await toPhotos(s)){toast('Saved to Photos');return}}const ext=s.type==='photo'?'jpg':(s.mime||'').includes('mp4')?'mp4':'webm',f=new File([s.blob],'umacut-'+s.id+'.'+ext,{type:s.blob.type});if(window.umaDeliver){const r=await umaDeliver(s.blob,f.name);if(r==='downloaded')toast('Saved as a file');return}
     try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e.name==='AbortError')return}
     const a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove()};
   $('vEdit').onclick=async()=>{await handoff([{blob:s.blob,name:'cam-'+s.id,type:s.blob.type}]);location.href=s.type==='photo'?'/canvas.html#handoff':'/#handoff'};

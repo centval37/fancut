@@ -3341,6 +3341,7 @@ $('mkClose').onclick = () => { $('making').hidden = true; };
 const fileName = () => `umacut-template-${Date.now()}.${S.blob.type.includes('mp4') ? 'mp4' : 'webm'}`;
 async function deliver(blob, name) {
   if (window.toPhotosBlob && await toPhotosBlob(blob)) return 'photos';
+  if (window.umaDeliver) return umaDeliver(blob, name);
   const f = new File([blob], name, { type: blob.type });
   try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return 'shared'; } } catch (e) { if (e.name === 'AbortError') return 'cancelled'; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); return 'downloaded';
@@ -3348,7 +3349,7 @@ async function deliver(blob, name) {
 $('save').onclick = async () => {
   if (!S.blob) return;
   const r = await deliver(S.blob, fileName());
-  toast(r === 'photos' ? 'Saved to Photos' : r === 'shared' ? 'Choose "Save Video" to keep it' : r === 'downloaded' ? 'Saved to your Downloads' : 'Not saved');
+  toast(r === 'photos' ? 'Saved to Photos' : r === 'shared' ? 'Done. If you chose Save Video, it is in your Photos' : r === 'downloaded' ? 'Saved as a file' : 'Not saved');
 };
 function handoff(items) { return new Promise((res, rej) => { const r = indexedDB.open('umacut-handoff', 1); r.onupgradeneeded = () => r.result.createObjectStore('q'); r.onsuccess = () => { const tx = r.result.transaction('q', 'readwrite'); tx.objectStore('q').put(items, 'pending'); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }; r.onerror = () => rej(r.error); }); }
 /* opened from the main editor's Motion video button: the back arrow returns to that project,

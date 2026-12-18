@@ -44,5 +44,5 @@ async function edFast(xq){
   if(cancelled){toast('Export cancelled');return 'done'}
   if(fb||err){if(err)console.warn('Fast export did not work, using the standard way',err);return 'fallback'}
   const fname=`umacut-${Date.now()}.mp4`,res=await deliver(blob,fname);
-  toast(doneMsg[res]||'Done.');if(E.pid)plistUpd(E.pid,{exp:1});setTimeout(()=>openShare({file:new File([blob],fname,{type:'video/mp4'})}),350);
+  toast(doneMsg[res]||'Done.');if(E.pid)plistUpd(E.pid,{exp:1});setTimeout(()=>openShare({file:new File([blob],fname,{type:'video/mp4'}),res}),350);
   return 'done'}
