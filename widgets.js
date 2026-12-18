@@ -992,10 +992,12 @@ drawWidget = function (L, o, lt) {
     const V = [1, -1], Hh = [1, -1];   // middle upright edge (top, bottom), middle level edge (left, right)
     const piece = (c, r) => { const x = x0 + c * w, y = y0 + r * h; return () => { X.beginPath(); X.moveTo(x, y);
       side(x, y, x + w, y, r === 1 ? Hh[c] : 0, 0, 1); side(x + w, y, x + w, y + h, c === 0 ? V[r] : 0, 1, 0); side(x + w, y + h, x, y + h, r === 0 ? Hh[c] : 0, 0, 1); side(x, y + h, x, y, c === 1 ? V[r] : 0, 1, 0); X.closePath(); }; };
-    [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([c, r], i) => { const q = ease((tt - i * .2) / .7); if (q <= 0) return; const fx = (c ? 1 : -1) * W * .6 * (1 - q), fy = (r ? 1 : -1) * H * .35 * (1 - q);
+    // all the shadows first, so one piece's shadow never darkens its neighbour's knob
+    [0, 1].forEach(pass => [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([c, r], i) => { const q = ease((tt - i * .2) / .7); if (q <= 0) return; const fx = (c ? 1 : -1) * W * .6 * (1 - q), fy = (r ? 1 : -1) * H * .35 * (1 - q);
       X.save(); X.translate(fx, fy); X.rotate((1 - q) * (i % 2 ? .3 : -.3)); const path = piece(c, r);
-      X.save(); X.translate(8 * P, 12 * P); X.fillStyle = 'rgba(0,0,0,.35)'; path(); X.fill(); X.restore();
-      slot(path, x0 + c * w - w * .2, y0 + r * h - h * .2, w * 1.4, h * 1.4, im[i], i + 1, kb(i)); X.strokeStyle = A; X.lineWidth = 6 * P; path(); X.stroke(); X.restore(); });
+      if (!pass) { X.translate(8 * P, 12 * P); X.fillStyle = 'rgba(0,0,0,.35)'; path(); X.fill(); }
+      else { slot(path, x0 + c * w - w * .2, y0 + r * h - h * .2, w * 1.4, h * 1.4, im[i], i + 1, kb(i)); X.strokeStyle = A; X.lineWidth = 6 * P; path(); X.stroke(); }
+      X.restore(); }));
     return full();
   }
   if (k === 'choney') {
@@ -1025,7 +1027,7 @@ drawWidget = function (L, o, lt) {
       slot(() => { X.beginPath(); X.rect(-tw / 2 + g / 2, -th / 2 + g / 2, tw - g, th - g); }, -tw / 2, -th / 2, tw, th, im[i], i + 1, kb(i)); X.restore(); });
     // the golden spiral draws itself over the tiles
     const sq = clamp((tt - .9) / 1.6); if (sq > 0) { X.save(); X.strokeStyle = A; X.lineWidth = 6 * P; X.lineCap = 'round'; X.shadowColor = A; X.shadowBlur = 16 * P; X.beginPath();
-      const arcs = tiles.slice(0, 4).map(([tx, ty, tw, th], i) => { const s = Math.min(tw, th), d = i % 4; return d === 0 ? [tx + s, ty + s, s, Math.PI, 1.5 * Math.PI] : d === 1 ? [tx, ty + s, s, 1.5 * Math.PI, 2 * Math.PI] : d === 2 ? [tx, ty, s, 0, .5 * Math.PI] : [tx + s, ty, s, .5 * Math.PI, Math.PI]; });
+      const arcs = tiles.slice(0, 4).map(([tx, ty, tw, th], i) => { const s = Math.min(tw, th), d = i % 4; return d === 0 ? [tx, ty + s, s, -.5 * Math.PI, 0] : d === 1 ? [tx, ty, s, 0, .5 * Math.PI] : d === 2 ? [tx + s, ty, s, .5 * Math.PI, Math.PI] : [tx + s, ty + s, s, Math.PI, 1.5 * Math.PI]; });
       const n = arcs.length * sq; arcs.forEach(([cx, cy, r, a0, a1], i) => { const f = clamp(n - i); if (f <= 0) return; X.arc(cx, cy, r, a0, a0 + (a1 - a0) * f); }); X.stroke(); X.restore(); }
     return full();
   }
