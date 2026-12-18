@@ -77,14 +77,12 @@ window.cleanVoice=async function(){const it=soundTarget();if(!it){toast('Add a v
 window.openTextMenu=function(){const sh=$('sheet'),lk=window.UPro&&UPro.locked&&UPro.locked();
   sh.innerHTML=`<div class="hd"><b>Text</b><button class="done" id="shDone">Close</button></div>
   <div class="big"><button id="tmAdd"><b>Add text</b><span>Type words on your video</span></button>
-  <button id="tmWall"><b>3D wall text${lk?' <em class="wgpro">PRO</em>':''}</b><span>Big 3D letters drop one by one, then a glowing line pops in</span></button>
-  <button id="tmWriter"><b>Smart writer</b><span>Hooks, titles and captions in seconds, added straight to your video</span></button></div>`;
+  <button id="tmWall"><b>3D wall text${lk?' <em class="wgpro">PRO</em>':''}</b><span>Big 3D letters drop one by one, then a glowing line pops in</span></button></div>`;
   sh.className='sheet';showSheet();$('shDone').onclick=closeSheet;
   $('tmAdd').onclick=()=>{closeSheet();addText()};
   $('tmWall').onclick=async()=>{if(!mains().length){toast('Add a clip first, then put 3D wall text on it.');return}if(window.UPro&&!UPro.tryTool('walltext'))return;
     const L=await pieceFrom('Text effects','3D wall text');if(!L){toast('That could not load. Check your connection and try again.');return}
-    addPiece(L,'3D wall text');const p=byId(E.sel);if(p){p.dur=Math.max(.5,Math.min(6,total()-p.start));p.y=.36;draw();renderTimeline();scheduleSave()}toast('3D wall text added. Tap Edit to change the word, colour and 3D look.',3500)};
-  $('tmWriter').onclick=()=>aiTool('writer')};
+    addPiece(L,'3D wall text');const p=byId(E.sel);if(p){p.dur=Math.max(.5,Math.min(6,total()-p.start));p.y=.36;draw();renderTimeline();scheduleSave()}toast('3D wall text added. Tap Edit to change the word, colour and 3D look.',3500)};};
 
 /* ---------- the AI tools, opened inside the editor ---------- */
 const AI={writer:'Smart writer',voiceover:'AI voiceover',beatsync:'Beat sync',eraser:'Magic eraser',reframe:'Auto reframe'};

@@ -1624,7 +1624,7 @@ function renderTools(){
     else if(it.track==='overlay'&&it.kind==='piece')h+=tb('edit','Edit','edit',1)+tb('mpath','Move path','path')+tb('oanim','Animations','anim')+tb('split','Split','split',0,!can)+tb('del','Delete','del')+tb('dup','Duplicate','dup');
     else if(it.track==='overlay')h+=(it.tst?tb('etpl','Change design','tpl',1):'')+tb('edit','Edit','edit',1)+tb('mpath','Move path','path')+tb('oanim','Animations','anim')+tb('split','Split','split',0,!can)+tb('del','Delete','del')+tb('tomain','Move to main line','clip')+tb('bgrm',it.bgrm?'Background back':'Remove background','bg')+(it.bgrm?tb('bgol',it.bgol?'No sticker edge':'Sticker edge','stk'):'')+tb('ocrop','Crop','crop')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+(v?tb('pvol','Volume','vol'):'')+tb('dup','Duplicate','dup');
     else if(it.track==='text')h+=tb('edit','Edit','edit',1)+tb('mpath','Move path','path')+tb('del','Delete','del')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup');
-    else h+=tb('pvol','Volume','vol',1)+tb('vchg','Change voice','mic')+tb('aclean',it.cleanSrc?'Original sound':'Clean voice','noise')+tb('pspeed','Speed','speed')+tb('del','Delete','del')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup')}
+    else h+=tb('pvol','Volume','vol',1)+tb('vchg','Change voice','mic')+(it.cleanSrc?tb('aclean','Original sound','noise'):'')+tb('pspeed','Speed','speed')+tb('del','Delete','del')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup')}
   const tk=it?it.id+':'+it.track:'none',same=renderTools._k===tk,keep=same?$('tools').scrollLeft:0,keepY=same?$('tools').scrollTop:0;renderTools._k=tk;$('tools').innerHTML=h;$('tools').scrollLeft=keep;$('tools').scrollTop=keepY;
   $('tools').querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act))}
 function selectMain(){const m=curMain();if(!m){toast('Add a clip first');return null}E.sel=m.id;renderTimeline();renderTools();draw();return m}
@@ -1941,11 +1941,9 @@ function openAudioMenu(){
   <button id="amMus"><b>Music library</b><span>${UMusic.tracks.length} royalty-free tracks</span></button>
   <button id="amVc"><b>Voice changer</b><span>14 voices</span></button>
   <button id="amSfx"><b>Sound effects</b><span>Suspense hits, whooshes, heartbeats and more</span></button>
-  <button id="amClean"><b>Clean voice</b><span>Removes fan, traffic and room noise from your clip's voice</span></button>
-  <button id="amAiVo"><b>AI voiceover</b><span>Type a script and get a natural voice reading it</span></button>
-  <button id="amBeat"><b>Beat sync</b><span>Cuts your clips and photos on the beat of a song</span></button></div>`;
+  <button id="amAiVo"><b>AI voiceover</b><span>Type a script and get a natural voice reading it</span></button></div>`;
   sh.className='sheet';showSheet();$('shDone').onclick=closeSheet;$('amFile').onclick=()=>$('fAu').click();$('amVoice').onclick=openVoice;$('amMus').onclick=openMusic;$('amVc').onclick=()=>location.href='/voice.html';$('amSfx').onclick=openSfx;
-  $('amClean').onclick=()=>window.cleanVoice&&cleanVoice();$('amAiVo').onclick=()=>window.aiTool&&aiTool('voiceover');$('amBeat').onclick=()=>window.aiTool&&aiTool('beatsync')}
+  $('amAiVo').onclick=()=>window.aiTool&&aiTool('voiceover')}
 /* ---------- Free music library ---------- */
 let musPrev=null,musPlaying=null,musCache={},musMood='All';
 function stopMusPrev(){if(musPrev){try{musPrev.stop()}catch(e){}musPrev=null}musPlaying=null;document.querySelectorAll('.mrow .pbtn').forEach(b=>b.innerHTML=svg(IC.playS||'<path d="M7 4l13 8-13 8z" fill="currentColor"/>',16))}

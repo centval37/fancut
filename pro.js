@@ -168,7 +168,7 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
         <tr><td>Teleprompter, editor, auto captions</td><td><span class="y">✓</span></td><td class="p"><span class="y">✓</span></td></tr>
         <tr><td>Templates in every group</td><td>4 each</td><td class="p">All</td></tr>
         <tr><td>Motion videos and Auto Style</td><td>${CFG.tries} saves</td><td class="p">No limit</td></tr>
-        <tr><td>Magic eraser, AI voiceover, beat sync, 3D wall text</td><td>${CFG.tries} tries each</td><td class="p">No limit</td></tr>
+        <tr><td>Magic eraser, AI voiceover, 3D wall text</td><td>${CFG.tries} tries each</td><td class="p">No limit</td></tr>
         <tr><td>Cut silence and auto cut</td><td><span class="n">–</span></td><td class="p"><span class="y">✓</span></td></tr>
         <tr><td>Transitions, looks, glow, face smooth</td><td>A few</td><td class="p">All</td></tr>
         <tr><td>Saved videos</td><td>Small mark</td><td class="p">No mark, best quality</td></tr>
