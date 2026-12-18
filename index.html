@@ -741,7 +741,7 @@ const LOOKS={normal:{n:'None',f:'',c:'#3a3631',cat:'x'},
 const CATS={all:'All',grade:'Colour grades',feat:'Featured',film:'Film',mood:'Mood',story:'Story',pro:'Pro FX'};
 /* Colour grades (grades.js): 34 film grades with glow, listed first */
 if(window.UGrade){const rest=Object.keys(LOOKS).filter(k=>k!=='normal').map(k=>[k,LOOKS[k]]);rest.forEach(([k])=>delete LOOKS[k]);
-  UGrade.list.forEach(([k,n,fx])=>{LOOKS['gr_'+k]={n,f:'',c:fx.gt&&fx.gt!=='#ffffff'?fx.gt:'#5a5f6a',cat:'grade',gr:k}});rest.forEach(([k,v])=>{LOOKS[k]=v})}
+  UGrade.list.forEach(([k,n,fx])=>{const h=fx.gt&&fx.gt!=='#ffffff'?parseInt(fx.gt.slice(1),16):0x8a909c,dk=v=>Math.round(v*.55);LOOKS['gr_'+k]={n,f:'',c:`rgb(${dk(h>>16&255)},${dk(h>>8&255)},${dk(h&255)})`,cat:'grade',gr:k}});rest.forEach(([k,v])=>{LOOKS[k]=v})}
 if(window.UGL){const PC=['#1e6f7a','#6b6f78','#c98a3a','#3b4fa8','#7a6a55','#a83b6b','#d0602a','#8a8f99','#222222','#b07bc4','#7a2bd0','#2f7a4f'];UGL.LOOKS.forEach(([k,n],i)=>{LOOKS['gl_'+k]={n,f:'',c:PC[i%PC.length],cat:'pro',gl:k}})}
 const TSTYLES={classic:'Classic',box:'Black box',yellow:'Yellow',red:'Red box'};try{if(document.fonts)document.fonts.addEventListener('loadingdone',()=>{try{draw()}catch(e){}});}catch(e){}
 const TANIMS={none:'None',pop:'Pop',fade:'Fade',type:'Typewriter',slide:'Slide up',rise:'Rise',drop:'Drop',slideL:'From left',slideR:'From right',zoom:'Zoom',stamp:'Stamp',flip:'Flip',spinIn:'Spin in',glitch:'Glitch',spring:'Spring',elastic:'Elastic up',swoop:'Swoop',unfold:'Unfold',tiltIn:'Tilt in',shrink:'Shrink in',glowin:'Glow in',blurin:'Blur in'};
