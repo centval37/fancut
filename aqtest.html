@@ -1,9 +1,0 @@
-<!doctype html><meta name="viewport" content="width=device-width"><body style="background:#222;color:#eee;font:14px system-ui">
-<p id="o">…</p><canvas id="a" style="width:48%"></canvas> <canvas id="b" style="width:48%"></canvas>
-<script src="/fx-gl.js"></script><script>
-const o=document.getElementById('o'),log=s=>o.textContent+=' | '+s;
-const warn=console.warn;console.warn=(...a)=>{log('WARN '+a.join(' '));warn(...a)};
-const im=new Image();im.onload=()=>{const a=document.getElementById('a');a.width=im.width;a.height=im.height;a.getContext('2d').drawImage(im,0,0);
- log('ok='+UGL.ok());const r=UGL.quality(a,{tone:1,lo:[.08,.06,.04],hi:[.9,.92,.95],gam:.85,vib:.3,sh:.9,cl:.2,nr:.6,tmp:0,scale:1},'x',0);log('r='+!!r);
- if(r){const b=document.getElementById('b');b.width=r.width;b.height=r.height;b.getContext('2d').drawImage(r,0,0)}};im.src='/thumbs/fx_table.jpg';
-</script>

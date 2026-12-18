@@ -415,7 +415,7 @@ const AQ={
  dn:HP+"varying vec2 v_uv;uniform sampler2D u_tex,u_prev;uniform vec2 u_px;uniform float u_nr,u_tmp;"+
   "vec3 yuv(vec3 c){return vec3(dot(c,vec3(0.299,0.587,0.114)),dot(c,vec3(-0.1687,-0.3313,0.5)),dot(c,vec3(0.5,-0.4187,-0.0813)));}"+
   "vec3 rgb(vec3 y){return vec3(y.x+1.402*y.z,y.x-0.34414*y.y-0.71414*y.z,y.x+1.772*y.y);}"+
-  "void main(){vec3 c0=texture2D(u_tex,v_uv).rgb;vec3 c=yuv(c0);float sl=mix(900.0,140.0,u_nr);float sc=mix(260.0,40.0,u_nr);"+
+  "void main(){vec3 c0=texture2D(u_tex,v_uv).rgb;vec3 c=yuv(c0);float sl=mix(700.0,70.0,u_nr);float sc=mix(220.0,25.0,u_nr);"+
   "float wl=1.0,wc=1.0;float ly=c.x;vec2 cc=c.yz;"+
   "for(int j=-2;j<=2;j++){for(int i=-2;i<=2;i++){if(i==0&&j==0)continue;vec2 o=vec2(float(i),float(j))*u_px;vec3 s=yuv(texture2D(u_tex,v_uv+o).rgb);"+
    "float sp=exp(-float(i*i+j*j)*0.18);float dl=s.x-c.x;float w1=sp*exp(-dl*dl*sl);ly+=s.x*w1;wl+=w1;"+
@@ -425,11 +425,14 @@ const AQ={
   "gl_FragColor=vec4(r,1.0);}",
  fin:HP+"varying vec2 v_uv;uniform sampler2D u_tex,u_blur;uniform vec2 u_px;uniform vec3 u_lo,u_hi;uniform float u_gam,u_vib,u_sh,u_cl,u_tone;"+
   "float lum(vec3 c){return dot(c,vec3(0.299,0.587,0.114));}"+
-  "vec3 tone(vec3 c){vec3 t=clamp((c-u_lo)/max(u_hi-u_lo,vec3(0.05)),0.0,1.0);t=pow(t,vec3(u_gam));"+
+  "vec3 lv(vec3 c){return pow(clamp((c-u_lo)/max(u_hi-u_lo,vec3(0.05)),0.0,1.0),vec3(u_gam));}"+
+  "vec3 tone(vec3 c,vec3 bl){vec3 t=lv(c);float yb=lum(lv(bl));"+
+   /* local tone: lift shadows (faces in shade, dark rooms) and hold back bright skies, judged on the blurred picture so detail keeps its contrast */
+   "t=clamp(t*(1.0+0.38*pow(1.0-smoothstep(0.04,0.54,yb),1.6)-0.12*smoothstep(0.72,1.0,yb)),0.0,1.0);"+
    "float y=lum(t);float mx=max(t.r,max(t.g,t.b)),mn=min(t.r,min(t.g,t.b));float sat=mx-mn;"+
    "float skin=smoothstep(0.02,0.08,t.r-t.g)*smoothstep(0.0,0.05,t.g-t.b)*(1.0-smoothstep(0.25,0.4,sat));"+
-   "t=mix(vec3(y),t,1.0+u_vib*(1.0-sat)*(1.0-skin*0.7));"+
-   "t=mix(t,t*t*(3.0-2.0*t),0.12*u_tone);return mix(c,clamp(t,0.0,1.0),u_tone);}"+
+   "t=mix(vec3(y),t,1.0+u_vib*(1.0-sat)*(1.0-skin*0.85));"+
+   "t=mix(t,t*t*(3.0-2.0*t),0.08*u_tone);return mix(c,clamp(t,0.0,1.0),u_tone);}"+
   "void main(){vec2 uv=v_uv;vec2 dx=vec2(u_px.x,0.0),dy=vec2(0.0,u_px.y);"+
   "vec3 e=texture2D(u_tex,uv).rgb,b=texture2D(u_tex,uv-dy).rgb,d=texture2D(u_tex,uv-dx).rgb,f=texture2D(u_tex,uv+dx).rgb,h=texture2D(u_tex,uv+dy).rgb;"+
   "vec3 a=texture2D(u_tex,uv-dx-dy).rgb,c3=texture2D(u_tex,uv+dx-dy).rgb,g2=texture2D(u_tex,uv-dx+dy).rgb,i2=texture2D(u_tex,uv+dx+dy).rgb;"+
@@ -438,30 +441,34 @@ const AQ={
    "vec3 amp=sqrt(clamp(min(mn,2.0-mx)/max(mx,vec3(0.0001)),0.0,1.0));vec3 w=amp*(-1.0/mix(8.0,4.6,clamp(u_sh,0.0,1.0)));"+
    "c=clamp(((b+d+f+h)*w+e)/(1.0+4.0*w),0.0,1.0);}"+
   "if(u_cl>0.0){vec3 bl=texture2D(u_blur,uv).rgb;float dd=lum(c)-lum(bl);float mid=1.0-abs(lum(c)*2.0-1.0);c+=clamp(dd,-0.12,0.12)*u_cl*1.3*(0.3+0.7*mid);}"+
-  "gl_FragColor=vec4(tone(clamp(c,0.0,1.0)),1.0);}"
+  "gl_FragColor=vec4(u_tone>0.0?tone(clamp(c,0.0,1.0),texture2D(u_blur,uv).rgb):clamp(c,0.0,1.0),1.0);}"
 };
 let qPrev={key:null,t:-9,w:0,h:0};
-/* src: canvas. o: {nr,tmp,sh,cl,tone,lo:[r,g,b],hi:[r,g,b],gam,vib}. key/t: which clip and when, for frame-to-frame denoise. */
-function quality(src,o,key,t){
+/* src: canvas at the clip's own size. ow/oh: output size (bigger when the clip is shown larger than it was filmed).
+   o: {nr,tmp,sh,cl,tone,lo:[r,g,b],hi:[r,g,b],gam,vib}. key/t: which clip and when, for frame-to-frame denoise.
+   Noise is removed at the clip's own size, then the picture is scaled and sharpened at the output size. */
+function quality(src,o,key,t,ow,oh){
   if(!init())return null;const Pn=prog2('q:dn',vertNF,AQ.dn),Pf=prog2('q:fin',vertSrc,AQ.fin),Pd=prog2('e:down',vertNF,EN.down),Pb=prog2('e:blur',vertNF,EN.blur);if(!Pn||!Pf||!Pd||!Pb)return null;
-  try{const w=src.width,h=src.height,U=(P,n)=>gl.getUniformLocation(P,n);up(texA,0,src);
-    const D=fbo('qd',w,h),PV=fbo('qp',w,h);let srcT=texA;
+  try{const w=src.width,h=src.height,W=ow||w,H=oh||h,U=(P,n)=>gl.getUniformLocation(P,n);up(texA,0,src);
+    const D=fbo('qd',w,h),D2=fbo('qd2',w,h),PV=fbo('qp',w,h);let srcT=texA;
     const tmpOk=o.tmp>0&&qPrev.key===key&&qPrev.w===w&&qPrev.h===h&&t>qPrev.t&&t-qPrev.t<0.12;
-    if(o.nr>0||o.tmp>0){gl.useProgram(Pn);gl.bindFramebuffer(gl.FRAMEBUFFER,D.f);gl.viewport(0,0,w,h);
-      gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texA);gl.uniform1i(U(Pn,'u_tex'),0);
+    const dn=(inT,out,nr,tmp)=>{gl.useProgram(Pn);gl.bindFramebuffer(gl.FRAMEBUFFER,out.f);gl.viewport(0,0,w,h);
+      gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,inT);gl.uniform1i(U(Pn,'u_tex'),0);
       gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,PV.t);gl.uniform1i(U(Pn,'u_prev'),1);gl.activeTexture(gl.TEXTURE0);
-      const st=Math.max(1,(o.scale||1));gl.uniform2f(U(Pn,'u_px'),st/w,st/h);gl.uniform1f(U(Pn,'u_nr'),Math.max(0,Math.min(1,o.nr||0)));gl.uniform1f(U(Pn,'u_tmp'),tmpOk?Math.min(1,o.tmp):0);drawQuad(Pn);
+      gl.uniform2f(U(Pn,'u_px'),1/w,1/h);gl.uniform1f(U(Pn,'u_nr'),nr);gl.uniform1f(U(Pn,'u_tmp'),tmp);drawQuad(Pn)};
+    if(o.nr>0||o.tmp>0){const nr=Math.max(0,Math.min(1,o.nr||0));
+      if(nr>0.8){dn(texA,D2,nr,0);dn(D2.t,D,0.5,tmpOk?Math.min(1,o.tmp):0)}else dn(texA,D,nr,tmpOk?Math.min(1,o.tmp):0);
       srcT=D.t;
       if(o.tmp>0){gl.bindFramebuffer(gl.FRAMEBUFFER,PV.f);gl.useProgram(Pd);gl.bindTexture(gl.TEXTURE_2D,D.t);gl.uniform1i(U(Pd,'u_tex'),0);gl.uniform2f(U(Pd,'u_px'),0,0);drawQuad(Pd);qPrev={key,t,w,h}}}
     const sw=Math.max(32,Math.round(w/4)),shh=Math.max(32,Math.round(h/4)),A=fbo('qa',sw,shh),B=fbo('qb',sw,shh);
-    if(o.cl>0){gl.useProgram(Pd);gl.bindFramebuffer(gl.FRAMEBUFFER,A.f);gl.viewport(0,0,sw,shh);gl.bindTexture(gl.TEXTURE_2D,srcT);gl.uniform1i(U(Pd,'u_tex'),0);gl.uniform2f(U(Pd,'u_px'),1/w,1/h);drawQuad(Pd);
+    if(o.cl>0||o.tone>0){gl.useProgram(Pd);gl.bindFramebuffer(gl.FRAMEBUFFER,A.f);gl.viewport(0,0,sw,shh);gl.bindTexture(gl.TEXTURE_2D,srcT);gl.uniform1i(U(Pd,'u_tex'),0);gl.uniform2f(U(Pd,'u_px'),1/w,1/h);drawQuad(Pd);
       const R=Math.max(1,Math.min(w,h)/1080*1.6);for(let i=0;i<2;i++){gl.useProgram(Pb);gl.uniform1i(U(Pb,'u_tex'),0);
         gl.bindFramebuffer(gl.FRAMEBUFFER,B.f);gl.bindTexture(gl.TEXTURE_2D,A.t);gl.uniform2f(U(Pb,'u_dir'),R*(i+1)/sw,0);drawQuad(Pb);
         gl.bindFramebuffer(gl.FRAMEBUFFER,A.f);gl.bindTexture(gl.TEXTURE_2D,B.t);gl.uniform2f(U(Pb,'u_dir'),0,R*(i+1)/shh);drawQuad(Pb)}}
-    gl.bindFramebuffer(gl.FRAMEBUFFER,null);size(w,h);gl.useProgram(Pf);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);size(W,H);gl.useProgram(Pf);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,srcT);gl.uniform1i(U(Pf,'u_tex'),0);
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,A.t);gl.uniform1i(U(Pf,'u_blur'),1);gl.activeTexture(gl.TEXTURE0);
-    const lo=o.lo||[0,0,0],hi=o.hi||[1,1,1];gl.uniform2f(U(Pf,'u_px'),1/w,1/h);gl.uniform3f(U(Pf,'u_lo'),lo[0],lo[1],lo[2]);gl.uniform3f(U(Pf,'u_hi'),hi[0],hi[1],hi[2]);
+    const lo=o.lo||[0,0,0],hi=o.hi||[1,1,1];gl.uniform2f(U(Pf,'u_px'),1/W,1/H);gl.uniform3f(U(Pf,'u_lo'),lo[0],lo[1],lo[2]);gl.uniform3f(U(Pf,'u_hi'),hi[0],hi[1],hi[2]);
     gl.uniform1f(U(Pf,'u_gam'),o.gam||1);gl.uniform1f(U(Pf,'u_vib'),o.vib||0);gl.uniform1f(U(Pf,'u_sh'),o.sh||0);gl.uniform1f(U(Pf,'u_cl'),o.cl||0);gl.uniform1f(U(Pf,'u_tone'),o.tone||0);
     drawQuad(Pf);return cv}catch(e){console.warn('[fx-gl]',e);gl&&gl.bindFramebuffer(gl.FRAMEBUFFER,null);return null}}
 window.UGL={TRANS,LOOKS,isT:n=>!!shaders[n],isL:n=>!!looks[n],ok:()=>init(),transition,look,enhance,quality};

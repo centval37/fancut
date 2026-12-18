@@ -1056,7 +1056,10 @@ function filterFor(it,withLook=true){const l=LOOKS[it.look]||LOOKS.normal;let f=
   if(it.br!=null&&it.br!==100)f+=` brightness(${it.br}%)`;if(it.ct!=null&&it.ct!==100)f+=` contrast(${it.ct}%)`;if(it.sa!=null&&it.sa!==100)f+=` saturate(${it.sa}%)`;if(it.hu)f+=` hue-rotate(${it.hu}deg)`;if(it.bl2)f+=` blur(${it.bl2}px)`;
   if(A.br)f+=` brightness(${100+A.br*.8}%)`;if(A.ex)f+=` brightness(${100+A.ex*1.1}%) contrast(${100+A.ex*.25}%)`;if(A.ct)f+=` contrast(${100+A.ct}%)`;if(A.sa)f+=` saturate(${100+A.sa*2}%)`;if(A.tn)f+=` hue-rotate(${A.tn*.7}deg)`;
   if(it.enh||Q.enh)f+=' contrast(106%) saturate(114%) brightness(103%)';if(Q.cl&&(filterFor.css||!(window.UGL&&UGL.ok())))f+=` contrast(${100+Q.cl*.22}%) saturate(${100+Q.cl*.12}%)`;if(Q.nb)f+=` brightness(${100+Q.nb*.55}%) contrast(${100-Q.nb*.08}%) saturate(${100+Q.nb*.1}%)`;
-  if(Q.nr)f+=` blur(${(Q.nr/100*1.3*cv.width/720).toFixed(2)}px)`;return f.trim()}
+  if(Q.nr)f+=` blur(${(Q.nr/100*1.3*cv.width/720).toFixed(2)}px)`;
+  /* Auto enhance without WebGL (rare): an approximation of the tone and colour fix with plain filters */
+  if(aqOn(it)&&!(window.UGL&&UGL.ok())){const P=aqParams(it);if(P.tone){const lo=(P.lo[0]+P.lo[1]+P.lo[2])/3,hi=(P.hi[0]+P.hi[1]+P.hi[2])/3;f+=` contrast(${(100/Math.max(.5,hi-lo)).toFixed(1)}%) brightness(${(100+(1-P.gam)*90).toFixed(1)}%) saturate(${(100+P.vib*100).toFixed(1)}%)`}if(P.nr)f+=` blur(${(P.nr*.6).toFixed(2)}px)`}
+  return f.trim()}
 /* ---------- Creator enhance: sharpen, clarity, glow, halation, face smooth, face light ----------
    The work happens in fx-gl.js (UGL.enhance) at the canvas's full size. The face finder is
    MediaPipe's free FaceDetector, loaded only when Face smooth or Face light is used. */
@@ -1819,8 +1822,10 @@ const aqC=document.createElement('canvas');
 /* the processed source frame, at the size it is shown (so upscaled footage is sharpened at the new size) */
 function aqSrc(m,t,sc0){if(!window.UGL||m.bgrm)return null;const [nw,nh]=natSize(m);if(!nw||!nh)return null;
   let tw=nw*sc0,th=nh*sc0;const cap=Math.min(1,2160/Math.max(tw,th));tw=Math.max(16,Math.round(tw*cap/2)*2);th=Math.max(16,Math.round(th*cap/2)*2);
-  if(aqC.width!==tw||aqC.height!==th){aqC.width=tw;aqC.height=th}const x=aqC.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
-  try{x.drawImage(m.el,0,0,tw,th)}catch(e){return null}const o=aqParams(m);o.scale=Math.max(1,tw/nw);return UGL.quality(aqC,o,m.id,t)}
+  /* noise is cleaned at the clip's own size (or the shown size when that is smaller), then scaled up and sharpened */
+  const k=Math.min(1,tw/nw,1440/Math.max(nw,nh)),pw=Math.max(16,Math.round(nw*k/2)*2),ph=Math.max(16,Math.round(nh*k/2)*2);
+  if(aqC.width!==pw||aqC.height!==ph){aqC.width=pw;aqC.height=ph}const x=aqC.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+  try{x.drawImage(m.el,0,0,pw,ph)}catch(e){return null}return UGL.quality(aqC,aqParams(m),m.id,t,tw,th)}
 function stabAt(m,t){const S=m.aq&&m.aq.S,lv=m.aq&&m.aq.stab;if(!lv||!S||!S.x||S.x.length<3||((m.rot||0)%360))return null;
   let C=m._stc;if(!C||C.lv!==lv||C.n!==S.x.length){const win=Math.max(2,Math.round((lv===2?2.2:.9)/S.dt)),k=lv===2?1:.8,lim=lv===2?.07:.045;
     const sm=a=>a.map((_,i)=>{let s=0,c=0;for(let j=i-win;j<=i+win;j++){const w=1-Math.abs(j-i)/(win+1);s+=a[clamp(j,0,a.length-1)]*w;c+=w}return s/c});
@@ -1847,23 +1852,25 @@ async function aqAnalyze(it,onp){const img=it.kind==='image';let v=null;if(!img)
         const lap=Math.abs(L[k-cw-1]-2*L[k-cw]+L[k-cw+1]-2*L[k-1]+4*L[k]-2*L[k+1]+L[k+cw-1]-2*L[k+cw]+L[k+cw+1]);
         if(gx+gy<14){ns+=lap;nc++}else if(gx+gy>40){ls+=Math.abs(4*L[k]-L[k-1]-L[k+1]-L[k-cw]-L[k+cw]);lc++}}
       if(nc>200)nz.push(Math.sqrt(Math.PI/2)*ns/(6*nc));if(lc>50)sh.push(ls/lc/(1));if(onp)onp((i+1)/N)}
-    const n=cnt,lLo=aqPct(H[3],n,.004),lHi=aqPct(H[3],n,.996),lo=[0,1,2].map(k=>Math.min(.14,(lLo*.35+aqPct(H[k],n,.004)*.65)*.85)),hi=[0,1,2].map(k=>Math.max(.72,1-(1-(lHi*.35+aqPct(H[k],n,.996)*.65))*.85));
+    const n=cnt,lLo=aqPct(H[3],n,.004),lHi=aqPct(H[3],n,.996),lo=[0,1,2].map(k=>Math.min(.14,(lLo*.45+aqPct(H[k],n,.004)*.55)*.85)),hi=[0,1,2].map(k=>Math.max(.72,1-(1-(lHi*.45+aqPct(H[k],n,.996)*.55))*.85));
     let ms=0;for(let i=0;i<256;i++)ms+=H[3][i]*clamp((i/255-lLo*.85)/Math.max(.2,(1-(1-lHi)*.85)-lLo*.85),0,1);ms/=n;
-    let gam=Math.log(.47)/Math.log(clamp(ms,.05,.95));gam=clamp(1+(clamp(gam,.72,1.32)-1)*.8,.74,1.28);
-    const sm=sat/cnt,vib=clamp(.1+(.3-sm)*1.6,.04,.4);const med=a=>a.length?a.slice().sort((p,q)=>p-q)[a.length>>1]:0;
+    let gam=Math.log(.47)/Math.log(clamp(ms,.05,.95));gam=clamp(1+(clamp(gam,.72,1.32)-1)*.8,.78,1.05);
+    const sm=sat/cnt,vib=clamp(.08+(.3-sm)*1.2,.03,.25);const med=a=>a.length?a.slice().sort((p,q)=>p-q)[a.length>>1]:0;
     return {lo:lo.map(v2=>+v2.toFixed(4)),hi:hi.map(v2=>+v2.toFixed(4)),gam:+gam.toFixed(3),vib:+vib.toFixed(3),noise:+med(nz).toFixed(2),edge:+med(sh).toFixed(1),w:nw,h:nh}}
   finally{if(v)v.remove()}}
 /* camera shake: how far the whole picture moved between frames, tracked about 12 times a second */
 async function aqStabilize(it,onp){const v=await aqVideo(it);
   try{const sp=it.speed||1,a=it.in||0,len=Math.max(.2,Math.min(it.dur*sp,(v.duration||1e9)-a-.05)),fps=Math.min(12,360/len),dt=1/fps,n=Math.max(3,Math.floor(len/dt)+1),[nw,nh]=natSize(it);
-    const w=128,h=clamp(Math.round(128*nh/nw),48,240),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});
-    let prev=null,px=0,py=0;const X=[],Y=[],R=7,m0=R+2;
-    for(let i=0;i<n;i++){await aqSeek(v,a+i*dt);x.drawImage(v,0,0,w,h);const d=x.getImageData(0,0,w,h).data,cur=new Float32Array(w*h);for(let p=0,q=0;q<cur.length;p+=4,q++)cur[q]=.299*d[p]+.587*d[p+1]+.114*d[p+2];
-      if(prev){const cost=(dx,dy)=>{let s=0;for(let y=m0;y<h-m0;y+=2){const o=y*w,o2=(y-dy)*w-dx;for(let x2=m0;x2<w-m0;x2+=2)s+=Math.abs(cur[o+x2]-prev[o2+x2])}return s};
-        let best=1e18,bx=0,by=0;for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const s=cost(dx,dy);if(s<best){best=s;bx=dx;by=dy}}
-        const sub=(a1,b0,c1)=>{const den=a1-2*b0+c1;return den>0?clamp(.5*(a1-c1)/den,-.5,.5):0};
-        const fx=Math.abs(bx)<R?bx+sub(cost(bx-1,by),best,cost(bx+1,by)):bx,fy=Math.abs(by)<R?by+sub(cost(bx,by-1),best,cost(bx,by+1)):by;px+=fx/w;py+=fy/h}
-      X.push(+px.toFixed(5));Y.push(+py.toFixed(5));prev=cur;if(onp)onp((i+1)/n)}
+    const mk=w=>{const h=clamp(Math.round(w*nh/nw),24,w*2),c=document.createElement('canvas');c.width=w;c.height=h;return {w,h,c,x:c.getContext('2d',{willReadFrequently:true})}},S1=mk(64),S2=mk(128);
+    const grab=S=>{S.x.drawImage(v,0,0,S.w,S.h);const d=S.x.getImageData(0,0,S.w,S.h).data,o=new Float32Array(S.w*S.h);for(let p=0,q=0;q<o.length;p+=4,q++)o[q]=.299*d[p]+.587*d[p+1]+.114*d[p+2];return o};
+    /* best shift of the whole picture between two frames: coarse search on a small copy, then refine on a bigger one */
+    const best=(cur,prev,w,h,R,cx,cy,st)=>{const m=R+Math.max(Math.abs(cx),Math.abs(cy))+2,cost=(dx,dy)=>{let s=0;for(let y=m;y<h-m;y+=st){const o=y*w,o2=(y-dy)*w-dx;for(let x2=m;x2<w-m;x2+=st)s+=Math.abs(cur[o+x2]-prev[o2+x2])}return s};
+      let b=1e18,bx=cx,by=cy;for(let dy=cy-R;dy<=cy+R;dy++)for(let dx=cx-R;dx<=cx+R;dx++){const s=cost(dx,dy);if(s<b){b=s;bx=dx;by=dy}}
+      const sub=(a1,b0,c1)=>{const den=a1-2*b0+c1;return den>0?clamp(.5*(a1-c1)/den,-.5,.5):0};return [bx+sub(cost(bx-1,by),b,cost(bx+1,by)),by+sub(cost(bx,by-1),b,cost(bx,by+1))]};
+    let prev=null,px=0,py=0;const X=[],Y=[];
+    for(let i=0;i<n;i++){await aqSeek(v,a+i*dt);const c1=grab(S1),c2=grab(S2);
+      if(prev){const [fx,fy]=best(c1,prev[0],S1.w,S1.h,6,0,0,1),[gx,gy]=best(c2,prev[1],S2.w,S2.h,2,Math.round(fx*2),Math.round(fy*2),2);px+=gx/S2.w;py+=gy/S2.h}
+      X.push(+px.toFixed(5));Y.push(+py.toFixed(5));prev=[c1,c2];if(onp)onp((i+1)/n)}
     return {t0:a,dt,x:X,y:Y}}finally{v.remove()}}
 function aqHint(it,sel){const S=it.aq||{},A=S.A;
   if(sel==='enh')return S.enh&&A?`Set for this clip: ${['no','light','strong'][S.en||0]} noise clean-up, ${AQL.q[S.eq||1]} sharpness, tone and colour balanced. Tap again to turn it off.`:'One tap: Umacut studies this clip and sets tone, colour, noise and sharpness for it.';
@@ -1883,7 +1890,7 @@ function aqBind(it,b,once,render){const S=()=>it.aq||(it.aq={}),msg=t=>{const m=
   b.querySelectorAll('.aqb').forEach(x=>x.onclick=async()=>{const k=x.dataset.q;if(window.UPro&&UPro.locked&&UPro.locked()){UPro.paywall('autoq');return}
     if(aqBind.busy)return;PANES._aq=k;const s=S();
     if(k==='enh'){if(s.enh){once();s.enh=false;draw();keep();return}aqBind.busy=1;keep();const ok=await study('Studying your clip…');aqBind.busy=0;if(!ok)return;
-      once();const A=s.A;s.en=A.noise>5?2:A.noise>2.2?1:0;s.eq=(A.w<1000||A.edge<22)?2:1;s.enh=true;draw();keep();return}
+      once();const A=s.A;s.en=A.noise>3?2:A.noise>1.5?1:0;s.eq=(A.w<1000||A.edge<22)?2:1;s.enh=true;draw();keep();return}
     if(s.enh&&(k==='q'||k==='nr'||k==='auto')){once();s.q=s.eq||1;s.nr=s.en||0;s.auto=true;s.enh=false;draw();PANES._aqT=k;keep();return}
     if(k==='auto'){if(s.auto&&PANES._aqT==='auto'){once();s.auto=false;draw();keep();return}aqBind.busy=1;keep();const ok=await study('Studying your clip…');aqBind.busy=0;if(!ok)return;once();s.auto=true;draw()}
     PANES._aqT=k;keep()});
