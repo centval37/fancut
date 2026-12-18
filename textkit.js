@@ -93,7 +93,18 @@ function look(it){const L=LEGACY[it.style];const p=L?L[0]:(it.style||'outline');
     cs:it.cs||null,tex:it.tex||'none',ow:it.ow==null?16:it.ow,ls:it.ls||0,lh:it.lh||122,align:it.align||'center',wt:it.wt||0,ital:!!it.ital,caps:!!it.caps,op:it.op2==null?100:it.op2}}
 function fontStr(lk,fs){const f=FONTS[lk.font];return (lk.ital?'italic ':'')+(lk.wt||f[1])+' '+Math.round(fs)+'px "'+f[0]+'", system-ui, sans-serif'}
 function lineW(ctx,s,ls){return ctx.measureText(s).width+Math.max(0,s.length-1)*ls}
-function drawLine(ctx,s,x,y,ls,mode){if(!ls){mode==='s'?ctx.strokeText(s,x,y):ctx.fillText(s,x,y);return}let cx=x;for(const ch of s){mode==='s'?ctx.strokeText(ch,cx,y):ctx.fillText(ch,cx,y);cx+=ctx.measureText(ch).width+ls}}
+/* letter effects: when CH.fn is set, every letter is drawn on its own with the move CH.fn gives it
+   (rolling, slots, rings). CH.fn(i,ch,x,y,w) returns {dx,dy,sx,sy,r,a,col,ch,blur,glow,gc} or a list of them. */
+const CH={fn:null,base:0,offs:null};
+function chOne(ctx,o,c,x,y,w,mode){if(!o||!(o.a==null||o.a>.003))return;ctx.save();ctx.translate(x+(o.dx||0),y+(o.dy||0));if(o.r)ctx.rotate(o.r);
+  const sx=o.sx==null?1:o.sx,sy=o.sy==null?1:o.sy;ctx.scale(Math.abs(sx)<.02?(sx<0?-.02:.02):sx,Math.abs(sy)<.02?(sy<0?-.02:.02):sy);if(o.a!=null)ctx.globalAlpha*=o.a;
+  if(o.col&&mode!=='s')ctx.fillStyle=o.col;if(o.blur>.3)ctx.filter='blur('+o.blur.toFixed(1)+'px)';if(o.glow){ctx.shadowColor=o.gc||'#fff';ctx.shadowBlur=o.glow;ctx.shadowOffsetX=ctx.shadowOffsetY=0}
+  const t=o.ch||c,tw=o.ch?ctx.measureText(t).width:w;mode==='s'?ctx.strokeText(t,-tw/2,0):ctx.fillText(t,-tw/2,0);ctx.restore()}
+function chLine(ctx,s,x,y,ls,mode){let cx=x,k=0;for(const c of s){const w=ctx.measureText(c).width;if(c!==' '){const o=CH.fn(CH.base+k,c,cx+w/2,y,w);if(Array.isArray(o))o.forEach(q=>chOne(ctx,q,c,cx+w/2,y,w,mode));else chOne(ctx,o,c,cx+w/2,y,w,mode)}k++;cx+=w+ls}}
+function chStart(lines){if(!CH.fn)return;let n=0;CH.offs=lines.map(l=>{const a=n;n+=[...l].length+1;return a});CH.base=0}
+function chAt(i){if(CH.fn&&CH.offs)CH.base=CH.offs[i]||0}
+function withChars(fn,f){CH.fn=fn;try{return f()}finally{CH.fn=null;CH.offs=null}}
+function drawLine(ctx,s,x,y,ls,mode){if(CH.fn){chLine(ctx,s,x,y,ls,mode);return}if(!ls){mode==='s'?ctx.strokeText(s,x,y):ctx.fillText(s,x,y);return}let cx=x;for(const ch of s){mode==='s'?ctx.strokeText(ch,cx,y):ctx.fillText(ch,cx,y);cx+=ctx.measureText(ch).width+ls}}
 /* draw wrapped lines centred on (0,0) of ctx. full = all lines (for box size), lines = visible lines (typewriter) */
 function paint(ctx,lk,fs,full,lines){if(PREM[lk.p]||lk.p==='custom')return paintCS(ctx,lk,fs,full,lines,lk.p==='custom'?(lk.cs||{}):PREM[lk.p]);const ls=lk.ls*fs/100,lh=fs*lk.lh/100,pad=fs*.35;let maxw=0;full.forEach(x=>maxw=Math.max(maxw,lineW(ctx,x,ls)));
   const bw=maxw+pad*2,bh=full.length*lh+pad*1.2,top=-(lines.length*lh)/2+lh/2,p=lk.p;ctx.textAlign='left';ctx.textBaseline='middle';
@@ -103,7 +114,7 @@ function paint(ctx,lk,fs,full,lines){if(PREM[lk.p]||lk.p==='custom')return paint
     const ox=lk.align==='left'?-maxw/2-pad:lk.align==='right'?maxw/2-lw-pad:-w2/2;rrp(ctx,ox,-h2/2,w2,h2,fs*.25);ctx.fill()}
   if(p==='hl'){ctx.fillStyle=lk.col2;lines.forEach((l,i)=>{const w=lineW(ctx,l,ls);rrp(ctx,xs(l)-pad*.6,top+i*lh-lh*.48,w+pad*1.2,lh*.96,fs*.16);ctx.fill()})}
   const fs2=fill(ctx,lk.tex,lk.col,-maxw/2,top-lh/2,maxw,lines.length*lh);
-  lines.forEach((l,i)=>{const x=xs(l),y=top+i*lh;ctx.lineJoin='round';ctx.miterLimit=2;
+  chStart(lines);lines.forEach((l,i)=>{chAt(i);const x=xs(l),y=top+i*lh;ctx.lineJoin='round';ctx.miterLimit=2;
     if(p==='outline'||p==='inv_outline'){ctx.lineWidth=Math.max(2,fs*lk.ow/100);ctx.strokeStyle=lk.col2;drawLine(ctx,l,x,y,ls,'s')}
     if(p==='d3'){const n=Math.max(2,Math.round(fs*.08));ctx.fillStyle=lk.col2;for(let k=n;k>0;k--)drawLine(ctx,l,x+k*.7,y+k,ls,'f')}
     if(p==='pop'){ctx.fillStyle=lk.col2;drawLine(ctx,l,x+fs*.07,y+fs*.07,ls,'f');ctx.lineWidth=Math.max(2,fs*.06);ctx.strokeStyle='#000';drawLine(ctx,l,x+fs*.07,y+fs*.07,ls,'s')}
@@ -143,7 +154,7 @@ function paintCS(ctx,lk,fs,full,lines,cs0){const sub=v=>v==='$1'?lk.col:v==='$2'
   let fillS=lk.col;if(lk.tex&&lk.tex!=='none')fillS=fill(ctx,lk.tex,lk.col,-tw/2,top-lh/2,tw,lines.length*lh);
   else if(cs.tgs||cs.tg){const st=cs.tgs||[lk.col,cs.tg],gr=ctx.createLinearGradient(0,top-lh/2,0,top-lh/2+lines.length*lh);st.forEach((c,i)=>gr.addColorStop(i/(st.length-1),c));fillS=gr}
   if(cs.mark){ctx.save();ctx.fillStyle=cs.mark;lines.forEach((l,i)=>{const w=lineW(ctx,l,ls);rrp(ctx,xs(l)-fs*.1,top+i*lh-lh*.02,w+fs*.2,lh*.42,fs*.06);ctx.fill()});ctx.restore()}
-  lines.forEach((l,i)=>{const x=xs(l),y=top+i*lh;ctx.lineJoin='round';ctx.miterLimit=2;
+  chStart(lines);lines.forEach((l,i)=>{chAt(i);const x=xs(l),y=top+i*lh;ctx.lineJoin='round';ctx.miterLimit=2;
     if(cs.retro){ctx.fillStyle=cs.retro[0];drawLine(ctx,l,x-fs*.055,y-fs*.03,ls,'f');ctx.fillStyle=cs.retro[1];drawLine(ctx,l,x+fs*.055,y+fs*.03,ls,'f')}
     if(cs.d3){const n=Math.max(2,Math.round(fs*cs.d3/100));ctx.fillStyle=cs.d3c||'#000';ctx.lineWidth=Math.max(2,fs*(cs.ol||0)/100);ctx.strokeStyle=cs.d3c||'#000';
       for(let k=n;k>0;k--){drawLine(ctx,l,x+k*.55,y+k,ls,'f');if(cs.ol)drawLine(ctx,l,x+k*.55,y+k,ls,'s')}}
@@ -167,5 +178,5 @@ function presetCss(k){return {none:'color:#8b93a8;font-weight:500',outline:'colo
   d3:'color:#fff;text-shadow:1px 1px 0 #e8333a,2px 2px 0 #e8333a,3px 3px 0 #e8333a',pop:'color:#ffd23f;-webkit-text-stroke:1px #000;text-shadow:3px 3px 0 #e8333a'}[k]||''}
 function texCss(k){const t=TEX[k];if(!t||!t[1])return k==='glitter'?'background:#d9c6ff radial-gradient(#fff 1px,transparent 1.4px) 0 0/6px 6px':k==='grunge'?'background:#c9c3b6':'background:#2a2f3a';
   return 'background:linear-gradient('+(t[2]?'90deg':'180deg')+','+t[1].join(',')+')'}
-window.TK={PREM,PREMFONT,styleTile,PDEF,FONTS,SWATCH,TEX,PRESETS,loadFonts,fill,look,fontStr,paint,lineW,presetCss,texCss};
+window.TK={withChars,PREM,PREMFONT,styleTile,PDEF,FONTS,SWATCH,TEX,PRESETS,loadFonts,fill,look,fontStr,paint,lineW,presetCss,texCss};
 })();
