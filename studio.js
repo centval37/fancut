@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 const cv=$('cv'),g=cv.getContext('2d');
 const TPL={};
 let T=null,W=1080,H=1350,fmt='1080x1350',EXP=false,raf=0,toastT=0;
-const FMT={'1080x1350':'4:5 post','1080x1920':'9:16 TikTok / Reels','1080x1080':'Square 1:1','1920x1080':'16:9 wide'};
+const FMT={'1080x1350':'4:5 post','1080x1920':'9:16 TikTok / Reels','1080x1080':'Square 1:1','1920x1080':'16:9 wide','1200x630':'Link cover 1.91:1'};
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const snap=v=>Math.abs(v-.5)<.018?.5:v;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
