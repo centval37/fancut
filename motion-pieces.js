@@ -23,7 +23,7 @@ function pieceRect(it,W,H){if(it.ly&&it.ly.full)return [0,0,W,H];   // collages 
   const mw=it.mw||1080,mh=it.mh||1920,k=it.fit?Math.min(W/mw,H/mh):Math.max(W/mw,H/mh),wm=mw*k,hm=mh*k;return [(W-wm)/2,(H-hm)/2,wm,hm]}
 function drawPiece(it,W,H,t,still){const U=ENG.get();if(!U||!it.ly)return null;
   const q=posOf(it,t),o=still?null:moveOf(it,t,W,H);let lt=Math.max(0,t-it.start)+(it.off||0);
-  if(still)lt=Math.max(lt,(it.off||0)+.9);   // selected and paused: show it fully, so it can be grabbed
+  if(still)lt=Math.max(lt,(it.off||0)+(+(it.ly&&it.ly.still)||.9));   // selected and paused: show it fully, so it can be grabbed
   let box=null;
   let L0=it._pm&&Object.keys(it._pm).length?Object.assign({},it.ly,it._pm):it.ly;if(it._pass)L0=Object.assign({},L0,{_pass:it._pass});
   try{box=U.draw({L:L0,lt,k:it.k||1,W,H,rect:pieceRect(it,W,H),cx:q.x*W+(o?o.dx:0),cy:q.y*H+(o?o.dy:0),rot:(it.rot||0)*Math.PI/180+(o?o.r:0),sc:(it.scale||1)*(o?o.s*o.sx:1)})}catch(e){return null}

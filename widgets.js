@@ -891,7 +891,7 @@ drawWidget = function (L, o, lt) {
    Highlights from Story maker; 3D wall text for the Text menu. Every photo or video spot is filled with Edit. ---------- */
 const CL_PIC = n => Array.from({ length: n }, (_, i) => [i ? 'img' + i : 'img', 'Photo or video ' + (i + 1), 'pic']);
 const CL_COMMON = [['fill', 'Line colour', 'color'], ['bg', 'Background', 'color']];
-const CL = (wg, label, o) => [label, () => Object.assign({ kind: 'wg', wg, full: 1, fill: '#ffffff', bg: '#111111', x: .5, y: .5, size: 1, at: 0, anim: 'none', loop: 'none', label }, o || {})];
+const CL = (wg, label, o) => [label, () => Object.assign({ kind: 'wg', wg, full: 1, still: 2.6, fill: '#ffffff', bg: '#111111', x: .5, y: .5, size: 1, at: 0, anim: 'none', loop: 'none', label }, o || {})];
 const WG_COLLAGE = [
   CL('cshard', 'Shattered glass', { fill: '#f4f1ea', bg: '#0b0b0d' }),
   CL('cbento', 'Bento grid', { fill: '#111111', bg: '#111111' }),
@@ -919,7 +919,7 @@ const WG_HILITE = [
   ['Box', () => ({ kind: 'wg', wg: 'hlbox', fill: '#34d27b', x: .5, y: .45, size: 1, at: 0, anim: 'none', loop: 'none', label: 'Box' })]
 ];
 const WG_TEXTFX = [
-  ['3D wall text', () => ({ kind: 'wg', wg: 'wall3d', text: 'UMACUT', sub: 'EDIT LIKE THIS', fill: '#e11d2e', font: 'Anton', turn: -6, slant: -12, shrink: 22, depth: 12, x: .5, y: .38, size: 1, at: 0, anim: 'none', loop: 'none', label: '3D wall text' })]
+  ['3D wall text', () => ({ kind: 'wg', wg: 'wall3d', still: 3, text: 'UMACUT', sub: 'EDIT LIKE THIS', fill: '#e11d2e', font: 'Anton', turn: -6, slant: -12, shrink: 22, depth: 12, x: .5, y: .38, size: 1, at: 0, anim: 'none', loop: 'none', label: '3D wall text' })]
 ];
 WG_GROUPS.push(['Collage', WG_COLLAGE], ['Auto style', WG_AUTOSTYLE], ['Highlights', WG_HILITE], ['Text effects', WG_TEXTFX]);
 Object.assign(WG_FIELDS, {

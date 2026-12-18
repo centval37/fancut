@@ -1624,7 +1624,7 @@ function renderTools(){
     else if(it.track==='overlay'&&it.kind==='piece')h+=tb('edit','Edit','edit',1)+tb('mpath','Move path','path')+tb('oanim','Animations','anim')+tb('split','Split','split',0,!can)+tb('del','Delete','del')+tb('dup','Duplicate','dup');
     else if(it.track==='overlay')h+=(it.tst?tb('etpl','Change design','tpl',1):'')+tb('edit','Edit','edit',1)+tb('mpath','Move path','path')+tb('oanim','Animations','anim')+tb('split','Split','split',0,!can)+tb('del','Delete','del')+tb('tomain','Move to main line','clip')+tb('bgrm',it.bgrm?'Background back':'Remove background','bg')+(it.bgrm?tb('bgol',it.bgol?'No sticker edge':'Sticker edge','stk'):'')+tb('ocrop','Crop','crop')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+(v?tb('pvol','Volume','vol'):'')+tb('dup','Duplicate','dup');
     else if(it.track==='text')h+=tb('edit','Edit','edit',1)+tb('mpath','Move path','path')+tb('del','Delete','del')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup');
-    else h+=tb('pvol','Volume','vol',1)+tb('vchg','Change voice','mic')+tb('pspeed','Speed','speed')+tb('del','Delete','del')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup')}
+    else h+=tb('pvol','Volume','vol',1)+tb('vchg','Change voice','mic')+tb('aclean',it.cleanSrc?'Original sound':'Clean voice','noise')+tb('pspeed','Speed','speed')+tb('del','Delete','del')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup')}
   const tk=it?it.id+':'+it.track:'none',same=renderTools._k===tk,keep=same?$('tools').scrollLeft:0,keepY=same?$('tools').scrollTop:0;renderTools._k=tk;$('tools').innerHTML=h;$('tools').scrollLeft=keep;$('tools').scrollTop=keepY;
   $('tools').querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(b.dataset.act))}
 function selectMain(){const m=curMain();if(!m){toast('Add a clip first');return null}E.sel=m.id;renderTimeline();renderTools();draw();return m}
@@ -1662,6 +1662,7 @@ function act(a){
   else if(a==='pathhelp')toast('Hold it on the video for a moment, then drag. It moves with the video until you let go.',4500);
   else if(a==='mpath'&&it)openPathSheet(it);
   else if(a==='vchg'&&it)openVoiceFor(it);
+  else if(a==='aclean'&&it&&window.cleanVoice)cleanVoice();
   else if(a==='bgrm'&&it&&window.UMask)UMask.toggle(it);
   else if(a==='bgol'&&it&&window.UMask)UMask.edgeToggle(it);
   else if(a==='read'){if(!mains().length)toast('Add a clip first');else if(window.openRead)openRead()}
