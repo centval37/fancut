@@ -4,6 +4,7 @@
 (function(){
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const DEBUG=/[?&]selftest\b/.test(location.search);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const plain=m=>Object.assign(new Error(m),{plain:true});
@@ -15,7 +16,7 @@ const COVER=(sw,sh,dw,dh)=>{const s=Math.max(dw/sw,dh/sh),w=sw*s,h=sh*s;return [
 function ui(root,html){root.innerHTML=html;return id=>root.querySelector('#'+id)}
 function chips(el,val,on){el.querySelectorAll('[data-v]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.v===String(val)));b.onclick=()=>{el.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));on(b.dataset.v)}})}
 function progress(barEl,noteEl){return {set(f,t){if(barEl)barEl.style.width=Math.round(clamp(f,0,1)*100)+'%';if(t!=null&&noteEl){noteEl.className='note';noteEl.textContent=t}},
-  err(e){if(barEl)barEl.style.width='0';if(noteEl){noteEl.className='err';noteEl.textContent=typeof e==='string'?e:msgOf(e)}},
+  err(e){if(barEl)barEl.style.width='0';console.warn('AI tool error:',e);if(noteEl){noteEl.className='err';noteEl.textContent=(typeof e==='string'?e:msgOf(e))+(DEBUG&&e&&e.message?' ['+e.message+' | '+String(e.stack||'').split('\n').slice(0,2).join(' / ')+']':'')}},
   ok(t){if(barEl)barEl.style.width='100%';if(noteEl){noteEl.className='ok';noteEl.textContent=t}}}}
 function videoInfo(url){return new Promise((res,rej)=>{const v=document.createElement('video');v.preload='metadata';v.muted=true;v.playsInline=true;
   const t=setTimeout(()=>rej(plain('That video could not be opened.')),20000);
@@ -270,7 +271,7 @@ render(root){
       const dt=.2,n=Math.max(1,Math.floor(info.dur/dt)),ts=Array.from({length:n},(_,i)=>i*dt),xs=[],ys=[];
       const feed=await UFast.frames(K,url,ts,480);
       try{let lx=.5,ly=.4,seen=0;
-        for(let i=0;i<n;i++){const fr=await feed.next(ts[i]);let fs=[];try{fs=fr?await UAI.findFaces(fr):[]}catch(err){if(i===0)throw plain('Face finding could not start in this browser.')}
+        for(let i=0;i<n;i++){const fr=await feed.next(ts[i]);let fs=[];try{fs=fr?await UAI.findFaces(fr):[]}catch(err){if(i===0)throw Object.assign(plain('Face finding could not start in this browser.'),{message:'Face finding could not start in this browser.'+(DEBUG?' '+(err&&err.message):'')})}
           if(fs.length){fs.sort((a,b)=>b.w*b.h-a.w*a.h);lx=fs[0].x+fs[0].w/2;ly=fs[0].y+fs[0].h/2;seen++}
           xs.push(lx);ys.push(ly);if(i%10===9){P.set(.02+.3*i/n);await sleep(0)}}
         path={dt,x:smoothPath(xs,.12),y:smoothPath(ys,.08)};
