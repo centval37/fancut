@@ -1383,7 +1383,7 @@ tl.addEventListener('scroll',()=>{if(true)return;/* scrolling no longer moves th
   if(!scrubRaf)scrubRaf=requestAnimationFrame(()=>{scrubRaf=0;syncMedia(false);draw();const it=byId(E.sel),k=it?String(activeAt(it,E.t)&&E.t-it.start>0.1&&it.start+it.dur-E.t>0.1):'';if(k!==toolKey){toolKey=k;renderTools()}})},{passive:true});
 let toolKey='';
 function lanes(track){const its=E.items.filter(i=>i.track===track).sort((a,b)=>a.start-b.start),ends=[];
-  if(track==='overlay')return ovLanes(its);
+  if(track==='overlay'||track==='text')return ovLanes(its);
   for(const it of its){let l=ends.findIndex(e=>e<=it.start+1e-6);if(l<0){l=ends.length;ends.push(0)}ends[l]=it.start+it.dur;it._lane=l}return ends.length}
 /* each overlay remembers its line (ln). Only a clash moves one to a free line. */
 function ovLanes(its){const L=[],fits=(l,it)=>!(L[l]||[]).some(o=>o.start<it.start+it.dur-1e-6&&it.start<o.start+o.dur-1e-6),put=(it,l)=>(L[l]||(L[l]=[])).push(it);
@@ -1449,12 +1449,12 @@ function snapTo(v,ex){const tol=10/E.pxs;let best=v,bd=tol;const ts=[0,E.t];for(
    Drag a clip up onto an overlay line or down onto the main line to move it there. */
 const MAGNET=()=>Math.max(.35,18/E.pxs);
 function rowAt(cy){const top=tlin.getBoundingClientRect().top,y=cy-top;let hit=null,mainR=null;
-  tlin.querySelectorAll('.trow[data-track]').forEach(r=>{const tr=r.dataset.track;if(tr==='main')mainR=r;if(tr!=='main'&&tr!=='overlay')return;if(y>=r.offsetTop-4&&y<r.offsetTop+r.offsetHeight+4)hit=r});
-  if(hit)return hit.dataset.track==='main'?{main:1}:{lane:+hit.dataset.lane};
+  tlin.querySelectorAll('.trow[data-track]').forEach(r=>{const tr=r.dataset.track;if(tr==='main')mainR=r;if(tr!=='main'&&tr!=='overlay'&&tr!=='text')return;if(y>=r.offsetTop-4&&y<r.offsetTop+r.offsetHeight+4)hit=r});
+  if(hit)return hit.dataset.track==='main'?{main:1}:hit.dataset.track==='text'?{tlane:+hit.dataset.lane}:{lane:+hit.dataset.lane};
   if(mainR&&y<mainR.offsetTop)return {lane:'new'};return null}
 const canMain=it=>it.kind==='video'||it.kind==='image';
 /* put "it" on overlay line l starting near s: land flush with a neighbour if close, push later clips along */
-function ovPlace(it,s,l){const others=E.items.filter(o=>o!==it&&o.track==='overlay'&&o.ln===l).sort((a,b)=>a.start-b.start),d=it.dur,mg=MAGNET();
+function ovPlace(it,s,l){const others=E.items.filter(o=>o!==it&&o.track===it.track&&o.ln===l).sort((a,b)=>a.start-b.start),d=it.dur,mg=MAGNET();
   s=Math.max(0,s);
   for(const o of others){const oe=o.start+o.dur;if(o.start<s-1e-6&&s<oe-1e-6){s=(s-o.start<o.dur/2)?o.start:oe;break}}
   let pv=null;for(const o of others)if(o.start+o.dur<=s+1e-6)pv=o;
@@ -1464,8 +1464,11 @@ function ovPlace(it,s,l){const others=E.items.filter(o=>o!==it&&o.track==='overl
   else if(nx){const g2=nx.start-(s+d);if(g2>1e-6&&g2<mg)s=nx.start-d}
   it.start=s;it.ln=l;let cur=s+d;
   for(const o of others){if(o.start+o.dur<=s+1e-6)continue;if(o.start<cur-1e-6)o.start=cur;cur=Math.max(cur,o.start+o.dur)}}
+/* a text goes on the line you dropped it on; if it would cover another text there, it takes the nearest free line instead (texts never push each other, so captions keep their timing) */
+function textPlace(it,s,l){it.start=Math.max(0,s);const free=ln=>!E.items.some(o=>o!==it&&o.track==='text'&&o.ln===ln&&o.start<it.start+it.dur-1e-6&&it.start<o.start+o.dur-1e-6);
+  if(free(l)){it.ln=l;return}const n=Math.max(0,...E.items.filter(o=>o.track==='text'&&o!==it).map(o=>o.ln||0))+1;for(let d=1;d<=n;d++){if(l-d>=0&&free(l-d)){it.ln=l-d;return}if(free(l+d)){it.ln=l+d;return}}it.ln=n}
 /* a longer overlay pushes the clips after it along its line */
-function ovPush(it){let cur=it.start+it.dur;for(const o of E.items.filter(o=>o!==it&&o.track==='overlay'&&o.ln===it.ln&&o.start>=it.start-1e-6).sort((a,b)=>a.start-b.start)){if(o.start<cur-1e-6)o.start=cur;cur=Math.max(cur,o.start+o.dur)}}
+function ovPush(it){let cur=it.start+it.dur;for(const o of E.items.filter(o=>o!==it&&o.track===it.track&&o.ln===it.ln&&o.start>=it.start-1e-6).sort((a,b)=>a.start-b.start)){if(o.start<cur-1e-6)o.start=cur;cur=Math.max(cur,o.start+o.dur)}}
 /* where a clip dropped at time tc (its middle) goes in the main line */
 function mainIndexAt(tc,skip){const ms=mains().filter(m=>m!==skip);let s=0,k=0;for(const m of ms){if(tc>s+m.dur/2)k++;s+=m.dur}return k}
 function moveInMain(it,k){const ms=mains().filter(m=>m!==it);E.items.splice(E.items.indexOf(it),1);const ref=ms[k];
@@ -1479,22 +1482,27 @@ function bindClip(el){
   const it=byId(+el.dataset.id);let down=null,drag=null,hold=0;
   const clipEl=id=>tlin.querySelector(`.clip[data-id="${id}"]`);
   const begin=(e,mode)=>{pause();pushHist();const ov=new Map();E.items.forEach(o=>{if(o.track==='overlay')ov.set(o,o.start)});
-    drag={mode,x:e.clientX,y:e.clientY,o:{start:it.start,dur:it.dur,in:it.in},ov,track:it.track,ln:it.ln,tgt:null};
+    drag={mode,x:e.clientX,y:e.clientY,sx0:tl.scrollLeft,last:{clientX:e.clientX,clientY:e.clientY},o:{start:it.start,dur:it.dur,in:it.in},ov,track:it.track,ln:it.ln,tgt:null};edgeRun();
     try{el.setPointerCapture(e.pointerId)}catch(_){}if(mode==='move'){el.classList.add('drag');tlin.querySelectorAll('.trj,.addend').forEach(b=>b.style.visibility='hidden')}};
   el.addEventListener('pointerdown',e=>{
     const mode=e.target.dataset.h||'move';
     if(E.sel!==it.id||(mode==='move'&&it.track==='main'&&e.pointerType!=='mouse')){down={x:e.clientX,y:e.clientY,id:e.pointerId};
       /* hold a moment to pick the clip up and drag it */
-      if(it.track==='main'||it.track==='overlay'){clearTimeout(hold);hold=setTimeout(()=>{if(!down)return;if(E.sel!==it.id){E.sel=it.id;el.classList.add('sel');renderTools()}
+      if(it.track==='main'||it.track==='overlay'||it.track==='text'){clearTimeout(hold);hold=setTimeout(()=>{if(!down)return;if(E.sel!==it.id){E.sel=it.id;el.classList.add('sel');renderTools()}
         if(navigator.vibrate)try{navigator.vibrate(12)}catch(_){}begin({clientX:down.x,clientY:down.y,pointerId:down.id},'move');down=null},320)}
       return}
     e.preventDefault();e.stopPropagation();begin(e,mode)});
   el.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});
-  el.addEventListener('pointermove',e=>{
+  /* near the left or right edge the timeline keeps scrolling while you hold, and the clip goes with it */
+  const edgeRun=()=>{const d=drag;if(!d)return;const step=()=>{if(drag!==d)return;const r=tl.getBoundingClientRect(),x=d.last.clientX,E1=48,lft=r.left+padPx+E1;let v=0;
+      if(x>r.right-E1)v=4+14*clamp((x-(r.right-E1))/E1,0,1.5);else if(x<lft&&tl.scrollLeft>0)v=-(4+14*clamp((lft-x)/E1,0,1.5));
+      if(v){if(v>0&&tl.scrollLeft+tl.clientWidth>=tlin.offsetWidth-6)tlin.style.width=(tlin.offsetWidth+Math.ceil(v)+4)+'px';tl.scrollLeft=Math.max(0,tl.scrollLeft+v);mv(d.last)}requestAnimationFrame(step)};requestAnimationFrame(step)};
+  el.addEventListener('pointermove',e=>{if(drag)drag.last={clientX:e.clientX,clientY:e.clientY};mv(e)});
+  const mv=e=>{
     if(down&&!drag){if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>8){clearTimeout(hold);down=null}return}
-    if(!drag)return;const dx=(e.clientX-drag.x)/E.pxs,o=drag.o,media=isMedia(it),sp=it.speed||1,free=it.track!=='main';
+    if(!drag)return;const dx=(e.clientX-drag.x+tl.scrollLeft-drag.sx0)/E.pxs,o=drag.o,media=isMedia(it),sp=it.speed||1,free=it.track!=='main';
     if(drag.mode==='move'){
-      const dy=e.clientY-drag.y,tg=rowAt(e.clientY);el.style.transform=`translateY(${dy}px)`;el.style.zIndex=5;
+      const dy0=e.clientY-drag.y,dy=Math.abs(dy0)<24?0:dy0,own=it.track==='main'?{main:1}:it.track==='overlay'?{lane:drag.ln}:{tlane:drag.ln},tg=dy?rowAt(e.clientY):own;el.style.transform=dy?`translateY(${dy}px)`:'';el.style.zIndex=5;
       let s=Math.max(0,o.start+dx);
       /* overlays go back where they were before each new try */
       drag.ov.forEach((st,ob)=>{if(ob!==it)ob.start=st});
@@ -1506,6 +1514,7 @@ function bindClip(el){
         for(const m of mains()){if(m===it)continue;const ce=clipEl(m.id);if(ce)ce.style.left=(padPx+(toM?m.start:m._px)*E.pxs)+'px'}
         if(drag.tgt&&drag.tgt.lane!=null){const ln=drag.tgt.lane==='new'?999:drag.tgt.lane;const tmp={...it,ln:-1};ovPlace(tmp,s,ln);s=tmp.start;}
         el.style.left=(padPx+s*E.pxs)+'px';drag.s=s}
+      else if(drag.track==='text'){s=snapTo(s,it);drag.tgt=tg&&tg.tlane!=null?tg:null;drag.s=s;el.style.left=(padPx+s*E.pxs)+'px'}
       else{
         if(drag.tgt&&drag.tgt.lane!=null){const ln=drag.tgt.lane==='new'?999:drag.tgt.lane;s=snapTo(s,it);ovPlace(it,s,ln);it.ln=drag.ln;s=it.start}
         drag.s=s;el.style.left=(padPx+s*E.pxs)+'px'}
@@ -1516,18 +1525,19 @@ function bindClip(el){
       it.in=o.in+(media?d*sp:0);it.dur=o.dur-d;if(free)it.start=o.start+d}
     el.style.left=(padPx+it.start*E.pxs)+'px';el.style.width=Math.max(6,it.dur*E.pxs)+'px';
     if(it.track==='main')layoutMain();E.t=drag.mode==='r'?it.start+it.dur-0.01:it.start+0.001;
-    syncMedia(false);draw()});
+    syncMedia(false);draw()};
   const end=e=>{clearTimeout(hold);
     if(drag){const d=drag;drag=null;el.classList.remove('drag');el.style.transform='';el.style.zIndex='';
       if(d.mode==='move'){const tg=d.tgt,s=d.s!=null?d.s:it.start;d.ov.forEach((st,ob)=>{if(ob!==it)ob.start=st});let msg='';
-        if(!tg){if(d.track==='overlay'){it.start=d.o.start}}
+        if(d.track==='text'){textPlace(it,s,tg&&tg.tlane!=null?tg.tlane:(d.ln==null?0:d.ln))}
+        else if(!tg){if(d.track==='overlay'){it.start=d.o.start}}
         else if(tg.main){if(d.track==='overlay'){toMain(it,mainIndexAt(s+it.dur/2,it));msg='Moved to the main line'}}
         else{const ln=tg.lane;if(d.track==='main'){toOverlay(it,s,ln);msg='Moved to an overlay line'}
           else{const n=lanes('overlay');it.ln=d.ln;ovPlace(it,s,ln==='new'?n:ln)}}
         layoutMain();
         E.t=clamp(it.start+0.001,0,total());afterChange();if(msg)toast(msg);return}
       const moved=d.o.start!==it.start||d.o.dur!==it.dur;
-      if(it.track==='overlay'&&moved)ovPush(it);
+      if(it.track==='overlay'&&moved)ovPush(it);if(it.track==='text'&&moved)textPlace(it,it.start,it.ln==null?0:it.ln);
       if(!moved){E.undo.pop();updBtns()}afterChange();return}
     if(down&&e.type==='pointerup'&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<8){E.sel=it.id;closeSheet();renderTimeline();renderTools();draw()}
     down=null};
