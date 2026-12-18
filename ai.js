@@ -359,10 +359,13 @@ render(root){
   q('song').onchange=async e=>{const f=e.target.files[0];if(!f)return;beats=null;ready();q('si').textContent='Listening for the beat…';
     try{song=await UAI.decode(await f.arrayBuffer(),48000);const r=findBeats(song);if(!r||r.beats.length<4)throw plain('No clear beat was found in this song.');beats=r;q('si').textContent=`${f.name}: about ${r.bpm} beats a minute.`;ready()}
     catch(err){song=null;q('si').textContent=msgOf(err)}};
-  q('clips').onchange=async e=>{clips.forEach(c=>URL.revokeObjectURL(c.url));clips=[];const fs=[...e.target.files].slice(0,30);
-    for(const f of fs){const url=URL.createObjectURL(f);if(/^image/.test(f.type)){try{clips.push({kind:'image',url,img:await UAI.toCanvas(f,1920),name:f.name})}catch(_){}}
-      else{try{const i=await videoInfo(url);clips.push({kind:'video',url,dur:i.dur,w:i.w,h:i.h,name:f.name})}catch(_){}}}
-    q('cl').innerHTML=clips.map(c=>`<span>${c.kind==='image'?'🖼️':'🎬'} ${esc(c.name)}</span>`).join('');ready()};
+  let pickRun=0;
+  q('clips').onchange=async e=>{const run=++pickRun,fs=[...e.target.files].slice(0,30),list=[];q('go').disabled=true;q('cl').textContent='Opening your clips…';
+    for(const f of fs){const url=URL.createObjectURL(f);if(/^image/.test(f.type)){try{list.push({kind:'image',url,img:await UAI.toCanvas(f,1920),name:f.name})}catch(_){}}
+      else{try{const i=await videoInfo(url);list.push({kind:'video',url,dur:i.dur,w:i.w,h:i.h,name:f.name})}catch(_){}}}
+    if(run!==pickRun){list.forEach(c=>URL.revokeObjectURL(c.url));return}
+    clips.forEach(c=>URL.revokeObjectURL(c.url));clips=list;
+    q('cl').innerHTML=clips.length?clips.map(c=>`<span>${c.kind==='image'?'🖼️':'🎬'} ${esc(c.name)}</span>`).join(''):'<span>None of those could be opened</span>';ready()};
   q('go').onclick=async()=>{q('go').disabled=true;
     try{const W=1080,H=1920,K=window.UFast&&await UFast.kit(W,H,true);if(!K)throw plain('This browser cannot make videos here. Try Safari or Chrome.');
       if(!clips.length)throw plain('Add at least one clip or photo.');const T=Math.min(len,song.duration);
