@@ -230,6 +230,7 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
 <script src="/motion-pro.js"></script>
 <script src="/motion-pro2.js"></script>
 <script src="/motion-overlay.js"></script>
+<script src="/widgets.js"></script>
 <script src="/fx-gl.js"></script>
 <link rel="stylesheet" href="/ui.css">
 </head>
@@ -321,9 +322,10 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
 
   <div class="sheet" id="sh-add" hidden>
     <h3>Add to this scene <button data-close>Done</button></h3>
-    <div class="stabs"><button data-tab="text">Text</button><button data-tab="pic">Pics and lists</button><button data-tab="box">Boxes and graphics</button><button data-tab="vir">Elements</button><button data-tab="fx">Full-screen effects</button><button data-tab="ovl">Video on top</button></div>
+    <div class="stabs"><button data-tab="text">Text</button><button data-tab="wg">Widgets</button><button data-tab="pic">Pics and lists</button><button data-tab="box">Boxes and graphics</button><button data-tab="vir">Elements</button><button data-tab="fx">Full-screen effects</button><button data-tab="ovl">Video on top</button></div>
     <p class="tnote">Tap a tab above.</p>
     <div class="tsec" data-tab="text" hidden><div class="opts" id="addText"></div></div>
+    <div class="tsec" data-tab="wg" hidden><p class="note">Ready-made animated pieces. Tap one, then tap it on the video to change its words, colours and pictures.</p><div class="opts" id="addWg"></div></div>
     <div class="tsec" data-tab="pic" hidden><div class="opts" id="addPic"></div></div>
     <div class="tsec" data-tab="box" hidden><div class="opts" id="addBox"></div></div>
     <div class="tsec" data-tab="vir" hidden><p class="note" id="addVirH">Arrows, buttons, stickers and faces.</p><div class="opts" id="addVir"></div></div>
@@ -2385,12 +2387,13 @@ function drawLayer(L, lt, src, atOrigin) {
     else if (L.kind === 'vir') half = drawViral(L, o, lt);
     else if (L.kind === 'gcard') half = drawGCard(L, o, lt);
     else if (L.kind === 'pro') half = drawPro(L, o, lt, src);
+    else if (L.kind === 'wg' && typeof drawWidget === 'function') half = drawWidget(L, o, lt);
   } finally { X.restore(); }
   return half ? { cx, cy, rot, s, hw: half.hw, hh: half.hh } : null;
 }
 /* a layer that can live on its own in the main editor, as an overlay you can move and change:
    anything that doesn't show your own video or photo, and isn't words (words go as text) */
-const PIECE_KINDS = ['pic', 'list', 'chat', 'link', 'glass', 'bar', 'code', 'ui', 'vir', 'fx', 'gcard', 'pro'];
+const PIECE_KINDS = ['pic', 'list', 'chat', 'link', 'glass', 'bar', 'code', 'ui', 'vir', 'fx', 'gcard', 'pro', 'wg'];
 // a Pro design is a whole animated layout; it goes on its own too, unless it shows your own video or photo (then it stays in the clip)
 function pieceOk(L) { return !!L && PIECE_KINDS.includes(L.kind) && !(L.kind === 'fx' && L.fx === 'split') && !IMGK.some(k => L[k]) && !(L.kind === 'pro' && S.main); }
 function drawScene(sc, lt, src, record) {
@@ -2913,6 +2916,7 @@ function addLayer(L) {
 }
 function addLists() {
   return {
+  addWg: typeof WG_LIST !== 'undefined' ? WG_LIST : [],
   addText: [
     ['Big title', () => ({ kind: 'text', st: 'big', text: 'BIG TITLE', x: .5, y: .5, size: 1, color: '#ffffff', fill: '#d62828', at: .1, anim: 'zoom', loop: 'none', label: 'Big title' })],
     ['Elegant line', () => ({ kind: 'text', st: 'serif', text: 'your words here', x: .5, y: .5, size: 1, color: '#ffffff', at: .1, anim: 'rise', loop: 'float', label: 'Elegant line' })],
@@ -2974,7 +2978,7 @@ function addLists() {
   ]
   };
 }
-function renderAdd() { renderAddOvl(); const A = addLists(); ['addText', 'addPic', 'addBox', 'addVir', 'addFx'].forEach(k => pillsAdd($(k), A[k])); }
+function renderAdd() { renderAddOvl(); const A = addLists(); ['addText', 'addWg', 'addPic', 'addBox', 'addVir', 'addFx'].forEach(k => { if ($(k)) pillsAdd($(k), A[k]); }); }
 // swap a box for another kind, keeping where and when it shows
 function replaceLayer(L, mk) {
   const sc = S.scenes[S.scene], i = sc.layers.indexOf(L); if (i < 0) return;
@@ -3528,7 +3532,7 @@ if (EMBED) addEventListener('message', e => {
 if (ENGINE) {
   const ec = document.createElement('canvas'), ex = ec.getContext('2d');
   const GROUPS = () => { const A = addLists(), ok = list => list.filter(([, mk]) => { try { return pieceOk(mk()); } catch (_) { return false; } });
-    return [['Cards and boxes', ok(A.addBox)], ['Pictures and lists', ok(A.addPic)], ['Viral pieces', ok(A.addVir)], ['Effects', ok(A.addFx)]].filter(g => g[1].length); };
+    return [['Widgets', ok(A.addWg || [])], ['Cards and boxes', ok(A.addBox)], ['Pictures and lists', ok(A.addPic)], ['Viral pieces', ok(A.addVir)], ['Effects', ok(A.addFx)]].filter(g => g[1].length); };
   // what the editor's Edit sheet lets you change on each kind: [key, label, type]
   const FIELDS = {
     gcard: [['text', 'Words on the card', 'line'], ['color', 'Card colour', 'color'], ['glow', 'Glow', 'num', 0, 3, .1]],
@@ -3593,7 +3597,7 @@ if (ENGINE) {
           .map(([k, lab, ty]) => [k, lab, k === 'code' ? 'text' : ty === 'num' ? 'line' : ty]);
         return pf.concat([['accent', 'Main colour', 'color']]);
       }
-      let f = FIELDS[L.kind] || []; if (L.kind === 'fx') f = f.filter(([k]) => L[k] != null); if (L.kind === 'vir' && !(VIRAL_BY[L.v] && VIRAL_BY[L.v][2])) f = f.filter(([k]) => k !== 'text'); return f; },
+      let f = L.kind === 'wg' ? ((typeof WG_FIELDS !== 'undefined' && WG_FIELDS[L.wg]) || []) : (FIELDS[L.kind] || []); if (L.kind === 'fx') f = f.filter(([k]) => L[k] != null); if (L.kind === 'vir' && !(VIRAL_BY[L.v] && VIRAL_BY[L.v][2])) f = f.filter(([k]) => k !== 'text'); return f; },
     anims: ANIMS.filter(a => !TEXT_ONLY.includes(a[0])),
     loops: LOOPS,
     proFields: PRO_FIELDS,
