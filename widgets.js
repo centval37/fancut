@@ -891,7 +891,7 @@ drawWidget = function (L, o, lt) {
    Highlights from Story maker; 3D wall text for the Text menu. Every photo or video spot is filled with Edit. ---------- */
 const CL_PIC = n => Array.from({ length: n }, (_, i) => [i ? 'img' + i : 'img', 'Photo or video ' + (i + 1), 'pic']);
 const CL_COMMON = [['fill', 'Line colour', 'color'], ['bg', 'Background', 'color']];
-const CL = (wg, label, o) => [label, () => Object.assign({ kind: 'wg', wg, fill: '#ffffff', bg: '#111111', x: .5, y: .5, size: 1, at: 0, anim: 'none', loop: 'none', label }, o || {})];
+const CL = (wg, label, o) => [label, () => Object.assign({ kind: 'wg', wg, full: 1, fill: '#ffffff', bg: '#111111', x: .5, y: .5, size: 1, at: 0, anim: 'none', loop: 'none', label }, o || {})];
 const WG_COLLAGE = [
   CL('cshard', 'Shattered glass', { fill: '#f4f1ea', bg: '#0b0b0d' }),
   CL('cbento', 'Bento grid', { fill: '#111111', bg: '#111111' }),
@@ -948,7 +948,7 @@ drawWidget = function (L, o, lt) {
   const slot = (path, x, y, w, h, img, n, z) => {
     X.save(); path(); X.clip();
     if (img) cover(img, x, y, w, h, z || 1);
-    else { const gr = X.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, 'rgba(255,255,255,.16)'); gr.addColorStop(1, 'rgba(255,255,255,.05)'); X.fillStyle = gr; X.fillRect(x, y, w, h);
+    else { X.fillStyle = BG; X.fillRect(x, y, w, h); const gr = X.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, 'rgba(255,255,255,.16)'); gr.addColorStop(1, 'rgba(255,255,255,.05)'); X.fillStyle = gr; X.fillRect(x, y, w, h);
       const m = Math.max(40 * P, Math.min(w, h)), cx = x + w / 2, cy = y + h / 2, r = Math.min(m * .12, 70 * P);
       X.fillStyle = 'rgba(255,255,255,.88)'; X.beginPath(); X.arc(cx, cy, r, 0, TAU); X.fill();
       X.strokeStyle = '#1d1b19'; X.lineWidth = r * .16; X.lineCap = 'round'; X.beginPath(); X.moveTo(cx - r * .45, cy); X.lineTo(cx + r * .45, cy); X.moveTo(cx, cy - r * .45); X.lineTo(cx, cy + r * .45); X.stroke();

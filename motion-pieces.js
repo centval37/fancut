@@ -19,7 +19,8 @@ const hasPieces=()=>E.items.some(i=>i.kind==='piece');
 setTimeout(()=>{if(hasPieces())ENG.load()},1500);
 
 /* the box the piece's design lives in: the motion video's own 9:16 frame, fitted the way the clip under it is */
-function pieceRect(it,W,H){const mw=it.mw||1080,mh=it.mh||1920,k=it.fit?Math.min(W/mw,H/mh):Math.max(W/mw,H/mh),wm=mw*k,hm=mh*k;return [(W-wm)/2,(H-hm)/2,wm,hm]}
+function pieceRect(it,W,H){if(it.ly&&it.ly.full)return [0,0,W,H];   // collages fill the whole frame, whatever its shape
+  const mw=it.mw||1080,mh=it.mh||1920,k=it.fit?Math.min(W/mw,H/mh):Math.max(W/mw,H/mh),wm=mw*k,hm=mh*k;return [(W-wm)/2,(H-hm)/2,wm,hm]}
 function drawPiece(it,W,H,t,still){const U=ENG.get();if(!U||!it.ly)return null;
   const q=posOf(it,t),o=still?null:moveOf(it,t,W,H);let lt=Math.max(0,t-it.start)+(it.off||0);
   if(still)lt=Math.max(lt,(it.off||0)+.9);   // selected and paused: show it fully, so it can be grabbed

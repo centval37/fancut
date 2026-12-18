@@ -36,15 +36,15 @@ const PACKS=[
   ['rows','Row by row','Every clip comes in row by row, with a slow zoom',{cam:['in'],tr:'rows'}],
   ['clean','Clean','A simple slow zoom and a fade',{cam:['in'],tr:'fade'}],
   ['none','No style','Takes the moves and transitions off',{cam:['none'],tr:'none',look:'normal'}]];
-PANES.story=function(it,b,once){
+const storyPane=function(it,b,once){
   b.innerHTML='<p class="hint" style="margin:2px 0 10px">One tap gives every clip a camera move and a way in, the way these videos are usually edited. You can still change each clip after.</p><div class="big" id="stPk">'+
     PACKS.map(([k,n,d])=>`<button type="button" data-pk="${k}"><b>${esc(n)}</b><span>${esc(d)}</span></button>`).join('')+'</div>';
   b.querySelectorAll('[data-pk]').forEach(bt=>bt.onclick=()=>{const p=PACKS.find(x=>x[0]===bt.dataset.pk),s=p[3];once();
     mains().forEach((m,i)=>{m.cam=s.cam[i%s.cam.length];if(m.camAmt==null)m.camAmt=50;m.tr=i?s.tr:'none';if(s.tr==='rows'||s.tr==='wipeup')m.tr=s.tr;if(s.look)m.look=s.look});
     afterChange();toast(p[0]==='none'?'Moves and transitions taken off':p[1]+' style on every clip');E.t=0;scrollToT(0);if(!E.playing)play()})};
-PANES.hilite=function(it,b){b.innerHTML='<p class="hint" style="margin:2px 0 10px">Point at something in your video. Tap one to add it at the white line, then drag it to the spot.</p><div id="hlBox"></div>';
+const hilitePane=function(it,b){b.innerHTML='<p class="hint" style="margin:2px 0 10px">Point at something in your video. Tap one to add it at the white line, then drag it to the spot.</p><div id="hlBox"></div>';
   if(window.wgShowGroup)wgShowGroup(b.querySelector('#hlBox'),'Highlights',false)};
-window.openAnimation=function(it,tab){if(!it||it.track!=='main')it=selectMain();if(!it)return;openPanel([['animIn','In'],['animOut','Out'],['story','Story styles'],['hilite','Highlights']],tab||'animIn',it)};
+window.openAnimation=function(it,tab){PANES.story=storyPane;PANES.hilite=hilitePane;if(!it||it.track!=='main')it=selectMain();if(!it)return;openPanel([['animIn','In'],['animOut','Out'],['story','Story styles'],['hilite','Highlights']],tab||'animIn',it)};
 
 /* ---------- Sound > Clean voice ---------- */
 let rnP=null;const rnnoise=()=>rnP||(rnP=import('/vendor/rnnoise.js').then(m=>m.Rnnoise.load()).catch(e=>{rnP=null;throw e}));
