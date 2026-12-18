@@ -259,8 +259,8 @@ mk('th_vs','Versus Thumbnail','1920x1080',{th:'ink',accOn:false,acc:'#ffe500',l:
    blk(key,'Word',cx-W*.21,H-k*80-fs,W*.42,fs,()=>{g.font=fnt(fs,'Anton');g.textAlign='center';g.textBaseline='bottom';g.lineJoin='round';g.lineWidth=fs*.14;g.strokeStyle='#000';g.strokeText(w,cx,H-k*70);g.fillStyle='#fff';g.fillText(w,cx,H-k*70)})});
   const r=k*150;blk('vs','Middle',W/2-r,H*.42-r,r*2,r*2,()=>{g.save();g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=k*30;g.fillStyle=t.acc;g.beginPath();g.arc(W/2,H*.42,r,0,7);g.fill();g.restore();g.fillStyle='#111';g.font=fnt(r*.95,'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText(s.vs,W/2,H*.42+r*.05)})});
 
-mk('th_link','Link Cover','1200x630',{th:'paper',accOn:false,acc:'#ff5a36',site:'umacut.online',title:'Make videos people *watch to the end*',sub:'Teleprompter, captions and templates in one app',brand:'Umacut'},
- function(){const s=this.s;return sec('Words',TX('brand','Name',s.brand)+TX('title','Title',s.title,2)+hint(HELP)+TX('sub','Short line',s.sub,2)+TX('site','Website',s.site))+sec('Pictures',FB('logo','Add your logo (optional)')+FB('shot','Add screenshot or photo (optional)'))+sec('Look',THEME(s))+hint('1200 x 630 is the size WhatsApp, X, LinkedIn and Facebook show when you share a link.')},
+mk('th_link','Link Cover','1200x630',{th:'paper',accOn:false,acc:'#ff5a36',site:'umacut.online',title:'Make videos people *watch to the end*',sub:'Teleprompter, captions and templates in one app',brand:'Umacut',frame:'card'},
+ function(){const s=this.s;return sec('Words',TX('brand','Name',s.brand)+TX('title','Title',s.title,2)+hint(HELP)+TX('sub','Short line',s.sub,2)+TX('site','Website',s.site))+sec('Pictures',FB('logo','Add your logo (optional)')+FB('shot','Add screenshot or photo (optional)')+PL('frame','Picture style',{card:'Card',phone:'Phone'},s.frame))+sec('Look',THEME(s))+hint('1200 x 630 is the size WhatsApp, X, LinkedIn and Facebook show when you share a link.')},
  function(){const s=this.s,t=th(s),k=K(),m=k*70,wide=WIDE(),hasS=!!med('shot');paint(t);
   g.save();g.globalAlpha=.22;[[.95,.1,.45,t.acc],[.75,1.05,.35,t.sub]].forEach(([x,y,r,c])=>{const gr=g.createRadialGradient(W*x,H*y,0,W*x,H*y,W*r);gr.addColorStop(0,c);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,W,H)});g.restore();
   const lg=k*70;if(med('logo'))blk('logo','Logo',m,m,lg,lg,()=>fill('logo',m,m,lg,lg,k*16),{text:false});
@@ -268,7 +268,8 @@ mk('th_link','Link Cover','1200x630',{th:'paper',accOn:false,acc:'#ff5a36',site:
   const tw=wide&&hasS?W*.52:W-m*2;
   const hh=rich('title','Title',s.title,m,m+lg+k*40,tw,H*(wide?.46:.3),k*(wide?130:110),'Bricolage',t.fg,t.acc,'left',{lh:1.04});
   rich('sub','Short line',s.sub,m,m+lg+k*60+hh,tw,H*.16,k*46,'Sans',t.sub,t.acc,'left',{bold:false,lh:1.3});
-  if(hasS){const sx=wide?W*.6:m,sy=wide?m*1.3:H*.58,sw=wide?W*.4:W-m*2,sh=wide?H-m*1.3:H*.42;blk('shot','Picture',sx,sy,sw,sh,()=>{g.save();g.shadowColor='rgba(0,0,0,.25)';g.shadowBlur=k*40;g.fillStyle=t.card;rr(sx,sy,sw+k*60,sh+k*60,k*26);g.fill();g.restore();fill('shot',sx+k*12,sy+k*12,sw+k*40,sh+k*40,k*18)},{text:false})}
+  if(hasS&&s.frame==='phone'){const ph=wide?H*1.02:H*.5,pw=ph*.49,px=wide?W*.7:W/2-pw/2,py=wide?H*.1:H*.52,f=k*14;blk('shot','Picture',px,py,pw,ph,()=>{g.save();g.translate(px+pw/2,py+ph/2);g.rotate(wide?-.06:0);g.translate(-px-pw/2,-py-ph/2);g.shadowColor='rgba(0,0,0,.3)';g.shadowBlur=k*50;g.fillStyle='#111';rr(px,py,pw,ph,pw*.16);g.fill();g.shadowColor='transparent';fill('shot',px+f,py+f,pw-f*2,ph-f*2,pw*.13);g.restore()},{text:false})}
+  else if(hasS){const sx=wide?W*.6:m,sy=wide?m*1.3:H*.58,sw=wide?W*.4:W-m*2,sh=wide?H-m*1.3:H*.42;blk('shot','Picture',sx,sy,sw,sh,()=>{g.save();g.shadowColor='rgba(0,0,0,.25)';g.shadowBlur=k*40;g.fillStyle=t.card;rr(sx,sy,sw+k*60,sh+k*60,k*26);g.fill();g.restore();fill('shot',sx+k*12,sy+k*12,sw+k*40,sh+k*40,k*18)},{text:false})}
   line1('site','Website',s.site,m,H-m*.6-k*44,k*42,'Sans',t.sub,'left',true)});
 
 mk('th_episode','Episode Cover','1080x1080',{th:'grape',accOn:false,acc:'#ffcc33',show:'The Creator Talk',ep:'EP 12',title:'How to get your *first 1,000* followers',guest:'with Your Guest'},

@@ -8,6 +8,17 @@
 <title>Umacut · Make videos people watch to the end</title>
 <meta name="description" content="Umacut is a creator kit for your phone: teleprompter camera, video editor with auto captions, motion videos, charts, football graphics and chat stories.">
 <link rel="icon" type="image/png" href="/icons/icon-192.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Umacut">
+<meta property="og:title" content="Umacut · Make videos people watch to the end">
+<meta property="og:description" content="Teleprompter camera, auto captions and 100+ templates for videos, posts, ads and thumbnails, in one app.">
+<meta property="og:url" content="https://www.umacut.online/">
+<meta property="og:image" content="https://www.umacut.online/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Umacut app on a phone, with the words Make videos people watch to the end">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://www.umacut.online/og.jpg">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -71,6 +82,45 @@ ul.ticks li::before{content:"";flex:none;width:22px;height:22px;margin-top:2px;b
 .band h2{color:#fff}
 .band p{color:#bdb8ae;margin:0 auto 26px;max-width:40ch}
 .band .btn.pri{background:#34d27b;border-color:#34d27b;color:#03140a}
+nav .links{display:flex;gap:2px}
+nav .links a{padding:10px 12px;border-radius:999px;text-decoration:none;font:600 15px var(--body);color:var(--muted)}
+@media (hover:hover){nav .links a:hover{color:var(--fg);background:rgba(0,0,0,.05)}}
+.menu{display:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);align-items:center;justify-content:center;cursor:pointer;color:var(--fg)}
+.drop{display:none}
+@media (max-width:760px){nav .links{display:none}.menu{display:inline-flex}
+ .drop{display:grid;gap:2px;position:absolute;left:12px;right:12px;top:calc(100% + 6px);background:var(--card);border:1px solid var(--line);border-radius:20px;padding:8px;box-shadow:0 20px 40px -16px rgba(0,0,0,.25);opacity:0;translate:0 -6px;pointer-events:none;transition:opacity .18s,translate .18s}
+ .drop.open{opacity:1;translate:0 0;pointer-events:auto}
+ .drop a{padding:14px 16px;border-radius:12px;text-decoration:none;font:600 17px var(--body)}
+ .drop a:active{background:var(--bg)}}
+header .wrap{position:relative}
+.who{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:22px auto 0;max-width:640px}
+.who span{font:600 14px var(--body);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 13px;color:var(--muted)}
+.tpls.wide img{width:auto;height:267px;aspect-ratio:4/5}
+.made{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:720px){.made{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.made figure{margin:0}
+.made video{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:18px;background:#e9e6df;border:1px solid var(--line)}
+.made figcaption{font:600 14px var(--body);margin-top:8px}
+.quotes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:28px}
+@media (max-width:720px){.quotes{grid-template-columns:1fr}}
+.quotes blockquote{margin:0;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
+.quotes p{margin:0 0 14px;font-size:17px}.quotes cite{font:600 14px var(--body);font-style:normal;color:var(--muted)}
+.share{margin-top:22px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:15px}
+.pro{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(20px,4vw,48px);align-items:center;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:clamp(24px,5vw,48px)}
+@media (max-width:720px){.pro{grid-template-columns:1fr}}
+.price{display:grid;gap:10px}
+.price .opt{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1.5px solid var(--line);border-radius:16px;padding:16px 18px}
+.price .opt.best{border-color:var(--fg)}
+.price b{font:700 17px var(--body)}.price small{display:block;color:var(--muted);font-size:14px}
+.price .amt{font:800 20px var(--display);white-space:nowrap}
+.tag{display:inline-block;font:700 12px var(--body);letter-spacing:.04em;background:var(--acc-soft);color:var(--acc);border-radius:999px;padding:3px 9px;margin-left:6px;vertical-align:2px}
+.faq{max-width:760px}
+.faq details{border-bottom:1px solid var(--line);padding:4px 0}
+.faq summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px;align-items:center;padding:16px 0;font:700 18px var(--body)}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font:400 26px var(--body);color:var(--muted);transition:rotate .2s}
+.faq details[open] summary::after{rotate:45deg}
+.faq details p{margin:0 0 18px;color:var(--muted);max-width:62ch}
 footer{padding:36px 0 calc(36px + env(safe-area-inset-bottom));color:var(--muted);font-size:14px}
 footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 footer nav a{padding:6px 8px;text-decoration:none}
@@ -85,8 +135,11 @@ footer nav a{padding:6px 8px;text-decoration:none}
   <div class="wrap">
     <a class="logo" href="#top" aria-label="Umacut home"><img src="/icons/icon-192.png" width="34" height="34" alt="">Umacut</a>
     <nav aria-label="Main">
+      <div class="links"><a href="#features">Features</a><a href="#templates">Templates</a><a href="#pro">Pro</a><a href="#faq">Questions</a></div>
       <a class="btn sm" href="/?app=1">Open&nbsp;app</a>
+      <button class="menu" type="button" aria-expanded="false" aria-controls="drop" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </nav>
+    <div class="drop" id="drop"><a href="#features">Features</a><a href="#templates">Templates</a><a href="#pro">Umacut Pro</a><a href="#faq">Questions</a><a href="https://apps.apple.com/app/umacut/id6840595849">Get the iPhone app</a></div>
   </div>
 </header>
 
@@ -101,6 +154,7 @@ footer nav a{padding:6px 8px;text-decoration:none}
       <a class="btn" href="/?app=1">Open in browser</a>
     </div>
     <p class="note">No sign-up needed to start.</p>
+    <div class="who" aria-label="Made for"><span>Faceless pages</span><span>Football creators</span><span>Small businesses</span><span>Storytellers</span><span>Coaches and teachers</span></div>
     <div class="phones" aria-hidden="true">
       <div class="phone side"><video src="/preview/media/tele.mp4" poster="/preview/media/tele.jpg" muted playsinline loop autoplay preload="metadata"></video></div>
       <div class="phone"><video src="/preview/media/editor.mp4" poster="/preview/media/editor.jpg" muted playsinline loop autoplay preload="metadata"></video></div>
@@ -108,7 +162,7 @@ footer nav a{padding:6px 8px;text-decoration:none}
     </div>
   </div>
 
-  <section>
+  <section id="features">
     <div class="wrap feat reveal">
       <div class="txt">
         <p class="kicker">Teleprompter camera</p>
@@ -134,7 +188,7 @@ footer nav a{padding:6px 8px;text-decoration:none}
 
   <section>
     <div class="wrap reveal">
-      <p class="kicker">Motion videos</p>
+      <p class="kicker" id="templates">Motion videos</p>
       <h2>Pick a template, swap the words</h2>
       <p class="sub">Studio-style animated videos, ready in a minute. Add your own clip and it moves with your voice.</p>
       <div class="tpls" role="list">
@@ -152,6 +206,39 @@ footer nav a{padding:6px 8px;text-decoration:none}
 
   <section>
     <div class="wrap reveal">
+      <p class="kicker">Posts, ads and thumbnails</p>
+      <h2>Not just videos</h2>
+      <p class="sub">Carousels, coupon ads, slide decks and YouTube thumbnails. Change the words and colours, then save.</p>
+      <div class="tpls" role="list">
+        <figure role="listitem"><img src="/thumbs/pt_carousel.jpg" width="150" height="187" style="height:187px" loading="lazy" alt=""><figcaption>Carousel Post</figcaption></figure>
+        <figure role="listitem"><img src="/thumbs/ad_coupon.jpg" width="150" height="187" style="height:187px" loading="lazy" alt=""><figcaption>Coupon Ad</figcaption></figure>
+        <figure role="listitem"><img src="/thumbs/th_youtube.jpg" width="150" height="187" style="height:187px" loading="lazy" alt=""><figcaption>YouTube Thumbnail</figcaption></figure>
+        <figure role="listitem"><img src="/thumbs/pt_announce.jpg" width="150" height="187" style="height:187px" loading="lazy" alt=""><figcaption>Announcement</figcaption></figure>
+        <figure role="listitem"><img src="/thumbs/ad_event.jpg" width="150" height="187" style="height:187px" loading="lazy" alt=""><figcaption>Event Ad</figcaption></figure>
+        <figure role="listitem"><img src="/thumbs/sl_points.jpg" width="150" height="187" style="height:187px" loading="lazy" alt=""><figcaption>Key Points Slide</figcaption></figure>
+        <figure role="listitem"><img src="/thumbs/pt_stat.jpg" width="150" height="187" style="height:187px" loading="lazy" alt=""><figcaption>Big Number</figcaption></figure>
+        <figure role="listitem"><img src="/thumbs/ad_menu.jpg" width="150" height="187" style="height:187px" loading="lazy" alt=""><figcaption>Price List</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap reveal">
+      <p class="kicker">What you can make</p>
+      <h2>Ideas ready to go</h2>
+      <p class="sub">Chat stories, football graphics and animated charts are all templates in the app.</p>
+      <div class="made">
+        <figure><video src="/preview/media/chat.mp4" poster="/preview/media/chat.jpg" muted playsinline loop preload="none" data-play></video><figcaption>Chat story</figcaption></figure>
+        <figure><video src="/preview/media/football.mp4" poster="/preview/media/football.jpg" muted playsinline loop preload="none" data-play></video><figcaption>Football graphics</figcaption></figure>
+        <figure><video src="/preview/media/charts.mp4" poster="/preview/media/charts.jpg" muted playsinline loop preload="none" data-play></video><figcaption>Animated chart</figcaption></figure>
+      </div>
+      <div class="quotes" id="quotes" hidden></div>
+      <p class="share">Made something you are proud of? <a class="btn sm" href="/support.html">Send it to us</a></p>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap reveal">
       <p class="kicker">And more</p>
       <h2>Posts that stop the scroll</h2>
       <p class="sub">Over 100 templates for faceless pages, football, small businesses and storytellers.</p>
@@ -161,6 +248,35 @@ footer nav a{padding:6px 8px;text-decoration:none}
         <div class="card"><div class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/></svg></div><h3>Football</h3><p>Lineups, live tables, results and goal alerts.</p></div>
         <div class="card"><div class="ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v12M8 11l4 4 4-4M5 21h14"/></svg></div><h3>Voice &amp; audio</h3><p>Voice changer, sounds and video to MP3.</p></div>
       </div>
+    </div>
+  </section>
+
+  <section id="pro">
+    <div class="wrap reveal">
+      <div class="pro">
+        <div>
+          <p class="kicker">Umacut Pro</p>
+          <h2>Go further when you are ready</h2>
+          <ul class="ticks"><li>Motion videos and Auto Style</li><li>Cut silence and auto cut</li><li>Every template, transition and look</li><li>No Umacut mark, best export quality</li></ul>
+        </div>
+        <div class="price">
+          <div class="opt best"><span><b>Yearly <span class="tag">SAVE 16%</span></b><small>7-day trial, then $39.99 a year</small></span><span class="amt">$3.33<small>a month</small></span></div>
+          <div class="opt"><span><b>Monthly</b><small>Cancel any time</small></span><span class="amt">$3.99<small>a month</small></span></div>
+          <p class="note" style="margin:4px 0 0">Pro is bought in the iPhone app through your Apple ID. Prices are in US dollars; the App Store shows the price for your country. Auto captions are included for everyone.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap faq reveal">
+      <p class="kicker">Questions</p>
+      <h2>Good to know</h2>
+      <details><summary>Do I need an account?</summary><p>No. Open the app and start making. An account is only for keeping your profile and Pro on more than one device.</p></details>
+      <details><summary>Does it work on my computer?</summary><p>Yes. Umacut runs in your browser on a phone or computer. On iPhone you can also get the app from the App Store.</p></details>
+      <details><summary>What do I get without Pro?</summary><p>The teleprompter camera, the video editor, auto captions, quick tools and a set of templates in every group. In the iPhone app, saved videos carry a small Umacut mark until you get Pro.</p></details>
+      <details><summary>How do I cancel Pro?</summary><p>On your iPhone, open Settings, tap your name, then Subscriptions, and pick Umacut. Pro stays on until the end of the period you paid for.</p></details>
+      <details><summary>Where do my videos go?</summary><p>They are saved to your Photos or Downloads. Our <a href="/privacy.html">privacy policy</a> explains what is sent to our server, for example for auto captions.</p></details>
     </div>
   </section>
 
@@ -178,7 +294,7 @@ footer nav a{padding:6px 8px;text-decoration:none}
 <footer>
   <div class="wrap">
     <span>© 2026 Umacut</span>
-    <nav aria-label="Footer"><a href="/privacy.html">Privacy</a><a href="/support.html">Support</a></nav>
+    <nav aria-label="Footer"><a href="#templates">Templates</a><a href="#pro">Pro</a><a href="/privacy.html">Privacy</a><a href="/support.html">Support</a></nav>
   </div>
 </footer>
 <script>
@@ -191,6 +307,20 @@ footer nav a{padding:6px 8px;text-decoration:none}
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -10% 0px'});
   els.forEach(e=>io.observe(e));
 })();
+/* Menu on small screens */
+(function(){const b=document.querySelector('.menu'),d=document.getElementById('drop');if(!b||!d)return;
+  const set=o=>{d.classList.toggle('open',o);b.setAttribute('aria-expanded',String(o))};
+  b.onclick=e=>{e.stopPropagation();set(!d.classList.contains('open'))};
+  d.querySelectorAll('a').forEach(a=>a.onclick=()=>set(false));
+  document.addEventListener('click',e=>{if(!d.contains(e.target))set(false)});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){set(false);b.focus()}});})();
+/* "Made with Umacut" videos play only while you can see them */
+(function(){const vs=document.querySelectorAll('video[data-play]');if(matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window))return;
+  const io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting){v.preload='auto';v.play().catch(()=>{})}else v.pause()}),{threshold:.4});vs.forEach(v=>io.observe(v));})();
+/* Creator quotes: add real ones here, with permission. The section stays hidden while the list is empty. */
+(function(){const QUOTES=[/* {text:'...', name:'...', who:'@handle'} */];const box=document.getElementById('quotes');if(!box||!QUOTES.length)return;
+  box.innerHTML=QUOTES.map(q=>'<blockquote><p></p><cite></cite></blockquote>').join('');
+  box.querySelectorAll('blockquote').forEach((b,i)=>{b.querySelector('p').textContent='“'+QUOTES[i].text+'”';b.querySelector('cite').textContent=QUOTES[i].name+(QUOTES[i].who?' · '+QUOTES[i].who:'')});box.hidden=false})();
 </script>
 </body>
 </html>
