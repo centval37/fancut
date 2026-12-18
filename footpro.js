@@ -255,7 +255,7 @@ mk('fp_rumour',{name:'Transfer Rumour Meter',s:{player:'Florian Wirtz',from:'Lev
   const GH=u*250,gy=my+u*156,gw=u*420;blk('gauge','Chance meter',u*40,gy,gw,GH,()=>{const cx=u*40+gw/2,cy=gy+u*180,R=u*128;g.fillStyle=t.card;rr(u*40,gy,gw,GH,u*24);g.fill();
    const seg=[['#ef4444',0,.33],['#f59e0b',.33,.66],['#22c55e',.66,1]];seg.forEach(([c,a,b])=>{g.strokeStyle=c;g.lineWidth=u*26;g.beginPath();g.arc(cx,cy,R,Math.PI+Math.PI*a+.02,Math.PI+Math.PI*b-.02);g.stroke()});
    const an=Math.PI+Math.PI*pct/100;g.strokeStyle=t.tx;g.lineWidth=u*8;g.lineCap='round';g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(an)*R*.8,cy+Math.sin(an)*R*.8);g.stroke();g.fillStyle=t.tx;g.beginPath();g.arc(cx,cy,u*16,0,Math.PI*1.999);g.fill();
-   txt(Math.round(pct)+'%',cx,cy+u*36,u*36,'Anton',false,t.tx,'center');txt('CHANCE IT HAPPENS',cx,gy+u*36,u*20,'Sans',true,t.sub,'center')});
+   txt(Math.round(pct)+'%',cx,cy+u*44,u*34,'Anton',false,t.tx,'center');txt('CHANCE IT HAPPENS',cx,gy+u*36,u*20,'Sans',true,t.sub,'center')});
   const sx=u*40+gw+u*24,sw=W-sx-u*40;blk('stages','Deal stages',sx,gy,sw,GH,()=>{g.fillStyle=t.card;rr(sx,gy,sw,GH,u*24);g.fill();const rh=(GH-u*30)/STAGES.length;
    STAGES.forEach((st,i)=>{const yy=gy+u*15+i*rh+rh/2,done=i<=stI,cur=i===stI;g.lineCap='butt';g.fillStyle=done?(cur?t.acc:'rgba(255,255,255,.55)'):'rgba(255,255,255,.12)';g.beginPath();g.arc(sx+u*36,yy,u*(cur?12:8),0,Math.PI*1.999);g.fill();
     if(i<STAGES.length-1){g.strokeStyle=i<stI?'rgba(255,255,255,.5)':'rgba(255,255,255,.12)';g.lineWidth=u*3;g.beginPath();g.moveTo(sx+u*36,yy+u*12);g.lineTo(sx+u*36,yy+rh-u*12);g.stroke()}
