@@ -108,12 +108,12 @@ const clean=w=>String(w||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
 function heard(){const out=[];caps().forEach(c=>wordsOf(c).forEach(x=>out.push({w:x.w,t:c.start+x.t,d:x.d})));return out}
 function timePasted(text,S){const toks=String(text).split(/\s+/).filter(Boolean).map(w=>({w,c:clean(w)})),T=toks.map(()=>null),D=toks.map(()=>null);let cur=0;
   for(const s of S){const c=clean(s.w);if(!c)continue;for(let j=cur;j<Math.min(toks.length,cur+28);j++){if(toks[j].c===c){T[j]=s.t;D[j]=s.d;cur=j+1;break}}}
-  if(!T.some(x=>x!=null)){const a=S.length?S[0].t:.3,b=S.length?S[S.length-1].t+S[S.length-1].d:Math.max(a+1,total()-.3),st=(b-a)/Math.max(1,toks.length);toks.forEach((_,i)=>{T[i]=a+i*st;D[i]=st*.9});return toks.map((x,i)=>({w:x.w,t:T[i],d:D[i]}))}
+  const hit=T.filter(x=>x!=null).length;if(!hit||hit<toks.length*.3){const a=S.length?S[0].t:.3,b=S.length?S[S.length-1].t+S[S.length-1].d:Math.max(a+1,total()-.3),st=(b-a)/Math.max(1,toks.length);toks.forEach((_,i)=>{T[i]=a+i*st;D[i]=st*.9});return toks.map((x,i)=>({w:x.w,t:T[i],d:D[i]}))}
   let last=null;for(let i=0;i<toks.length;i++){if(T[i]==null){let j=i;while(j<toks.length&&T[j]==null)j++;const a=last==null?(j<toks.length?Math.max(0,T[j]-.3*(j-i)):0):last,b=j<toks.length?T[j]:a+.3*(j-i+1);for(let k=i;k<j;k++){T[k]=a+(b-a)*(k-i+1)/(j-i+1);D[k]=Math.min(.35,(b-a)/(j-i+1))}i=j-1}else last=T[i]+(D[i]||.2)*.5}
   return toks.map((x,i)=>({w:x.w,t:T[i],d:Math.max(.08,D[i]||.25)}))}
 function buildCaps(W){const made=[];let cur=null;W.forEach(w=>{const t=w.t,d=w.d;if(!cur||cur.n>=3||t-cur.e>.6||t+d-cur.s>1.8||/[.?!,]$/.test(cur.txt)){if(cur)made.push(cur);cur={s:t,e:t+d,txt:w.w,n:1,ws:[{t,d}]}}else{cur.txt+=' '+w.w;cur.e=t+d;cur.n++;cur.ws.push({t,d})}});if(cur)made.push(cur);
   const keep=caps()[0]||{},cp=capPref();E.items=E.items.filter(i=>!(i.track==='text'&&i.auto));
-  made.forEach((c,i)=>{const nx=made[i+1],end=nx?Math.min(nx.s,c.e+.5):c.e+.4;const ci={...base(),id:uid++,track:'text',kind:'text',auto:1,text:c.txt,style:keep.style||'outline',anim:'pop',size:keep.size||6.5,x:keep.x!=null?keep.x:.5,y:keep.y!=null?keep.y:.72,start:c.s,dur:Math.max(.3,end-c.s),srcDur:Infinity,ws:c.ws.map(x=>({t:+Math.max(0,x.t-c.s).toFixed(3),d:+x.d.toFixed(3)}))};
+  made.forEach((c,i)=>{const nx=made[i+1],end=nx?Math.min(nx.s,c.e+.5):c.e+.4;const ci={...base(),id:uid++,track:'text',kind:'text',auto:1,text:c.txt,style:keep.style||'outline',anim:'pop',size:keep.size||6.5,x:keep.x!=null?keep.x:.5,y:keep.y!=null?keep.y:.72,start:c.s,dur:nx?Math.max(.12,end-c.s):Math.max(.3,end-c.s),srcDur:Infinity,ws:c.ws.map(x=>({t:+Math.max(0,x.t-c.s).toFixed(3),d:+x.d.toFixed(3)}))};
     ['font','col','col2','ow','wt'].forEach(k=>{if(keep[k]!==undefined)ci[k]=keep[k]});if(cp.cap&&cp.cap!=='none'){ci.cap=cp.cap;if(cp.cap!=='karaoke')ci.anim='none'}if(cp.kc)ci.kc=cp.kc;if(cp.emo)ci.emo=1;E.items.push(ci)});return made.length}
 // the words you said, as lines for a read-along panel
 function transcript(){const s=caps().map(c=>c.text).join(' ').replace(/\s+/g,' ').trim();return s.split(/(?<=[.?!])\s+/).filter(Boolean).join('\n')||s}
@@ -136,9 +136,9 @@ window.openCaptions=function(){pause();const sh=$('sheet');const has=()=>caps().
   const col=(id,lab,v)=>`<div class="mpcol"><span>${lab}</span><input type="color" id="${id}" value="${v}"></div>`;
   const render=()=>{const R=E.read,ov=R&&OVK.includes(R.kind)&&R.kind===pick,rd=R&&!OVK.includes(R.kind)&&R.kind===pick;
     sh.innerHTML=`<div class="hd"><b>Auto captions</b><button class="done" id="shDone">Done</button></div><div class="mpsheet">
-    <p class="hint">Umacut listens to your video and writes the words. Pick a look, then tap ${has()?'a look to change it':'Make captions'}.</p>
+    <p class="hint">Umacut listens to your video and writes the words. ${has()?'Tap a look to change your captions. Close this sheet to see it bigger.':'Pick a look, then tap Make captions.'}</p>
     <span class="lbl">Your own words (optional)</span>
-    <textarea class="mpta" id="cpT" rows="3" placeholder="Paste your script here. Your words get timed to your voice.">${esc(pasteKeep)}</textarea>
+    <textarea class="mpta" id="cpT" rows="3" style="min-height:76px;height:76px" placeholder="Paste your script here. Your words get timed to your voice.">${esc(pasteKeep)}</textarea>
     <span class="lbl">Advanced looks</span>${grid(OVK.map(k=>tile(k,ONAME[k],1)).join(''))}
     <span class="lbl" style="margin-top:12px;display:block">Read-along (a panel beside your video)</span>${grid(URead.kinds.map(([k,n])=>tile(k,n,1)).join(''))}
     <span class="lbl" style="margin-top:12px;display:block">Simple looks</span>${grid(SIMPLE.map(([k,n])=>tile(k,n,0)).join(''))}
