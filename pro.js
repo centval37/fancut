@@ -35,7 +35,7 @@
   const enforce=()=>TEST==='test'||TEST==='pro'||(S.shop&&NATIVE());
   const FEAT={auto:'Auto Style and Motion videos',acut:'Auto cut',scut:'Cut silence',trans:'This transition',looks:'This look',vq:'Glow, halation and face smoothing',
     tpl:'This template',aitool:'This AI tool',live:'Live football tables and fixtures',max:'Best quality export',mark:'Exports without the Umacut mark',
-    brand:'Brand kit',stick:'This sticker',cutout:'Background removal',bgpro:'This background',fx:'This effect',elem:'This element',read:'Read-along captions'};
+    brand:'Brand kit',stick:'This sticker',cutout:'Background removal',bgpro:'This background',fx:'This effect',elem:'This element',read:'Read-along captions',collage:'Advanced collages'};
 
   /* ---------- RevenueCat ---------- */
   function readInfo(r){const ci=(r&&(r.customerInfo||r))||{},act=(ci.entitlements&&ci.entitlements.active)||{},e=act[CFG.entitlement]||act[Object.keys(act)[0]];
@@ -168,7 +168,7 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
         <tr><td>Teleprompter, editor, auto captions</td><td><span class="y">✓</span></td><td class="p"><span class="y">✓</span></td></tr>
         <tr><td>Templates in every group</td><td>4 each</td><td class="p">All</td></tr>
         <tr><td>Motion videos and Auto Style</td><td>${CFG.tries} saves</td><td class="p">No limit</td></tr>
-        <tr><td>Magic eraser, AI voiceover, beat sync, 3D wall text</td><td>${CFG.tries} tries each</td><td class="p">No limit</td></tr>
+        <tr><td>Auto style, magic eraser, AI voiceover, beat sync, 3D wall text</td><td>${CFG.tries} tries each</td><td class="p">No limit</td></tr>
         <tr><td>Cut silence and auto cut</td><td><span class="n">–</span></td><td class="p"><span class="y">✓</span></td></tr>
         <tr><td>Transitions, looks, glow, face smooth</td><td>A few</td><td class="p">All</td></tr>
         <tr><td>Saved videos</td><td>Small mark</td><td class="p">No mark, best quality</td></tr>

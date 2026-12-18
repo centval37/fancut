@@ -3,7 +3,7 @@
    move, pinch, trim and export all work the same as any other piece. Drawn by widgets.js inside Motion videos' engine. */
 (function(){
 // tabs: [what the tab says, the group it shows]; Motion pieces are the pieces from Motion videos (no backgrounds)
-const WGN=[['Basics','Widgets'],['Placeholders','Placeholders'],['Tiles and 3D','Tiles and 3D'],['Frames','Frames'],['Kinetic titles','Kinetic titles'],['Animated icons','Animated icons'],['Stickers','Stickers']];let wgTab='Basics';
+const WGN=[['Basics','Widgets'],['Collage','Collage'],['Auto style','Auto style'],['Placeholders','Placeholders'],['Tiles and 3D','Tiles and 3D'],['Frames','Frames'],['Kinetic titles','Kinetic titles'],['Animated icons','Animated icons'],['Stickers','Stickers']];let wgTab='Basics';
 // the strongest ones first in each tab
 const BEST=['Floating card','Profile card','Glow title','Chapter card','Tag and words','Name pill','Colour swatches','Growing dot list','Emoji pop','Before and after labels',
   'Animated phone','Four tiles','Cubes and stat card','Spinning 3D card','3D bar chart','Checklist pop','Growth curve','Headline storm','Magazine cover','Word ring',
@@ -11,20 +11,27 @@ const BEST=['Floating card','Profile card','Glow title','Chapter card','Tag and 
   'Slam title','Number count up','Marker sweep','Stacked words','Rise from a line','Serif accent',
   'Boom burst','Bubble letters','Speech bubble','Circle and arrow','Confetti pop','Stamp','Spinning badge','Lightning','Progress ring','Crown drop','Sound bars','Glossy smiley'];
 const bestFirst=list=>list.slice().sort((a,b)=>{const i=BEST.indexOf(a[0]),j=BEST.indexOf(b[0]);return (i<0?999:i)-(j<0?999:j)});
-window.WG_NAMES=['Widgets','Frames','Tiles and 3D','Animated icons','Kinetic titles','Stickers','Placeholders'];
-const PRO_TABS=new Set(['Stickers','Frames','Kinetic titles']);const proLock=()=>window.UPro&&UPro.locked&&UPro.locked();
+window.WG_NAMES=['Widgets','Frames','Tiles and 3D','Animated icons','Kinetic titles','Stickers','Placeholders','Collage','Auto style','Highlights','Text effects'];
+const PRO_TABS=new Set(['Stickers','Frames','Kinetic titles','Collage']);const proLock=()=>window.UPro&&UPro.locked&&UPro.locked();
+// Auto style keeps its free tries (3, then Pro); the rest of a Pro tab asks for Pro straight away
+const isTry=p=>typeof p==='string'&&p.slice(0,4)==='try:';
+const gateLocked=p=>isTry(p)?(proLock()&&UPro.toolTriesLeft(p.slice(4))<=0):(p&&proLock());
+const gateUse=p=>isTry(p)?(!window.UPro||UPro.tryTool(p.slice(4))):true;
+const COLLAGE=/^c(shard|bento|puzzle|honey|bloom|golden|slice|wave|scatter|torn|diamond|wedge|blinds)$/,ASTYLE=/^as(bold|orbit|news)$/;
 function wgGroup(U,name){const g=U.groups().find(([n])=>n===name);return g?g[1]:[]}
 const WG_LIGHT=/^(dots|ba|chapter|tag|profile|swatch|fprompt|fgraph|fphys|fpose|finfo|ffolder|tserif|tmark|iarrow|imascot|ecubes|sscrib|sstamp|sbubble|fchat|fprint|fportal|fedit)$/;
-const FULL=/^(fexp|fsplit|fchat|fprint|fportal|fedit|emag)$/;
+const FULL=/^(fexp|fsplit|fchat|fprint|fportal|fedit|emag|c(shard|bento|puzzle|honey|bloom|golden|slice|wave|scatter|torn|diamond|wedge|blinds))$/;
 function addW(L,name){addPiece(L,name);const it=byId(E.sel);if(it&&it.kind==='piece'&&FULL.test(L.wg||'')){it.x=.5;it.y=.5;it.start=0;it.dur=Math.max(.5,total());draw();renderTimeline();scheduleSave();
   // your main clip goes straight into the frame's video spot (muted there; its sound still plays from the main line)
   const m=mains()[0];if(m&&m.fk&&L.wg!=='emag'&&(m.kind==='video'||m.kind==='image')&&typeof pmRestore==='function'){it.pm={img:{fk:m.fk,kind:m.kind}};pmRestore(it,{}).then(()=>{syncMedia(E.playing);draw();scheduleSave()}).catch(()=>{})}
-  toast('Frame added with your clip in it. Tap Edit to change the video, pictures and words.',3500)}}
+  toast(COLLAGE.test(L.wg||'')?'Collage added with your clip in spot 1. Tap Edit to put your photos and videos in the other spots.':'Frame added with your clip in it. Tap Edit to change the video, pictures and words.',3500)}
+  else if(it&&it.kind==='piece'&&ASTYLE.test(L.wg||'')){it.dur=Math.max(.5,total()-it.start);draw();renderTimeline();scheduleSave();
+    if(L.behind&&window.UBehind)UBehind.prep();toast(L.wg==='asnews'?'News bar added. Tap Edit to change the words.':'Added. It sits behind you in the video. Tap Edit to change the words.',3500)}}
 function dropAt(L,name,px,py){if(FULL.test(L.wg||'')){addW(L,name);return true}const r=cv.getBoundingClientRect();if(px<r.left||px>r.right||py<r.top||py>r.bottom)return false;
   addPiece(L,name);const it=byId(E.sel);if(it&&it.kind==='piece'){it.x=clamp((px-r.left)/r.width,.05,.95);it.y=clamp((py-r.top)/r.height,.05,.95);draw();scheduleSave()}return true}
 // the tiles of one group, tap to add or press and drag onto the video; pro: each tap asks for Pro first
 function wgTiles(box,list,U,pro){list=bestFirst(list);if(!list.length){box.innerHTML='<p class="hint">These could not load. Check your connection and try again.</p>';return}
-    const lock=pro&&proLock();
+    const lock=gateLocked(pro);
     box.innerHTML='<div class="mpgrid wggrid">'+list.map(([label],i)=>`<button type="button" class="mpc" data-i="${i}" style="touch-action:pan-y;position:relative"><i></i><span>${esc(label)}</span>${lock?'<em class="wgpro">PRO</em>':''}</button>`).join('')+'</div>'+
       '<p class="hint">Tap one to add it. To drop it in a spot, hold it for a moment, then drag it onto the video. Tap Edit after to change its words, colours and pictures.</p>';
     const tiles=[...box.querySelectorAll('.mpc')];let k=0;
@@ -32,7 +39,7 @@ function wgTiles(box,list,U,pro){list=bestFirst(list);if(!list.length){box.inner
     const sh=$('sheet');
     tiles.forEach(b=>{const [label,mk]=list[+b.dataset.i];let d=null;
       const stopScroll=ev=>{if(d&&d.armed)ev.preventDefault()};b.addEventListener('touchmove',stopScroll,{passive:false});
-      b.addEventListener('pointerdown',e=>{if(e.button>0)return;if(pro&&proLock()){e.preventDefault();UPro.paywall(typeof pro==='string'?pro:'stick');return}d={x:e.clientX,y:e.clientY,moved:false,ghost:null,id:e.pointerId,armed:e.pointerType==='mouse'};
+      b.addEventListener('pointerdown',e=>{if(e.button>0)return;if(gateLocked(pro)){e.preventDefault();UPro.paywall(isTry(pro)?'aitool':typeof pro==='string'?pro:'stick');return}d={x:e.clientX,y:e.clientY,moved:false,ghost:null,id:e.pointerId,armed:e.pointerType==='mouse'};
         if(!d.armed){const dd=d;d.timer=setTimeout(()=>{if(d===dd&&!dd.gone){dd.armed=true;try{b.setPointerCapture(dd.id)}catch(_){}b.style.transform='scale(.94)';if(navigator.vibrate)try{navigator.vibrate(12)}catch(_){}}},320)}else{try{b.setPointerCapture(e.pointerId)}catch(_){}}});
       b.addEventListener('pointermove',e=>{if(!d||e.pointerId!==d.id)return;if(!d.armed){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>8){d.gone=true;clearTimeout(d.timer)}return}if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>10){d.moved=true;
           const gh=document.createElement('div'),bg=b.querySelector('i').style.backgroundImage;gh.style.cssText=`position:fixed;z-index:9999;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:16px;pointer-events:none;background:#fff center/cover no-repeat ${bg||''};box-shadow:0 10px 30px rgba(0,0,0,.35);opacity:.92`;
@@ -40,8 +47,9 @@ function wgTiles(box,list,U,pro){list=bestFirst(list);if(!list.length){box.inner
         if(d.ghost){d.ghost.style.left=e.clientX+'px';d.ghost.style.top=e.clientY+'px';e.preventDefault()}});
       const end=e=>{if(!d||e.pointerId!==d.id)return;const dd=d;d=null;clearTimeout(dd.timer);b.style.transform='';if(dd.ghost)dd.ghost.remove();sh.style.opacity='';cv.style.outline='';
         if(e.type==='pointercancel'||dd.gone)return;
-        if(!dd.moved){addW(mk(),label);return}
-        if(!dropAt(mk(),label,e.clientX,e.clientY))toast('Drop it on the video to add it')};
+        if(!dd.moved){if(gateUse(pro))addW(mk(),label);return}
+        const r=cv.getBoundingClientRect(),inside=FULL.test((mk().wg)||'')||(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom);
+        if(!inside){toast('Drop it on the video to add it');return}if(gateUse(pro))dropAt(mk(),label,e.clientX,e.clientY)};
       b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);
       b.addEventListener('click',e=>e.preventDefault())})}
 // load the engine, then show one group in a box (used by Elements and by Stickers)
@@ -54,5 +62,7 @@ window.openWidgets=function(tab){if(tab)wgTab=tab;if(!WGN.some(([n])=>n===wgTab)
   const [,group]=WGN.find(([n])=>n===wgTab);
   if(wgTab==='Basics'){const a=document.createElement('div'),m=document.createElement('div');box.appendChild(a);box.appendChild(m);wgShowGroup(a,group,false);
     if(typeof stickerMotion==='function'){m.innerHTML='<span class="lbl" style="margin-top:14px;display:block">Motion pieces</span><div></div>';stickerMotion(m.lastChild)}return}
-  wgShowGroup(box,group,PRO_TABS.has(wgTab)?(wgTab==='Stickers'?'stick':'elem'):false)};
+  if(wgTab==='Collage')box.insertAdjacentHTML('beforebegin','<p class="hint" style="margin:0 0 8px">Full-screen collages with moving patterns. Tap Edit after adding one to put a photo or video in each spot.</p>');
+  if(wgTab==='Auto style')box.insertAdjacentHTML('beforebegin','<p class="hint" style="margin:0 0 8px">Big words and boxes that sit behind you in the video, and a news bar. Works best with one person talking.</p>');
+  wgShowGroup(box,group,wgTab==='Auto style'?'try:autostyle':PRO_TABS.has(wgTab)?(wgTab==='Stickers'?'stick':wgTab==='Collage'?'collage':'elem'):false)};
 })();

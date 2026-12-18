@@ -3110,7 +3110,7 @@ function galStop() {
 }
 function renderTpl() {
   const box = $('tplList'); box.innerHTML = ''; GAL.cells = [];
-  const cats = ['All', ...new Set(TEMPLATES.map(T => T.cat)), 'Auto Style'];
+  const cats = ['All', ...new Set(TEMPLATES.map(T => T.cat))];   // Auto Style now lives in the editor: Elements > Auto style
   if (!cats.includes(S.tplCat)) S.tplCat = 'All';
   const q = el('input', 'tsearch'); q.type = 'search'; q.placeholder = 'Search: football, money, Christmas, list…'; q.value = S.tplQ || '';
   q.setAttribute('aria-label', 'Search templates'); q.oninput = () => { S.tplQ = q.value; if (q.value.trim()) S.tplCat = 'All'; filter(); };
@@ -3132,7 +3132,7 @@ function renderTpl() {
     j.onclick = () => { GAL.was = false; const n = S.scenes.length; loadTemplate(T, true); S.scene = n; seek(sceneStart(n) + .01, true); markScene(); toast('Joined. Its scenes are now at the end.'); closeSheets(); };
     cell(T.name, `${T.cat} · ${Math.round(secs)} s · ${T.about}`, (t, c) => drawPreview(T, t, c), secs, T.cat, textOf(T), [u, j]);
   });
-  AUTO_STYLES.forEach(A => {
+  [].forEach(A => {
     const o = el('button', 'btn pri', 'Open'); o.onclick = () => { location.href = '/autostyle.html#style=' + A.id; };
     cell(A.name, `Auto Style · ${A.about} · cuts you out of your own video`, (t, c) => drawStylePreview(A.id, t, c), 6.6, 'Auto Style', `${A.name} ${A.about} ${A.words} auto style cutout`.toLowerCase(), [o]);
   });
@@ -3500,7 +3500,7 @@ function renderHub() {
     AUTO_STYLES.forEach(A => auto.appendChild(hubCard(A.name, null, img('as-' + A.id), () => { location.href = '/autostyle.html#style=' + A.id; }))); };
   let nSec = 1;
   order.forEach(c => {
-    if (nSec === 4) autoSec(); nSec++;
+    nSec++; void autoSec;
     const list = TEMPLATES.filter(T => T.cat === c); if (!list.length) return;
     const r = sec(c, list.length + (list.length === 1 ? ' template' : ' templates'));
     list.forEach(T => r.appendChild(hubCard(T.name, null, img(T.id), () => hubPick(T), T)));

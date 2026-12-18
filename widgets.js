@@ -887,6 +887,300 @@ drawWidget = function (L, o, lt) {
   return null;
 };
 
+/* ---------- Collage (Pro): full-screen layouts with advanced patterns; Auto style pieces that sit behind you;
+   Highlights from Story maker; 3D wall text for the Text menu. Every photo or video spot is filled with Edit. ---------- */
+const CL_PIC = n => Array.from({ length: n }, (_, i) => [i ? 'img' + i : 'img', 'Photo or video ' + (i + 1), 'pic']);
+const CL_COMMON = [['fill', 'Line colour', 'color'], ['bg', 'Background', 'color']];
+const CL = (wg, label, o) => [label, () => Object.assign({ kind: 'wg', wg, fill: '#ffffff', bg: '#111111', x: .5, y: .5, size: 1, at: 0, anim: 'none', loop: 'none', label }, o || {})];
+const WG_COLLAGE = [
+  CL('cshard', 'Shattered glass', { fill: '#f4f1ea', bg: '#0b0b0d' }),
+  CL('cbento', 'Bento grid', { fill: '#111111', bg: '#111111' }),
+  CL('cpuzzle', 'Puzzle pieces', { fill: '#ffd23f', bg: '#16130f' }),
+  CL('choney', 'Honeycomb', { fill: '#ffd23f', bg: '#1a1408' }),
+  CL('cbloom', 'Circle bloom', { fill: '#ffffff', bg: '#101826' }),
+  CL('cgolden', 'Golden spiral', { fill: '#e9c46a', bg: '#0f0f0f' }),
+  CL('cslice', 'Diagonal slices', { fill: '#ffffff', bg: '#000000' }),
+  CL('cwave', 'Wave bands', { fill: '#ffffff', bg: '#0d1b2a' }),
+  CL('cscatter', 'Photo scatter', { fill: '#ffffff', bg: '#d9cfc1', text: 'Best days' }),
+  CL('ctorn', 'Torn paper', { fill: '#fbf8f1', bg: '#22201d' }),
+  CL('cdiamond', 'Diamond cross', { fill: '#ff5a8a', bg: '#140d12' }),
+  CL('cwedge', 'Kaleidoscope', { fill: '#ffffff', bg: '#0e0e14' }),
+  CL('cblinds', 'Blinds reveal', { fill: '#000000', bg: '#000000' })
+];
+const WG_AUTOSTYLE = [
+  ['Bold behind', () => ({ kind: 'wg', wg: 'asbold', behind: 1, items: ['DREAM', 'BIG', 'WORK', 'HARD'], fill: '#ffd23f', gap: 1.2, x: .5, y: .38, size: 1, at: 0, anim: 'none', loop: 'none', label: 'Bold behind' })],
+  ['Orbit boxes', () => ({ kind: 'wg', wg: 'asorbit', behind: 'split', items: ['Your first point', 'A second idea', 'One more thing', 'The last one'], fill: '#ffffff', color: '#111111', rw: 1, rh: .3, tilt: -8, spd: 1, x: .5, y: .45, size: 1, at: 0, anim: 'none', loop: 'none', label: 'Orbit boxes' })],
+  ['Breaking news', () => ({ kind: 'wg', wg: 'asnews', tag: 'BREAKING NEWS', text: 'Your headline goes here', sub: 'A small line under it', items: ['More news in the running line', 'Add as many lines as you like'], live: 'y', fill: '#e0301e', x: .5, y: .82, size: 1, at: 0, anim: 'none', loop: 'none', label: 'Breaking news' })]
+];
+const WG_HILITE = [
+  ['Spotlight', () => ({ kind: 'wg', wg: 'hlspot', rad: 1, dark: .72, x: .5, y: .45, size: 1, at: 0, anim: 'none', loop: 'none', label: 'Spotlight' })],
+  ['Ring', () => ({ kind: 'wg', wg: 'hlring', fill: '#ffd23f', x: .5, y: .45, size: 1, at: 0, anim: 'none', loop: 'none', label: 'Ring' })],
+  ['Arrow', () => ({ kind: 'wg', wg: 'hlarrow', fill: '#ffd23f', text: 'Look here', x: .5, y: .45, size: 1, at: 0, anim: 'none', loop: 'none', label: 'Arrow' })],
+  ['Box', () => ({ kind: 'wg', wg: 'hlbox', fill: '#34d27b', x: .5, y: .45, size: 1, at: 0, anim: 'none', loop: 'none', label: 'Box' })]
+];
+const WG_TEXTFX = [
+  ['3D wall text', () => ({ kind: 'wg', wg: 'wall3d', text: 'UMACUT', sub: 'EDIT LIKE THIS', fill: '#e11d2e', font: 'Anton', turn: -6, slant: -12, shrink: 22, depth: 12, x: .5, y: .38, size: 1, at: 0, anim: 'none', loop: 'none', label: '3D wall text' })]
+];
+WG_GROUPS.push(['Collage', WG_COLLAGE], ['Auto style', WG_AUTOSTYLE], ['Highlights', WG_HILITE], ['Text effects', WG_TEXTFX]);
+Object.assign(WG_FIELDS, {
+  cshard: [...CL_PIC(6), ...CL_COMMON], cbento: [...CL_PIC(5), ...CL_COMMON], cpuzzle: [...CL_PIC(4), ...CL_COMMON], choney: [...CL_PIC(7), ...CL_COMMON],
+  cbloom: [...CL_PIC(7), ...CL_COMMON], cgolden: [...CL_PIC(5), ...CL_COMMON], cslice: [...CL_PIC(4), ...CL_COMMON], cwave: [...CL_PIC(4), ...CL_COMMON],
+  cscatter: [['text', 'Title (leave empty for none)', 'line'], ...CL_PIC(5), ['fill', 'Print colour', 'color'], ['bg', 'Background', 'color']],
+  ctorn: [...CL_PIC(3), ['fill', 'Paper colour', 'color'], ['bg', 'Background', 'color']], cdiamond: [...CL_PIC(5), ...CL_COMMON], cwedge: [...CL_PIC(6), ...CL_COMMON], cblinds: [...CL_PIC(5), ...CL_COMMON],
+  asbold: [['items', 'Words behind you, one per line (they take turns)', 'lines'], ['fill', 'Word colour', 'color'], ['gap', 'Time on each word', 'num', .3, 4, .1], ['font', 'Font', 'sel', [['Anton', 'Anton'], ['Inter', 'Inter'], ['Bricolage Grotesque', 'Bricolage'], ['Playfair Display', 'Playfair']]]],
+  asorbit: [['items', 'Boxes, one per line (up to 8)', 'lines'], ['fill', 'Box colour', 'color'], ['color', 'Text colour', 'color'], ['rw', 'Circle width', 'num', .4, 1.6, .05], ['rh', 'Circle height', 'num', .05, .8, .05], ['tilt', 'Tilt', 'num', -30, 30, 1], ['spd', 'Speed', 'num', .2, 3, .1]],
+  asnews: [['tag', 'Bar label', 'line'], ['text', 'Headline', 'line'], ['sub', 'Small line under it (optional)', 'line'], ['items', 'Running line (one item per line)', 'lines'], ['live', 'Show the LIVE tag', 'sel', [['y', 'On'], ['n', 'Off']]], ['fill', 'Bar colour', 'color']],
+  hlspot: [['rad', 'Light size', 'num', .3, 2.5, .05], ['dark', 'How dark around it', 'num', .2, .95, .05]],
+  hlring: [['fill', 'Colour', 'color']], hlbox: [['fill', 'Colour', 'color']],
+  hlarrow: [['text', 'Words by the arrow (leave empty for none)', 'line'], ['fill', 'Colour', 'color']],
+  wall3d: [['text', 'Your word', 'line'], ['sub', 'Glowing line under it', 'line'], ['fill', 'Letter colour', 'color'], ['font', 'Font', 'sel', [['Anton', 'Anton'], ['Inter', 'Inter'], ['Bricolage Grotesque', 'Bricolage']]],
+    ['turn', 'Turn', 'num', -30, 30, 1], ['slant', 'Slant', 'num', -40, 40, 1], ['shrink', 'Gets smaller along the word', 'num', 0, 50, 1], ['depth', '3D depth', 'num', 0, 30, 1]]
+});
+const WG_BASE6 = drawWidget;
+// eslint-disable-next-line no-func-assign
+drawWidget = function (L, o, lt) {
+  const r0 = WG_BASE6(L, o, lt); if (r0) return r0;
+  const k = L.wg || ''; if (!/^(c(shard|bento|puzzle|honey|bloom|golden|slice|wave|scatter|torn|diamond|wedge|blinds)|as(bold|orbit|news)|hl(spot|ring|arrow|box)|wall3d)$/.test(k)) return null;
+  const tt = lt - (L.at || 0) * (S.k || 1), P = U, A = L.fill || '#ffffff', TAU = Math.PI * 2, BG = L.bg || '#111111';
+  const ease = q => E.out(clamp(q)), spr = q => E.spring(clamp(q));
+  const pics = n => Array.from({ length: n }, (_, i) => L[i ? 'img' + i : 'img']);
+  // one spot: the photo or video inside a shape, or a soft tile with its number and a plus while it's empty
+  const slot = (path, x, y, w, h, img, n, z) => {
+    X.save(); path(); X.clip();
+    if (img) cover(img, x, y, w, h, z || 1);
+    else { const gr = X.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, 'rgba(255,255,255,.16)'); gr.addColorStop(1, 'rgba(255,255,255,.05)'); X.fillStyle = gr; X.fillRect(x, y, w, h);
+      const m = Math.max(40 * P, Math.min(w, h)), cx = x + w / 2, cy = y + h / 2, r = Math.min(m * .12, 70 * P);
+      X.fillStyle = 'rgba(255,255,255,.88)'; X.beginPath(); X.arc(cx, cy, r, 0, TAU); X.fill();
+      X.strokeStyle = '#1d1b19'; X.lineWidth = r * .16; X.lineCap = 'round'; X.beginPath(); X.moveTo(cx - r * .45, cy); X.lineTo(cx + r * .45, cy); X.moveTo(cx, cy - r * .45); X.lineTo(cx, cy + r * .45); X.stroke();
+      if (n != null) { X.fillStyle = 'rgba(255,255,255,.75)'; wgFont('800', String(n), r * .9, SANS); X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText(String(n), cx, cy + r * 1.75); } }
+    X.restore();
+  };
+  const poly = pts => () => { X.beginPath(); pts.forEach(([a, b], i) => i ? X.lineTo(a, b) : X.moveTo(a, b)); X.closePath(); };
+  const bbox = pts => { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x = Math.min(...xs), y = Math.min(...ys); return [x, y, Math.max(...xs) - x, Math.max(...ys) - y]; };
+  const kb = (i) => 1 + .06 * clamp((tt - i * .15) / 9);   // a slow zoom inside each spot
+  const full = () => ({ hw: W / 2, hh: H / 2 });
+  const fillBg = () => { X.fillStyle = BG; X.fillRect(-W / 2, -H / 2, W, H); };
+
+  /* ---------- collages ---------- */
+  if (k === 'cshard') {
+    fillBg(); const im = pics(6), S0 = [[[0, 0], [.55, 0], [.48, .38], [0, .25]], [[.55, 0], [1, 0], [1, .32], [.48, .38]], [[1, .32], [1, .7], [.58, .6], [.48, .38]],
+      [[1, .7], [1, 1], [.42, 1], [.58, .6]], [[.42, 1], [0, 1], [0, .62], [.36, .58], [.58, .6]], [[0, .25], [.48, .38], [.58, .6], [.36, .58], [0, .62]]];
+    const map = ([a, b]) => [-W / 2 + a * W, -H / 2 + b * H];
+    S0.forEach((s, i) => { const pts = s.map(map), [bx, by, bw, bh] = bbox(pts), cx = bx + bw / 2, cy = by + bh / 2, q = ease((tt - i * .12) / .8);
+      if (q <= 0) return; const dx = cx * .9 * (1 - q), dy = cy * .9 * (1 - q), drift = Math.sin(tt * .8 + i * 1.7) * 4 * P * q;
+      X.save(); X.globalAlpha *= clamp(q * 1.6); X.translate(dx + drift, dy - drift); X.translate(cx, cy); X.rotate((1 - q) * (i % 2 ? .5 : -.5)); X.translate(-cx, -cy);
+      slot(poly(pts), bx, by, bw, bh, im[i], i + 1, kb(i)); X.strokeStyle = A; X.lineWidth = 9 * P; X.lineJoin = 'round'; poly(pts)(); X.stroke(); X.restore(); });
+    // a glint of light runs across the glass once it is together
+    const gq = clamp((tt - 1.5) / 1.1); if (gq > 0 && gq < 1) { X.save(); X.globalCompositeOperation = 'lighter'; const gx = -W + gq * W * 2; const gr = X.createLinearGradient(gx - 120 * P, 0, gx + 120 * P, 0);
+      gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,255,255,.28)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); X.fillStyle = gr; X.rotate(-.35); X.fillRect(-W, -H, W * 2, H * 2); X.restore(); }
+    return full();
+  }
+  if (k === 'cbento') {
+    fillBg(); const im = pics(5), pad = 34 * P, g = 18 * P, iw = W - pad * 2, ih = H - pad * 2, x0 = -W / 2 + pad, y0 = -H / 2 + pad;
+    const T = [[0, 0, 1, .42], [0, .42, .6, .29], [.6, .42, .4, .58], [0, .71, .3, .29], [.3, .71, .3, .29]];
+    T.forEach(([a, b, c, d], i) => { const x = x0 + a * iw + g / 2, y = y0 + b * ih + g / 2, w = c * iw - g, h = d * ih - g, q = spr((tt - i * .14) / .6); if (q <= 0) return;
+      X.save(); X.translate(x + w / 2, y + h / 2); X.scale(.6 + .4 * q, .6 + .4 * q); X.globalAlpha *= clamp(q * 2);
+      X.shadowColor = 'rgba(0,0,0,.35)'; X.shadowBlur = 24 * P; X.shadowOffsetY = 10 * P; X.fillStyle = A; rr(-w / 2, -h / 2, w, h, 34 * P); X.fill(); X.shadowColor = 'transparent';
+      slot(() => rr(-w / 2, -h / 2, w, h, 34 * P), -w / 2, -h / 2, w, h, im[i], i + 1, kb(i)); X.restore(); });
+    return full();
+  }
+  if (k === 'cpuzzle') {
+    fillBg(); const im = pics(4), pad = 70 * P, w = (W - pad * 2) / 2, h = (H - pad * 2) / 2, x0 = -W / 2 + pad, y0 = -H / 2 + pad;
+    // one side of a piece, with a knob that bulges along a fixed direction (so two neighbours fit exactly)
+    const side = (ax, ay, bx, by, s, nx, ny) => { if (!s) { X.lineTo(bx, by); return; } const L2 = Math.hypot(bx - ax, by - ay), hh = L2 * .2 * s, p = (t, d) => [ax + (bx - ax) * t + nx * hh * d, ay + (by - ay) * t + ny * hh * d];
+      X.lineTo(...p(.38, 0)); X.bezierCurveTo(...p(.30, .55), ...p(.36, 1), ...p(.5, 1)); X.bezierCurveTo(...p(.64, 1), ...p(.70, .55), ...p(.62, 0)); X.lineTo(bx, by); };
+    const V = [1, -1], Hh = [1, -1];   // middle upright edge (top, bottom), middle level edge (left, right)
+    const piece = (c, r) => { const x = x0 + c * w, y = y0 + r * h; return () => { X.beginPath(); X.moveTo(x, y);
+      side(x, y, x + w, y, r === 1 ? Hh[c] : 0, 0, 1); side(x + w, y, x + w, y + h, c === 0 ? V[r] : 0, 1, 0); side(x + w, y + h, x, y + h, r === 0 ? Hh[c] : 0, 0, 1); side(x, y + h, x, y, c === 1 ? V[r] : 0, 1, 0); X.closePath(); }; };
+    [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([c, r], i) => { const q = ease((tt - i * .2) / .7); if (q <= 0) return; const fx = (c ? 1 : -1) * W * .6 * (1 - q), fy = (r ? 1 : -1) * H * .35 * (1 - q);
+      X.save(); X.translate(fx, fy); X.rotate((1 - q) * (i % 2 ? .3 : -.3)); const path = piece(c, r);
+      X.save(); X.translate(8 * P, 12 * P); X.fillStyle = 'rgba(0,0,0,.35)'; path(); X.fill(); X.restore();
+      slot(path, x0 + c * w - w * .2, y0 + r * h - h * .2, w * 1.4, h * 1.4, im[i], i + 1, kb(i)); X.strokeStyle = A; X.lineWidth = 6 * P; path(); X.stroke(); X.restore(); });
+    return full();
+  }
+  if (k === 'choney') {
+    fillBg(); const im = pics(7), r = W * .2, dx = r * Math.sqrt(3), C = [[0, 0], [0, -dx], [dx * Math.cos(Math.PI / 6), -dx / 2], [dx * Math.cos(Math.PI / 6), dx / 2], [0, dx], [-dx * Math.cos(Math.PI / 6), dx / 2], [-dx * Math.cos(Math.PI / 6), -dx / 2]];
+    // honey pattern in the background
+    X.save(); X.globalAlpha *= .12; X.strokeStyle = A; X.lineWidth = 3 * P; const hr = 60 * P; for (let yy = -H / 2 - hr; yy < H / 2 + hr; yy += hr * 1.5) for (let xx = -W / 2 - hr, j = 0; xx < W / 2 + hr; xx += hr * Math.sqrt(3), j++) {
+      const ox = (Math.round((yy + H) / (hr * 1.5)) % 2) * hr * Math.sqrt(3) / 2; X.beginPath(); for (let a = 0; a < 6; a++) { const an = a * TAU / 6 + Math.PI / 6; X.lineTo(xx + ox + Math.cos(an) * hr * .95, yy + Math.sin(an) * hr * .95); } X.closePath(); X.stroke(); } X.restore();
+    C.forEach(([cx, cy], i) => { const q = spr((tt - (i ? .25 + i * .1 : 0)) / .6); if (q <= 0) return; const fl = Math.sin(tt * 1.2 + i) * 6 * P;
+      const path = () => { X.beginPath(); for (let a = 0; a < 6; a++) { const an = a * TAU / 6 + Math.PI / 6, rr2 = r * .94 * q; X.lineTo(cx + Math.cos(an) * rr2, cy + fl + Math.sin(an) * rr2); } X.closePath(); };
+      slot(path, cx - r, cy + fl - r, r * 2, r * 2, im[i], i + 1, kb(i)); X.strokeStyle = A; X.lineWidth = 8 * P; path(); X.stroke(); });
+    return full();
+  }
+  if (k === 'cbloom') {
+    fillBg(); const im = pics(7), R = W * .3, rs = W * .125, ring = W * .43, rot = tt * .18;
+    X.save(); X.strokeStyle = A; X.globalAlpha *= .25; X.lineWidth = 3 * P; X.setLineDash([10 * P, 14 * P]); X.beginPath(); X.arc(0, 0, ring, 0, TAU); X.stroke(); X.restore();
+    for (let i = 0; i < 6; i++) { const q = spr((tt - .4 - i * .1) / .6); if (q <= 0) continue; const a = rot + i * TAU / 6 - Math.PI / 2, cx = Math.cos(a) * ring * (.4 + .6 * q), cy = Math.sin(a) * ring * (.4 + .6 * q), rr2 = rs * q;
+      slot(() => { X.beginPath(); X.arc(cx, cy, rr2, 0, TAU); }, cx - rr2, cy - rr2, rr2 * 2, rr2 * 2, im[i + 1], i + 2); X.strokeStyle = A; X.lineWidth = 7 * P; X.beginPath(); X.arc(cx, cy, rr2, 0, TAU); X.stroke(); }
+    const q = spr(tt / .7); if (q > 0) { const rr2 = R * q; X.save(); X.shadowColor = 'rgba(0,0,0,.5)'; X.shadowBlur = 40 * P; X.fillStyle = A; X.beginPath(); X.arc(0, 0, rr2 + 10 * P, 0, TAU); X.fill(); X.restore();
+      slot(() => { X.beginPath(); X.arc(0, 0, rr2, 0, TAU); }, -rr2, -rr2, rr2 * 2, rr2 * 2, im[0], 1, kb(0)); }
+    return full();
+  }
+  if (k === 'cgolden') {
+    fillBg(); const im = pics(5), g = 12 * P; let x = -W / 2, y = -H / 2, w = W, h = H; const tiles = [];
+    for (let i = 0; i < 5; i++) { if (i === 4) { tiles.push([x, y, w, h]); break; } const s = Math.min(w, h), d = i % 4;
+      if (d === 0) { tiles.push([x, y, w, s]); y += s; h -= s; } else if (d === 1) { tiles.push([x + w - s, y, s, h]); w -= s; } else if (d === 2) { tiles.push([x, y + h - s, w, s]); h -= s; } else { tiles.push([x, y, s, h]); x += s; w -= s; } }
+    tiles.forEach(([tx, ty, tw, th], i) => { const q = ease((tt - i * .15) / .6); if (q <= 0) return; X.save(); X.globalAlpha *= q; X.translate(tx + tw / 2, ty + th / 2); X.scale(.85 + .15 * q, .85 + .15 * q);
+      slot(() => { X.beginPath(); X.rect(-tw / 2 + g / 2, -th / 2 + g / 2, tw - g, th - g); }, -tw / 2, -th / 2, tw, th, im[i], i + 1, kb(i)); X.restore(); });
+    // the golden spiral draws itself over the tiles
+    const sq = clamp((tt - .9) / 1.6); if (sq > 0) { X.save(); X.strokeStyle = A; X.lineWidth = 6 * P; X.lineCap = 'round'; X.shadowColor = A; X.shadowBlur = 16 * P; X.beginPath();
+      const arcs = tiles.slice(0, 4).map(([tx, ty, tw, th], i) => { const s = Math.min(tw, th), d = i % 4; return d === 0 ? [tx + s, ty + s, s, Math.PI, 1.5 * Math.PI] : d === 1 ? [tx, ty + s, s, 1.5 * Math.PI, 2 * Math.PI] : d === 2 ? [tx, ty, s, 0, .5 * Math.PI] : [tx + s, ty, s, .5 * Math.PI, Math.PI]; });
+      const n = arcs.length * sq; arcs.forEach(([cx, cy, r, a0, a1], i) => { const f = clamp(n - i); if (f <= 0) return; X.arc(cx, cy, r, a0, a0 + (a1 - a0) * f); }); X.stroke(); X.restore(); }
+    return full();
+  }
+  if (k === 'cslice') {
+    fillBg(); const im = pics(4), n = 4, sk = W * .22, g = 10 * P, sw = (W + sk) / n;
+    for (let i = 0; i < n; i++) { const q = ease((tt - i * .13) / .7); if (q <= 0) continue; const x1 = -W / 2 + i * sw, x2 = x1 + sw, dy = (i % 2 ? 1 : -1) * H * (1 - q);
+      const pts = [[x1 + g / 2, -H / 2], [x2 - g / 2, -H / 2], [x2 - sk - g / 2, H / 2], [x1 - sk + g / 2, H / 2]];
+      X.save(); X.translate(0, dy); slot(poly(pts), x1 - sk, -H / 2, sw + sk, H, im[i], i + 1, kb(i)); X.restore(); }
+    X.save(); X.strokeStyle = A; X.lineWidth = g; for (let i = 1; i < n; i++) { const x = -W / 2 + i * sw, q = clamp((tt - .6) / .4); X.globalAlpha = q; X.beginPath(); X.moveTo(x, -H / 2); X.lineTo(x - sk, H / 2); X.stroke(); } X.restore();
+    return full();
+  }
+  if (k === 'cwave') {
+    fillBg(); const im = pics(4), n = 4, amp = 34 * P, bh = H / n, edge = (j, x) => -H / 2 + j * bh + (j > 0 && j < n ? Math.sin(x / W * TAU * 1.2 + tt * 1.6 + j * 1.3) * amp : 0);
+    for (let i = 0; i < n; i++) { const q = ease((tt - i * .14) / .7); if (q <= 0) continue; const dx = (i % 2 ? -1 : 1) * W * (1 - q);
+      const path = () => { X.beginPath(); for (let x = -W / 2; x <= W / 2 + 1; x += W / 24) X.lineTo(x + dx, edge(i, x)); for (let x = W / 2; x >= -W / 2 - 1; x -= W / 24) X.lineTo(x + dx, edge(i + 1, x)); X.closePath(); };
+      slot(path, -W / 2 + dx, -H / 2 + i * bh - amp, W, bh + amp * 2, im[i], i + 1, kb(i)); }
+    X.save(); X.strokeStyle = A; X.lineWidth = 8 * P; X.globalAlpha *= clamp((tt - .7) / .4); for (let j = 1; j < n; j++) { X.beginPath(); for (let x = -W / 2; x <= W / 2 + 1; x += W / 24) X.lineTo(x, edge(j, x)); X.stroke(); } X.restore();
+    return full();
+  }
+  if (k === 'cscatter') {
+    fillBg(); const im = pics(5), pw = W * .5, ph = pw * 1.18, b = 22 * P,
+      spots = [[-.2, -.24, -.12], [.22, -.2, .1], [-.18, .08, .07], [.2, .12, -.08], [0, .33, .04]];
+    if (L.text) { const q = ease((tt - 1.3) / .5); X.save(); X.globalAlpha *= q; X.fillStyle = '#1d1b19'; wgFont('italic 400', String(L.text), 110 * P, SERIF, W * .8); X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText(String(L.text), 0, -H * .43); X.restore(); }
+    spots.forEach(([sx, sy, r], i) => { const q = ease((tt - i * .22) / .55); if (q <= 0) return; const x = sx * W, y = sy * H, z = 1 + (1 - q) * .5;
+      X.save(); X.translate(x, y - (1 - q) * 60 * P); X.rotate(r + Math.sin(tt * .7 + i) * .012); X.scale(z, z); X.globalAlpha *= clamp(q * 2);
+      X.shadowColor = 'rgba(0,0,0,.35)'; X.shadowBlur = 30 * P * q; X.shadowOffsetY = 14 * P * q; X.fillStyle = A; X.fillRect(-pw / 2, -ph / 2, pw, ph); X.shadowColor = 'transparent';
+      const iw = pw - b * 2, ih = iw; slot(() => { X.beginPath(); X.rect(-iw / 2, -ph / 2 + b, iw, ih); }, -iw / 2, -ph / 2 + b, iw, ih, im[i], i + 1, kb(i));
+      X.fillStyle = 'rgba(0,0,0,.08)'; X.fillRect(-pw * .12, -ph / 2 - 14 * P, pw * .24, 34 * P); X.restore(); });
+    return full();
+  }
+  if (k === 'ctorn') {
+    fillBg(); const im = pics(3), sh2 = H * .27, rnd = s => { const x = Math.sin(s * 127.1) * 43758.5453; return x - Math.floor(x); };
+    const torn = (x, y, w, h, seed) => () => { X.beginPath(); const st = 26 * P; X.moveTo(x, y + rnd(seed) * 10 * P); for (let xx = x; xx <= x + w; xx += st) X.lineTo(xx, y + rnd(seed + xx) * 16 * P);
+      for (let xx = x + w; xx >= x; xx -= st) X.lineTo(xx, y + h - rnd(seed * 3 + xx) * 16 * P); X.closePath(); };
+    [[-.27, -.03], [0, .04], [.27, -.04]].forEach(([yy, r], i) => { const q = ease((tt - i * .2) / .7); if (q <= 0) return; const dx = (i % 2 ? 1 : -1) * W * 1.2 * (1 - q), w = W * 1.04, y = yy * H - sh2 / 2;
+      X.save(); X.translate(dx, 0); X.rotate(r); X.shadowColor = 'rgba(0,0,0,.45)'; X.shadowBlur = 24 * P; X.shadowOffsetY = 10 * P; X.fillStyle = A; torn(-w / 2, y - 18 * P, w, sh2 + 36 * P, i + 1)(); X.fill(); X.shadowColor = 'transparent';
+      slot(torn(-w / 2 + 6 * P, y, w - 12 * P, sh2, i + 7), -w / 2, y, w, sh2, im[i], i + 1, kb(i));
+      X.fillStyle = 'rgba(255,240,200,.55)'; X.save(); X.translate((i % 2 ? -1 : 1) * W * .3, y - 10 * P); X.rotate(.2 * (i % 2 ? 1 : -1)); X.fillRect(-60 * P, -18 * P, 120 * P, 36 * P); X.restore(); X.restore(); });
+    return full();
+  }
+  if (k === 'cdiamond') {
+    fillBg(); const im = pics(5), s = W * .3;
+    const C2 = [[0, 0], [0, -s * 1.45], [s * 1.45, 0], [0, s * 1.45], [-s * 1.45, 0]];
+    C2.forEach(([cx, cy], i) => { const q = spr((tt - i * .12) / .6); if (q <= 0) return; const fx = cx * (1 - q) * 1.5, fy = cy * (1 - q) * 1.5, rad = s * (i ? .82 : 1) * q, pts = [[0, -rad], [rad, 0], [0, rad], [-rad, 0]].map(([a, b]) => [cx + fx + a, cy + fy + b]);
+      X.save(); X.translate(cx + fx, cy + fy); X.rotate(Math.sin(tt * .8 + i) * .02 * q); X.translate(-(cx + fx), -(cy + fy));
+      slot(poly(pts), cx + fx - rad, cy + fy - rad, rad * 2, rad * 2, im[i], i + 1, kb(i)); X.strokeStyle = A; X.lineWidth = 8 * P; X.lineJoin = 'round'; poly(pts)(); X.stroke(); X.restore(); });
+    return full();
+  }
+  if (k === 'cwedge') {
+    fillBg(); const im = pics(6), R = W * .46, n = 6, rot = tt * .12, gap = .03;
+    X.save(); X.globalAlpha *= .35; X.strokeStyle = A; X.lineWidth = 3 * P; for (let i = 1; i < 4; i++) { X.beginPath(); X.arc(0, 0, R + i * 36 * P, 0, TAU); X.stroke(); } X.restore();
+    for (let i = 0; i < n; i++) { const q = ease((tt - i * .12) / .6); if (q <= 0) continue; const a0 = rot + i * TAU / n + gap - Math.PI / 2, a1 = a0 + TAU / n - gap * 2, rr2 = R * q, mid = (a0 + a1) / 2, off = 10 * P * (1 + Math.sin(tt * 1.4 + i));
+      const ox = Math.cos(mid) * off, oy = Math.sin(mid) * off, path = () => { X.beginPath(); X.moveTo(ox, oy); X.arc(ox, oy, rr2, a0, a1); X.closePath(); };
+      slot(path, ox + Math.cos(mid) * rr2 * .5 - rr2 * .55, oy + Math.sin(mid) * rr2 * .5 - rr2 * .55, rr2 * 1.1, rr2 * 1.1, im[i], i + 1, kb(i)); }
+    X.fillStyle = A; X.beginPath(); X.arc(0, 0, 16 * P, 0, TAU); X.fill();
+    return full();
+  }
+  if (k === 'cblinds') {
+    fillBg(); const im = pics(5), n = 5, sw = W / n, g = 6 * P;
+    for (let i = 0; i < n; i++) { const q = ease((tt - i * .1) / .6); if (q <= 0) continue; const x = -W / 2 + i * sw, hh = H * q, y = i % 2 ? H / 2 - hh : -H / 2;
+      slot(() => { X.beginPath(); X.rect(x + g / 2, y, sw - g, hh); }, x, -H / 2, sw, H, im[i], i + 1, kb(i)); }
+    X.save(); X.fillStyle = A; for (let i = 1; i < n; i++) X.fillRect(-W / 2 + i * sw - g / 2, -H / 2, g, H); X.restore();
+    return full();
+  }
+
+  /* ---------- Auto style: big words behind you, boxes that circle you, a news bar ---------- */
+  if (k === 'asbold') {
+    const words = (Array.isArray(L.items) ? L.items : [L.items]).map(s => String(s || '').trim()).filter(Boolean); if (!words.length) return { hw: W * .45, hh: 200 * P };
+    const gap = Math.max(.3, +L.gap || 1.2), i = Math.floor(Math.max(0, tt) / gap) % words.length, lt2 = Math.max(0, tt) % gap, w = words[i].toUpperCase();
+    const q = spr(lt2 / .35), out = clamp((lt2 - gap + .15) / .15), fam = `"${L.font || 'Anton'}", Impact, sans-serif`;
+    const fs = wgFont('900', w, 520 * P, fam, W * .96); X.save(); X.globalAlpha *= 1 - out; X.scale(1.25 - .25 * q, 1.25 - .25 * q); X.textAlign = 'center'; X.textBaseline = 'middle';
+    X.fillStyle = A; X.shadowColor = 'rgba(0,0,0,.35)'; X.shadowBlur = 30 * P; X.fillText(w, 0, 0); X.restore();
+    return { hw: W * .48, hh: fs * .6 };
+  }
+  if (k === 'asorbit') {
+    const items = (Array.isArray(L.items) ? L.items : [L.items]).map(s => String(s || '').trim()).filter(Boolean).slice(0, 8), n = items.length || 1;
+    const rx = W * .42 * (+L.rw || 1), ry = W * .42 * (L.rh == null ? .3 : +L.rh), tilt = (+L.tilt || 0) * Math.PI / 180, sp = L.spd == null ? 1 : +L.spd, pass = L._pass;
+    const list = items.map((s, i) => { const a = tt * .6 * sp + i * TAU / n, x = Math.cos(a) * rx, y = Math.sin(a) * ry; return { s, i, a, x: x * Math.cos(tilt) - y * Math.sin(tilt), y: x * Math.sin(tilt) + y * Math.cos(tilt), z: Math.sin(a) }; }).sort((p, q2) => p.z - q2.z);
+    list.forEach(b => { if (pass === 'back' && b.z >= 0) return; if (pass === 'front' && b.z < 0) return; const q = spr((tt - b.i * .1) / .5); if (q <= 0) return;
+      const sc = (.78 + .22 * (b.z + 1) / 2) * q; X.save(); X.translate(b.x, b.y); X.scale(sc, sc); const f = wgFont('800', b.s, 44 * P, SANS, W * .4), tw = X.measureText(b.s).width + f * 1.4, th = f * 1.9;
+      X.shadowColor = 'rgba(0,0,0,.3)'; X.shadowBlur = 18 * P; X.fillStyle = A; rr(-tw / 2, -th / 2, tw, th, th * .3); X.fill(); X.shadowColor = 'transparent';
+      X.fillStyle = L.color || '#111'; X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText(b.s, 0, 2 * P); X.restore(); });
+    return { hw: rx + 120 * P, hh: ry + 80 * P };
+  }
+  if (k === 'asnews') {
+    const w = W, bh = 150 * P, q = ease(tt / .5), sl = (1 - q) * -W, tagS = String(L.tag || 'BREAKING NEWS').toUpperCase();
+    X.save(); X.translate(sl, 0);
+    // the label tag
+    const tf = wgFont('900', tagS, 40 * P, SANS, W * .6), tw = X.measureText(tagS).width + 50 * P; X.fillStyle = A; X.fillRect(-w / 2, -bh / 2 - 66 * P, tw, 66 * P); X.fillStyle = '#fff'; X.textAlign = 'left'; X.textBaseline = 'middle'; X.fillText(tagS, -w / 2 + 25 * P, -bh / 2 - 31 * P);
+    if (L.live !== 'n') { const lx = -w / 2 + tw + 16 * P, blink = .55 + .45 * Math.sin(tt * 6); X.fillStyle = '#111'; X.fillRect(lx, -bh / 2 - 56 * P, 120 * P, 48 * P); X.fillStyle = `rgba(255,59,48,${blink})`; X.beginPath(); X.arc(lx + 24 * P, -bh / 2 - 32 * P, 9 * P, 0, TAU); X.fill(); X.fillStyle = '#fff'; wgFont('900', 'LIVE', 30 * P, SANS); X.fillText('LIVE', lx + 42 * P, -bh / 2 - 31 * P); }
+    // the headline bar
+    X.fillStyle = '#ffffff'; X.fillRect(-w / 2, -bh / 2, w, bh); X.fillStyle = '#111'; const hs = String(L.text || ''); wgFont('900', hs, 62 * P, SANS, w * .9); X.fillText(hs, -w / 2 + 30 * P, L.sub ? -bh * .14 : 0);
+    if (L.sub) { X.fillStyle = '#555'; wgFont('600', String(L.sub), 34 * P, SANS, w * .9); X.fillText(String(L.sub), -w / 2 + 30 * P, bh * .27); }
+    // the running line
+    const run = (Array.isArray(L.items) ? L.items : [L.items]).map(s => String(s || '').trim()).filter(Boolean).join('   •   ');
+    if (run) { const rh = 56 * P; X.fillStyle = '#111'; X.fillRect(-w / 2, bh / 2, w, rh); X.save(); X.beginPath(); X.rect(-w / 2, bh / 2, w, rh); X.clip(); X.fillStyle = '#fff'; wgFont('700', run, 32 * P, SANS); const rw = X.measureText(run + '   •   ').width, off = (tt * 140 * P) % rw;
+      for (let x = -w / 2 - off; x < w / 2; x += rw) X.fillText(run + '   •   ', x, bh / 2 + rh / 2 + 2 * P); X.restore(); }
+    X.restore(); return { hw: W / 2, hh: bh / 2 + 70 * P };
+  }
+
+  /* ---------- Highlights (from Story maker): spotlight, ring, arrow and box. Drag one to the spot you want to show ---------- */
+  if (k === 'hlspot') {
+    const q = ease(tt / .6), r = 230 * P * (L.rad == null ? 1 : +L.rad) * (1 + .03 * Math.sin(tt * 2)), dark = (L.dark == null ? .72 : +L.dark) * q;
+    X.save(); const gr = X.createRadialGradient(0, 0, r * .85, 0, 0, r * 1.25); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${dark})`);
+    X.fillStyle = gr; X.beginPath(); X.rect(-W * 3, -H * 3, W * 6, H * 6); X.fill(); X.restore(); return { hw: r, hh: r };
+  }
+  if (k === 'hlring') {
+    const r = 200 * P, q = clamp(tt / .6), pul = 1 + .05 * Math.sin(tt * 4);
+    X.save(); X.strokeStyle = A; X.lineWidth = 12 * P; X.lineCap = 'round'; X.shadowColor = A; X.shadowBlur = 20 * P; X.beginPath(); X.arc(0, 0, r * pul, -Math.PI / 2, -Math.PI / 2 + TAU * E.out(q)); X.stroke();
+    if (q >= 1) { const w2 = (tt % 1.4) / 1.4; X.globalAlpha *= 1 - w2; X.lineWidth = 6 * P; X.beginPath(); X.arc(0, 0, r * (1 + w2 * .4), 0, TAU); X.stroke(); } X.restore(); return { hw: r * 1.2, hh: r * 1.2 };
+  }
+  if (k === 'hlbox') {
+    const w = 460 * P, h = 320 * P, q = ease(tt / .5), c = 70 * P;
+    X.save(); X.strokeStyle = A; X.lineWidth = 12 * P; X.lineCap = 'round'; X.shadowColor = A; X.shadowBlur = 18 * P; const s = 1.3 - .3 * q; X.scale(s, s); X.globalAlpha *= q;
+    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy]) => { X.beginPath(); X.moveTo(sx * w / 2, sy * (h / 2 - c)); X.lineTo(sx * w / 2, sy * h / 2); X.lineTo(sx * (w / 2 - c), sy * h / 2); X.stroke(); });
+    X.globalAlpha *= .35; X.lineWidth = 4 * P; X.setLineDash([14 * P, 12 * P]); X.lineDashOffset = -tt * 30 * P; X.strokeRect(-w / 2, -h / 2, w, h); X.restore(); return { hw: w / 2 + 20 * P, hh: h / 2 + 20 * P };
+  }
+  if (k === 'hlarrow') {
+    const q = clamp(tt / .7), bob = Math.sin(tt * 3) * 10 * P;
+    X.save(); X.translate(0, bob); X.strokeStyle = A; X.fillStyle = A; X.lineWidth = 16 * P; X.lineCap = 'round'; X.shadowColor = 'rgba(0,0,0,.4)'; X.shadowBlur = 12 * P;
+    const p0 = [-260 * P, -260 * P], p1 = [-40 * P, -230 * P], p2 = [0, -30 * P]; X.beginPath(); const N = 24, e = E.out(q); X.moveTo(...p0);
+    for (let i = 1; i <= N * e; i++) { const t2 = i / N, a = (1 - t2) * (1 - t2), b = 2 * (1 - t2) * t2, c2 = t2 * t2; X.lineTo(a * p0[0] + b * p1[0] + c2 * p2[0], a * p0[1] + b * p1[1] + c2 * p2[1]); } X.stroke();
+    if (q >= 1) { X.beginPath(); X.moveTo(0, 0); X.lineTo(-40 * P, -70 * P); X.lineTo(36 * P, -58 * P); X.closePath(); X.fill(); }
+    if (L.text) { X.globalAlpha *= clamp((tt - .5) / .3); X.shadowBlur = 8 * P; const s = String(L.text); wgFont('900', s, 54 * P, SANS, 520 * P); X.textAlign = 'center'; X.textBaseline = 'bottom'; X.fillText(s, -250 * P, -280 * P); }
+    X.restore(); return { hw: 320 * P, hh: 340 * P };
+  }
+
+  /* ---------- 3D wall text: big 3D letters drop one by one, then a glowing line pops in ---------- */
+  if (k === 'wall3d') {
+    const word = String(L.text || 'UMACUT').toUpperCase(), letters = [...word], n = letters.length, col = /^#[0-9a-f]{6}$/i.test(A) ? A : '#e11d2e';
+    const shade = (hex, f) => { const v = parseInt(hex.slice(1), 16), r = v >> 16, g2 = v >> 8 & 255, b = v & 255, m = c => Math.round(clamp(c * f, 0, 255)); return `rgb(${m(r)},${m(g2)},${m(b)})`; };
+    const bk = k2 => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(k2 - 1, 3) + c1 * Math.pow(k2 - 1, 2); };
+    const size = 170 * P, rot = (+L.turn || 0) * Math.PI / 180, sk = Math.tan((+L.slant || 0) * Math.PI / 180), per = (L.shrink == null ? 22 : +L.shrink) / 100, depth = (L.depth == null ? 12 : +L.depth) * P;
+    X.font = `900 ${size}px "${L.font || 'Anton'}", Impact, sans-serif`; X.textBaseline = 'alphabetic'; X.textAlign = 'left';
+    const sc = i => 1 - per * (n > 1 ? i / (n - 1) : 0), ws = letters.map((c, i) => X.measureText(c).width * sc(i)), gap = size * .06, total = ws.reduce((a, b) => a + b, 0) + gap * (n - 1);
+    X.save(); X.rotate(rot); X.transform(1, 0, sk, 1, 0, 0); let x = -total / 2; const land = [];
+    letters.forEach((c, i) => { const s = sc(i), t0 = .2 + i * .18, kk = clamp((tt - t0) / .45); land.push(t0 + .45); if (kk <= 0) { x += ws[i] + gap; return; }
+      const e = bk(kk), dy = (1 - e) * -H * .55, r = (1 - kk) * (i % 2 ? .5 : -.5), cx = x + ws[i] / 2;
+      X.save(); X.translate(cx, dy + size * .35); X.rotate(r); X.scale(s, s); X.translate(-ws[i] / 2 / s, 0);
+      X.save(); X.globalAlpha *= .35 * kk; X.fillStyle = '#000'; X.filter = `blur(${8 * P}px)`; X.fillText(c, depth * 1.4 / s + 6 * P, depth * 1.1 / s + 8 * P); X.restore();
+      const steps = Math.max(0, Math.round(depth / (2 * P))); for (let d = steps; d > 0; d--) { X.fillStyle = shade(col, .35 + .25 * (1 - d / steps)); X.fillText(c, d * 1.4 * P / s * 1.2, d * 1.1 * P / s * 1.2); }
+      const gr = X.createLinearGradient(0, -size, 0, 0); gr.addColorStop(0, shade(col, 1.15)); gr.addColorStop(1, shade(col, .85)); X.fillStyle = gr; X.fillText(c, 0, 0);
+      X.lineWidth = Math.max(1, size * .012); X.strokeStyle = 'rgba(255,255,255,.35)'; X.strokeText(c, 0, 0);
+      if (tt > t0 + .3 && tt < t0 + .9) { const p = (tt - t0 - .3) / .6; X.globalAlpha *= .5 * (1 - p); X.fillStyle = '#ddd'; X.beginPath(); X.ellipse(ws[i] / 2 / s, 0, ws[i] * (.4 + p * .8) / s, size * .06 * (1 + p), 0, 0, TAU); X.fill(); }
+      X.restore(); x += ws[i] + gap; });
+    X.restore();
+    const sub = String(L.sub || '').toUpperCase(), ts = Math.max(...land, 0) + .15;
+    if (sub && tt > ts) { const kk = clamp((tt - ts) / .35); X.save(); wgFont('900', sub, 64 * P, '"Inter", Impact, sans-serif', W * .9); X.textAlign = 'center'; X.textBaseline = 'middle'; const sy = size * 1.1;
+      if (kk < 1) [['#ff0040', -1], ['#00e5ff', 1]].forEach(([c2, dir]) => { X.globalAlpha = .7; X.fillStyle = c2; X.fillText(sub, dir * (1 - kk) * 30 * P, sy); });
+      X.globalAlpha = kk; X.shadowColor = '#d9ff00'; X.shadowBlur = 28 * P; X.fillStyle = '#e6ff3a'; X.fillText(sub, 0, sy); X.shadowBlur = 8 * P; X.fillText(sub, 0, sy); X.restore(); }
+    return { hw: Math.min(W / 2, total / 2 + 60 * P), hh: size * 1.4 };
+  }
+  return null;
+};
+
 /* ---------- Text look for every widget: font, bold, italic, colour and a text effect (some animated) ---------- */
 const WG_FONTS = [['', 'Original'], ['Inter', 'Inter'], ['Inter Tight', 'Inter Tight'], ['Bricolage Grotesque', 'Bricolage'], ['Anton', 'Anton'], ['Playfair Display', 'Playfair'], ['Instrument Serif', 'Serif'], ['JetBrains Mono', 'Mono']];
 const WG_TFX = [['', 'None'], ['glow', 'Glow'], ['outline', 'Outline'], ['shadow', 'Shadow'], ['wave', 'Wave'], ['bounce', 'Letters pop in'], ['type', 'Typewriter'], ['shake', 'Shake'], ['rainbow', 'Rainbow'], ['flicker', 'Neon flicker']];

@@ -24,7 +24,8 @@ function drawPiece(it,W,H,t,still){const U=ENG.get();if(!U||!it.ly)return null;
   const q=posOf(it,t),o=still?null:moveOf(it,t,W,H);let lt=Math.max(0,t-it.start)+(it.off||0);
   if(still)lt=Math.max(lt,(it.off||0)+.9);   // selected and paused: show it fully, so it can be grabbed
   let box=null;
-  try{box=U.draw({L:it._pm&&Object.keys(it._pm).length?Object.assign({},it.ly,it._pm):it.ly,lt,k:it.k||1,W,H,rect:pieceRect(it,W,H),cx:q.x*W+(o?o.dx:0),cy:q.y*H+(o?o.dy:0),rot:(it.rot||0)*Math.PI/180+(o?o.r:0),sc:(it.scale||1)*(o?o.s*o.sx:1)})}catch(e){return null}
+  let L0=it._pm&&Object.keys(it._pm).length?Object.assign({},it.ly,it._pm):it.ly;if(it._pass)L0=Object.assign({},L0,{_pass:it._pass});
+  try{box=U.draw({L:L0,lt,k:it.k||1,W,H,rect:pieceRect(it,W,H),cx:q.x*W+(o?o.dx:0),cy:q.y*H+(o?o.dy:0),rot:(it.rot||0)*Math.PI/180+(o?o.r:0),sc:(it.scale||1)*(o?o.s*o.sx:1)})}catch(e){return null}
   g.save();g.globalAlpha=clamp((it.op==null?1:it.op)*fadeAmt(it,t)*(o?o.a:1),0,1);g.drawImage(U.canvas,0,0);g.restore();
   return box}
 function pieceTh(it){if(it._th)return it._th;const U=ENG.get();if(!U)return '';try{it._th=U.thumb(it.ly,it.k||1,72)}catch(e){it._th=''}return it._th}
