@@ -297,7 +297,10 @@ render(root){
 const KOKORO_VOICES=[['af_heart','Heart (US, female)'],['af_bella','Bella (US, female)'],['am_michael','Michael (US, male)'],['am_fenrir','Fenrir (US, male)'],['bf_emma','Emma (UK, female)'],['bm_george','George (UK, male)']];
 let kokP=null;
 const kokoro=()=>kokP||(kokP=(async()=>{const m=await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js');
-  const gpu=!!navigator.gpu;return m.KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX',{dtype:gpu?'fp32':'q8',device:gpu?'webgpu':'wasm'})})().catch(e=>{kokP=null;console.warn('Kokoro load failed',e);const x=plain('The voice could not load. Check your internet and try again.');if(DEBUG)x.message+=' '+(e&&e.message);throw x}));
+  let gpu=false;try{gpu=!!(navigator.gpu&&await navigator.gpu.requestAdapter())}catch(_){}
+  const ID='onnx-community/Kokoro-82M-v1.0-ONNX';
+  if(gpu){try{return await m.KokoroTTS.from_pretrained(ID,{dtype:'fp32',device:'webgpu'})}catch(e){console.warn('Kokoro on WebGPU failed, using WebAssembly',e)}}
+  return m.KokoroTTS.from_pretrained(ID,{dtype:'q8',device:'wasm'})})().catch(e=>{kokP=null;console.warn('Kokoro load failed',e);const x=plain('The voice could not load. Check your internet and try again.');if(DEBUG)x.message+=' '+(e&&e.message);throw x}));
 const splitText=t=>{const s=t.replace(/\s+/g,' ').trim().match(/[^.!?]+[.!?]*\s*/g)||[t],out=[];let cur='';for(const x of s){if((cur+x).length>260&&cur){out.push(cur.trim());cur=''}cur+=x}if(cur.trim())out.push(cur.trim());return out};
 const voiceover={icon:'🗣️',name:'AI voiceover',blurb:'Type a script and get a natural voice reading it',
 render(root){
