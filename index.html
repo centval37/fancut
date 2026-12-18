@@ -354,7 +354,7 @@ input[type=range]{width:100%;accent-color:var(--tally)}
 <script src="/listbox.js"></script>
 <script src="/motion-pieces.js"></script>
 <script src="/wgsheet.js"></script>
-<script src="/brandkit.js"></script>
+<script src="/brandkit.js"></script><script src="/readalong.js"></script>
 <script src="/edfast.js"></script>
 <link rel="stylesheet" href="/ui.css">
 </head>
@@ -830,7 +830,7 @@ let lastSaved='';
 async function plist(){return (await DB.get('meta','plist'))||[]}
 async function plistUpd(id,patch){const L=await plist();let e=L.find(x=>x.id===id);if(!e){e={id,created:Date.now()};L.unshift(e)}Object.assign(e,patch);L.sort((a,b)=>(b.upd||0)-(a.upd||0));await DB.put('meta','plist',L)}
 function saveProject(){if(E.exporting||restoring)return;const items=E.items.map(i=>{const o={};for(const k in i){if(k==='el'||k[0]==='_')continue;o[k]=i[k]}return o});
-  const data={shape:E.shape,bg:E.bg,muteMain:E.muteMain,uid,items};const sig=JSON.stringify(data);if(sig===lastSaved&&E._thumbed)return;lastSaved=sig;DB.put('meta','project',data);
+  const data={shape:E.shape,bg:E.bg,muteMain:E.muteMain,read:E.read||null,uid,items};const sig=JSON.stringify(data);if(sig===lastSaved&&E._thumbed)return;lastSaved=sig;DB.put('meta','project',data);
   if(!items.length)return;if(!E.pid){E.pid='p'+Date.now();DB.put('meta','active',E.pid)}DB.put('meta','proj:'+E.pid,data);
   const patch={upd:Date.now(),dur:total(),n:items.length};if(Date.now()-thumbT>4000||!E._thumbed){thumbT=Date.now();E._thumbed=1;patch.thumb=projThumb()}plistUpd(E.pid,patch)}
 function storeFile(blob){const fk='f'+Date.now()+'_'+(uid++);DB.put('files',fk,blob);if(blob&&blob.npath)natPathSet(fk,blob.npath);return fk}
@@ -853,7 +853,7 @@ async function restoreProject(pid){
       const m=cache[it.fk];if(!m)continue;it.el=m.el}
     if(it.pm&&typeof pmRestore==='function')await pmRestore(it,cache);
     kept.push(it)}
-  E.items=kept;E.bg=p.bg||'#000000';E.muteMain=!!p.muteMain;uid=Math.max(p.uid||1,...kept.map(i=>i.id+1));setShape(p.shape||'9:16',true);restoring=false;afterChange();toast('Project opened')}
+  E.items=kept;E.bg=p.bg||'#000000';E.read=p.read||null;if(E.read&&window.URead)URead.restore();E.muteMain=!!p.muteMain;uid=Math.max(p.uid||1,...kept.map(i=>i.id+1));setShape(p.shape||'9:16',true);restoring=false;afterChange();toast('Project opened')}
 let newArmed=0;
 $('newBtn').onclick=async()=>{
   if(!E.items.length)return;
@@ -1025,6 +1025,7 @@ function draw(){
     if(wait){g.drawImage(lst,0,0,W,H);glSt.hold=1}else{drawMain(m,t,W,H);glSt.hold=0}const trd=m.trd||.8,tl0=t-m.start;
     if(glT&&tl0>=0&&tl0<trd){const r=UGL.transition(m.tr.slice(2),glSt.from,cv,tl0/trd);if(r)g.drawImage(r,0,0,W,H)}
     else if(!glSt.hold){const l=glSt.last;if(l.width!==W||l.height!==H){l.width=W;l.height=H}l.getContext('2d').drawImage(cv,0,0);glSt.drawn=1}}
+  if(E.read&&window.URead)try{URead.draw(g,W,H,t)}catch(e){}
   for(const it of E.items){if(it.track!=='overlay'||!activeAt(it,t))continue;const still=!E.playing&&!E.exporting&&it.id===E.sel,b=it.kind==='piece'?drawPiece(it,W,H,t,still):drawOv(it,W,H,t,still);it._box=b;
     if(b&&!E.exporting&&E.sel===it.id){const [x,y,w,h]=b;selBox(x,y,w,h);ovHandle(x+w,y+h)}}
   for(const it of E.items){if(it.track!=='text'||!activeAt(it,t))continue;drawText(it,W,H,t)}
@@ -1574,7 +1575,7 @@ const tb=(id,label,icon,acc,dis)=>`<button class="tool${acc?' acc':''}" data-act
 const curMain=()=>mains().find(i=>activeAt(i,E.t))||mains()[mains().length-1];
 function renderTools(){
   const it=byId(E.sel);let h='';
-  if(!it){h=[['editc','Edit','split'],['addAu','Audio','au'],['addText','Text','text'],['wgt','Elements','wg'],['brand','Brand kit','brand'],['ratio','Aspect ratio','ratio'],['motion','Motion video','motion'],['capt','Auto captions','cc'],['cam','Camera move','cam'],['tpls','Templates','tpl'],['stk','Stickers','stk'],['pfx','Effects','fx'],['addOv','Overlay','ov'],['pflt','Filters','flt'],['padj','Adjust','adj'],['bg','Background','bg'],['voice','Voiceover','mic'],['addClip','Add clip','clip']].map(x=>tb(...x)).join('')}
+  if(!it){h=[['editc','Edit','split'],['addAu','Audio','au'],['addText','Text','text'],['wgt','Elements','wg'],['brand','Brand kit','brand'],['ratio','Aspect ratio','ratio'],['motion','Motion video','motion'],['capt','Auto captions','cc'],['read','Read-along','cc'],['cam','Camera move','cam'],['tpls','Templates','tpl'],['stk','Stickers','stk'],['pfx','Effects','fx'],['addOv','Overlay','ov'],['pflt','Filters','flt'],['padj','Adjust','adj'],['bg','Background','bg'],['voice','Voiceover','mic'],['addClip','Add clip','clip']].map(x=>tb(...x)).join('')}
   else{const can=activeAt(it,E.t)&&E.t-it.start>0.1&&it.start+it.dur-E.t>0.1,v=it.kind==='video',ms=mains();
     h=`<button class="tb-back" data-act="desel" aria-label="Back">${svg(IC.back,20)}</button>`;
     if(it.track==='main')h+=(it.mot?tb('emot','Motion parts','motion',1):'')+(it.tst?tb('etpl','Change design','tpl',1):'')+tb('split','Split','split',0,!can)+(v?tb('pspeed','Speed','speed')+tb('pvol','Volume','vol'):tb('pdur','Duration','dur'))+tb('del','Delete','del')+(ms.indexOf(it)>0?tb('trans','Transition','anim'):'')+tb('panim','Animations','anim')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+tb('pvq','Video quality','vq')+tb('pfx','Effects','fx')+tb('pcam','Camera move','cam')+tb('mkov','Move to overlay','ov')+tb('pcrop','Crop','crop')+tb('pmask','Mask','mask')+tb('pop','Opacity','op')+tb('dup','Duplicate','dup')+tb('rep','Replace','rep')+(v?tb('freeze','Freeze','freeze',0,!can)+tb('acut','Auto cut','split')+tb('scut','Cut silence','quiet'):'')+tb('mvL','Move left','left',0,ms[0]===it)+tb('mvR','Move right','right',0,ms[ms.length-1]===it);
@@ -1619,6 +1620,7 @@ function act(a){
   else if(a==='pathhelp')toast('Hold it on the video for a moment, then drag. It moves with the video until you let go.',4500);
   else if(a==='mpath'&&it)openPathSheet(it);
   else if(a==='vchg'&&it)openVoiceFor(it);
+  else if(a==='read'){if(!mains().length)toast('Add a clip first');else if(window.openRead)openRead()}
   else if(a==='ocrop'&&it&&it.kind!=='piece')openCropper(it);
   else if(a==='oanim'&&it)openPanel([['ovIn','Way in'],['ovLoop','Loop']],'ovIn',it);
   else if(a==='trans'&&it)openPanel([['animIn','Transition']],'animIn',it);
@@ -2137,7 +2139,7 @@ async function autoCut(it){
   finally{autoCut.busy=false;v.removeAttribute('src');try{v.load()}catch(e){}v.remove()}
 }
 const loopSecs=()=>E.items.filter(i=>i.loop&&i.loop!=='none').reduce((a,i)=>a+i.dur,0);
-function natEligible(){return mains().length>0&&!hasPieces()&&!mains().some(hasEnh)&&loopSecs()<=20&&!E.items.some(it=>it.track==='overlay'&&it.kind==='video'&&((it.loop&&it.loop!=='none')||NEW_IN.includes(it.anim||'')))&&!mains().some(it=>it.fx&&(it.fx.drift||it.fx.breathe))&&!mains().some(it=>String(it.tr||'').startsWith('g:')||(LOOKS[it.look]||{}).gl)&&E.items.every(it=>it.track==='text'||!!it.fk)&&!E.items.some(it=>it.track==='overlay'&&it.kind==='video'&&(it.cr||it.rot))}
+function natEligible(){return !E.read&&!E.items.some(it=>it.track==='text'&&(it.cap||it.roll&&it.roll!=='none'||it.emo||it.path||['glowin','blurin'].includes(it.anim)))&&mains().length>0&&!hasPieces()&&!mains().some(hasEnh)&&loopSecs()<=20&&!E.items.some(it=>it.track==='overlay'&&it.kind==='video'&&((it.loop&&it.loop!=='none')||NEW_IN.includes(it.anim||'')))&&!mains().some(it=>it.fx&&(it.fx.drift||it.fx.breathe))&&!mains().some(it=>String(it.tr||'').startsWith('g:')||(LOOKS[it.look]||{}).gl)&&E.items.every(it=>it.track==='text'||!!it.fk)&&!E.items.some(it=>it.track==='overlay'&&it.kind==='video'&&(it.cr||it.rot))}
 function natExt(t,kind){t=t||'';if(/webm|ogg/.test(t))return null;if(kind==='image'){if(/png/.test(t))return 'png';if(/heic|heif/.test(t))return 'heic';if(/webp/.test(t))return 'webp';if(/gif/.test(t))return 'gif';return 'jpg'}
   if(t.includes('quicktime'))return 'mov';if(/mpeg|mp3/.test(t))return 'mp3';if(/wav|wave/.test(t))return 'wav';
   if(/m4a|aac|audio\/mp4/.test(t))return 'm4a';if(t.includes('video/mp4'))return 'mp4';return kind==='audio'?'m4a':'mp4'}
