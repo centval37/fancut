@@ -151,8 +151,8 @@ function drawWidget(L, o, lt) {
 
 /* ---------- Frames: full-screen layouts with spots for your own videos, photos and words ---------- */
 const WG_FRAMES = [
-  ['Explainer frame', () => ({ kind: 'wg', wg: 'fexp', text: 'Built for explainers', sub: 'Step one', fill: '#d9674e', bg: '#f3efe9', x: .5, y: .5, size: 1, at: 0, anim: 'none', loop: 'none', label: 'Explainer frame' })],
-  ['Split screen frame', () => ({ kind: 'wg', wg: 'fsplit', fill: '#d9674e', bg: '#f3efe9', x: .5, y: .5, size: 1, at: 0, anim: 'none', loop: 'none', label: 'Split screen frame' })],
+  ['Explainer frame', () => ({ kind: 'wg', wg: 'fexp', hold: 'Your video here', text: 'Built for explainers', sub: 'Step one', fill: '#d9674e', bg: '#f3efe9', x: .5, y: .5, size: 1, at: 0, anim: 'none', loop: 'none', label: 'Explainer frame' })],
+  ['Split screen frame', () => ({ kind: 'wg', wg: 'fsplit', hold: 'Your video here', fill: '#d9674e', bg: '#f3efe9', x: .5, y: .5, size: 1, at: 0, anim: 'none', loop: 'none', label: 'Split screen frame' })],
   ['Prompt to scene', () => ({ kind: 'wg', wg: 'fprompt', text: 'Explain how a prism splits light', sub: 'Animated explainer', fill: '#d9674e', x: .5, y: .3, size: 1, at: .1, anim: 'none', loop: 'none', label: 'Prompt to scene' })],
   ['Graph that moves', () => ({ kind: 'wg', wg: 'fgraph', text: 'y = sin(x)', sub: 'Maths', fill: '#d9674e', x: .5, y: .3, size: 1, at: .1, anim: 'none', loop: 'none', label: 'Graph that moves' })],
   ['Falling balls', () => ({ kind: 'wg', wg: 'fphys', text: 'Physics', sub: '9.81 m/s²', fill: '#d9674e', x: .5, y: .3, size: 1, at: .1, anim: 'none', loop: 'none', label: 'Falling balls' })],
