@@ -13,6 +13,7 @@ import UniformTypeIdentifiers
 class MainViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(SaveMediaPlugin())
+        bridge?.registerPluginInstance(UmaAIPlugin())
     }
 }
 
@@ -105,6 +106,22 @@ public class SaveMediaPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func transcribe(_ call: CAPPluginCall) {
         guard let id = call.getString("id"), let src = res(id) else { call.reject("no file"); return }
         let lang = call.getString("lang") ?? Locale.current.identifier
+        // iOS 26+: Apple's newer speech engine reads the whole clip on the phone. If it can't, the older way below runs.
+        if #available(iOS 26.0, *), UmaSpeech26.usable() {
+            Task {
+                if let found = try? await UmaSpeech26.words(video: src, lang: lang), !found.isEmpty {
+                    let words: [JSValue] = found.map { ["s": $0.0, "t": $0.1, "d": $0.2] as JSObject }
+                    call.resolve(["words": words, "text": found.map { $0.0 }.joined(separator: " ")])
+                } else {
+                    self.transcribeOld(call, src: src, lang: lang)
+                }
+            }
+            return
+        }
+        transcribeOld(call, src: src, lang: lang)
+    }
+
+    private func transcribeOld(_ call: CAPPluginCall, src: URL, lang: String) {
         SFSpeechRecognizer.requestAuthorization { status in
             guard status == .authorized else { call.reject("denied"); return }
             var rec = SFSpeechRecognizer(locale: Locale(identifier: lang))

@@ -1,0 +1,481 @@
+/* Umacut AI tools (ai.html). Every tool here is free to run:
+   it uses Apple's own tools in the iPhone app, or free open models inside the browser (ai-core.js).
+   Tools: Clean voice, Cut out, Smart writer, Magic eraser, Auto reframe, AI voiceover, Beat sync, 3D wall text. */
+(function(){
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const plain=m=>Object.assign(new Error(m),{plain:true});
+const msgOf=e=>{const m=String(e&&e.message||'');return (e&&e.plain)||(m.length<160&&/^[A-Z][^{}<>]*[.!]$/.test(m))?m:'Something went wrong. Please try again.'};
+function toast(t,ms){const d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:50;background:#eef3f0;color:#0d0f0e;font:600 14px system-ui;padding:10px 16px;border-radius:999px;box-shadow:0 10px 24px rgba(0,0,0,.35);max-width:90vw;text-align:center';document.body.appendChild(d);setTimeout(()=>d.remove(),ms||2600)}
+const COVER=(sw,sh,dw,dh)=>{const s=Math.max(dw/sw,dh/sh),w=sw*s,h=sh*s;return [(dw-w)/2,(dh-h)/2,w,h]};
+
+/* ---------- small UI builders ---------- */
+function ui(root,html){root.innerHTML=html;return id=>root.querySelector('#'+id)}
+function chips(el,val,on){el.querySelectorAll('[data-v]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.v===String(val)));b.onclick=()=>{el.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));on(b.dataset.v)}})}
+function progress(barEl,noteEl){return {set(f,t){if(barEl)barEl.style.width=Math.round(clamp(f,0,1)*100)+'%';if(t!=null&&noteEl){noteEl.className='note';noteEl.textContent=t}},
+  err(e){if(barEl)barEl.style.width='0';if(noteEl){noteEl.className='err';noteEl.textContent=typeof e==='string'?e:msgOf(e)}},
+  ok(t){if(barEl)barEl.style.width='100%';if(noteEl){noteEl.className='ok';noteEl.textContent=t}}}}
+function videoInfo(url){return new Promise((res,rej)=>{const v=document.createElement('video');v.preload='metadata';v.muted=true;v.playsInline=true;
+  const t=setTimeout(()=>rej(plain('That video could not be opened.')),20000);
+  v.onloadedmetadata=()=>{clearTimeout(t);res({dur:v.duration,w:v.videoWidth,h:v.videoHeight,el:v})};v.onerror=()=>{clearTimeout(t);rej(plain('That video could not be opened.'))};v.src=url})}
+const even=n=>Math.max(2,Math.round(n/2)*2);
+async function saved(how,p){if(how==='photos')p.ok('Saved to your Photos.');else if(how==='shared')p.ok('Done.');else if(how==='download')p.ok('Saved to your downloads.')}
+
+/* =====================================================================
+   1. CLEAN VOICE: RNNoise (BSD-3 model, Apache-2.0 wasm build) removes background noise
+   ===================================================================== */
+let rnP=null;
+const rnnoise=()=>rnP||(rnP=import('/vendor/rnnoise.js').then(m=>m.Rnnoise.load()).catch(e=>{rnP=null;throw plain('The voice cleaner could not load. Check your internet and try again.')}));
+// mono 48 kHz Float32Array -> cleaned copy. onProg(f)
+async function denoise(mono,onProg){
+  const rn=await rnnoise(),st=rn.createDenoiseState(),N=rn.frameSize,out=new Float32Array(mono.length),fr=new Float32Array(N);
+  try{
+    for(let i=0;i<mono.length;i+=N){
+      for(let k=0;k<N;k++)fr[k]=(mono[i+k]||0)*32768;
+      st.processFrame(fr);
+      for(let k=0;k<N&&i+k<out.length;k++)out[i+k]=fr[k]/32768;
+      if((i/N)%400===399){onProg&&onProg(i/mono.length);await sleep(0)}
+    }
+  }finally{st.destroy()}
+  return out;
+}
+function monoOf(buf){const n=buf.length,m=new Float32Array(n),ch=buf.numberOfChannels;for(let c=0;c<ch;c++){const d=buf.getChannelData(c);for(let i=0;i<n;i++)m[i]+=d[i]/ch}return m}
+function stereoBuf(mono,rate){const b=new AudioBuffer({length:mono.length,numberOfChannels:2,sampleRate:rate});b.copyToChannel(mono,0);b.copyToChannel(mono,1);return b}
+function peakNormalize(a,target){let p=0;for(let i=0;i<a.length;i++)p=Math.max(p,Math.abs(a[i]));if(p<1e-4)return a;const g=Math.min(4,target/p);for(let i=0;i<a.length;i++)a[i]*=g;return a}
+
+const voice={icon:'🎙️',name:'Clean voice',blurb:'Removes fan, traffic and room noise from your voice',
+render(root){
+  const q=ui(root,`<h1>Clean voice</h1><p class="sub">Removes background noise (fans, traffic, wind, room echo) and keeps your voice. Works with videos and sound files.</p>
+  <div class="card"><label class="pick main">Choose a video or sound<input id="f" type="file" accept="video/*,audio/*"></label><p class="note" id="fi">Up to 10 minutes.</p></div>
+  <div class="card" id="c2" hidden><h2>Listen</h2>
+    <label class="rng">Strength <input id="str" type="range" min="40" max="100" value="100"></label>
+    <div class="row"><button class="chip" id="boost" aria-pressed="true">Make my voice louder</button></div>
+    <div class="row"><button class="btn" id="pa">▶ Before</button><button class="btn" id="pb">▶ After</button></div>
+    <button class="btn main" id="save" disabled>Save</button>
+    <div class="bar"><i id="pr"></i></div><p class="note" id="st"></p></div>`);
+  const P=progress(q('pr'),q('st'));let src=null,orig=null,clean=null,ac=null,playing=null,info=null,url=null;
+  const stop=()=>{try{playing&&playing.stop()}catch(_){}playing=null};
+  const play=buf=>{stop();ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();const s=ac.createBufferSource();s.buffer=buf;s.connect(ac.destination);s.start();playing=s};
+  let cleanMono=null,origMono=null;
+  const mixed=()=>{const s=q('str').value/100,n=origMono.length,m=new Float32Array(n);for(let i=0;i<n;i++)m[i]=cleanMono[i]*s+origMono[i]*(1-s)*.25;if(q('boost').getAttribute('aria-pressed')==='true')peakNormalize(m,.89);return stereoBuf(m,48000)};
+  q('boost').onclick=()=>{const b=q('boost');b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));clean=mixed()};
+  q('str').oninput=()=>{if(cleanMono)clean=mixed()};
+  q('pa').onclick=()=>orig&&play(orig);q('pb').onclick=()=>clean&&play(clean);
+  q('f').onchange=async e=>{
+    const f=e.target.files[0];if(!f)return;src=f;stop();q('c2').hidden=false;q('save').disabled=true;cleanMono=null;
+    q('fi').textContent=f.name;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);info=null;
+    try{
+      P.set(.05,'Reading the sound…');
+      if(/^video/.test(f.type)||/\.(mp4|mov|m4v|webm)$/i.test(f.name)){info=await videoInfo(url);if(info.dur>600)throw plain('Please pick a video under 10 minutes.')}
+      let buf=null;
+      try{buf=await UAI.decode(await f.arrayBuffer(),48000)}
+      catch(_){if(info&&window.UFast){const K=await UFast.kit(even(Math.min(info.w,1280)),even(Math.min(info.h,1280)),true);if(K)buf=await UFast.mix(K,info.dur,[{url,at:0,from:0,len:info.dur,gain:1}])}}
+      if(!buf)throw plain('The sound in this file could not be read.');
+      if(buf.duration>600)throw plain('Please pick something under 10 minutes.');
+      orig=buf;origMono=monoOf(buf);
+      P.set(.15,'Cleaning your voice… (keep this screen open)');
+      cleanMono=await denoise(origMono,f2=>P.set(.15+f2*.8));
+      clean=mixed();q('save').disabled=false;P.ok('Done. Tap ▶ After to hear it.');
+    }catch(err){P.err(err)}
+  };
+  q('save').onclick=async()=>{
+    if(!clean)return;stop();q('save').disabled=true;
+    try{
+      if(!info){const how=await UAI.save(UAI.wav(clean),(src.name.replace(/\.[^.]+$/,'')||'voice')+'-clean.wav');await saved(how,P);return}
+      // video: same picture, clean sound
+      const s=Math.min(1,1920/Math.max(info.w,info.h)),W=even(info.w*s),H=even(info.h*s);
+      const K=window.UFast&&await UFast.kit(W,H,true);
+      if(!K){const how=await UAI.save(UAI.wav(clean),'voice-clean.wav');P.ok('This browser cannot save video here, so the clean sound was saved on its own.');return}
+      const cv=UAI.mk(W,H),g=cv.getContext('2d'),fps=30,N=Math.ceil(info.dur*fps),times=Array.from({length:N},(_,i)=>Math.min(i/fps,info.dur-.001));
+      const feed=await UFast.frames(K,url,times,Math.max(W,H));
+      try{
+        P.set(.02,'Saving your video…');
+        const blob=await UFast.encode({kit:K,canvas:cv,w:W,fps,dur:info.dur,audio:clean,onProgress:f2=>P.set(f2),
+          draw:async t=>{const fr=await feed.next(t);if(fr)g.drawImage(fr,0,0,W,H)}});
+        await saved(await UAI.save(blob,'umacut-clean-voice.mp4'),P);
+      }finally{feed.close()}
+    }catch(err){P.err(err)}finally{q('save').disabled=false}
+  };
+  return ()=>{stop();try{ac&&ac.close()}catch(_){}}
+}};
+
+/* =====================================================================
+   2. CUT OUT: Apple Vision on iPhone (any subject), MediaPipe in the browser (people)
+   ===================================================================== */
+const cutout={icon:'✂️',name:'Cut out',blurb:'Lift a person or object out of a photo',
+render(root){
+  const q=ui(root,`<h1>Cut out</h1><p class="sub" id="who">Lifts the subject out of your photo so you can put it anywhere.</p>
+  <div class="card"><label class="pick main">Choose a photo<input id="f" type="file" accept="image/*"></label></div>
+  <div class="card" id="c2" hidden><div class="stage checker" id="stg"><canvas id="cv"></canvas></div>
+    <p class="note">Background</p><div class="row" id="bg"><button class="chip" data-v="none">See-through</button><button class="chip" data-v="#ffffff">White</button><button class="chip" data-v="#111111">Black</button><button class="chip" data-v="#22c55e">Green</button><button class="chip" data-v="blur">Blurred photo</button></div>
+    <label class="rng">Outline <input id="ol" type="range" min="0" max="30" value="0"></label>
+    <button class="btn main" id="save" disabled>Save picture</button><div class="bar"><i id="pr"></i></div><p class="note" id="st"></p></div>`);
+  const P=progress(q('pr'),q('st'));let base=null,cut=null,bg='none';
+  UAI.native().then(n=>{q('who').textContent=n&&n.cutout?'Lifts any subject (people, pets, products, food) out of your photo, right on this iPhone.':'Lifts people out of your photo, right in your browser. In the Umacut iPhone app it works for any object too.'});
+  const draw=()=>{if(!cut)return;const c=q('cv'),g=c.getContext('2d');c.width=cut.width;c.height=cut.height;g.clearRect(0,0,c.width,c.height);
+    if(bg==='blur'){g.filter=`blur(${Math.round(c.width/60)}px)`;g.drawImage(base,-20,-20,c.width+40,c.height+40);g.filter='none'}else if(bg!=='none'){g.fillStyle=bg;g.fillRect(0,0,c.width,c.height)}
+    const o=+q('ol').value;if(o>0){const t=UAI.mk(c.width,c.height),tg=t.getContext('2d');tg.drawImage(cut,0,0);tg.globalCompositeOperation='source-in';tg.fillStyle='#fff';tg.fillRect(0,0,t.width,t.height);
+      const s=o*c.width/1080;for(let a=0;a<16;a++){const r=a/16*Math.PI*2;g.drawImage(t,Math.cos(r)*s,Math.sin(r)*s)}}
+    g.drawImage(cut,0,0)};
+  chips(q('bg'),'none',v=>{bg=v;q('stg').classList.toggle('checker',v==='none');draw()});q('ol').oninput=draw;
+  q('f').onchange=async e=>{const f=e.target.files[0];if(!f)return;q('c2').hidden=false;q('save').disabled=true;cut=null;q('cv').width=1;
+    try{P.set(.2,'Finding the subject…');base=await UAI.toCanvas(f,2048);const r=await UAI.cutout(base);cut=r.canvas;draw();q('save').disabled=false;P.ok(r.how==='apple'?'Done, cut out by Apple on this iPhone.':'Done.')}catch(err){P.err(err)}};
+  q('save').onclick=async()=>{const c=q('cv');const png=bg==='none';const blob=await new Promise(r=>c.toBlob(r,png?'image/png':'image/jpeg',.92));await saved(await UAI.save(blob,png?'umacut-cutout.png':'umacut-cutout.jpg'),P)};
+}};
+
+/* =====================================================================
+   3. SMART WRITER: Apple's built-in model on iPhone 15 Pro and newer, hook formulas everywhere else
+   ===================================================================== */
+const MODES={
+  hooks:{n:'Hooks',ask:'Write 5 short, scroll-stopping opening lines (hooks) for a short vertical video about the topic below. Each under 12 words. One per line, no numbering, no quotes, no emoji.'},
+  titles:{n:'Titles',ask:'Write 5 catchy titles for a short video about the topic below. Each under 60 characters. One per line, no numbering, no quotes.'},
+  caption:{n:'Caption + hashtags',ask:'Write one short social media caption (2 sentences) for a video about the topic below, then a blank line, then 8 relevant hashtags on one line.'},
+  script:{n:'30-second script',ask:'Write a 30-second spoken script for a short vertical video about the topic below: a strong hook line, three quick points, and a one-line call to action. Plain sentences, no headings, no stage directions.'},
+  punch:{n:'Make it punchier',ask:'Rewrite the text below so it is punchier and easier to say on camera: shorter sentences, no filler words, same meaning. Return only the rewritten text.'}
+};
+const INSTR='You are a writing helper inside Umacut, an app for short-form video creators. Write in clear, natural English for a general audience. Never invent facts, numbers or quotes about real people. Keep it friendly and suitable for all ages.';
+const HOOKS=['Nobody talks about this part of {t}.','Stop scrolling if you care about {t}.','I tried {t} so you don\'t have to.','The biggest mistake people make with {t}.','3 things I wish I knew about {t} sooner.','You\'re doing {t} wrong. Here\'s why.','This changed how I see {t} forever.','Watch this before you start {t}.','Here\'s {t} explained in 30 seconds.','The truth about {t} that nobody tells you.','If {t} confuses you, watch this.','Try this {t} trick today.'];
+const TITLES=['{T} in 30 Seconds','The Truth About {T}','{T}: What Nobody Tells You','I Tried {T} So You Don\'t Have To','{T} Explained Simply','5 {T} Mistakes to Avoid','How to Get Better at {T}','{T} Made Easy'];
+const FILLER=/\b(really|very|just|actually|basically|honestly|literally|so basically|kind of|sort of|you know|i think that|i think|in order to)\b\s*/gi;
+const cap=s=>s.replace(/\b\w/g,c=>c.toUpperCase());
+const pick=(a,n)=>a.slice().sort(()=>Math.random()-.5).slice(0,n);
+function formulas(mode,text){
+  const t=text.trim().replace(/[.!?]+$/,'').slice(0,80)||'this';
+  if(mode==='hooks')return pick(HOOKS,5).map(h=>h.replace('{t}',t.toLowerCase()));
+  if(mode==='titles')return pick(TITLES,5).map(h=>h.replace('{T}',cap(t)));
+  if(mode==='caption'){const tags=[...new Set((t.toLowerCase().match(/[a-z0-9]{4,}/g)||[]).slice(0,4))].map(w=>'#'+w);return [`Everything you need to know about ${t.toLowerCase()}, in under a minute. Save this for later!`+'\n\n'+tags.concat(['#contentcreator','#fyp','#learnontiktok','#shorts']).slice(0,8).join(' ')]}
+  if(mode==='script')return [`${pick(HOOKS,1)[0].replace('{t}',t.toLowerCase())}\n\nFirst, [your first point about ${t.toLowerCase()}].\n\nSecond, [your second point].\n\nAnd third, [the one most people miss].\n\nFollow for more like this.`];
+  // punchier
+  const out=text.replace(FILLER,'').split(/(?<=[.!?])\s+/).flatMap(s=>s.length>90?s.split(/,\s+(?:and|but|so)\s+|;\s+/):[s]).map(s=>s.trim()).filter(Boolean).map(s=>s.charAt(0).toUpperCase()+s.slice(1).replace(/[,;]$/,'')).map(s=>/[.!?]$/.test(s)?s:s+'.');
+  return [out.join(' ')];
+}
+const writer={icon:'✍️',name:'Smart writer',blurb:'Hooks, titles, captions and scripts in seconds',
+render(root){
+  const q=ui(root,`<h1>Smart writer</h1><p class="sub">Tell it what your video is about. It writes hooks, titles, captions and scripts.</p>
+  <div class="card"><div class="row" id="md">${Object.entries(MODES).map(([k,m])=>`<button class="chip" data-v="${k}">${m.n}</button>`).join('')}</div>
+    <textarea id="tx" placeholder="What's your video about? For example: how to save money as a student"></textarea>
+    <button class="btn main" id="go">Write it</button><p class="note" id="eng"></p></div>
+  <div class="card" id="c2" hidden><div class="outs" id="outs"></div><p class="note" id="st"></p></div>`);
+  let mode='hooks',state='web';
+  const setPh=()=>{q('tx').placeholder=mode==='punch'?'Paste the script you want to make punchier':'What\'s your video about? For example: how to save money as a student'};
+  chips(q('md'),mode,v=>{mode=v;setPh()});
+  UAI.writerState().then(s=>{state=s;q('eng').textContent=s==='ready'?'Written by Apple\'s built-in AI on this iPhone. Nothing leaves your phone.':
+    s==='off'?'Turn on Apple Intelligence in Settings to get AI writing. Until then you get ready-made formulas.':
+    s==='downloading'?'Apple\'s AI is still downloading on this iPhone, so ready-made formulas are used for now.':
+    s==='web'?'In the browser this uses ready-made formulas that work well for short videos. On iPhone 15 Pro and newer, the Umacut app writes with Apple\'s built-in AI.':
+    'This iPhone uses ready-made formulas. AI writing needs iPhone 15 Pro or newer.'});
+  q('go').onclick=async()=>{
+    const text=q('tx').value.trim();if(!text){toast(mode==='punch'?'Paste your script first':'Type what your video is about');return}
+    q('go').disabled=true;q('c2').hidden=false;q('outs').innerHTML='';q('st').className='note';q('st').textContent='Writing…';
+    let lines=null,usedAI=false;
+    try{
+      if(state==='ready'){const r=await UAI.write(INSTR,MODES[mode].ask+'\n\n'+(mode==='punch'?'Text:':'Topic:')+' '+text.slice(0,1500),.8);
+        lines=(mode==='hooks'||mode==='titles')?r.split(/\n+/).map(s=>s.replace(/^\s*(\d+[.)]|[-•*])\s*/,'').replace(/^["“]|["”]$/g,'').trim()).filter(Boolean).slice(0,6):[r];usedAI=true}
+    }catch(e){lines=null}
+    if(!lines||!lines.length)lines=formulas(mode,text);
+    q('outs').innerHTML=lines.map((l,i)=>`<div class="out"><p>${esc(l)}</p><div class="row" style="flex-direction:column;gap:6px"><button data-c="${i}">Copy</button>${mode==='script'||mode==='punch'?`<button data-tp="${i}">Teleprompter</button>`:''}</div></div>`).join('');
+    q('outs').querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(lines[+b.dataset.c]);toast('Copied')}catch(_){toast('Could not copy')}});
+    q('outs').querySelectorAll('[data-tp]').forEach(b=>b.onclick=()=>{try{const k='tp-scripts',a=JSON.parse(localStorage.getItem(k)||'[]'),id=Date.now();a.unshift({id,title:text.slice(0,40),text:lines[+b.dataset.tp]});localStorage.setItem(k,JSON.stringify(a));localStorage.setItem('tp-cur',JSON.stringify(id))}catch(_){}location.href='/teleprompter.html'});
+    q('st').textContent=usedAI?'Tap Write it again for new ideas.':'Tap Write it again for different ones.';q('go').disabled=false;
+  };
+}};
+
+/* =====================================================================
+   4. MAGIC ERASER: MI-GAN (MIT code and weights) fills in what you paint over, in the browser
+   ===================================================================== */
+const ORT_VER='1.20.1',ORT=`https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VER}/dist/`;
+const MIGAN_URL='https://huggingface.co/andraniksargsyan/migan/resolve/main/migan_pipeline_v2.onnx';
+let ortP=null,miganP=null;
+const loadScript=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(plain('Could not load the eraser. Check your internet and try again.'));document.head.appendChild(s)});
+const ortLib=()=>ortP||(ortP=loadScript(ORT+'ort.wasm.min.js').then(()=>{ort.env.wasm.wasmPaths=ORT;ort.env.wasm.numThreads=1;return ort}).catch(e=>{ortP=null;throw e}));
+async function cachedFetch(url,onProg){
+  let cache=null;try{cache=await caches.open('umacut-models');const hit=await cache.match(url);if(hit)return await hit.arrayBuffer()}catch(_){}
+  const r=await fetch(url);if(!r.ok)throw plain('The model could not be downloaded. Check your internet and try again.');
+  const total=+r.headers.get('content-length')||0,rd=r.body.getReader(),parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onProg&&total&&onProg(got/total)}
+  const buf=await new Blob(parts).arrayBuffer();try{cache&&await cache.put(url,new Response(buf.slice(0)))}catch(_){}
+  return buf;
+}
+const migan=onProg=>miganP||(miganP=(async()=>{const o=await ortLib();const m=await cachedFetch(MIGAN_URL,onProg);return o.InferenceSession.create(m,{executionProviders:['wasm']})})().catch(e=>{miganP=null;throw e}));
+async function erase(img,mask,onProg){   // img, mask: canvases same size; mask painted where to erase
+  const sess=await migan(onProg),W=img.width,H=img.height,n=W*H;
+  const id=img.getContext('2d').getImageData(0,0,W,H).data,md=mask.getContext('2d').getImageData(0,0,W,H).data;
+  const im=new Uint8Array(3*n),mk=new Uint8Array(n);
+  for(let i=0;i<n;i++){im[i]=id[i*4];im[n+i]=id[i*4+1];im[2*n+i]=id[i*4+2];mk[i]=md[i*4+3]>20?0:255}
+  const feeds={};feeds[sess.inputNames[0]]=new ort.Tensor('uint8',im,[1,3,H,W]);feeds[sess.inputNames[1]]=new ort.Tensor('uint8',mk,[1,1,H,W]);
+  const out=(await sess.run(feeds))[sess.outputNames[0]].data;
+  const c=UAI.mk(W,H),g=c.getContext('2d'),od=g.createImageData(W,H);
+  for(let i=0;i<n;i++){od.data[i*4]=out[i];od.data[i*4+1]=out[n+i];od.data[i*4+2]=out[2*n+i];od.data[i*4+3]=255}
+  g.putImageData(od,0,0);return c;
+}
+const eraser={icon:'🪄',name:'Magic eraser',blurb:'Paint over people or things to remove them',
+render(root){
+  const q=ui(root,`<h1>Magic eraser</h1><p class="sub">Paint over what you want gone (a person in the back, a sign, a bin). The AI fills it in with what should be behind it.</p>
+  <div class="card"><label class="pick main">Choose a photo<input id="f" type="file" accept="image/*"></label></div>
+  <div class="card" id="c2" hidden><div class="stage" id="stg"><canvas id="cv"></canvas><canvas id="mk" style="position:absolute;inset:0;width:100%;height:100%;opacity:.55"></canvas></div>
+    <label class="rng">Brush size <input id="bs" type="range" min="10" max="120" value="40"></label>
+    <div class="row"><button class="btn" id="undo">Undo</button><button class="btn" id="clr">Clear paint</button><button class="btn main" id="go">Erase</button></div>
+    <button class="btn" id="save" disabled>Save photo</button><div class="bar"><i id="pr"></i></div><p class="note" id="st">The first time, the eraser downloads once (about 28 MB).</p></div>`);
+  const P=progress(q('pr'),q('st'));let img=null,hist=[];const mk=q('mk'),mg=mk.getContext('2d');
+  const show=()=>{const c=q('cv');c.width=img.width;c.height=img.height;c.getContext('2d').drawImage(img,0,0);mk.width=img.width;mk.height=img.height};
+  q('f').onchange=async e=>{const f=e.target.files[0];if(!f)return;q('c2').hidden=false;img=await UAI.toCanvas(f,1536);hist=[];show();q('save').disabled=true;P.set(0,'Paint over what you want to remove, then tap Erase.');migan().catch(()=>{})};
+  let drawing=false,last=null;
+  const pt=e=>{const r=mk.getBoundingClientRect();return [(e.clientX-r.left)/r.width*mk.width,(e.clientY-r.top)/r.height*mk.height]};
+  const dot=(a,b)=>{const s=+q('bs').value*mk.width/700;mg.strokeStyle=mg.fillStyle='#ff2d55';mg.lineCap='round';mg.lineWidth=s;mg.beginPath();if(b){mg.moveTo(b[0],b[1]);mg.lineTo(a[0],a[1]);mg.stroke()}else{mg.arc(a[0],a[1],s/2,0,Math.PI*2);mg.fill()}};
+  mk.addEventListener('pointerdown',e=>{if(!img)return;drawing=true;mk.setPointerCapture(e.pointerId);hist.push(mg.getImageData(0,0,mk.width,mk.height));if(hist.length>20)hist.shift();last=pt(e);dot(last)});
+  mk.addEventListener('pointermove',e=>{if(!drawing)return;const p=pt(e);dot(p,last);last=p});
+  ['pointerup','pointercancel'].forEach(t=>mk.addEventListener(t,()=>{drawing=false}));
+  q('undo').onclick=()=>{const h=hist.pop();if(h)mg.putImageData(h,0,0)};
+  q('clr').onclick=()=>{hist.push(mg.getImageData(0,0,mk.width,mk.height));mg.clearRect(0,0,mk.width,mk.height)};
+  q('go').onclick=async()=>{if(!img)return;const d=mg.getImageData(0,0,mk.width,mk.height).data;let any=false;for(let i=3;i<d.length;i+=16)if(d[i]>20){any=true;break}
+    if(!any){toast('Paint over something first');return}
+    q('go').disabled=true;try{P.set(.05,'Getting the eraser ready…');
+      // make the painted area a little bigger so edges blend
+      const grow=UAI.mk(mk.width,mk.height),gg=grow.getContext('2d');gg.filter=`blur(${Math.max(2,mk.width/200)}px)`;gg.drawImage(mk,0,0);gg.drawImage(mk,0,0);
+      const res=await erase(img,grow,f=>P.set(.05+f*.75,'Downloading the eraser (only the first time)…'));
+      img=res;show();hist=[];q('save').disabled=false;P.ok('Done. Paint more and erase again if anything is left.')}
+    catch(err){P.err(err)}finally{q('go').disabled=false}};
+  q('save').onclick=async()=>{const b=await new Promise(r=>q('cv').toBlob(r,'image/jpeg',.94));await saved(await UAI.save(b,'umacut-erased.jpg'),P)};
+}};
+
+/* =====================================================================
+   5. AUTO REFRAME: finds the face with MediaPipe and follows it in a 9:16 frame
+   ===================================================================== */
+function smoothPath(xs,alpha){const n=xs.length,f=xs.slice(),b=xs.slice();for(let i=1;i<n;i++)f[i]=f[i-1]+alpha*(xs[i]-f[i-1]);for(let i=n-2;i>=0;i--)b[i]=b[i+1]+alpha*(xs[i]-b[i+1]);return f.map((v,i)=>(v+b[i])/2)}
+const reframe={icon:'📐',name:'Auto reframe',blurb:'Turns wide videos into 9:16 and keeps the face in frame',
+render(root){
+  const q=ui(root,`<h1>Auto reframe</h1><p class="sub">Turns a wide video into a tall 9:16 video for TikTok, Reels and Shorts. It finds the face and keeps it in the frame as people move.</p>
+  <div class="card"><label class="pick main">Choose a wide video<input id="f" type="file" accept="video/*"></label><p class="note" id="fi">Up to 3 minutes.</p></div>
+  <div class="card" id="c2" hidden><p class="note">Follow</p><div class="row" id="fol"><button class="chip" data-v="face">The face</button><button class="chip" data-v="center">Keep centre</button></div>
+    <label class="rng">Zoom <input id="zm" type="range" min="100" max="170" value="100"></label>
+    <div class="stage tall"><canvas id="cv" width="540" height="960"></canvas></div>
+    <button class="btn main" id="go">Make 9:16 video</button><div class="bar"><i id="pr"></i></div><p class="note" id="st"></p></div>`);
+  const P=progress(q('pr'),q('st'));let url=null,info=null,path=null,follow='face',prevT=0;
+  chips(q('fol'),follow,v=>{follow=v;drawPrev()});q('zm').oninput=drawPrev;
+  function crop(t){const z=+q('zm').value/100,ch=info.h/z,cw=Math.min(info.w,ch*9/16),chh=cw*16/9;
+    let cx=info.w/2,cy=info.h/2;
+    if(follow==='face'&&path&&path.x.length){const i=clamp(Math.round(t/path.dt),0,path.x.length-1);cx=path.x[i]*info.w;if(z>1)cy=path.y[i]*info.h}
+    return [clamp(cx-cw/2,0,info.w-cw),clamp(cy-chh/2,0,info.h-chh),cw,chh]}
+  function drawPrev(){if(!info)return;const c=q('cv'),g=c.getContext('2d'),v=info.el;if(v.readyState<2)return;const [x,y,w,h]=crop(prevT);g.drawImage(v,x,y,w,h,0,0,c.width,c.height)}
+  q('f').onchange=async e=>{const f=e.target.files[0];if(!f)return;q('c2').hidden=false;path=null;
+    if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);
+    try{info=await videoInfo(url);if(info.dur>180)throw plain('Please pick a video under 3 minutes.');
+      if(info.w<=info.h)P.set(0,'This video is already tall. It will be cropped to 9:16 around the face.');
+      info.el.currentTime=Math.min(1,info.dur/3);info.el.onseeked=()=>{prevT=info.el.currentTime;drawPrev()};
+      // find the face through the video, 5 times a second
+      P.set(.02,'Finding the face… (keep this screen open)');
+      const K=window.UFast&&await UFast.kit(1080,1920,true);if(!K)throw plain('This browser cannot make videos here. Try Safari or Chrome.');
+      const dt=.2,n=Math.max(1,Math.floor(info.dur/dt)),ts=Array.from({length:n},(_,i)=>i*dt),xs=[],ys=[];
+      const feed=await UFast.frames(K,url,ts,480);
+      try{let lx=.5,ly=.4,seen=0;
+        for(let i=0;i<n;i++){const fr=await feed.next(ts[i]);let fs=[];try{fs=fr?await UAI.findFaces(fr):[]}catch(err){if(i===0)throw plain('Face finding could not start in this browser.')}
+          if(fs.length){fs.sort((a,b)=>b.w*b.h-a.w*a.h);lx=fs[0].x+fs[0].w/2;ly=fs[0].y+fs[0].h/2;seen++}
+          xs.push(lx);ys.push(ly);if(i%10===9){P.set(.02+.3*i/n);await sleep(0)}}
+        path={dt,x:smoothPath(xs,.12),y:smoothPath(ys,.08)};
+        P.set(.33,seen?'Face found. Tap Make 9:16 video.':'No face found, so it will stay in the centre.');if(!seen){follow='center';chips(q('fol'),follow,v=>{follow=v;drawPrev()})}
+      }finally{feed.close()}
+      drawPrev();
+    }catch(err){P.err(err)}};
+  q('go').onclick=async()=>{if(!info)return;q('go').disabled=true;
+    try{const W=1080,H=1920,K=await UFast.kit(W,H,true);if(!K)throw plain('This browser cannot make videos here. Try Safari or Chrome.');
+      P.set(.02,'Getting the sound ready…');const audio=await UFast.mix(K,info.dur,[{url,at:0,from:0,len:info.dur,gain:1}]).catch(()=>null);
+      const fps=30,N=Math.ceil(info.dur*fps),times=Array.from({length:N},(_,i)=>Math.min(i/fps,info.dur-.001));
+      const feed=await UFast.frames(K,url,times,Math.max(info.w,info.h)),cv=UAI.mk(W,H),g=cv.getContext('2d');
+      try{const blob=await UFast.encode({kit:K,canvas:cv,w:W,fps,dur:info.dur,audio,onProgress:f=>P.set(f,'Making your 9:16 video…'),
+          draw:async t=>{const fr=await feed.next(t);if(!fr)return;const s=fr.width/info.w,[x,y,w,h]=crop(t);g.drawImage(fr,x*s,y*s,w*s,h*s,0,0,W,H)}});
+        await saved(await UAI.save(blob,'umacut-9x16.mp4'),P)}finally{feed.close()}
+    }catch(err){P.err(err)}finally{q('go').disabled=false}};
+  return ()=>{if(url)URL.revokeObjectURL(url)}
+}};
+
+/* =====================================================================
+   6. AI VOICEOVER: Apple voices in the iPhone app, Kokoro (Apache-2.0) in the browser
+   ===================================================================== */
+const KOKORO_VOICES=[['af_heart','Heart (US, female)'],['af_bella','Bella (US, female)'],['am_michael','Michael (US, male)'],['am_fenrir','Fenrir (US, male)'],['bf_emma','Emma (UK, female)'],['bm_george','George (UK, male)']];
+let kokP=null;
+const kokoro=()=>kokP||(kokP=(async()=>{const m=await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js');
+  const gpu=!!navigator.gpu;return m.KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX',{dtype:gpu?'fp32':'q8',device:gpu?'webgpu':'wasm'})})().catch(e=>{kokP=null;throw plain('The voice could not load. Check your internet and try again.')}));
+const splitText=t=>{const s=t.replace(/\s+/g,' ').trim().match(/[^.!?]+[.!?]*\s*/g)||[t],out=[];let cur='';for(const x of s){if((cur+x).length>260&&cur){out.push(cur.trim());cur=''}cur+=x}if(cur.trim())out.push(cur.trim());return out};
+const voiceover={icon:'🗣️',name:'AI voiceover',blurb:'Type a script and get a natural voice reading it',
+render(root){
+  const q=ui(root,`<h1>AI voiceover</h1><p class="sub">Type or paste your script and get a voice reading it. Great for faceless videos.</p>
+  <div class="card"><textarea id="tx" placeholder="Type your script here"></textarea>
+    <select id="vc" aria-label="Voice"></select><label class="rng">Speed <input id="sp" type="range" min="70" max="130" value="100"></label>
+    <button class="btn main" id="go">Make voiceover</button><p class="note" id="eng"></p></div>
+  <div class="card" id="c2" hidden><audio id="au" controls></audio><button class="btn main" id="save">Save sound</button><div class="bar"><i id="pr"></i></div><p class="note" id="st"></p></div>`);
+  const P=progress(q('pr'),q('st'));let apple=false,blob=null;
+  (async()=>{const n=await UAI.native();
+    if(n&&n.voices){try{const vs=(await UAI.voices('en')).sort((a,b)=>({premium:0,enhanced:1,default:2}[a.quality]-{premium:0,enhanced:1,default:2}[b.quality]));
+      if(vs.length){apple=true;q('vc').innerHTML=vs.map(v=>`<option value="${esc(v.id)}">${esc(v.name)} (${esc(v.lang)}${v.quality!=='default'?', '+v.quality:''})</option>`).join('');
+        q('eng').textContent='Uses Apple voices on this iPhone. For more natural voices, download Enhanced or Premium voices in Settings, Accessibility, Spoken Content.';return}}catch(_){}}
+    q('vc').innerHTML=KOKORO_VOICES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
+    q('eng').textContent='Runs in your browser with a free open voice model. The first time it downloads once (about 90 MB).';
+  })();
+  q('go').onclick=async()=>{const text=q('tx').value.trim();if(!text){toast('Type your script first');return}if(text.length>4000){toast('Please keep it under 4,000 characters');return}
+    q('go').disabled=true;q('c2').hidden=false;q('save').disabled=true;
+    try{let buf;const sp=+q('sp').value/100;
+      if(apple){P.set(.3,'Making your voiceover…');const ab=await UAI.speak(text,{voice:q('vc').value,rate:clamp(.5*sp,.1,1)});buf=await UAI.decode(ab,48000)}
+      else{P.set(.05,'Getting the voice ready (the first time takes a while)…');const tts=await kokoro();const parts=splitText(text),chunks=[];let sr=24000;
+        for(let i=0;i<parts.length;i++){P.set(.1+.85*i/parts.length,`Reading part ${i+1} of ${parts.length}…`);const a=await tts.generate(parts[i],{voice:q('vc').value,speed:sp});sr=a.sampling_rate;chunks.push(a.audio);chunks.push(new Float32Array(Math.round(sr*.18)))}
+        const len=chunks.reduce((s,c)=>s+c.length,0),all=new Float32Array(len);let o=0;for(const c of chunks){all.set(c,o);o+=c.length}
+        buf=new AudioBuffer({length:len,numberOfChannels:1,sampleRate:sr});buf.copyToChannel(all,0)}
+      blob=UAI.wav(buf);q('au').src=URL.createObjectURL(blob);q('save').disabled=false;P.ok(`Done, ${Math.round(buf.duration)} seconds. Press play to listen.`)}
+    catch(err){P.err(err)}finally{q('go').disabled=false}};
+  q('save').onclick=async()=>{if(blob)await saved(await UAI.save(blob,'umacut-voiceover.wav'),P)};
+}};
+
+/* =====================================================================
+   7. BEAT SYNC: finds the beat of your song and cuts your clips on it
+   ===================================================================== */
+function findBeats(buf){
+  const sr=buf.sampleRate,m=monoOf(buf),hop=Math.round(sr*.01),win=hop*4,nF=Math.floor((m.length-win)/hop);
+  if(nF<200)return null;
+  // loudness rise of the low end (kick) and of everything, frame by frame
+  const lo=new Float32Array(m.length);let y=0;const a=Math.exp(-2*Math.PI*150/sr);for(let i=0;i<m.length;i++){y=(1-a)*m[i]+a*y;lo[i]=y}
+  const env=new Float32Array(nF);let pl=0,pa=0;
+  for(let f=0;f<nF;f++){let el=0,ea=0;for(let i=f*hop;i<f*hop+win;i++){el+=lo[i]*lo[i];ea+=m[i]*m[i]}el=Math.log(1e-6+el);ea=Math.log(1e-6+ea);env[f]=Math.max(0,el-pl)*1.5+Math.max(0,ea-pa);pl=el;pa=ea}
+  // tempo: the delay (60 to 180 beats a minute) where the pattern repeats best
+  let best=0,bestLag=50;for(let lag=33;lag<=100;lag++){let s=0;for(let f=lag;f<nF;f++)s+=env[f]*env[f-lag];s/=(nF-lag);const bpm=6000/lag,w=Math.exp(-Math.pow(Math.log2(bpm/120),2)*1.2);if(s*w>best){best=s*w;bestLag=lag}}
+  let bOff=0,bs=-1;for(let o=0;o<bestLag;o++){let s=0;for(let f=o;f<nF;f+=bestLag)s+=env[f];if(s>bs){bs=s;bOff=o}}
+  const beats=[];for(let f=bOff;f<nF;f+=bestLag){let k=f,v=env[f];for(let d=-4;d<=4;d++)if(f+d>=0&&f+d<nF&&env[f+d]>v){v=env[f+d];k=f+d}beats.push(k*hop/sr)}
+  return {bpm:Math.round(6000/bestLag),beats};
+}
+const beatsync={icon:'🥁',name:'Beat sync',blurb:'Cuts your clips and photos on the beat of a song',
+render(root){
+  const q=ui(root,`<h1>Beat sync</h1><p class="sub">Pick a song and some clips or photos. Umacut finds the beat and cuts between them right on it.</p>
+  <div class="card"><h2>1. Your song</h2><label class="pick main">Choose a song or video with music<input id="song" type="file" accept="audio/*,video/*"></label><p class="note" id="si">Use music you have the rights to.</p></div>
+  <div class="card"><h2>2. Your clips</h2><label class="pick">Choose clips and photos<input id="clips" type="file" accept="video/*,image/*" multiple></label><div class="files" id="cl"></div></div>
+  <div class="card"><h2>3. Style</h2><p class="note">Cut every</p><div class="row" id="ev"><button class="chip" data-v="1">Beat</button><button class="chip" data-v="2">2 beats</button><button class="chip" data-v="4">4 beats</button></div>
+    <p class="note">Length</p><div class="row" id="ln"><button class="chip" data-v="15">15 s</button><button class="chip" data-v="30">30 s</button><button class="chip" data-v="60">60 s</button></div>
+    <div class="row"><button class="chip" id="fl" aria-pressed="true">Flash on the beat</button><button class="chip" id="pz" aria-pressed="true">Zoom punch</button></div>
+    <button class="btn main" id="go" disabled>Make video</button><div class="bar"><i id="pr"></i></div><p class="note" id="st"></p></div>`);
+  const P=progress(q('pr'),q('st'));let song=null,songUrl=null,beats=null,clips=[],every=2,len=15;
+  chips(q('ev'),every,v=>every=+v);chips(q('ln'),len,v=>len=+v);
+  ['fl','pz'].forEach(k=>q(k).onclick=()=>q(k).setAttribute('aria-pressed',String(q(k).getAttribute('aria-pressed')!=='true')));
+  const ready=()=>{q('go').disabled=!(song&&beats&&clips.length)};
+  q('song').onchange=async e=>{const f=e.target.files[0];if(!f)return;beats=null;ready();q('si').textContent='Listening for the beat…';
+    try{song=await UAI.decode(await f.arrayBuffer(),48000);const r=findBeats(song);if(!r||r.beats.length<4)throw plain('No clear beat was found in this song.');beats=r;q('si').textContent=`${f.name}: about ${r.bpm} beats a minute.`;ready()}
+    catch(err){song=null;q('si').textContent=msgOf(err)}};
+  q('clips').onchange=async e=>{clips.forEach(c=>URL.revokeObjectURL(c.url));clips=[];const fs=[...e.target.files].slice(0,30);
+    for(const f of fs){const url=URL.createObjectURL(f);if(/^image/.test(f.type)){try{clips.push({kind:'image',url,img:await UAI.toCanvas(f,1920),name:f.name})}catch(_){}}
+      else{try{const i=await videoInfo(url);clips.push({kind:'video',url,dur:i.dur,w:i.w,h:i.h,name:f.name})}catch(_){}}}
+    q('cl').innerHTML=clips.map(c=>`<span>${c.kind==='image'?'🖼️':'🎬'} ${esc(c.name)}</span>`).join('');ready()};
+  q('go').onclick=async()=>{q('go').disabled=true;
+    try{const W=1080,H=1920,K=window.UFast&&await UFast.kit(W,H,true);if(!K)throw plain('This browser cannot make videos here. Try Safari or Chrome.');
+      const T=Math.min(len,song.duration);
+      // cut points: the start, then every N beats
+      const cuts=[0];beats.beats.forEach((b,i)=>{if(i%every===0&&b>.25&&b<T-.3)cuts.push(b)});cuts.push(T);
+      const segs=[];const used=new Map();for(let i=0;i<cuts.length-1;i++){const c=clips[i%clips.length],from=used.get(c)||0,d=cuts[i+1]-cuts[i];segs.push({c,a:cuts[i],b:cuts[i+1],from:c.kind==='video'&&c.dur?(from+d<=c.dur?from:0):0});if(c.kind==='video')used.set(c,(segs[i].from+d)%Math.max(c.dur,.1))}
+      const mus=new AudioBuffer({length:Math.ceil(T*48000),numberOfChannels:2,sampleRate:48000});for(let ch=0;ch<2;ch++){const d=song.getChannelData(Math.min(ch,song.numberOfChannels-1)).subarray(0,mus.length),c=new Float32Array(d);const fo=Math.min(c.length,48000);for(let i=0;i<fo;i++)c[c.length-1-i]*=i/fo;mus.copyToChannel(c,ch)}
+      const cv=UAI.mk(W,H),g=cv.getContext('2d'),fps=30,flash=q('fl').getAttribute('aria-pressed')==='true',punch=q('pz').getAttribute('aria-pressed')==='true';
+      let si=-1,feed=null;
+      try{const blob=await UFast.encode({kit:K,canvas:cv,w:W,fps,dur:T,audio:mus,onProgress:f=>P.set(f,'Making your video…'),
+        draw:async t=>{let k=segs.findIndex(s=>t>=s.a&&t<s.b);if(k<0)k=segs.length-1;const s=segs[k],lt=t-s.a,d=s.b-s.a;
+          if(k!==si){si=k;if(feed){feed.close();feed=null}if(s.c.kind==='video'){const n=Math.max(1,Math.ceil(d*fps));feed=await UFast.frames(K,s.c.url,Array.from({length:n},(_,i)=>Math.min(s.from+i/fps,s.c.dur-.05)),1920)}}
+          let src=s.c.img;if(s.c.kind==='video')src=await feed.next(s.from+lt);
+          g.fillStyle='#000';g.fillRect(0,0,W,H);
+          if(src){const sw=src.width,sh=src.height,z=(punch?1+.08*Math.max(0,1-lt/.18):1)*(s.c.kind==='image'?1+.06*lt/d:1),[x,y,w,h]=COVER(sw,sh,W,H);
+            g.save();g.translate(W/2,H/2);g.scale(z,z);g.translate(-W/2,-H/2);g.drawImage(src,x,y,w,h);g.restore()}
+          if(flash&&lt<.08&&k>0){g.fillStyle=`rgba(255,255,255,${.55*(1-lt/.08)})`;g.fillRect(0,0,W,H)}}});
+        await saved(await UAI.save(blob,'umacut-beat-sync.mp4'),P)}finally{if(feed)feed.close()}
+    }catch(err){P.err(err)}finally{ready()}};
+}};
+
+/* =====================================================================
+   8. 3D WALL TEXT: big 3D letters drop one by one onto a wall in your photo or video
+   ===================================================================== */
+const FONTS={anton:'Anton',bebas:'Bebas Neue',mont:'Montserrat'};
+const easeOutBack=k=>{const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(k-1,3)+c1*Math.pow(k-1,2)};
+const shade=(hex,f)=>{const n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255,m=v=>Math.round(clamp(v*f,0,255));return `rgb(${m(r)},${m(g)},${m(b)})`};
+const walltext={icon:'🧱',name:'3D wall text',blurb:'Big 3D letters drop one by one onto a wall',
+render(root){
+  const q=ui(root,`<h1>3D wall text</h1><p class="sub">Your word lands letter by letter as big 3D letters on a wall or building, then a glowing line pops in. Works best with a still shot.</p>
+  <div class="card"><label class="pick main">Choose a photo or video<input id="f" type="file" accept="image/*,video/*"></label></div>
+  <div class="card" id="c2" hidden>
+    <input id="word" type="text" maxlength="12" value="UMACUT" aria-label="Your word" style="text-transform:uppercase;font-weight:800">
+    <input id="sub" type="text" maxlength="28" value="EDIT LIKE THIS" aria-label="Glowing line">
+    <div class="stage tall" id="stg"><canvas id="cv" width="540" height="960"></canvas></div>
+    <p class="note">Drag on the picture to move the word.</p>
+    <div class="row" id="fn"><button class="chip" data-v="anton">Anton</button><button class="chip" data-v="bebas">Bebas</button><button class="chip" data-v="mont">Montserrat</button></div>
+    <div class="row" id="col"><button class="chip" data-v="#e11d2e">Red</button><button class="chip" data-v="#ffffff">White</button><button class="chip" data-v="#facc15">Gold</button><button class="chip" data-v="#2563eb">Blue</button></div>
+    <label class="rng">Size <input id="sz" type="range" min="40" max="160" value="100"></label>
+    <label class="rng">Turn <input id="rt" type="range" min="-30" max="30" value="-6"></label>
+    <label class="rng">Slant <input id="sk" type="range" min="-40" max="40" value="-12"></label>
+    <label class="rng">Gets smaller along the word <input id="pe" type="range" min="0" max="50" value="22"></label>
+    <label class="rng">3D depth <input id="dp" type="range" min="0" max="30" value="12"></label>
+    <div class="row"><button class="btn" id="play">▶ Preview</button><button class="btn main" id="go">Make video</button></div>
+    <div class="bar"><i id="pr"></i></div><p class="note" id="st"></p></div>`);
+  const P=progress(q('pr'),q('st'));let bg=null,url=null,info=null,font='anton',color='#e11d2e',pos={x:.5,y:.38},anim=0;
+  chips(q('fn'),font,v=>{font=v;draw(9)});chips(q('col'),color,v=>{color=v;draw(9)});
+  ['sz','rt','sk','pe','dp','word','sub'].forEach(k=>q(k).oninput=()=>draw(9));
+  document.fonts&&document.fonts.load('900 80px Anton');document.fonts&&document.fonts.load('80px "Bebas Neue"');document.fonts&&document.fonts.load('900 80px Montserrat');
+  const DUR=()=>info?Math.min(info.dur,20):5;
+  // draws one frame at time t onto ctx (W x H), background already drawn
+  function scene(g,W,H,t){
+    const word=(q('word').value||'UMACUT').toUpperCase(),letters=[...word],n=letters.length,u=W/1080;
+    const size=+q('sz').value/100*170*u,rot=+q('rt').value*Math.PI/180,sk=Math.tan(+q('sk').value*Math.PI/180),per=+q('pe').value/100,depth=+q('dp').value*u;
+    g.font=`900 ${size}px "${FONTS[font]}",Impact,sans-serif`;g.textBaseline='alphabetic';
+    const sc=i=>1-per*(n>1?i/(n-1):0),ws=letters.map((c,i)=>g.measureText(c).width*sc(i)),gap=size*.06,total=ws.reduce((a,b)=>a+b,0)+gap*(n-1);
+    g.save();g.translate(pos.x*W,pos.y*H);g.rotate(rot);g.transform(1,0,sk,1,0,0);
+    let x=-total/2;const land=[];
+    letters.forEach((c,i)=>{const s=sc(i),t0=.35+i*.2,k=clamp((t-t0)/.45,0,1);land.push(t0+.45);
+      if(k<=0){x+=ws[i]+gap;return}
+      const e=easeOutBack(k),dy=(1-e)*-H*.55,r=(1-k)*(i%2?.5:-.5),cx=x+ws[i]/2;
+      g.save();g.translate(cx,dy);g.rotate(r);g.scale(s,s);g.translate(-ws[i]/2/s,0);
+      // shadow on the wall
+      g.save();g.globalAlpha=.35*k;g.fillStyle='#000';g.filter=`blur(${8*u}px)`;g.fillText(c,depth*1.4/s+6*u,depth*1.1/s+8*u);g.restore();
+      // 3D sides
+      const steps=Math.round(depth/(2*u));for(let d=steps;d>0;d--){g.fillStyle=shade(color,.35+.25*(1-d/steps));g.fillText(c,d*1.4*u/s*1.2,d*1.1*u/s*1.2)}
+      // front face
+      const gr=g.createLinearGradient(0,-size,0,0);gr.addColorStop(0,shade(color,1.15));gr.addColorStop(1,shade(color,.85));g.fillStyle=gr;g.fillText(c,0,0);
+      g.lineWidth=Math.max(1,size*.012);g.strokeStyle='rgba(255,255,255,.35)';g.strokeText(c,0,0);
+      // dust when it lands
+      if(t>t0+.3&&t<t0+.9){const p=(t-t0-.3)/.6;g.globalAlpha=.5*(1-p);g.fillStyle='#ddd';g.beginPath();g.ellipse(ws[i]/2/s,0,ws[i]*(.4+p*.8)/s,size*.06*(1+p),0,0,Math.PI*2);g.fill()}
+      g.restore();x+=ws[i]+gap});
+    g.restore();
+    // the glowing line, after the last letter lands
+    const sub=(q('sub').value||'').toUpperCase(),ts=Math.max(...land,0)+.15;
+    if(sub&&t>ts){const k=clamp((t-ts)/.35,0,1),glitch=k<1;g.save();g.font=`900 ${64*u}px Montserrat,Impact,sans-serif`;g.textAlign='center';g.textBaseline='middle';
+      const sx=W/2,sy=pos.y*H+size*1.25;
+      if(glitch){[['#ff0040',-1],['#00e5ff',1]].forEach(([c2,dir])=>{g.globalAlpha=.7;g.fillStyle=c2;g.fillText(sub,sx+dir*(1-k)*30*u+(Math.random()-.5)*20*u*(1-k),sy)})}
+      g.globalAlpha=k;g.shadowColor='#d9ff00';g.shadowBlur=28*u;g.fillStyle='#e6ff3a';g.fillText(sub,sx,sy);g.shadowBlur=8*u;g.fillText(sub,sx,sy);g.restore()}
+  }
+  function drawBg(g,W,H,src,t){g.fillStyle='#000';g.fillRect(0,0,W,H);if(!src)return;const sw=src.videoWidth||src.width,sh=src.videoHeight||src.height,[x,y,w,h]=COVER(sw,sh,W,H),z=info?1:1+.05*t/DUR();
+    g.save();g.translate(W/2,H/2);g.scale(z,z);g.translate(-W/2,-H/2);g.drawImage(src,x,y,w,h);g.restore()}
+  function draw(t){const c=q('cv'),g=c.getContext('2d');drawBg(g,c.width,c.height,info?info.el:bg,0);scene(g,c.width,c.height,t)}
+  // drag to place
+  const cvEl=q('cv');let drag=false;
+  cvEl.addEventListener('pointerdown',e=>{drag=true;cvEl.setPointerCapture(e.pointerId);mv(e)});cvEl.addEventListener('pointermove',e=>drag&&mv(e));['pointerup','pointercancel'].forEach(k=>cvEl.addEventListener(k,()=>drag=false));
+  function mv(e){const r=cvEl.getBoundingClientRect();pos={x:clamp((e.clientX-r.left)/r.width,.05,.95),y:clamp((e.clientY-r.top)/r.height,.05,.9)};cancelAnimationFrame(anim);draw(9)}
+  q('play').onclick=()=>{cancelAnimationFrame(anim);const t0=performance.now();const v=info&&info.el;if(v){v.currentTime=0;v.muted=true;v.play().catch(()=>{})}
+    const step=()=>{const t=(performance.now()-t0)/1000;if(t>DUR()){v&&v.pause();return}const c=q('cv'),g=c.getContext('2d');drawBg(g,c.width,c.height,v||bg,t);scene(g,c.width,c.height,t);anim=requestAnimationFrame(step)};step()};
+  q('f').onchange=async e=>{const f=e.target.files[0];if(!f)return;q('c2').hidden=false;bg=null;info=null;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);
+    try{if(/^image/.test(f.type))bg=await UAI.toCanvas(f,1920);else{info=await videoInfo(url);info.el.currentTime=.05;await new Promise(r=>{info.el.onseeked=r;setTimeout(r,1500)})}
+      await (document.fonts?document.fonts.ready:0);draw(9);P.set(0,'Drag to place the word, then tap Preview.')}catch(err){P.err(err)}};
+  q('go').onclick=async()=>{if(!bg&&!info)return;cancelAnimationFrame(anim);q('go').disabled=true;
+    try{const W=1080,H=1920,K=window.UFast&&await UFast.kit(W,H,!!info);if(!K)throw plain('This browser cannot make videos here. Try Safari or Chrome.');const T=DUR(),fps=30,cv=UAI.mk(W,H),g=cv.getContext('2d');
+      let feed=null,audio=null;if(info){audio=await UFast.mix(K,T,[{url,at:0,from:0,len:T,gain:1}]).catch(()=>null);feed=await UFast.frames(K,url,Array.from({length:Math.ceil(T*fps)},(_,i)=>Math.min(i/fps,T-.001)),1920)}
+      try{const blob=await UFast.encode({kit:K,canvas:cv,w:W,fps,dur:T,audio,onProgress:f=>P.set(f,'Making your video…'),
+          draw:async t=>{const src=feed?await feed.next(t):bg;drawBg(g,W,H,src,t);scene(g,W,H,t)}});
+        await saved(await UAI.save(blob,'umacut-3d-wall-text.mp4'),P)}finally{feed&&feed.close()}
+    }catch(err){P.err(err)}finally{q('go').disabled=false}};
+  return ()=>{cancelAnimationFrame(anim);if(url)URL.revokeObjectURL(url)}
+}};
+
+/* ---------- the page: list of tools, one tool open at a time (#voice, #cutout, …) ---------- */
+const TOOLS={voice,cutout,writer,eraser,reframe,voiceover,beatsync,walltext};
+const NEW=new Set(['walltext']);
+let cleanup=null;
+$('hubList').innerHTML=Object.entries(TOOLS).map(([k,t])=>`<button class="tool" data-k="${k}"><i>${t.icon}</i><b>${esc(t.name)}</b><small>${esc(t.blurb)}</small>${NEW.has(k)?'<em>NEW</em>':''}</button>`).join('');
+$('hubList').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.k});
+$('backHub').onclick=()=>{location.hash=''};
+function route(){
+  if(cleanup){try{cleanup()}catch(_){}cleanup=null}
+  const k=location.hash.slice(1),t=TOOLS[k];
+  $('hub').hidden=!!t;$('tool').hidden=!t;$('backHub').hidden=!t;$('homeLink').hidden=!!t;
+  if(t){cleanup=t.render($('tool'))||null;scrollTo(0,0)}else $('tool').innerHTML='';
+}
+addEventListener('hashchange',route);route();
+})();
