@@ -410,5 +410,6 @@ y+=u*30;
    crest(from,u*100,yy+h/2,u*30);g.fillStyle=t.acc;g.font=fnt(u*40,'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText('→',u*160,yy+h/2);crest(to,u*220,yy+h/2,u*30);
    g.fillStyle=t.tx;g.textAlign='left';g.font=fnt(fitFont(r[0]||'',W-u*560,u*44,'Sans',true,u*22),'Sans',true);g.fillText(r[0]||'',u*280,yy+h*.38);g.fillStyle=t.sub;g.font=fnt(u*28,'Sans');g.fillText((from||'')+' → '+(to||''),u*280,yy+h*.7,W-u*560);
    g.fillStyle=t.acc;g.font=fnt(fitFont(r[2]||'',u*220,u*42,'Anton',false,u*20),'Anton');g.textAlign='right';g.fillText(r[2]||'',W-u*80,yy+h/2)})});wm(s,t)}});
+window.FXK={mk,crest,kit,th,bg,title,tag,tagRaw,lum,wm,person,media,LOOK,BGS,teamsUI,photosUI,P,ini,U,BADGE,bkey,THEMES};
 window.FX_GROUPS=[['Stats & Tables',['fx_table','fx_ranked','fx_stats','fx_compare']],['Matchday',['fx_fixtures','fx_preview','fx_predict','fx_gameday','fx_countdown']],['Results',['fx_fulltime','fx_goalalert','fx_motm','fx_results','fx_form']],['Line-ups',['fx_lineup','fx_squad','fx_teamnews']],['Transfers & Rankings',['fx_transfer','fx_transfers','fx_quote','fx_tier','fx_bracket']]];
 })();

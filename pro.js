@@ -34,7 +34,7 @@
   mix();
   const enforce=()=>TEST==='test'||TEST==='pro'||(S.shop&&NATIVE());
   const FEAT={auto:'Auto Style and Motion videos',acut:'Auto cut',scut:'Cut silence',trans:'This transition',looks:'This look',vq:'Glow, halation and face smoothing',
-    tpl:'This template',aitool:'This AI tool',live:'Live football tables and fixtures',max:'Best quality export',mark:'Exports without the Umacut mark',
+    tpl:'This template',aitool:'This AI tool',live:'Live football tables and fixtures',football:'Pro football analysis designs',max:'Best quality export',mark:'Exports without the Umacut mark',
     brand:'Brand kit',stick:'This sticker',cutout:'Background removal',bgpro:'This background',fx:'This effect',elem:'This element',read:'Read-along captions',collage:'Advanced collages'};
 
   /* ---------- RevenueCat ---------- */
