@@ -84,6 +84,17 @@
 .upGo{display:block;width:100%;border:0;border-radius:16px;padding:16px;font:800 17px system-ui;color:#fff;cursor:pointer;background:linear-gradient(135deg,#f59e0b,#ef4444 55%,#8b5cf6)}
 .upGo[disabled]{opacity:.6}
 .upF{color:#64748b;font-size:11.5px;line-height:1.45;margin:12px 0 0;text-align:center}.upF a,.upF button{color:#475569;border:0;background:none;font:600 12px system-ui;text-decoration:underline;cursor:pointer;padding:4px}
+.upC{width:100%;border-collapse:collapse;margin:2px 0 16px;font-size:14px}
+.upC th{font:800 11px system-ui;letter-spacing:.06em;color:#64748b;text-align:center;padding:0 4px 8px;width:22%}.upC th:first-child{text-align:left;width:auto}
+.upC th.p{color:#ef4444}
+.upC td{padding:9px 4px;border-top:1px solid #f1f5f9;text-align:center;color:#475569}.upC td:first-child{text-align:left;color:#0f172a;font-weight:600}
+.upC td.p{background:#fff7f5;color:#0f172a;font-weight:700}.upC tr:last-child td.p{border-radius:0 0 10px 10px}.upC th.p{background:#fff7f5;border-radius:10px 10px 0 0;padding-top:8px}
+.upC .y{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#dcfce7;color:#16a34a;font:900 11px system-ui}
+.upC .n{color:#cbd5e1}
+.upTl{list-style:none;margin:0 0 14px;padding:0 0 0 18px;border-left:2px dashed #fecaca;display:grid;gap:10px}
+.upTl li{position:relative;font-size:13.5px;color:#475569}.upTl li b{display:block;color:#0f172a;font-size:14px}
+.upTl li:before{content:'';position:absolute;left:-25px;top:3px;width:12px;height:12px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 3px #fff}
+.upO .pm{display:block;font:600 12px system-ui;color:#64748b;text-align:right}
 .upMsg{margin:10px 0 0;text-align:center;font:600 13px system-ui;color:#b45309}
 html.upro-lock :is(#xq [data-v=max],[data-act=acut],[data-act=scut],[data-lq]){position:relative}
 html.upro-lock #fcCreate .tgrid2>.tpc:nth-child(n+5) .tim{position:relative}
@@ -148,7 +159,15 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
     const why=feature&&FEAT[feature]?`<p class="upW"><b>${esc(FEAT[feature])}</b> ${feature==='auto'?'are':'is'} part of Umacut Pro.</p>`:`<p class="upW">Make videos that look pro, in half the time.</p>`;
     b.innerHTML=`<div class="upS" role="dialog" aria-modal="true" aria-label="Umacut Pro"><button class="upX" aria-label="Close">✕</button>
       <div class="upT">Umacut <i>Pro</i></div>${why}
-      <ul class="upL"><li>Auto Style and Motion videos</li><li>Cut silence and auto cut</li><li>Every transition, look, glow and face smooth</li><li>Every template, with live football tables</li><li>No Umacut mark, and the best export quality</li></ul>
+      <table class="upC"><thead><tr><th scope="col" aria-label="Feature"></th><th scope="col">FREE</th><th scope="col" class="p">PRO</th></tr></thead><tbody>
+        <tr><td>Teleprompter, editor, auto captions</td><td><span class="y">✓</span></td><td class="p"><span class="y">✓</span></td></tr>
+        <tr><td>Templates in every group</td><td>4 each</td><td class="p">All</td></tr>
+        <tr><td>Motion videos and Auto Style</td><td>${CFG.tries} saves</td><td class="p">No limit</td></tr>
+        <tr><td>Cut silence and auto cut</td><td><span class="n">–</span></td><td class="p"><span class="y">✓</span></td></tr>
+        <tr><td>Transitions, looks, glow, face smooth</td><td>A few</td><td class="p">All</td></tr>
+        <tr><td>Saved videos</td><td>Small mark</td><td class="p">No mark, best quality</td></tr>
+      </tbody></table>
+      <ol class="upTl" id="upTl" hidden></ol>
       <div class="upP" id="upP"><div class="upW">Loading prices…</div></div>
       <button class="upGo" id="upGo" disabled>Continue</button><div class="upMsg" id="upMsg" hidden></div>
       <p class="upF" id="upF"></p></div>`;
@@ -161,12 +180,21 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
     const P=o||{},price=(p,k)=>p&&p.product?p.product.priceString:CFG.preview[k];
     const hasTrial=p=>!!(p&&p.product&&p.product.introPrice&&p.product.introPrice.price===0);
     const yTrial=o?hasTrial(P.yearly):true;
-    const plans=[['yearly','Yearly',`${price(P.yearly,'yearly')} a year`,yTrial?`${CFG.trialDays} days free, then ${price(P.yearly,'yearly')} a year`:'Best value',yTrial?`${CFG.trialDays} DAYS FREE`:'BEST VALUE'],
-      ['monthly','Monthly',`${price(P.monthly,'monthly')} a month`,'Cancel any time','']].filter(x=>test||P[x[0]]);
+    // how much the yearly plan saves against 12 months, and what it costs per month
+    const num=(p,k)=>p&&p.product&&typeof p.product.price==='number'?p.product.price:parseFloat(String(CFG.preview[k]).replace(/[^0-9.]/g,''));
+    const yN=num(P.yearly,'yearly'),mN=num(P.monthly,'monthly'),save=yN&&mN?Math.floor((1-yN/(mN*12))*100):0;
+    const perMonth=(()=>{const pr=P.yearly&&P.yearly.product;if(pr&&pr.pricePerMonthString)return pr.pricePerMonthString;
+      try{return new Intl.NumberFormat(undefined,{style:'currency',currency:(pr&&pr.currencyCode)||'USD'}).format(Math.floor(yN/12*100)/100)}catch(e){return ''}})();
+    const tag=[yTrial?`${CFG.trialDays} DAYS FREE`:'',save>=5?`SAVE ${save}%`:''].filter(Boolean).join(' · ')||'BEST VALUE';
+    const plans=[['yearly','Yearly',`${price(P.yearly,'yearly')} a year`,yTrial?`${CFG.trialDays} days free, then ${price(P.yearly,'yearly')} a year`:'Best value',tag,perMonth?`${perMonth} a month`:''],
+      ['monthly','Monthly',`${price(P.monthly,'monthly')} a month`,'Cancel any time','','']].filter(x=>test||P[x[0]]);
     let cur=plans[0]&&plans[0][0];
-    b.querySelector('#upP').innerHTML=plans.map(([k,n,pr,sub,tag])=>`<button class="upO" data-k="${k}" aria-pressed="${k===cur}">${tag?`<em>${tag}</em>`:''}<span><b>${n}</b><small>${esc(sub)}</small></span><span class="pr">${esc(pr)}</span></button>`).join('');
+    b.querySelector('#upP').innerHTML=plans.map(([k,n,pr,sub,tag,pm])=>`<button class="upO" data-k="${k}" aria-pressed="${k===cur}">${tag?`<em>${tag}</em>`:''}<span><b>${n}</b><small>${esc(sub)}</small></span><span><span class="pr">${esc(pr)}</span>${pm?`<span class="pm">${esc(pm)}</span>`:''}</span></button>`).join('');
     const go=b.querySelector('#upGo');
+    const tl=b.querySelector('#upTl');
     const label=()=>{go.textContent=cur==='yearly'&&yTrial?'Start free trial':'Continue';
+      const tri=cur==='yearly'&&yTrial;tl.hidden=!tri;if(tri){const end=new Date(Date.now()+CFG.trialDays*864e5).toLocaleDateString(undefined,{day:'numeric',month:'short'});
+        tl.innerHTML=`<li><b>Today</b>Every Pro feature unlocks.</li><li><b>${esc(end)}</b>Your trial ends and ${esc(price(P.yearly,'yearly'))} a year starts, unless you cancel at least 24 hours before.</li>`}
       const pr=cur==='yearly'?price(P.yearly,'yearly')+' a year':price(P.monthly,'monthly')+' a month';
       b.querySelector('#upF').innerHTML=(cur==='yearly'&&yTrial?`Free for ${CFG.trialDays} days, then ${esc(pr)}. `:`${esc(pr)}. `)+
         `Paid through your Apple ID. It renews by itself unless you cancel at least 24 hours before the period ends. Cancel any time in your iPhone Settings.<br>`+

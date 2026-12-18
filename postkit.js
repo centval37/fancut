@@ -50,7 +50,7 @@ const items=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean).map(x=
 /* save every slide of a multi-slide design, one picture each */
 async function saveAll(tp,count,setCur,base){if(tp.busy)return;tp.busy=true;const keep=tp.s.cur,blobs=[];
  try{for(let i=0;i<count;i++){setCur(i);SEL=null;EXP=true;render();const b=await new Promise(r=>cv.toBlob(r,'image/png'));EXP=false;if(b)blobs.push(b)}}
- finally{EXP=false;setCur(keep);tp.busy=false;mount();draw()}
+ finally{EXP=false;setCur(keep);tp.busy=false;SEL=null;render();mount();draw()}
  if(!blobs.length){toast('Could not make the pictures');return}
  blobs.forEach((b,i)=>{try{if(window.UMALIB)UMALIB.add(b,tp.name+' '+(i+1),tp.id)}catch(e){}});
  if(window.toPhotosBlob){let ok=0;for(const b of blobs){if(await toPhotosBlob(b))ok++}if(ok){toast(ok+' slides saved to Photos, in order');return}}
@@ -79,7 +79,7 @@ mk('pt_carousel','Carousel Post','1080x1350',{th:'paper',accOn:false,acc:'#ff5a3
   dots(n,cur,W/2,H-m*.7,k*7,t.fg,'rgba(127,127,127,.35)')},
  {act(a){if(a==='all'){const s=this.s,n=items(s.pts).length+2;saveAll(this,n,i=>{s.cur=i},'carousel')}}});
 
-mk('pt_quote','Quote Card','1080x1350',{th:'ink',accOn:false,acc:'#c6f432',q:'The best time to post was yesterday. The *second best* is today.',who:'Your name',handle:'@umacut'},
+mk('pt_quote','Big Quote Post','1080x1350',{th:'ink',accOn:false,acc:'#c6f432',q:'The best time to post was yesterday. The *second best* is today.',who:'Your name',handle:'@umacut'},
  function(){const s=this.s;return sec('Quote',TX('q','Quote',s.q,4)+hint(HELP)+TX('who','Who said it',s.who)+TX('handle','@handle',s.handle)+FB('face','Add photo (optional)'))+sec('Look',THEME(s))},
  function(){const s=this.s,t=th(s),k=K(),m=k*90;paint(t);grain(.05);
   blk('mark','Quote mark',m,m*.8,k*220,k*200,()=>{g.fillStyle=t.acc;g.font=fnt(k*360,'Serif',true);g.textAlign='left';g.textBaseline='top';g.fillText('“',m-k*10,m*.4)},{text:false});
