@@ -7,11 +7,11 @@ const WGN=[['Basics','Widgets'],['Frames','Frames'],['Tiles and 3D','Tiles and 3
 window.WG_NAMES=['Widgets','Frames','Tiles and 3D','Animated icons','Kinetic titles','Stickers'];
 const PRO_TABS=new Set(['Stickers']);const proLock=()=>window.UPro&&UPro.locked&&UPro.locked();
 function wgGroup(U,name){const g=U.groups().find(([n])=>n===name);return g?g[1]:[]}
-const WG_LIGHT=/^(dots|ba|chapter|tag|profile|swatch|fprompt|fgraph|fphys|fpose|finfo|ffolder|tserif|tmark|iarrow|imascot|ecubes|sscrib|sstamp|sbubble)$/;
-const FULL=/^(fexp|fsplit)$/;
+const WG_LIGHT=/^(dots|ba|chapter|tag|profile|swatch|fprompt|fgraph|fphys|fpose|finfo|ffolder|tserif|tmark|iarrow|imascot|ecubes|sscrib|sstamp|sbubble|fchat|fprint|fportal|fedit)$/;
+const FULL=/^(fexp|fsplit|fchat|fprint|fportal|fedit|emag)$/;
 function addW(L,name){addPiece(L,name);const it=byId(E.sel);if(it&&it.kind==='piece'&&FULL.test(L.wg||'')){it.x=.5;it.y=.5;it.start=0;it.dur=Math.max(.5,total());draw();renderTimeline();scheduleSave();
   // your main clip goes straight into the frame's video spot (muted there; its sound still plays from the main line)
-  const m=mains()[0];if(m&&m.fk&&(m.kind==='video'||m.kind==='image')&&typeof pmRestore==='function'){it.pm={img:{fk:m.fk,kind:m.kind}};pmRestore(it,{}).then(()=>{syncMedia(E.playing);draw();scheduleSave()}).catch(()=>{})}
+  const m=mains()[0];if(m&&m.fk&&L.wg!=='emag'&&(m.kind==='video'||m.kind==='image')&&typeof pmRestore==='function'){it.pm={img:{fk:m.fk,kind:m.kind}};pmRestore(it,{}).then(()=>{syncMedia(E.playing);draw();scheduleSave()}).catch(()=>{})}
   toast('Frame added with your clip in it. Tap Edit to change the video, pictures and words.',3500)}}
 function dropAt(L,name,px,py){if(FULL.test(L.wg||'')){addW(L,name);return true}const r=cv.getBoundingClientRect();if(px<r.left||px>r.right||py<r.top||py>r.bottom)return false;
   addPiece(L,name);const it=byId(E.sel);if(it&&it.kind==='piece'){it.x=clamp((px-r.left)/r.width,.05,.95);it.y=clamp((py-r.top)/r.height,.05,.95);draw();scheduleSave()}return true}

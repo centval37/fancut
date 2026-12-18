@@ -1046,7 +1046,7 @@ function maskPath(kind,W,H,size,inv){const s=size/100,cx=W/2,cy=H/2,r=Math.min(W
   else if(kind==='film'){const h=H*clamp(.42*s,.05,.5);g.rect(0,cy-h,W,h*2)}
   g.clip(inv?'evenodd':'nonzero')}
 /* Camera move on a main clip: a zoom, pan or turn that runs across the whole clip */
-const CAMS=[['none','None'],['in','Zoom in'],['out','Zoom out'],['pl','Pan left'],['pr','Pan right'],['pu','Pan up'],['pd','Pan down'],['kb','Ken Burns'],['dolly','Dolly in'],['punch','Punch in'],['hand','Handheld'],['shake','Shake'],['rot','Rotate'],['orbit','Orbit'],['beat','Pulse']];
+const CAMS=[['none','None'],['in','Zoom in'],['out','Zoom out'],['pl','Pan left'],['pr','Pan right'],['pu','Pan up'],['pd','Pan down'],['kb','Ken Burns'],['dolly','Dolly in'],['punch','Punch in'],['hand','Handheld'],['shake','Shake'],['rot','Rotate'],['orbit','Orbit'],['beat','Pulse'],['snap','Snap zoom']];
 const inOut=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
 function camOf(m,p,lt,W,H){const o={z:1,x:0,y:0,r:0},c=m.cam||'none';if(c==='none')return o;const a=(m.camAmt==null?50:m.camAmt)/50;
   // a move takes about 4 seconds; on a longer clip it goes there and back, so you always see it moving
@@ -1062,6 +1062,7 @@ function camOf(m,p,lt,W,H){const o={z:1,x:0,y:0,r:0},c=m.cam||'none';if(c==='non
   else if(c==='rot'){o.z=1+.22*a;o.r=(e-.5)*.3*a}
   else if(c==='orbit'){const q=lt/4*Math.PI*2;o.z=1+.16*a;o.r=Math.sin(q)*.06*a;o.x=Math.cos(q)*W*.05*a;o.y=Math.sin(q)*H*.04*a}
   else if(c==='beat')o.z=1+.12*a*Math.pow(Math.max(0,Math.cos(lt*Math.PI*2.2)),8);
+  else if(c==='snap'){const ph=(Math.max(0,lt)%2)/2,on=Math.floor(Math.max(0,lt)/2)%2===0;const k=ph<.06?easeOut(ph/.06):1;o.z=1+(on?.3*a*k:.3*a*(1-k))}
   return o}
 function drawMain(m,t,W,H){
   const [sw0,sh0]=srcSize(m),rt=((m.rot||0)%360+360)%360,sw=rt%180?sh0:sw0,sh=rt%180?sw0:sh0,a=fadeAmt(m,t)*(m.op==null?1:m.op);if(a<=0)return;const fx=m.fx||{},A=m.adj||{},p=clamp((t-m.start)/Math.max(0.01,m.dur),0,1);
@@ -1579,9 +1580,9 @@ function renderTools(){
   if(!it){h=[['editc','Edit','split'],['addAu','Audio','au'],['addText','Text','text'],['wgt','Elements','wg'],['brand','Brand kit','brand'],['ratio','Aspect ratio','ratio'],['motion','Motion video','motion'],['capt','Auto captions','cc'],['read','Read-along','cc'],['cam','Camera move','cam'],['tpls','Templates','tpl'],['stk','Stickers','stk'],['pfx','Effects','fx'],['addOv','Overlay','ov'],['pflt','Filters','flt'],['padj','Adjust','adj'],['bg','Background','bg'],['voice','Voiceover','mic'],['addClip','Add clip','clip']].map(x=>tb(...x)).join('')}
   else{const can=activeAt(it,E.t)&&E.t-it.start>0.1&&it.start+it.dur-E.t>0.1,v=it.kind==='video',ms=mains();
     h=`<button class="tb-back" data-act="desel" aria-label="Back">${svg(IC.back,20)}</button>`;
-    if(it.track==='main')h+=(it.mot?tb('emot','Motion parts','motion',1):'')+(it.tst?tb('etpl','Change design','tpl',1):'')+tb('split','Split','split',0,!can)+(v?tb('pspeed','Speed','speed')+tb('pvol','Volume','vol'):tb('pdur','Duration','dur'))+tb('bgrm',it.bgrm?'Background back':'Remove background','bg')+tb('del','Delete','del')+(ms.indexOf(it)>0?tb('trans','Transition','anim'):'')+tb('panim','Animations','anim')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+tb('pvq','Video quality','vq')+tb('pfx','Effects','fx')+tb('pcam','Camera move','cam')+tb('mkov','Move to overlay','ov')+tb('pcrop','Crop','crop')+tb('pmask','Mask','mask')+tb('pop','Opacity','op')+tb('dup','Duplicate','dup')+tb('rep','Replace','rep')+(v?tb('freeze','Freeze','freeze',0,!can)+tb('acut','Auto cut','split')+tb('scut','Cut silence','quiet'):'')+tb('mvL','Move left','left',0,ms[0]===it)+tb('mvR','Move right','right',0,ms[ms.length-1]===it);
+    if(it.track==='main')h+=(it.mot?tb('emot','Motion parts','motion',1):'')+(it.tst?tb('etpl','Change design','tpl',1):'')+tb('split','Split','split',0,!can)+(v?tb('pspeed','Speed','speed')+tb('pvol','Volume','vol'):tb('pdur','Duration','dur'))+tb('bgrm',it.bgrm?'Background back':'Remove background','bg')+(it.bgrm?tb('bgol',it.bgol?'No sticker edge':'Sticker edge','stk'):'')+tb('del','Delete','del')+(ms.indexOf(it)>0?tb('trans','Transition','anim'):'')+tb('panim','Animations','anim')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+tb('pvq','Video quality','vq')+tb('pfx','Effects','fx')+tb('pcam','Camera move','cam')+tb('mkov','Move to overlay','ov')+tb('pcrop','Crop','crop')+tb('pmask','Mask','mask')+tb('pop','Opacity','op')+tb('dup','Duplicate','dup')+tb('rep','Replace','rep')+(v?tb('freeze','Freeze','freeze',0,!can)+tb('acut','Auto cut','split')+tb('scut','Cut silence','quiet'):'')+tb('mvL','Move left','left',0,ms[0]===it)+tb('mvR','Move right','right',0,ms[ms.length-1]===it);
     else if(it.track==='overlay'&&it.kind==='piece')h+=tb('edit','Edit','edit',1)+tb('mpath','Move path','path')+tb('oanim','Animations','anim')+tb('split','Split','split',0,!can)+tb('del','Delete','del')+tb('dup','Duplicate','dup');
-    else if(it.track==='overlay')h+=(it.tst?tb('etpl','Change design','tpl',1):'')+tb('edit','Edit','edit',1)+tb('mpath','Move path','path')+tb('oanim','Animations','anim')+tb('split','Split','split',0,!can)+tb('del','Delete','del')+tb('tomain','Move to main line','clip')+tb('bgrm',it.bgrm?'Background back':'Remove background','bg')+tb('ocrop','Crop','crop')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+(v?tb('pvol','Volume','vol'):'')+tb('dup','Duplicate','dup');
+    else if(it.track==='overlay')h+=(it.tst?tb('etpl','Change design','tpl',1):'')+tb('edit','Edit','edit',1)+tb('mpath','Move path','path')+tb('oanim','Animations','anim')+tb('split','Split','split',0,!can)+tb('del','Delete','del')+tb('tomain','Move to main line','clip')+tb('bgrm',it.bgrm?'Background back':'Remove background','bg')+(it.bgrm?tb('bgol',it.bgol?'No sticker edge':'Sticker edge','stk'):'')+tb('ocrop','Crop','crop')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+(v?tb('pvol','Volume','vol'):'')+tb('dup','Duplicate','dup');
     else if(it.track==='text')h+=tb('edit','Edit','edit',1)+tb('mpath','Move path','path')+tb('del','Delete','del')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup');
     else h+=tb('pvol','Volume','vol',1)+tb('vchg','Change voice','mic')+tb('pspeed','Speed','speed')+tb('del','Delete','del')+tb('split','Split','split',0,!can)+tb('dup','Duplicate','dup')}
   const tk=it?it.id+':'+it.track:'none',same=renderTools._k===tk,keep=same?$('tools').scrollLeft:0,keepY=same?$('tools').scrollTop:0;renderTools._k=tk;$('tools').innerHTML=h;$('tools').scrollLeft=keep;$('tools').scrollTop=keepY;
@@ -1622,6 +1623,7 @@ function act(a){
   else if(a==='mpath'&&it)openPathSheet(it);
   else if(a==='vchg'&&it)openVoiceFor(it);
   else if(a==='bgrm'&&it&&window.UMask)UMask.toggle(it);
+  else if(a==='bgol'&&it&&window.UMask)UMask.edgeToggle(it);
   else if(a==='read'){if(!mains().length)toast('Add a clip first');else if(window.openRead)openRead()}
   else if(a==='ocrop'&&it&&it.kind!=='piece')openCropper(it);
   else if(a==='oanim'&&it)openPanel([['ovIn','Way in'],['ovLoop','Loop']],'ovIn',it);
