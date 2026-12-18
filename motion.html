@@ -311,6 +311,7 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
       <h4>In this scene (tap to edit)</h4>
       <div id="layerList" style="display:flex;flex-direction:column;gap:6px"></div>
       <div class="row">
+        <button class="btn" id="splitScene">Split here</button>
         <button class="btn" id="dupScene">Duplicate scene</button>
         <button class="btn" id="mvL">◀ Move</button>
         <button class="btn" id="mvR">Move ▶</button>
@@ -2398,6 +2399,7 @@ const PIECE_KINDS = ['pic', 'list', 'chat', 'link', 'glass', 'bar', 'code', 'ui'
 // a Pro design is a whole animated layout; it goes on its own too, unless it shows your own video or photo (then it stays in the clip)
 function pieceOk(L) { return !!L && PIECE_KINDS.includes(L.kind) && !(L.kind === 'fx' && L.fx === 'split') && !IMGK.some(k => L[k]) && !(L.kind === 'pro' && S.main); }
 function drawScene(sc, lt, src, record) {
+  if (sc.off) lt += sc.off * S.k;   // the second part of a split scene carries on where the first part stopped
   drawBg(sc, lt, src);
   sc.layers.forEach(L => {
     if (L.hidden) return;
@@ -2672,6 +2674,17 @@ function renderSceneSheet() {
   });
 }
 $('dupScene').onclick = dupScene;
+// split the scene at the white line: two scenes, the second carries on from the same moment
+function splitScene() {
+  const i = sceneAt(S.t).i, sc = S.scenes[i]; if (!sc) return;
+  const local = Math.round((S.t - sceneStart(i)) / S.k * 10) / 10;
+  if (local < .3 || sc.dur - local < .3) return toast('Move the white line inside the scene first, then tap Split here.');
+  const c = cloneScene(sc); c.name = sc.name.replace(/ \(\d\)$/, '') + ' (2)'; c.off = (sc.off || 0) + local; c.dur = Math.round((sc.dur - local) * 10) / 10; sc.dur = local;
+  c.trans = Object.assign({}, c.trans || {}, { type: 'cut' });
+  S.scenes.splice(i + 1, 0, c); updateK(); renderScenes(); S.scene = i + 1; seek(sceneStart(i + 1) + .01, true); markScene(); toast('Scene split in two');
+  if (!$('sh-scene').hidden) renderSceneSheet(); if (window.tlTick) try { tlTick(true); } catch (e) {}
+}
+$('splitScene').onclick = splitScene;
 $('delScene').onclick = () => {
   if (S.scenes.length < 2) return toast('A video needs at least one scene.');
   S.scenes.splice(S.scene, 1); S.scene = Math.min(S.scene, S.scenes.length - 1); updateK(); S.sel = null; renderScenes(); seek(sceneStart(S.scene) + .01); renderSceneSheet();

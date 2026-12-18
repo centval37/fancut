@@ -133,5 +133,14 @@
     }finally{try{ac.close()}catch(_){}}
   }
 
-  window.UAI={native,isApp,cutout,findFaces,writerState,write,voices,speak,save,wav,decode,toCanvas,mk,loadImg};
+  /* ---------- people in a video frame, for the editor's Remove background on a clip ----------
+     maskReady() loads the model; personMask(video) then gives a small canvas (white = person) at once, every frame. */
+  let segVidP=null,segVid=null,segTs=0;const mcv=mk(256,256);
+  function maskReady(){return segVidP||(segVidP=make('ImageSegmenter',{model:SEG_MODEL,runningMode:'VIDEO',outputConfidenceMasks:true,outputCategoryMask:false},t=>t.segmentForVideo(mk(64,64),1).close()).then(t=>segVid=t).catch(e=>{segVidP=null;throw e}))}
+  function personMask(src){if(!segVid)return null;segTs=Math.max(segTs+1,Math.round(performance.now()));
+    const r=segVid.segmentForVideo(src,segTs),mask=r.confidenceMasks[0],mw=mask.width,mh=mask.height,f=mask.getAsFloat32Array();
+    if(mcv.width!==mw||mcv.height!==mh){mcv.width=mw;mcv.height=mh}const x=mcv.getContext('2d'),id=x.createImageData(mw,mh);
+    for(let i=0;i<f.length;i++){id.data[i*4]=id.data[i*4+1]=id.data[i*4+2]=255;id.data[i*4+3]=Math.round(Math.max(0,Math.min(1,(f[i]-.3)/.4))*255)}
+    r.close();x.putImageData(id,0,0);return mcv}
+  window.UAI={native,isApp,cutout,maskReady,personMask,findFaces,writerState,write,voices,speak,save,wav,decode,toCanvas,mk,loadImg};
 })();

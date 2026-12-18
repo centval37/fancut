@@ -327,6 +327,11 @@ async function exportVideo(){if(!slides.length){toast('Add a design first');retu
 $('save').onclick=async()=>{const b=await exportVideo();if(!b)return;const ext=b.type.indexOf('mp4')>-1?'mp4':'webm';window.__lastExport=b;
  try{UMALIB.add(b,'Animated video','animate')}catch(e){}
  toast(MSG[await deliver(b,'umacut-animate-'+Date.now()+'.'+ext)]||'Done.')};
+// put the story into the main editor, after the clips already there
+$('toEd').onclick=async()=>{const b=await exportVideo();if(!b)return;const ext=b.type.indexOf('mp4')>-1?'mp4':'webm';
+ try{const items=[{blob:b,name:'Story.'+ext,type:b.type}];
+  await new Promise((res,rej)=>{const r=indexedDB.open('umacut-handoff',1);r.onupgradeneeded=()=>r.result.createObjectStore('q');r.onsuccess=()=>{const tx=r.result.transaction('q','readwrite');tx.objectStore('q').put(items,'pending');tx.oncomplete=res;tx.onerror=rej};r.onerror=rej});
+  location.href='/#handoff'}catch(e){toast('The story could not be moved to the editor. Save it, then add it as a clip.')}};
 /* ---------- start ---------- */
 (async function(){setFmt('1080x1920');ui();syncUI();
  if(location.hash==='#new'){const all=await UMALIB.all();if(all[0]){await addBlob(all[0].blob,all[0].name);history.replaceState(null,'','/animate.html');goto(0);ui();toast('Your design is ready. Pick a style below.');return}}
