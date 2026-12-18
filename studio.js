@@ -559,7 +559,9 @@ removePlain(){const b=this.im.photo;if(!b){toast('Add a photo first');return}toa
  setTimeout(()=>{const c=plainCut(b,this.s.tol);if(!c){toast('The background is not one plain colour. Use ✨ Remove background.');return}
   this.cut=c;this.cache=null;draw();toast('Background removed. Use Undo if it looks wrong.')},30)},
 removeAI(){const b=this.im.photo;if(!b){toast('Add a photo first');return}toast('Processing…');
- setTimeout(()=>{let c=null;try{c=autoCut(b,this.s.tol)}catch(e){}if(!c)c=plainCut(b,this.s.tol);if(!c){toast('Could not find the subject. Try the touch-up brush.');return}this.cut=c;this.cache=null;draw();toast('Background removed')},40)},
+ // AI cutout first (Apple Vision in the iPhone app, MediaPipe for people in the browser: ai-core.js), then the older colour way
+ (async()=>{let c=null;try{if(window.UAI){const w=b.naturalWidth||b.width,h=b.naturalHeight||b.height,r=await UAI.cutout(b,{max:Math.max(w,h)});if(r.canvas.width===w&&r.canvas.height===h)c=r.canvas}}catch(e){}
+  if(!c){try{c=autoCut(b,this.s.tol)}catch(e){}}if(!c)c=plainCut(b,this.s.tol);if(!c){toast('Could not find the subject. Try the touch-up brush.');return}this.cut=c;this.cache=null;draw();toast('Background removed')})()},
 savePNG(){const c=this.cut;if(!c){toast('Remove the background first');return}c.toBlob(async bl=>{if(window.toPhotosBlob&&await toPhotosBlob(bl)){toast('Saved to Photos');return}const f=new File([bl],'cutout.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){}}const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='cutout.png';a.click()},'image/png')},
 brushAt(x,y){const s=this.s,b=this.im.photo;if(!b)return;if(!this.cut){this.cut=document.createElement('canvas');this.cut.width=b.width;this.cut.height=b.height;this.cut.getContext('2d').drawImage(b,0,0)}
  const st=this.cache;if(!st)return;const s0=st.s0,dw=st.c.width*s0,dh=st.c.height*s0,ox=s.sx*W-dw/2,oy=s.sy*H-dh/2,px=(x-ox)/s0-st.pad,py=(y-oy)/s0-st.pad,sc=this.cut.width/(st.c.width-st.pad*2),r=s.bsize/s0*sc*.5;
