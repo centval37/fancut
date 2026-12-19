@@ -1238,6 +1238,7 @@ function mergeFx(a,b){if(!a)return b;if(!b)return a;return (i,ch,x,y,w)=>{const 
 function capEmoji(it,W1,l){if(!it.emo)return null;for(let i=W1.length-1;i>=0;i--){const e=CAPEMO[capClean(W1[i].w)];if(e&&l>=W1[i].t)return [e,l-W1[i].t]}return null}
 function drawText(it,W,H,t){
   if(it.mt&&window.MTX)return drawMT(it,W,H,t);
+  if(!mtFonts&&it.font&&it.font!=='classic'){mtFonts=1;try{TK.loadFonts();document.fonts.ready.then(()=>draw())}catch(e){}}
   const l=t-it.start,r=it.start+it.dur-t;let alpha=1,sc=1,dy=0,text=it.text||' ';
   const still=E.noAnim||(!E.playing&&!E.exporting&&it.id===E.sel);
   if(still){}else if(it.anim==='pop'){const k=clamp(l/0.3,0,1);sc=0.55+0.45*easeBack(k);alpha=clamp(l/0.08,0,1)}
