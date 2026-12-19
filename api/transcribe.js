@@ -2,6 +2,8 @@
 // The phone sends a small sound file (WAV, 16 kHz mono, up to about 60 s).
 // This passes it to Groq's free Whisper speech reader using the GROQ_API_KEY
 // that is saved in Vercel, so the key never reaches the phone.
+const { over, ipOf } = require('./_limit');
+
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   // the iPhone and Android apps call this from their own built-in pages
@@ -25,6 +27,9 @@ module.exports = async (req, res) => {
   }
   if (req.method !== 'POST') return send(405, { error: 'post_only' });
   if (!key) return send(503, { error: 'no_key' });
+  // at most 240 pieces of sound an hour from one internet address (about 2 hours of speech),
+  // so nobody can use Umacut's Groq key for their own work and leave real users without captions
+  if (await over('captions:' + ipOf(req), 240, 60)) return send(429, { error: 'limit' });
   try {
     // collect the uploaded sound (Vercel allows up to 4.5 MB)
     const chunks = []; let size = 0;

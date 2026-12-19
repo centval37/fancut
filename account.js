@@ -72,7 +72,7 @@
   (document.head||document.documentElement).appendChild(st);
   const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const ERR={bad_photo:'That picture couldn\u2019t be used. Try another one.',bad_email:'That email address doesn’t look right.',short_password:'Use at least 8 characters for the password.',email_taken:'That email already has an account. Try signing in.',
-    wrong:'That email or password doesn’t match.',wait:'Too many tries. Please wait 15 minutes and try again.',google_failed:'Google sign-in didn’t work. Please try again.',
+    wrong:'That email or password doesn’t match.',wait:'Too many tries. Please wait 15 minutes and try again.',too_many_signups:'Too many new accounts from this network. Please try again in an hour.',google_failed:'Google sign-in didn’t work. Please try again.',
     offline:'You seem to be offline. Check your connection.',no_db:'Accounts aren’t open yet. Please try again soon.',signed_out:'Please sign in again.'};
   const errText=e=>ERR[e&&e.message]||'Something went wrong. Please try again.';
 

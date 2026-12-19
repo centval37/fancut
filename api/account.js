@@ -7,6 +7,7 @@
 // signed-in person has Umacut Pro, so Pro bought on an iPhone also works on the website.
 const crypto = require('crypto');
 const { neon } = require('@neondatabase/serverless');
+const { over, ipOf } = require('./_limit');
 
 const DB_URL = process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.DATABASE_URL_UNPOOLED || '';
 const GOOGLE_ID = process.env.GOOGLE_CLIENT_ID || '';
@@ -41,6 +42,9 @@ function setup() {
     await q.query(`create index if not exists sessions_user on sessions(user_id)`);
     await q.query(`create table if not exists sign_in_fails(
       key text primary key, n int not null default 0, until timestamptz)`);
+    // Lock every table: with row-level security on and no rules, only Umacut's own server (the tables' owner)
+    // can read or change them. Neon's built-in web access (Data API) and any other database user get nothing.
+    for (const t of ['users', 'profiles', 'sessions', 'sign_in_fails']) await q.query(`alter table ${t} enable row level security`);
   })().catch(e => { ready = null; throw e; });
   return ready;
 }
@@ -165,13 +169,15 @@ module.exports = async (req, res) => {
   try {
     await setup();
     const b = await readBody(req), act = String(b.action || '');
-    const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'x';
+    const ip = ipOf(req);
 
     if (act === 'signup') {
       const email = cleanEmail(b.email), pw = String(b.password || ''), name = cleanName(b.name);
       if (!okEmail(email)) return send(400, { error: 'bad_email' });
       if (pw.length < 8 || pw.length > 200) return send(400, { error: 'short_password' });
       if (await blocked('ip:' + ip)) return send(429, { error: 'wait' });
+      // at most 20 new accounts an hour from one internet address, so bots can't fill the database
+      if (await over('signup:' + ip, 20, 60)) return send(429, { error: 'too_many_signups' });
       const have = await db().query(`select id from users where email=$1`, [email]);
       if (have[0]) { await failed('ip:' + ip, 30); return send(409, { error: 'email_taken' }); }
       const u = await db().query(`insert into users(email,pass_hash) values($1,$2) returning id`, [email, await hashPw(pw)]);

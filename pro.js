@@ -3,7 +3,7 @@
    RevenueCat remembers Pro by the person's Apple ID, and by their Umacut account once they sign in (account.js).
    Locks only switch on where Pro can be bought (the iPhone app, once RevenueCat is set up),
    so nobody is blocked from a feature they have no way to pay for.
-   Testing on any device: open a page with ?upro=test (locks on, pretend shop), ?upro=pro (act as Pro), ?upro=off. */
+   Testing on any device: open a page with ?upro=test (locks on, pretend shop, nothing can be bought or unlocked), ?upro=off. */
 (function(){
   if(window.UPro)return;
   const CFG={
@@ -17,7 +17,9 @@
   };
   const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('upro_'+k)||'null');if(v===null)localStorage.removeItem('upro_'+k);else localStorage.setItem('upro_'+k,JSON.stringify(v))}catch(e){return null}};
   // test switch from the address bar, remembered on this device
-  const q=(location.search.match(/[?&]upro=(test|pro|off)\b/)||[])[1];if(q)LS('test',q==='off'?null:q);
+  const q=(location.search.match(/[?&]upro=(test|off)\b/)||[])[1];if(q)LS('test',q==='off'?null:q);
+  // the old "act as Pro" test switch is gone: clear it from any device that still has it saved
+  if(LS('test')==='pro')LS('test',null);
   const TEST=LS('test');
   const NATIVE=()=>!!(window.Capacitor&&Capacitor.nativePromise&&Capacitor.getPlatform&&Capacitor.getPlatform()==='ios'&&(!Capacitor.isNativePlatform||Capacitor.isNativePlatform()));
   const rc=(m,o)=>{const C=window.Capacitor,P=C&&C.Plugins&&C.Plugins.Purchases;o=o||{};
@@ -27,12 +29,12 @@
   const S={ready:false,shop:false,offer:null,pro:false,until:null,rcPro:false,acPro:false,acUntil:null,acId:null};
   // the Umacut account (account.js) signed in on this device, if any
   const acct=()=>{try{return JSON.parse(localStorage.getItem('uacct_user')||'null')}catch(e){return null}};
-  const mix=()=>{S.pro=S.rcPro||S.acPro||TEST==='pro'};
+  const mix=()=>{S.pro=S.rcPro||S.acPro};
   // last known state, so the app knows right away (also offline)
   const c0=LS('state');if(c0&&c0.pro&&(!c0.until||new Date(c0.until)>new Date()))S.rcPro=true;
   {const a=acct();if(a&&a.pro){S.acPro=true;S.acUntil=a.proUntil||null}}
   mix();
-  const enforce=()=>TEST==='test'||TEST==='pro'||(S.shop&&NATIVE());
+  const enforce=()=>TEST==='test'||(S.shop&&NATIVE());
   const FEAT={auto:'Auto Style and Motion videos',acut:'Auto cut',scut:'Cut silence',trans:'This transition',looks:'This look',vq:'Glow, halation and face smoothing',
     tpl:'This template',aitool:'This AI tool',live:'Live football tables and fixtures',autoq:'Auto enhance, HD quality, noise reduction and stabilize',football:'Pro football analysis designs',textpro:'Pro text styles',max:'Best quality export',mark:'Exports without the Umacut mark',
     brand:'Brand kit',stick:'This sticker',cutout:'Background removal',bgpro:'This background',fx:'This effect',elem:'This element',read:'Read-along captions',collage:'Advanced collages'};
@@ -179,7 +181,7 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
     document.body.appendChild(b);
     const close=()=>b.remove();b.querySelector('.upX').onclick=close;b.onclick=e=>{if(e.target===b)close()};
     const msg=t=>{const m=b.querySelector('#upMsg');m.hidden=!t;m.textContent=t||''};
-    const o=await offerings(),test=!o&&(TEST==='test'||TEST==='pro');
+    const o=await offerings(),test=!o&&TEST==='test';
     if(!o&&!test){b.querySelector('#upP').innerHTML=`<p class="upW">${NATIVE()?'The Pro shop is not open yet. Please try again soon.':'Pro is coming first to the Umacut iPhone app.'}</p>`;
       const g=b.querySelector('#upGo');g.textContent='Close';g.disabled=false;g.onclick=close;return}
     const P=o||{},price=(p,k)=>p&&p.product?p.product.priceString:CFG.preview[k];
