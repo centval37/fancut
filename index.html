@@ -388,6 +388,18 @@ html.upro-lock .aqb i::after{content:'PRO';position:absolute;top:-4px;right:-8px
 .pbtn .spin,i.spin{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;animation:spinX .8s linear infinite;display:block}
 @keyframes spinX{to{transform:rotate(360deg)}}
 .mediabin{position:fixed;left:-10px;top:-10px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+/* plain editor tools (Dec 19): white line icon with the name under it, no coloured boxes */
+.tools{background:#0b0b0b;border-top:1px solid #1c1c1c;box-shadow:none;padding-top:8px}
+.tool,.tool:hover:not(:disabled){background:none;box-shadow:none;border-radius:10px;transition:opacity .1s}
+.tool:active:not(:disabled){transform:none;box-shadow:none;opacity:.55}
+.tool .gt{width:auto;height:auto;border-radius:0;background:none!important;box-shadow:none!important;border:0}
+.tool .gt::before,.tool .gt::after{display:none}
+.tool .gt svg{width:25px;height:25px;stroke-width:1.75;filter:none;color:#ecebea}
+.tool:active:not(:disabled) .gt{box-shadow:none;transform:none}
+.tool.acc .gt{outline:none}.tool.acc .gt svg{color:var(--e-acc)}
+.tool span{color:#ecebea;font:500 11.5px/1.2 var(--body)}
+@media not all and (min-width:1024px) and (hover:hover) and (pointer:fine){.tool{flex:0 0 68px;min-height:58px;margin:0 1px 4px;padding:4px 2px;gap:7px}}
+.tb-back{background:none;box-shadow:none}
 </style>
 <script src="/cfilter.js"></script><script src="/grades.js"></script>
 <script src="/native.js"></script>
@@ -1755,7 +1767,7 @@ function act(a){
   else if(a==='freeze'&&it)freezeFrame(it);
   else if(a==='acut'&&it)autoCut(it);
   else if(a==='scut'&&it)silenceCut(it);
-  else if(a==='addText'){if(window.openTextMenu)openTextMenu();else addText()}
+  else if(a==='addText'){addText()}
   else if(a==='anim2'){if(window.openAnimation)openAnimation(it&&it.track==='main'?it:null,'story')}
   else if(a==='collage'){if(!mains().length)toast('Add a clip first, then add a collage.');else if(window.openWidgets)openWidgets('Collage')}
   else if(a==='bgmain'){if(!it||(it.track!=='main'&&it.track!=='overlay')||it.kind==='piece')it=selectMain();if(it&&window.UMask)UMask.toggle(it)}
@@ -2041,8 +2053,12 @@ function bindBuild(it,sh,once,upd,re){const c=it.cs=it.cs||{};const B=sh.querySe
 function openTextSheet(it,tab){if(tab)ttab=tab;TK.loadFonts();const lk=TK.look(it),sh=$('sheet');const same=openTextSheet._t===ttab&&openTextSheet._it===it&&!sh.hidden,tb0=sh.querySelector('.tbody'),keepY=same&&tb0?tb0.scrollTop:0,keepS=same?sh.scrollTop:0;openTextSheet._t=ttab;openTextSheet._it=it;sh.className='sheet tsheet';
   let h=`<div class="hd"><b>Text</b><button class="done" id="shDone">Done</button></div><div class="ttabs">`+TTABS.map(([k,l,ic])=>`<button data-t="${k}" aria-pressed="${k===ttab}" aria-label="${l}">${svg(ic,20)}<span>${l}</span></button>`).join('')+`</div><div class="tbody">`;
   if(ttab==='edit')h+=`<textarea id="sTxt" rows="3" aria-label="Text">${esc(it.text)}</textarea><p class="hint">Drag the text on the video to move it.${it.mt?' These words keep the motion video\'s look. Pick a style, font or colour to restyle them.':''}</p>`;
-  if(ttab==='style'){const basic=Object.entries(TK.PRESETS).filter(([k])=>!TK.PREM[k]),prem=Object.entries(TK.PRESETS).filter(([k])=>TK.PREM[k]),mine=myStyles();
-    h+=`<button type="button" class="buildst" id="tBuild">＋ Build your own style</button>`+
+  if(ttab==='style'){const PRO=TK.PRO||{},basic=Object.entries(TK.PRESETS).filter(([k])=>!TK.PREM[k]),prem=Object.entries(TK.PRESETS).filter(([k])=>TK.PREM[k]&&!PRO[k]),mine=myStyles(),plk=window.UPro&&UPro.locked&&UPro.locked();
+    const proTile=([k,v])=>`<button data-st="${k}" aria-pressed="${lk.p===k}"><img alt="" src="${TK.styleTile(k)}"><span>${v}</span>${plk?'<em class="wgpro">PRO</em>':'<b class="crown">✦</b>'}</button>`,proL=w=>Object.entries(TK.PRESETS).filter(([k])=>PRO[k]===w);
+    h+=`<span class="lbl">Pro styles with a background</span><div class="tgrid tprem">`+proL('bg').map(proTile).join('')+`</div>`+
+      `<span class="lbl">Pro styles, no background</span><div class="tgrid tprem">`+proL('nobg').map(proTile).join('')+`</div>`+
+      `<span class="lbl">3D</span><div class="tgrid"><button type="button" id="tWall" style="position:relative"><span style="font:400 19px Anton,Impact,sans-serif;letter-spacing:.02em;color:#fff;text-shadow:1px 1px 0 #e11d2e,2px 2px 0 #e11d2e,3px 3px 0 #a3121e,4px 4px 0 #a3121e">3D WALL TEXT</span>${plk?'<em class="wgpro">PRO</em>':''}</button></div>`+
+    `<button type="button" class="buildst" id="tBuild">＋ Build your own style</button>`+
     (mine.length?`<span class="lbl">My styles</span><div class="tgrid tprem">`+mine.map((m,i)=>`<button data-my="${i}"><img alt="" src="${TK.styleTile('custom',m.cs,m.col,m.col2)}"><span>${esc(m.name)}</span><i class="tdel" data-mydel="${i}" aria-label="Delete">×</i></button>`).join('')+`</div>`:'')+
     `<span class="lbl">Text templates</span><div class="tgrid tprem">`+prem.map(([k,v])=>`<button data-st="${k}" aria-pressed="${lk.p===k}"><img alt="" src="${TK.styleTile(k)}"><span>${v}</span><b class="crown">✦</b></button>`).join('')+`</div>`+
     `<span class="lbl">Basic</span><div class="tgrid">`+basic.map(([k,v])=>`<button data-st="${k}" aria-pressed="${lk.p===k}"><span style="font:700 15px 'Bricolage Grotesque',system-ui;${TK.presetCss(k)}">${v}</span></button>`).join('')+`</div>`}
@@ -2060,7 +2076,8 @@ function openTextSheet(it,tab){if(tab)ttab=tab;TK.loadFonts();const lk=TK.look(i
   let pushed=false;const once=()=>{if(!pushed){pushHist();pushed=true}if(it.mt&&ttab!=='edit'&&ttab!=='motion'){delete it.mt;it._box=null}},upd=()=>{draw();scheduleSave()},re=()=>openTextSheet(it);
   sh.querySelectorAll('.ttabs button').forEach(b=>b.onclick=()=>{ttab=b.dataset.t;re()});
   if($('sTxt')){const t=$('sTxt');t.addEventListener('input',()=>{once();it.text=t.value;draw()});t.addEventListener('change',scheduleSave)}
-  sh.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{once();it.style=b.dataset.st;delete it.col;delete it.col2;delete it.cs;const pf=TK.PREMFONT&&TK.PREMFONT[it.style];if(pf){it.font=pf.font;it.ital=!!pf.ital;it.caps=!!pf.caps}upd();re()});
+  if($('tWall'))$('tWall').onclick=()=>{if(window.textToWall)textToWall(it)};
+  sh.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{if(TK.PRO&&TK.PRO[b.dataset.st]&&window.UPro&&UPro.locked&&UPro.locked()){UPro.paywall('textpro');return}once();it.style=b.dataset.st;delete it.col;delete it.col2;delete it.cs;const pf=TK.PREMFONT&&TK.PREMFONT[it.style];if(pf){it.font=pf.font;it.ital=!!pf.ital;it.caps=!!pf.caps}upd();re()});
   sh.querySelectorAll('[data-my]').forEach(b=>b.onclick=e=>{const d=e.target.closest('[data-mydel]');const L=myStyles();if(d){L.splice(+d.dataset.mydel,1);saveMyStyles(L);re();return}
     const m=L[+b.dataset.my];if(!m)return;once();it.style='custom';it.cs=JSON.parse(JSON.stringify(m.cs));it.col=m.col;it.col2=m.col2;upd();re()});
   if($('tBuild'))$('tBuild').onclick=()=>{once();if(it.style!=='custom'){const base=TK.PREM[lk.p]?JSON.parse(JSON.stringify(TK.PREM[lk.p])):{box:'round',fill:'$2',pad:.45};it.cs=base;it.col=lk.col;it.col2=lk.col2;it.style='custom'}ttab='build';upd();re()};

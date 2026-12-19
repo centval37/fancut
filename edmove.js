@@ -84,6 +84,15 @@ window.openTextMenu=function(){const sh=$('sheet'),lk=window.UPro&&UPro.locked&&
     const L=await pieceFrom('Text effects','3D wall text');if(!L){toast('That could not load. Check your connection and try again.');return}
     addPiece(L,'3D wall text');const p=byId(E.sel);if(p){p.dur=Math.max(.5,Math.min(6,total()-p.start));p.y=.36;draw();renderTimeline();scheduleSave()}toast('3D wall text added. Tap Edit to change the word, colour and 3D look.',3500)};};
 
+/* ---------- Style > 3D wall text: turns the text you are editing into 3D wall letters ---------- */
+window.textToWall=async function(it){if(!mains().length){toast('Add a clip first, then put 3D wall text on it.');return}if(window.UPro&&!UPro.tryTool('walltext'))return;
+  const L=await pieceFrom('Text effects','3D wall text');if(!L){toast('That could not load. Check your connection and try again.');return}
+  const word=String(it&&it.text||'').replace(/\s+/g,' ').trim(),st=it?it.start:null,du=it?it.dur:null;
+  if(word&&word!=='Your text here')L.text=word.toUpperCase().slice(0,16);
+  closeSheet();if(it){const i=E.items.indexOf(it);if(i>=0){pushHist();E.items.splice(i,1)}}
+  addPiece(L,'3D wall text');const p=byId(E.sel);if(p){if(st!=null){p.start=st;p.dur=Math.max(.5,Math.min(Math.max(du||0,3),total()-st))}else p.dur=Math.max(.5,Math.min(6,total()-p.start));p.y=.36;draw();renderTimeline();scheduleSave()}
+  toast('3D wall text added. Tap Edit to change the word, colour and 3D look.',3500)};
+
 /* ---------- the AI tools, opened inside the editor ---------- */
 const AI={writer:'Smart writer',voiceover:'AI voiceover',beatsync:'Beat sync',eraser:'Magic eraser',reframe:'Auto reframe'};
 let aiFrom=null,aiK='';

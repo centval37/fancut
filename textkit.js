@@ -26,7 +26,11 @@ const PRESETS={none:'None',outline:'Outline',inv_outline:'Inverted outline',bg:'
   news:'Breaking',bubble:'Speech bubble',tag:'Sticker tag',glass:'Frosted glass',pill:'Gradient pill',quote:'Quote card',ticket:'Clip note',neonbox:'Neon box',
   chrome:'Chrome',blast:'Blast 3D',double:'Double outline',retro:'Retro shift',aurora:'Aurora glow',
   titlebig:'Big title',counter:'Big number',serifit:'Serif italic',glowserif:'Glow serif',softpill:'Soft pill',label:'Label',hollow:'Hollow',
-  neontube:'Neon tube',sticker:'Sticker',marker:'Marker',code:'Code',capbold:'Caption bold',slim:'Slim',headline:'Headline',hand:'Handwritten note'};
+  neontube:'Neon tube',sticker:'Sticker',marker:'Marker',code:'Code',capbold:'Caption bold',slim:'Slim',headline:'Headline',hand:'Handwritten note',
+  px_lines:'Story lines',px_night:'Night card',px_edit:'Editorial',px_ubar:'Underline tag',px_stack:'Stacked card',px_peach:'Peach blend',px_hlpen:'Highlighter',
+  px_gold:'Gold foil',px_echo:'Echo stack',px_long:'Long shadow',px_glitch:'Glitch',px_triple:'Triple stroke'};
+/* Pro text styles (Dec 19): 7 with a calm background (one colour, or two at most), 5 without */
+const PRO={px_lines:'bg',px_night:'bg',px_edit:'bg',px_ubar:'bg',px_stack:'bg',px_peach:'bg',px_hlpen:'bg',px_gold:'nobg',px_echo:'nobg',px_long:'nobg',px_glitch:'nobg',px_triple:'nobg'};
 /* Premium styles: each one is a recipe for the style engine below (the same engine the style builder uses).
    $1 = text colour, $2 = second colour, both changeable in Colour. */
 const PREM={
@@ -58,16 +62,34 @@ const PREM={
   capbold:{box:'none',ol:22,olc:'#000000'},
   slim:{box:'none',shc:'rgba(0,0,0,.45)',shb:12,shy:3},
   headline:{box:'none',shc:'rgba(0,0,0,.5)',shb:14,shy:4},
-  hand:{box:'round',fill:'$2',pad:.4,shc:'rgba(0,0,0,.3)',shb:12,shy:5}};
+  hand:{box:'round',fill:'$2',pad:.4,shc:'rgba(0,0,0,.3)',shb:12,shy:5},
+  /* Pro, with background */
+  px_lines:{box:'none',lineBox:1,fill:'$2',pad:.3,shc:'rgba(0,0,0,.2)',shb:10,shy:3},
+  px_night:{box:'round',fill:'$2',bop:82,bord:'rgba(255,255,255,.16)',bw:1.6,pad:.55,shc:'rgba(0,0,0,.35)',shb:24,shy:8},
+  px_edit:{box:'rect',fill:'#f6f0e4',bar:'$2',pad:.5,shc:'rgba(0,0,0,.22)',shb:16,shy:5},
+  px_ubar:{box:'rect',fill:'#ffffff',bbar:'$2',pad:.45,shc:'rgba(0,0,0,.22)',shb:14,shy:5},
+  px_stack:{box:'round',fill:'$2',stack:'#111111',pad:.5},
+  px_peach:{box:'round',fill:'$2',fill2:'#ffc8d2',pad:.5,shc:'rgba(120,40,40,.22)',shb:18,shy:6},
+  px_hlpen:{box:'none',mark:'$2',markH:.84,markY:.42,markTilt:-1.2},
+  /* Pro, no background */
+  px_gold:{box:'none',tgs:['#fff7d1','#f3cf6a','#b8862e','#fbe7a1','#9a6a1c'],ol:2.6,olc:'$2',shc:'rgba(0,0,0,.55)',shb:14,shy:5},
+  px_echo:{box:'none',echo:4,echoGap:.24,echoc:'$2',shc:'rgba(0,0,0,.4)',shb:10,shy:3},
+  px_long:{box:'none',longsh:'$2',lsLen:.34},
+  px_glitch:{box:'none',glitch:['#00f0ff','$2'],shc:'rgba(0,0,0,.5)',shb:8,shy:2},
+  px_triple:{box:'none',ol:6,olc:'#111111',ol2:6,ol2c:'$2',ol3:5,ol3c:'#111111',shc:'rgba(0,0,0,.4)',shb:12,shy:6}};
 /* font and letter case each of those styles starts with (you can still change them in Font) */
 const PREMFONT={titlebig:{font:'anton',caps:1},counter:{font:'anton'},serifit:{font:'playfair',ital:1},glowserif:{font:'playfair',ital:1},
   softpill:{font:'classic'},label:{font:'classic',caps:1},hollow:{font:'anton',caps:1},neontube:{font:'classic'},sticker:{font:'luckiest'},
-  marker:{font:'classic'},code:{font:'jbmono'},capbold:{font:'anton',caps:1},slim:{font:'intertight'},headline:{font:'instrument'},hand:{font:'patrick'}};
+  marker:{font:'classic'},code:{font:'jbmono'},capbold:{font:'anton',caps:1},slim:{font:'intertight'},headline:{font:'instrument'},hand:{font:'patrick'},
+  px_lines:{font:'classic'},px_night:{font:'intertight'},px_edit:{font:'instrument'},px_ubar:{font:'montserrat',caps:1},px_stack:{font:'archivo'},px_peach:{font:'poppins'},px_hlpen:{font:'classic'},
+  px_gold:{font:'dmserif'},px_echo:{font:'anton',caps:1},px_long:{font:'archivo',caps:1},px_glitch:{font:'bebas',caps:1},px_triple:{font:'titan'}};
 const PREMDEF={news:['#111111','#e0301e'],bubble:['#111111','#ffffff'],tag:['#111111','#ffd23f'],glass:['#ffffff','#ffffff'],pill:['#ffffff','#7b5cff'],quote:['#ffffff','#ffd23f'],
   ticket:['#111111','#111111'],neonbox:['#ffffff','#00e5ff'],chrome:['#ffffff','#1b1f27'],blast:['#ffd23f','#7a1a00'],double:['#ffe600','#ffffff'],retro:['#ffffff','#ff2bd6'],aurora:['#ffffff','#b06bff'],
   titlebig:['#ffffff','#000000'],counter:['#ffffff','#ffd23f'],serifit:['#ffffff','#000000'],glowserif:['#ffffff','#ff7a59'],softpill:['#111111','#ffffff'],
   label:['#111111','#ffd23f'],hollow:['#ffffff','#000000'],neontube:['#ffffff','#ff2bd6'],sticker:['#ffd23f','#ffffff'],marker:['#111111','#c4fb54'],
-  code:['#7ff0ff','#7ff0ff'],capbold:['#ffffff','#000000'],slim:['#ffffff','#000000'],headline:['#ffffff','#000000'],hand:['#111111','#fef6c8']};
+  code:['#7ff0ff','#7ff0ff'],capbold:['#ffffff','#000000'],slim:['#ffffff','#000000'],headline:['#ffffff','#000000'],hand:['#111111','#fef6c8'],
+  px_lines:['#111111','#ffffff'],px_night:['#ffffff','#0f1115'],px_edit:['#1a1a1a','#e2552b'],px_ubar:['#111111','#2f6bff'],px_stack:['#111111','#ffd23f'],px_peach:['#3b1d1d','#ffe3c2'],px_hlpen:['#111111','#ffe55c'],
+  px_gold:['#ffffff','#3d2a06'],px_echo:['#ffffff','#ff3d8b'],px_long:['#ffd23f','#5b1a8a'],px_glitch:['#ffffff','#ff2a6d'],px_triple:['#ffffff','#ffd23f']};
 const PDEF={custom:['#ffffff','#000000'],outline:['#ffffff','#000000'],inv_outline:['#000000','#ffffff'],bg:['#ffffff','#000000'],inv_bg:['#000000','#ffffff'],hl:['#000000','#ffd23f'],shadow:['#ffffff','#000000'],glow:['#ffffff','#5b8cff'],d3:['#ffffff','#e8333a'],pop:['#ffd23f','#e8333a']};
 Object.assign(PDEF,PREMDEF);
 const LEGACY={classic:['outline',null,'#000000'],box:['bg',null,'rgba(0,0,0,.78)'],yellow:['outline','#ffd23f','#000000'],red:['bg',null,'#e0301e']};
@@ -129,7 +151,7 @@ function paint(ctx,lk,fs,full,lines){if(PREM[lk.p]||lk.p==='custom')return paint
 const imgCache={};
 function csImg(src){if(!src)return null;let im=imgCache[src];if(!im){im=imgCache[src]=new Image();im.onload=()=>{try{if(window.draw)window.draw()}catch(e){}};im.src=src}return im.complete&&im.naturalWidth?im:null}
 function paintCS(ctx,lk,fs,full,lines,cs0){const sub=v=>v==='$1'?lk.col:v==='$2'?lk.col2:v;const cs={};for(const k in cs0)cs[k]=Array.isArray(cs0[k])?cs0[k].map(sub):sub(cs0[k]);
-  const ls=lk.ls*fs/100,lh=fs*lk.lh/100,box=cs.box||'none',pad=box==='none'?fs*.12:fs*(cs.pad||.45);let tw=0;full.forEach(x=>tw=Math.max(tw,lineW(ctx,x,ls)));const th=full.length*lh;
+  const ls=lk.ls*fs/100,lh=fs*lk.lh/100,box=cs.box||'none',pad=box==='none'&&!cs.lineBox?fs*.12:fs*(cs.pad||.45);let tw=0;full.forEach(x=>tw=Math.max(tw,lineW(ctx,x,ls)));const th=full.length*lh;
   const im=csImg(cs.img),ipos=cs.ipos||'left',gap=fs*.3;let iw=0,ih=0;if(im){ih=fs*(cs.isz||220)/100;iw=ih*im.naturalWidth/im.naturalHeight}
   let cw=tw,ch=th,tx=0,ty=0,ix=0,iy=0;
   if(im){if(ipos==='left'||ipos==='right'){cw=iw+gap+tw;ch=Math.max(ih,th);tx=(ipos==='left'?1:-1)*(iw+gap)/2;ix=ipos==='left'?-cw/2:cw/2-iw;iy=-ih/2}
@@ -140,11 +162,13 @@ function paintCS(ctx,lk,fs,full,lines,cs0){const sub=v=>v==='$1'?lk.col:v==='$2'
   const shadow=on=>{if(on&&(cs.shb||cs.shx||cs.shy)){ctx.shadowColor=cs.shc||'rgba(0,0,0,.5)';ctx.shadowBlur=fs*(cs.shb||0)/100;ctx.shadowOffsetX=fs*(cs.shx||0)/100;ctx.shadowOffsetY=fs*(cs.shy||0)/100}else{ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetX=0;ctx.shadowOffsetY=0}};
   const shape=()=>{const r=box==='rect'?fs*.06:box==='pill'?bh/2:fs*.3;rrp(ctx,bx,by,bw,bh,r);
     if(box==='bubble'){ctx.moveTo(bx+bw*.18,by+bh-1);ctx.lineTo(bx+bw*.12,by+bh+fs*.45);ctx.lineTo(bx+bw*.32,by+bh-1);ctx.closePath()}};
+  if(box!=='none'&&cs.stack){ctx.save();ctx.fillStyle=cs.stack;ctx.translate(fs*.13,fs*.13);shape();ctx.fill();ctx.restore()}
   if(box!=='none'){ctx.save();shadow(true);
     if(cs.bglow){ctx.shadowColor=cs.bord||cs.glc||'#fff';ctx.shadowBlur=fs*cs.bglow/100;ctx.shadowOffsetX=ctx.shadowOffsetY=0}
     let f=cs.fill||'#000000';if(cs.fill2){const gr=ctx.createLinearGradient(bx,0,bx+bw,0);gr.addColorStop(0,f);gr.addColorStop(1,cs.fill2);f=gr}
     ctx.globalAlpha*=(cs.bop==null?100:cs.bop)/100;ctx.fillStyle=f;shape();ctx.fill();ctx.globalAlpha/=(cs.bop==null?100:cs.bop)/100||1;
     if(cs.bw){ctx.lineWidth=Math.max(1,fs*cs.bw/100);ctx.strokeStyle=cs.bord||'#ffffff';if(cs.dash)ctx.setLineDash([fs*.16,fs*.11]);shape();ctx.stroke();ctx.setLineDash([])}
+    if(cs.bbar){ctx.save();shape();ctx.clip();ctx.fillStyle=cs.bbar;ctx.fillRect(bx,by+bh-fs*.13,bw,fs*.13);ctx.restore()}
     ctx.restore();
     if(cs.bar){ctx.fillStyle=cs.bar;rrp(ctx,bx,by,fs*.22,bh,fs*.04);ctx.fill()}
     if(cs.quote){ctx.save();ctx.fillStyle=cs.quote;ctx.font='900 '+Math.round(fs*1.5)+'px Georgia,serif';ctx.textBaseline='top';ctx.fillText('\u201C',bx+fs*.35,by-fs*.38);ctx.restore()}}
@@ -153,17 +177,24 @@ function paintCS(ctx,lk,fs,full,lines,cs0){const sub=v=>v==='$1'?lk.col:v==='$2'
   const top=-(lines.length*lh)/2+lh/2,xs=l=>{const w=lineW(ctx,l,ls);return lk.align==='left'?-tw/2:lk.align==='right'?tw/2-w:-w/2};
   let fillS=lk.col;if(lk.tex&&lk.tex!=='none')fillS=fill(ctx,lk.tex,lk.col,-tw/2,top-lh/2,tw,lines.length*lh);
   else if(cs.tgs||cs.tg){const st=cs.tgs||[lk.col,cs.tg],gr=ctx.createLinearGradient(0,top-lh/2,0,top-lh/2+lines.length*lh);st.forEach((c,i)=>gr.addColorStop(i/(st.length-1),c));fillS=gr}
-  if(cs.mark){ctx.save();ctx.fillStyle=cs.mark;lines.forEach((l,i)=>{const w=lineW(ctx,l,ls);rrp(ctx,xs(l)-fs*.1,top+i*lh-lh*.02,w+fs*.2,lh*.42,fs*.06);ctx.fill()});ctx.restore()}
+  if(cs.lineBox){ctx.save();shadow(true);ctx.fillStyle=cs.fill||'#ffffff';lines.forEach((l,i)=>{const w=lineW(ctx,l,ls),y=top+i*lh;rrp(ctx,xs(l)-pad,y-lh/2-fs*.02,w+pad*2,lh+fs*.04,fs*.22);ctx.fill()});ctx.restore()}
+  if(cs.mark){ctx.save();ctx.fillStyle=cs.mark;const mh=cs.markH||.42,my=cs.markY==null?.02:cs.markY;lines.forEach((l,i)=>{const w=lineW(ctx,l,ls),y=top+i*lh;ctx.save();if(cs.markTilt){ctx.translate(xs(l)+w/2,y);ctx.rotate(cs.markTilt*Math.PI/180);ctx.translate(-(xs(l)+w/2),-y)}rrp(ctx,xs(l)-fs*.1,y-lh*my,w+fs*.2,lh*mh,fs*.06);ctx.fill();ctx.restore()});ctx.restore()}
   chStart(lines);lines.forEach((l,i)=>{chAt(i);const x=xs(l),y=top+i*lh;ctx.lineJoin='round';ctx.miterLimit=2;
+    const ga=ctx.globalAlpha;
+    if(cs.longsh){const n=Math.max(4,Math.round(fs*(cs.lsLen||.3)));ctx.save();ctx.fillStyle=cs.longsh;for(let k=n;k>0;k--){ctx.globalAlpha=ga*(1-k/(n+1))*.9;drawLine(ctx,l,x+k*.8,y+k*.8,ls,'f')}ctx.restore()}
+    if(cs.echo){ctx.save();ctx.lineWidth=Math.max(1.2,fs*.028);ctx.strokeStyle=cs.echoc||lk.col;for(let k=cs.echo;k>0;k--){ctx.globalAlpha=ga*Math.max(.12,.8-k*.17);drawLine(ctx,l,x,y+k*fs*(cs.echoGap||.24),ls,'s')}ctx.restore()}
+    if(cs.glitch){ctx.save();ctx.globalAlpha=ga*.9;ctx.fillStyle=cs.glitch[0];drawLine(ctx,l,x-fs*.045,y-fs*.01,ls,'f');ctx.fillStyle=cs.glitch[1];drawLine(ctx,l,x+fs*.045,y+fs*.012,ls,'f');ctx.restore()}
     if(cs.retro){ctx.fillStyle=cs.retro[0];drawLine(ctx,l,x-fs*.055,y-fs*.03,ls,'f');ctx.fillStyle=cs.retro[1];drawLine(ctx,l,x+fs*.055,y+fs*.03,ls,'f')}
     if(cs.d3){const n=Math.max(2,Math.round(fs*cs.d3/100));ctx.fillStyle=cs.d3c||'#000';ctx.lineWidth=Math.max(2,fs*(cs.ol||0)/100);ctx.strokeStyle=cs.d3c||'#000';
       for(let k=n;k>0;k--){drawLine(ctx,l,x+k*.55,y+k,ls,'f');if(cs.ol)drawLine(ctx,l,x+k*.55,y+k,ls,'s')}}
+    if(cs.ol3){ctx.lineWidth=fs*((cs.ol||0)+(cs.ol2||0)*2+cs.ol3*2)/100;ctx.strokeStyle=cs.ol3c||'#000';drawLine(ctx,l,x,y,ls,'s')}
     if(cs.ol2){ctx.lineWidth=fs*((cs.ol||0)+cs.ol2*2)/100;ctx.strokeStyle=cs.ol2c||'#fff';drawLine(ctx,l,x,y,ls,'s')}
     ctx.save();if(box==='none'&&!cs.d3&&!im)shadow(true);
     if(cs.ol){ctx.lineWidth=Math.max(1.5,fs*cs.ol/100);ctx.strokeStyle=cs.olc||'#000';drawLine(ctx,l,x,y,ls,'s');ctx.shadowColor='transparent'}
     if(cs.glow&&!cs.hollow){ctx.shadowColor=cs.glc||'#fff';ctx.shadowBlur=fs*cs.glow/100;ctx.shadowOffsetX=ctx.shadowOffsetY=0;ctx.fillStyle=fillS;drawLine(ctx,l,x,y,ls,'f')}
-    if(!cs.hollow){ctx.fillStyle=fillS;drawLine(ctx,l,x,y,ls,'f')}ctx.restore()});
-  ctx.restore();return [bw,bh+(box==='bubble'?fs*.45:0)]}
+    if(!cs.hollow){ctx.fillStyle=fillS;drawLine(ctx,l,x,y,ls,'f')}ctx.restore();
+    if(cs.glitch){ctx.save();ctx.beginPath();ctx.rect(-tw,y-fs*.06,tw*2+fs,fs*.1);ctx.clip();ctx.globalAlpha=ga*.95;ctx.fillStyle=cs.glitch[0];drawLine(ctx,l,x+fs*.08,y,ls,'f');ctx.restore()}});
+  ctx.restore();return [bw+(cs.longsh?fs*(cs.lsLen||.3)*1.6:0),bh+(box==='bubble'?fs*.45:0)+(cs.echo?cs.echo*fs*(cs.echoGap||.24)*2:0)+(cs.longsh?fs*(cs.lsLen||.3)*1.6:0)]}
 /* small picture of a style for the picker */
 const tileCache={};
 function styleTile(k,cs,c1,c2){const key=k+JSON.stringify(cs||'')+c1+c2;if(tileCache[key])return tileCache[key];const c=document.createElement('canvas');c.width=240;c.height=120;const x=c.getContext('2d');
@@ -178,5 +209,5 @@ function presetCss(k){return {none:'color:#8b93a8;font-weight:500',outline:'colo
   d3:'color:#fff;text-shadow:1px 1px 0 #e8333a,2px 2px 0 #e8333a,3px 3px 0 #e8333a',pop:'color:#ffd23f;-webkit-text-stroke:1px #000;text-shadow:3px 3px 0 #e8333a'}[k]||''}
 function texCss(k){const t=TEX[k];if(!t||!t[1])return k==='glitter'?'background:#d9c6ff radial-gradient(#fff 1px,transparent 1.4px) 0 0/6px 6px':k==='grunge'?'background:#c9c3b6':'background:#2a2f3a';
   return 'background:linear-gradient('+(t[2]?'90deg':'180deg')+','+t[1].join(',')+')'}
-window.TK={withChars,PREM,PREMFONT,styleTile,PDEF,FONTS,SWATCH,TEX,PRESETS,loadFonts,fill,look,fontStr,paint,lineW,presetCss,texCss};
+window.TK={PRO,withChars,PREM,PREMFONT,styleTile,PDEF,FONTS,SWATCH,TEX,PRESETS,loadFonts,fill,look,fontStr,paint,lineW,presetCss,texCss};
 })();
