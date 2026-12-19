@@ -8,6 +8,7 @@ import transcribe from '../api/transcribe.js';
 import football from '../api/football.js';
 import sfx from '../api/sfx.js';
 import brand from '../api/brand.js';
+import { neon } from '@neondatabase/serverless';
 
 const API = { transcribe, football, sfx, brand };
 const json = (code, o) => new Response(JSON.stringify(o), { status: code, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
@@ -27,6 +28,15 @@ async function account(request, env, ip) {
   } catch (e) { return json(502, { error: 'account_unreachable' }); }
 }
 
+// /api/health: says which settings are in place on Cloudflare and whether the database answers.
+// It never shows a key, only "set" or "missing".
+async function health(env) {
+  const set = k => (env[k] ? 'set' : 'missing');
+  let db = 'missing';
+  if (env.DATABASE_URL) { try { await neon(env.DATABASE_URL)`select 1`; db = 'works'; } catch (e) { db = 'error'; } }
+  return json(200, { db, groq: set('GROQ_API_KEY'), football: set('FOOTBALL_DATA_KEY'), account_api: set('ACCOUNT_API_URL'), proxy_key: set('ACCOUNT_PROXY_KEY') });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -34,6 +44,7 @@ export default {
     const m = /^\/api\/([a-z]+)\/?$/.exec(url.pathname);
     if (m) {
       if (m[1] === 'account') return account(request, env, ip);
+      if (m[1] === 'health') return health(env);
       const h = API[m[1]];
       if (!h) return json(404, { error: 'not_found' });
       try { return await runNode(h, request, ip); } catch (e) { return json(500, { error: 'failed' }); }
