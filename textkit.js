@@ -73,7 +73,7 @@ const PREM={
   px_hlpen:{box:'none',mark:'$2',markH:.84,markY:.42,markTilt:-1.2},
   /* Pro, no background */
   px_gold:{box:'none',tgs:['#fffbe6','#ffd56b','#c48a1c','#7a4f0a','#f5d57a'],ol:3.4,olc:'$2',ol2:2,ol2c:'#f7dc8a',shc:'rgba(0,0,0,.7)',shb:16,shy:6},
-  px_echo:{box:'none',echo:3,echoGap:.36,echoc:'$2',ol:2.4,olc:'$2',shc:'rgba(0,0,0,.45)',shb:12,shy:4},
+  px_echo:{box:'none',echo:3,echoGap:.5,echoc:'$2',ol:2.4,olc:'$2',shc:'rgba(0,0,0,.45)',shb:12,shy:4},
   px_long:{box:'none',longsh:'$2',lsLen:.34},
   px_glitch:{box:'none',glitch:['#00f0ff','$2'],shc:'rgba(0,0,0,.5)',shb:8,shy:2},
   px_triple:{box:'none',ol:6,olc:'#111111',ol2:6,ol2c:'$2',ol3:5,ol3c:'#111111',shc:'rgba(0,0,0,.4)',shb:12,shy:6}};
