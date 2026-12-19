@@ -1,0 +1,15 @@
+<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>text styles</title>
+<body style="margin:0;background:#111"><canvas id="c" width="1000" height="1800" style="width:500px;height:900px;display:block"></canvas>
+<script src="/textkit.js"></script>
+<script>
+TK.loadFonts();
+const c=document.getElementById('c'),x=c.getContext('2d');
+function bg(){const g=x.createLinearGradient(0,0,1000,1800);g.addColorStop(0,'#6b7f8f');g.addColorStop(.5,'#c9a77c');g.addColorStop(1,'#3e4d3a');x.fillStyle=g;x.fillRect(0,0,1000,1800);
+ for(let i=0;i<40;i++){x.fillStyle='rgba(255,255,255,'+(Math.random()*.12)+')';x.beginPath();x.arc(Math.random()*1000,Math.random()*1800,Math.random()*120+20,0,7);x.fill()}}
+function go(){bg();const ks=Object.keys(TK.PRO);ks.forEach((k,i)=>{const col=i%2,row=Math.floor(i/2);const cx=250+col*500,cy=130+row*285;
+ const pf=TK.PREMFONT[k]||{};const it={style:k,font:pf.font,ital:pf.ital,caps:pf.caps};const lk=TK.look(it);lk.ital=!!pf.ital;lk.caps=!!pf.caps;
+ const fs=54;x.save();x.font=TK.fontStr(lk,fs);x.translate(cx,cy);let t=k==='px_lines'?['Big news','today']:['Big news'];if(pf.caps)t=t.map(s=>s.toUpperCase());
+ try{TK.paint(x,lk,fs,t,t)}catch(e){console.log(e)}x.restore();
+ x.fillStyle='rgba(0,0,0,.55)';x.fillRect(cx-120,cy+105,240,34);x.fillStyle='#fff';x.font='600 22px system-ui';x.textAlign='center';x.fillText(TK.PRESETS[k],cx,cy+130);x.textAlign='left'})}
+document.fonts.ready.then(()=>setTimeout(go,800));setTimeout(go,2500);
+</script>
