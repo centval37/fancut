@@ -12,6 +12,7 @@ const MEM={};
 async function get(type,q,quiet){q=q||{};const qs='type='+type+Object.keys(q).map(k=>'&'+k+'='+encodeURIComponent(q[k])).join('');const m=MEM[qs];if(m&&Date.now()-m.t<(type==='scores'?45e3:3e5))return m.d;
  try{const base=window.UMA_NATIVE||window.UMA_ANDROID?'https://umacut.online':'';const r=await fetch(base+'/api/football?'+qs);const d=await r.json();
   if(d.error==='nokey'){if(!quiet)toast('Live data is not switched on yet. The football key needs adding in Vercel.');return null}
+  if(d.error==='unsupported'){if(!quiet)toast('Live football data is not available right now.');return null}
   if(d.error==='busy'){if(!quiet)toast('Too many requests right now. Wait a minute and try again.');return null}
   if(d.error)throw new Error(d.error);MEM[qs]={t:Date.now(),d};return d}
  catch(e){if(!quiet)toast('Could not load live data. Check your connection.');return null}}

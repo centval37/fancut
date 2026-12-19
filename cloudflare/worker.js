@@ -49,6 +49,9 @@ export default {
       if (!h) return json(404, { error: 'not_found' });
       // football answers are shared for 5 minutes (like Vercel's edge cache), so the football
       // services get far fewer requests and are less likely to refuse with "too many requests"
+      // live football data needs FOOTBALL_DATA_KEY; the free backup service refuses Cloudflare,
+      // so without the key say plainly that it's not available instead of failing upstream
+      if (m[1] === 'football' && !env.FOOTBALL_DATA_KEY) return json(200, { error: 'unsupported' });
       const shared = m[1] === 'football' && request.method === 'GET' && typeof caches !== 'undefined';
       if (shared) { const hit = await caches.default.match(request); if (hit) return hit; }
       try {
