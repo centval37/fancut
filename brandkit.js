@@ -52,7 +52,7 @@ window.openBrand=function(editing){if(proLock()){UPro.paywall('brand');return}pa
       `<div class="row2" style="flex-wrap:wrap;gap:8px;margin-top:10px">${kit.logo?'<button type="button" id="bkLogo">Put my logo on the video</button>':''}<button type="button" id="bkEdit">Change my kit</button><button type="button" id="bkClr">Remove</button></div>`+
       `<p class="hint">Tap a colour above to put it on the text or element you picked. New text you add uses your brand${kit.auto===false?' when this is on':''}.</p>`+
       `<div class="pills"><button type="button" id="bkAuto" aria-pressed="${kit.auto!==false}">Use my brand on new text</button></div>`+looks+`</div>`;
-    showSheet();$('shDone').onclick=closeSheet;bindLooks();
+    showSheet();sh.scrollTop=0;$('shDone').onclick=closeSheet;bindLooks();
     $('bkUse').onclick=()=>useKit(getKit());$('bkEdit').onclick=()=>openBrand(true);
     $('bkClr').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}toast('Brand removed. Your video keeps its look until you change it');openBrand()};
     $('bkAuto').onclick=()=>{const k2=getKit();k2.auto=k2.auto===false;putKit(k2);$('bkAuto').setAttribute('aria-pressed',k2.auto)};
@@ -66,7 +66,7 @@ window.openBrand=function(editing){if(proLock()){UPro.paywall('brand');return}pa
   while(d.colors.length<3)d.colors.push(['#111111','#ffffff'][d.colors.length-1]||'#888888');
   const fonts=()=>{const L=FPICK.filter(f=>TK.FONTS[f]);if(d.fk&&!L.includes(d.fk)&&TK.FONTS[d.fk])L.unshift(d.fk);return L};
   const render=()=>{sh.innerHTML=top+
-    `<span class="lbl">1. Your brand name</span><input type="text" id="bkName" placeholder="For example: Lafresh Studio" value="${esc(d.name)}" style="width:100%">`+
+    `<span class="lbl">1. Your brand name</span><input type="text" id="bkName" placeholder="For example: My Studio" value="${esc(d.name)}" style="width:100%">`+
     `<span class="lbl" style="margin-top:14px;display:block">2. Your colours</span><p class="hint" style="margin:0 0 6px">Tap a circle to change it.</p>`+
     `<div class="bksw" id="bkMine" style="gap:14px">${d.colors.map((c,i)=>`<label style="background:${c};width:58px;height:58px" data-mi="${i}"><input type="color" value="${c}" aria-label="Brand colour ${i+1}" style="opacity:0;width:100%;height:100%;border:0;padding:0"></label>`).join('')}</div>`+
     `<span class="lbl" style="margin-top:14px;display:block">3. Your font</span><div class="pills" id="bkFonts">${fonts().map(f=>`<button type="button" data-bf="${f}" aria-pressed="${d.fk===f}" style="font-family:'${TK.FONTS[f][0]}'">${esc(TK.FONTS[f][3]||TK.FONTS[f][0])}</button>`).join('')}</div>`+

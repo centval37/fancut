@@ -1484,20 +1484,20 @@ drawWidget = function (L, o, lt) {
         const fs = wgFont('600', ts, 62 * P, SANS, cw - 30 * P), tw = X.measureText(ts).width; marker(-tw / 2 - 18 * P, -fs * .15, tw + 36 * P, fs * .7, col, ease((tt - d - .2) / .4));
         X.fillStyle = TC; X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText(ts, 0, 0); X.restore(); }
       // the photo spot
-      const pw = cw - 40 * P, phh = pw * .9, px = cx - pw / 2, py = top + 120 * P, pq = spr((tt - .25 - d) / .6);
+      const pw = cw - 40 * P, phh = pw * 1.2, px = cx - pw / 2, py = top + 120 * P, pq = spr((tt - .25 - d) / .6);
       if (pq > 0) { X.save(); X.globalAlpha *= clamp(pq * 2); X.translate(cx, py + phh / 2); X.scale(.85 + .15 * pq, .85 + .15 * pq); X.translate(-cx, -(py + phh / 2));
         if (im) { X.shadowColor = 'rgba(0,0,0,.2)'; X.shadowBlur = 24 * P; X.shadowOffsetY = 10 * P; X.fillStyle = '#ffffff'; rr(px, py, pw, phh, 28 * P); X.fill(); X.shadowColor = 'transparent'; img(im, px, py, pw, phh, 28 * P); }
         else empty(px, py, pw, phh, 28 * P, wgLum(BG) > .5);
         X.restore(); }
       // rows: a small label, then the value big and bold on a marker stroke
-      let y = py + phh + 120 * P;
+      let y = py + phh + 150 * P;
       (rows || []).slice(0, 4).forEach((row, i) => { const s = String(row), m = s.indexOf(':'), lab = m >= 0 ? s.slice(0, m + 1).trim() : '', val = (m >= 0 ? s.slice(m + 1) : s).trim(), rd = .55 + d + i * .3, rq = ease((tt - rd) / .45);
         if (rq <= 0) { y += 250 * P; return; }
         X.save(); X.globalAlpha *= rq; X.translate(0, (1 - rq) * 26 * P); X.textAlign = 'center'; X.textBaseline = 'middle';
         if (lab) { wgFont('400', lab, 54 * P, SANS, cw); X.fillStyle = TC; X.fillText(lab, cx, y); }
-        const fs = wgFont('900', val, 104 * P, '"Archivo Black", "Inter Tight", Inter, sans-serif', cw - 10 * P), vw = X.measureText(val).width, vy = y + (lab ? 100 * P : 40 * P);
+        const fs = wgFont('900', val, 118 * P, '"Archivo Black", "Inter Tight", Inter, sans-serif', cw - 10 * P), vw = X.measureText(val).width, vy = y + (lab ? 100 * P : 40 * P);
         marker(cx - vw / 2 - 12 * P, vy + fs * .02, vw + 24 * P, fs * .42, col, ease((tt - rd - .2) / .45));
-        X.fillStyle = TC; X.fillText(val, cx, vy); X.restore(); y += 270 * P; });
+        X.fillStyle = TC; X.fillText(val, cx, vy); X.restore(); y += 310 * P; });
     });
     return { hw: W / 2, hh: H / 2 };
   }
