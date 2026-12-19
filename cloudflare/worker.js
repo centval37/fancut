@@ -38,7 +38,7 @@ async function health(env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const ip = request.headers.get('cf-connecting-ip') || '';
     const m = /^\/api\/([a-z]+)\/?$/.exec(url.pathname);
@@ -47,7 +47,15 @@ export default {
       if (m[1] === 'health') return health(env);
       const h = API[m[1]];
       if (!h) return json(404, { error: 'not_found' });
-      try { return await runNode(h, request, ip); } catch (e) { return json(500, { error: 'failed' }); }
+      // football answers are shared for 5 minutes (like Vercel's edge cache), so the football
+      // services get far fewer requests and are less likely to refuse with "too many requests"
+      const shared = m[1] === 'football' && request.method === 'GET' && typeof caches !== 'undefined';
+      if (shared) { const hit = await caches.default.match(request); if (hit) return hit; }
+      try {
+        const r = await runNode(h, request, ip);
+        if (shared && r.status === 200) ctx.waitUntil(caches.default.put(request, r.clone()));
+        return r;
+      } catch (e) { return json(500, { error: 'failed' }); }
     }
     if (url.pathname.startsWith('/api/')) return json(404, { error: 'not_found' });
     // folder addresses: "/" -> "/index.html", like Vercel does
