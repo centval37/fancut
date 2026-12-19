@@ -1,0 +1,22 @@
+// Cloudflare settings for umacut.online (Workers with static files).
+// Vercel ignores this file. See cloudflare/worker.js.
+{
+  "name": "umacut",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // the brand kit's address check uses "dns", which Workers don't have; this swaps in a web version
+  "alias": { "dns": "./cloudflare/dns-shim.js" },
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    // serve /privacy.html as /privacy.html (no redirect to /privacy), like Vercel, so the app's saved pages keep working
+    "html_handling": "none",
+    "not_found_handling": "none",
+    // only these run the program; every other file is served for free
+    "run_worker_first": ["/api/*"]
+  },
+  // keep the settings typed in Cloudflare's dashboard (ACCOUNT_API_URL and the secret keys) on every update
+  "keep_vars": true,
+  "observability": { "enabled": true }
+}

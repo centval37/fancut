@@ -1,0 +1,6 @@
+# Cloudflare header rules (Vercel uses vercel.json for the same thing)
+/version.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache
+/*
+  Strict-Transport-Security: max-age=63072000

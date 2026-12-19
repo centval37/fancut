@@ -1,0 +1,15 @@
+# Files Cloudflare should NOT put on the website (server code, settings, installed packages)
+.git
+.github
+node_modules
+api
+server
+cloudflare
+netlify
+netlify.toml
+wrangler.jsonc
+.assetsignore
+.dev.vars
+package.json
+package-lock.json
+codemagic.yaml

@@ -1,0 +1,14 @@
+# Netlify runs only Umacut's sign-in and profiles (netlify/functions/account.mjs).
+# The website itself is on Cloudflare, so Netlify publishes just one small page.
+[build]
+  publish = "netlify/public"
+  command = ""
+  # Each Netlify update costs credits, so only update when the sign-in code changes.
+  # (exit code 0 = nothing changed = skip this update)
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- netlify netlify.toml server api/account.js api/_limit.js package.json"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  # the database driver has to travel with the function
+  included_files = ["node_modules/@neondatabase/serverless/**"]

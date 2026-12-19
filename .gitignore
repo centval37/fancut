@@ -1,0 +1,5 @@
+# local test leftovers (never on the website)
+node_modules/
+.wrangler/
+.netlify/
+.dev.vars

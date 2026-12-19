@@ -1,0 +1,49 @@
+// Umacut on Cloudflare. The website files are served straight from Cloudflare's storage (free).
+// This small program only runs for /api/... addresses and for folder addresses like "/".
+// Captions, football, sounds and brand kit run here with the same code Vercel runs (in /api).
+// Sign-in and profiles (/api/account) are passed on to Netlify, because checking a password
+// needs more computer work than Cloudflare's free plan allows for one request.
+import { runNode } from '../server/node-adapter.mjs';
+import transcribe from '../api/transcribe.js';
+import football from '../api/football.js';
+import sfx from '../api/sfx.js';
+import brand from '../api/brand.js';
+
+const API = { transcribe, football, sfx, brand };
+const json = (code, o) => new Response(JSON.stringify(o), { status: code, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+
+async function account(request, env, ip) {
+  const target = env.ACCOUNT_API_URL;
+  if (!target) return json(503, { error: 'not_set_up' });
+  const url = new URL(request.url); const to = new URL(target); to.search = url.search;
+  const h = new Headers();
+  for (const k of ['content-type', 'authorization', 'origin', 'accept', 'access-control-request-method', 'access-control-request-headers']) { const v = request.headers.get(k); if (v) h.set(k, v); }
+  h.set('x-umacut-ip', ip || '');
+  if (env.ACCOUNT_PROXY_KEY) h.set('x-umacut-proxy-key', env.ACCOUNT_PROXY_KEY);
+  const m = request.method.toUpperCase();
+  try {
+    const r = await fetch(to, { method: m, headers: h, body: m === 'GET' || m === 'HEAD' ? undefined : await request.arrayBuffer(), redirect: 'manual' });
+    return new Response(r.body, r);
+  } catch (e) { return json(502, { error: 'account_unreachable' }); }
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const ip = request.headers.get('cf-connecting-ip') || '';
+    const m = /^\/api\/([a-z]+)\/?$/.exec(url.pathname);
+    if (m) {
+      if (m[1] === 'account') return account(request, env, ip);
+      const h = API[m[1]];
+      if (!h) return json(404, { error: 'not_found' });
+      try { return await runNode(h, request, ip); } catch (e) { return json(500, { error: 'failed' }); }
+    }
+    if (url.pathname.startsWith('/api/')) return json(404, { error: 'not_found' });
+    // folder addresses: "/" -> "/index.html", like Vercel does
+    if (url.pathname.endsWith('/')) {
+      const r = await env.ASSETS.fetch(new Request(new URL(url.pathname + 'index.html', url), request));
+      if (r.status !== 404) return r;
+    }
+    return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain' } });
+  },
+};
