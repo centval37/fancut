@@ -1,0 +1,12 @@
+<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>room test</title>
+<body style="margin:0;background:#111;color:#fff;font:14px system-ui"><input type="file" id="f" accept="image/*"><p id="o">pick a picture</p><canvas id="c" style="width:100%"></canvas>
+<script src="/ai-core.js"></script><script src="/roomfx.js"></script>
+<script>
+const o=document.getElementById('o');
+document.getElementById('f').onchange=async e=>{const im=new Image();im.src=URL.createObjectURL(e.target.files[0]);await im.decode();o.textContent='loading model…';
+ try{await UAI.maskReady()}catch(err){o.textContent='model failed: '+err;return}o.textContent='ready';
+ const ks=URoom.list.map(x=>x[0]),cols=4,tw=240,th=Math.round(tw*im.naturalHeight/im.naturalWidth),c=document.getElementById('c');c.width=cols*tw;c.height=Math.ceil((ks.length+1)/cols)*(th+22);const x=c.getContext('2d');
+ const one=document.createElement('canvas');one.width=im.naturalWidth;one.height=im.naturalHeight;const ox=one.getContext('2d');
+ ['none',...ks].forEach((k,i)=>{ox.drawImage(im,0,0);if(k!=='none'){try{const m=UAI.personMask(one);URoom.apply(ox,one,k,1,0,m)}catch(err){o.textContent+=' err '+k+':'+err}}
+  const cx=(i%cols)*tw,cy=Math.floor(i/cols)*(th+22);x.drawImage(one,cx,cy,tw,th);x.fillStyle='#fff';x.fillText(k==='none'?'Original':URoom.list.find(z=>z[0]===k)[1],cx+4,cy+th+15)});o.textContent='done'};
+</script>
