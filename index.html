@@ -344,7 +344,7 @@ html.upro-lock .aqb i::after{content:'PRO';position:absolute;top:-4px;right:-8px
 .swg button[aria-pressed="true"]{outline:3px solid #fff;outline-offset:2px}
 .swg .swc{background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);overflow:hidden}
 .swg .swc input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-.sheet .seg.two{grid-template-columns:1fr 1fr}
+.sheet .seg.two{grid-template-columns:1fr 1fr}.sheet .seg.segc{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
 .sheet .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#121110;padding:4px;border-radius:12px}
 .sheet .seg button{border:0;background:none;color:var(--e-muted);font:600 13px var(--body);padding:8px;border-radius:9px;cursor:pointer}
 .sheet .seg button[aria-pressed="true"]{background:#2c2925;color:var(--e-fg)}
@@ -686,7 +686,7 @@ Let's begin.</textarea>
 <div class="ed" id="edit" hidden>
   <div class="ed-top">
     <button class="lnk x" data-go="home" aria-label="Close editor"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    <div class="topmid"><button class="chip" id="shapeBtn" aria-label="Aspect ratio">9:16</button><button class="chip" id="newBtn">New</button></div>
+    <div class="topmid"><button class="chip" id="shapeBtn" aria-label="Aspect ratio">Aspect ratio</button><button class="chip" id="newBtn">New</button></div>
     <button class="go" id="expBtn" disabled>Export</button>
   </div>
   <div class="pv" id="pv">
@@ -1055,7 +1055,7 @@ $('firstAdd').onclick=()=>addMenu();
 /* Shape */
 function origSize(){const m=mains()[0];if(!m)return [720,1280];let [w,h]=srcSize(m);if(((m.rot||0)%180+180)%180)[w,h]=[h,w];if(!w||!h)return [720,1280];const k=1280/Math.max(w,h);return [Math.max(4,Math.round(w*k/4)*4),Math.max(4,Math.round(h*k/4)*4)]}
 function setCanvasSize(){const [w,h]=E.shape==='Original'?origSize():SHAPES[E.shape],q=E.exporting?(E.xq?E.xq.s:1):0.6;cv.width=Math.round(w*q);cv.height=Math.round(h*q);noisePat=null}
-function setShape(s,quiet){E.shape=s;$('shapeBtn').textContent=s;setCanvasSize();fitCanvas();draw();
+function setShape(s,quiet){E.shape=s;$('shapeBtn').textContent='Aspect ratio';$('shapeBtn').title=s;setCanvasSize();fitCanvas();draw();
   if(!quiet){toast({'Original':'Original size of your video','9:16':'Vertical 9:16 · TikTok, Reels, Shorts','1:1':'Square 1:1','4:5':'Portrait 4:5 · Instagram feed','3:4':'Portrait 3:4','16:9':'Wide 16:9 · YouTube'}[s]);scheduleSave()}}
 $('shapeBtn').onclick=()=>{pause();openPanel([['ratio','Aspect ratio']],'ratio',null)};
 
@@ -1362,7 +1362,9 @@ let pvRaf=0;function pvDraw(){if(pvRaf)return;pvRaf=requestAnimationFrame(()=>{p
 const pvEnd=e=>{pvPts.delete(e.pointerId);if(!pvDrag)return;if(pvDrag.hold){clearTimeout(pvDrag.hold);pvDrag.hold=0}
   if(pvDrag.mode==='path'){if(pvPts.size)return;const d=pvDrag;pvDrag=null;pathEnd(d);return}
   if(pvPts.size===1&&pvDrag.pinch){pvDrag.pinch=null;pvDrag.done=true;return}
-  if(pvPts.size)return;if(!pvDrag.moved){E.undo.pop();updBtns()}else scheduleSave();pvDrag=null;draw()};
+  if(pvPts.size)return;const tapped=!pvDrag.moved&&pvDrag.mode==='move'?pvDrag.it:null;if(!pvDrag.moved){E.undo.pop();updBtns()}else scheduleSave();pvDrag=null;draw();
+  /* one tap on an element on the video opens its settings right away, no Edit button needed */
+  if(tapped&&tapped.kind==='piece'&&tapped.ly&&tapped.ly.kind==='wg'&&E.sel===tapped.id&&typeof openPieceSheet==='function')openPieceSheet(tapped)};
 cv.addEventListener('pointerup',pvEnd);cv.addEventListener('pointercancel',pvEnd);
 cv.style.touchAction='none';$('pv').style.touchAction='none';
 cv.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});document.addEventListener('gesturestart',e=>{if(e.target===cv||$('pv').contains(e.target))e.preventDefault()});
@@ -1451,6 +1453,8 @@ let padPx=180,progScroll=false;
 function fitTimeline(){padPx=74}
 function phX(){return padPx+E.t*E.pxs}
 function placePh(follow){const p=$('ph2');if(p)p.style.left=phX()+'px';if(follow===false||!tl.clientWidth)return;const x=phX(),L=tl.scrollLeft,W=tl.clientWidth;
+  /* while playing, the tracks slide along once the line passes the middle, so the line never runs off the screen */
+  if(E.playing&&!E.exporting&&x>L+W*.5){progScroll=true;tl.scrollLeft=x-W*.5;requestAnimationFrame(()=>progScroll=false);return}
   if(x<L+padPx-2||x>L+W-24){progScroll=true;tl.scrollLeft=Math.max(0,x-padPx-20);requestAnimationFrame(()=>progScroll=false)}}
 function scrollToT(t){placePh()}
 /* drag the white line (or along the time numbers) to move through the video */
@@ -1714,7 +1718,7 @@ const tb=(id,label,icon,acc,dis)=>{const c=gtCol(id);return `<button class="tool
 const curMain=()=>mains().find(i=>activeAt(i,E.t))||mains()[mains().length-1];
 function renderTools(){
   const it=byId(E.sel);let h='';
-  if(!it){h=[['editc','Edit','split'],['addAu','Audio','au'],['addText','Text','text'],['wgt','Elements','wg'],['addOv','Overlay','ov'],['motion','Motion video','motion'],['ratio','Aspect ratio','ratio'],['capt','Auto captions','cc'],['tpls','Templates','tpl'],['stk','Stickers','stk'],['pfx','Effects','fx'],['brand','Brand kit','brand'],['anim2','Animation','anim'],['collage','Collage','collage'],['bgmain','Remove background','cutp'],['pflt','Filters','flt'],['padj','Adjust','adj'],['bg','Background','bg'],['voice','Voiceover','mic'],['addClip','Add clip','clip']].map(x=>tb(...x)).join('')}
+  if(!it){h=[['editc','Edit','split'],['addAu','Audio','au'],['addText','Text','text'],['wgt','Elements','wg'],['tpls','Templates','tpl'],['motion','Motion video','motion'],['capt','Auto captions','cc'],['addOv','Overlay','ov'],['stk','Stickers','stk'],['pfx','Effects','fx'],['brand','Brand kit','brand'],['anim2','Animation','anim'],['bgmain','Remove background','cutp'],['pflt','Filters','flt'],['padj','Adjust','adj'],['bg','Background','bg'],['voice','Voiceover','mic'],['addClip','Add clip','clip']].map(x=>tb(...x)).join('')}
   else{const can=activeAt(it,E.t)&&E.t-it.start>0.1&&it.start+it.dur-E.t>0.1,v=it.kind==='video',ms=mains();
     h=`<button class="tb-back" data-act="desel" aria-label="Back">${svg(IC.back,20)}</button>`;
     if(it.track==='main')h+=(it.mot?tb('emot','Motion parts','motion',1):'')+(it.tst?tb('etpl','Change design','tpl',1):'')+tb('split','Split','split',0,!can)+(v?tb('pspeed','Speed','speed')+tb('pvol','Volume','vol'):tb('pdur','Duration','dur'))+tb('bgrm',it.bgrm?'Background back':'Remove background','bg')+(it.bgrm?tb('bgol',it.bgol?'No sticker edge':'Sticker edge','stk'):'')+tb('del','Delete','del')+(ms.indexOf(it)>0?tb('trans','Transition','anim'):'')+tb('panim','Animations','anim')+tb('pflt','Filters','flt')+tb('padj','Adjust','adj')+tb('pvq','Video quality','vq')+tb('pfx','Effects','fx')+(v?tb('aire','Auto reframe','ratio'):tb('aier','Magic eraser','wand'))+tb('mkov','Move to overlay','ov')+tb('pcrop','Crop','crop')+tb('pmask','Mask','mask')+tb('pop','Opacity','op')+tb('dup','Duplicate','dup')+tb('rep','Replace','rep')+(v?tb('freeze','Freeze','freeze',0,!can)+tb('acut','Auto cut','split')+tb('scut','Cut silence','quiet'):'')+tb('mvL','Move left','left',0,ms[0]===it)+tb('mvR','Move right','right',0,ms[ms.length-1]===it);
@@ -2057,18 +2061,24 @@ function openTextSheet(it,tab){if(tab)ttab=tab;TK.loadFonts();const lk=TK.look(i
   let h=`<div class="hd"><b>Text</b><button class="done" id="shDone">Done</button></div><div class="ttabs">`+TTABS.map(([k,l,ic])=>`<button data-t="${k}" aria-pressed="${k===ttab}" aria-label="${l}">${svg(ic,20)}<span>${l}</span></button>`).join('')+`</div><div class="tbody">`;
   if(ttab==='edit')h+=`<textarea id="sTxt" rows="3" aria-label="Text">${esc(it.text)}</textarea><p class="hint">Drag the text on the video to move it.${it.mt?' These words keep the motion video\'s look. Pick a style, font or colour to restyle them.':''}</p>`;
   if(ttab==='style'){const PRO=TK.PRO||{},basic=Object.entries(TK.PRESETS).filter(([k])=>!TK.PREM[k]),prem=Object.entries(TK.PRESETS).filter(([k])=>TK.PREM[k]&&!PRO[k]),mine=myStyles(),plk=window.UPro&&UPro.locked&&UPro.locked();
-    const proTile=([k,v])=>`<button data-st="${k}" aria-pressed="${lk.p===k}"><img alt="" src="${TK.styleTile(k)}"><span>${v}</span>${plk?'<em class="wgpro">PRO</em>':'<b class="crown">✦</b>'}</button>`,proL=w=>Object.entries(TK.PRESETS).filter(([k])=>PRO[k]===w);
-    h+=`<span class="lbl">Pro styles with a background</span><div class="tgrid tprem">`+proL('bg').map(proTile).join('')+`</div>`+
-      `<span class="lbl">Pro styles, no background</span><div class="tgrid tprem">`+proL('nobg').map(proTile).join('')+`</div>`+
-      `<span class="lbl">3D</span><div class="tgrid"><button type="button" id="tWall" style="position:relative"><span style="font:400 19px Anton,Impact,sans-serif;letter-spacing:.02em;color:#fff;text-shadow:1px 1px 0 #e11d2e,2px 2px 0 #e11d2e,3px 3px 0 #a3121e,4px 4px 0 #a3121e">3D WALL TEXT</span>${plk?'<em class="wgpro">PRO</em>':''}</button></div>`+
-    `<button type="button" class="buildst" id="tBuild">＋ Build your own style</button>`+
+    const proTile=([k,v])=>`<button data-st="${k}" aria-pressed="${lk.p===k}"><img alt="" src="${TK.styleTile(k)}"><span>${v}</span></button>`,proL=w=>Object.entries(TK.PRESETS).filter(([k])=>PRO[k]===w);
+    h+=`<button type="button" class="buildst" id="tBuild">＋ Build your own style</button>`+
     (mine.length?`<span class="lbl">My styles</span><div class="tgrid tprem">`+mine.map((m,i)=>`<button data-my="${i}"><img alt="" src="${TK.styleTile('custom',m.cs,m.col,m.col2)}"><span>${esc(m.name)}</span><i class="tdel" data-mydel="${i}" aria-label="Delete">×</i></button>`).join('')+`</div>`:'')+
+      `<span class="lbl">Styles with a background</span><div class="tgrid tprem">`+proL('bg').map(proTile).join('')+`</div>`+
+      `<span class="lbl">Styles without a background</span><div class="tgrid tprem">`+proL('nobg').map(proTile).join('')+`</div>`+
+      `<span class="lbl">3D</span><div class="tgrid"><button type="button" id="tWall" style="position:relative"><span style="font:400 19px Anton,Impact,sans-serif;letter-spacing:.02em;color:#fff;text-shadow:1px 1px 0 #e11d2e,2px 2px 0 #e11d2e,3px 3px 0 #a3121e,4px 4px 0 #a3121e">3D WALL TEXT</span>${plk?'<em class="wgpro">PRO</em>':''}</button></div>`+
     `<span class="lbl">Text templates</span><div class="tgrid tprem">`+prem.map(([k,v])=>`<button data-st="${k}" aria-pressed="${lk.p===k}"><img alt="" src="${TK.styleTile(k)}"><span>${v}</span><b class="crown">✦</b></button>`).join('')+`</div>`+
     `<span class="lbl">Basic</span><div class="tgrid">`+basic.map(([k,v])=>`<button data-st="${k}" aria-pressed="${lk.p===k}"><span style="font:700 15px 'Bricolage Grotesque',system-ui;${TK.presetCss(k)}">${v}</span></button>`).join('')+`</div>`}
   if(ttab==='build')h+=buildHtml(it,lk);
   if(ttab==='style')h+=''+(E.items.filter(i=>i.track==='text').length>1?`<div class="row2"><button id="tAll">Use this look on all texts</button></div>`:'');
   if(ttab==='font'){const cats=['All',...new Set(Object.values(TK.FONTS).map(f=>f[2]))];h+=`<div class="pills tcats">`+cats.map(c=>`<button data-c="${c}" aria-pressed="${c===tcat}">${c}</button>`).join('')+`</div><div class="tgrid">`+Object.entries(TK.FONTS).filter(([k,f])=>tcat==='All'||f[2]===tcat).map(([k,f])=>`<button data-f="${k}" aria-pressed="${lk.font===k}"><span style="font:${f[1]} 19px '${f[0]}',system-ui">${f[3]}</span></button>`).join('')+`</div>`}
-  if(ttab==='color'){const cur=tcolK==='col'?lk.col:lk.col2;h+=`<div class="seg two"><button data-k="col" aria-pressed="${tcolK==='col'}">Text</button><button data-k="col2" aria-pressed="${tcolK==='col2'}">Outline / background</button></div><div class="swg">`+TK.SWATCH.map(c=>`<button data-c="${c}" aria-label="${c}" aria-pressed="${String(cur).toLowerCase()===c}" style="background:${c}"></button>`).join('')+`<label class="swc" aria-label="Pick any colour"><input type="color" id="tPick" value="${/^#[0-9a-f]{6}$/i.test(cur)?cur:'#ffffff'}"></label></div>`}
+  if(ttab==='color'){const acc=!/^(none|outline|inv_outline|bg|inv_bg|shadow)$/.test(lk.p);if(tcolK==='col2'&&!acc)tcolK='col';
+    const cur=tcolK==='col'?lk.col:tcolK==='col2'?lk.col2:tcolK==='olc'?(it.olc||''):(it.bgc||''),off=(tcolK==='olc'||tcolK==='bgc')&&(!cur||cur==='none');
+    h+=`<div class="seg two segc"><button data-k="col" aria-pressed="${tcolK==='col'}">Text</button><button data-k="olc" aria-pressed="${tcolK==='olc'}">Outline</button><button data-k="bgc" aria-pressed="${tcolK==='bgc'}">Background</button>${acc?`<button data-k="col2" aria-pressed="${tcolK==='col2'}">Style colour</button>`:''}</div>`+
+    (tcolK==='olc'||tcolK==='bgc'?`<div class="pills"><button type="button" id="tNone" aria-pressed="${off}">${tcolK==='olc'?'No outline':'No background'}</button></div>`:'')+
+    `<div class="swg">`+TK.SWATCH.map(c=>`<button data-c="${c}" aria-label="${c}" aria-pressed="${!off&&String(cur).toLowerCase()===c}" style="background:${c}"></button>`).join('')+`<label class="swc" aria-label="Pick any colour"><input type="color" id="tPick" value="${/^#[0-9a-f]{6}$/i.test(cur)?cur:'#ffffff'}"></label></div>`+
+    (tcolK==='olc'?rng('sOw','Outline thickness',0,40,lk.ow):'')+
+    `<p class="hint">${tcolK==='olc'?'Pick a colour to draw an outline round your letters.':tcolK==='bgc'?'Pick a colour to put a box behind your words.':tcolK==='col2'?'The second colour this style uses.':'The colour of your letters.'}</p>`}
   if(ttab==='tex')h+=`<div class="tgrid tx3">`+Object.entries(TK.TEX).map(([k,t])=>`<button data-x="${k}" aria-pressed="${lk.tex===k}"><i style="${TK.texCss(k)}"></i><span>${t[0]}</span></button>`).join('')+`</div><p class="hint">Textures use your text colour as their base where it matters (glitter, grunge).</p>`;
   if(ttab==='fmt')h+=`<div class="seg"><button data-al="left" aria-pressed="${lk.align==='left'}">Left</button><button data-al="center" aria-pressed="${lk.align==='center'}">Centre</button><button data-al="right" aria-pressed="${lk.align==='right'}">Right</button></div>
     <div class="pills"><button data-tg="wt" aria-pressed="${lk.wt>=800}">Heavy</button><button data-tg="thin" aria-pressed="${lk.wt&&lk.wt<500}">Light</button><button data-tg="ital" aria-pressed="${lk.ital}">Italic</button><button data-tg="caps" aria-pressed="${lk.caps}">ALL CAPS</button></div>`+
@@ -2080,16 +2090,18 @@ function openTextSheet(it,tab){if(tab)ttab=tab;TK.loadFonts();const lk=TK.look(i
   sh.querySelectorAll('.ttabs button').forEach(b=>b.onclick=()=>{ttab=b.dataset.t;re()});
   if($('sTxt')){const t=$('sTxt');t.addEventListener('input',()=>{once();it.text=t.value;draw()});t.addEventListener('change',scheduleSave)}
   if($('tWall'))$('tWall').onclick=()=>{if(window.textToWall)textToWall(it)};
-  sh.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{if(TK.PRO&&TK.PRO[b.dataset.st]&&window.UPro&&UPro.locked&&UPro.locked()){UPro.paywall('textpro');return}once();it.style=b.dataset.st;delete it.col;delete it.col2;delete it.cs;const pf=TK.PREMFONT&&TK.PREMFONT[it.style];if(pf){it.font=pf.font;it.ital=!!pf.ital;it.caps=!!pf.caps}upd();re()});
+  sh.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{once();it.style=b.dataset.st;delete it.col;delete it.col2;delete it.cs;const pf=TK.PREMFONT&&TK.PREMFONT[it.style];if(pf){it.font=pf.font;it.ital=!!pf.ital;it.caps=!!pf.caps}upd();re()});
   sh.querySelectorAll('[data-my]').forEach(b=>b.onclick=e=>{const d=e.target.closest('[data-mydel]');const L=myStyles();if(d){L.splice(+d.dataset.mydel,1);saveMyStyles(L);re();return}
     const m=L[+b.dataset.my];if(!m)return;once();it.style='custom';it.cs=JSON.parse(JSON.stringify(m.cs));it.col=m.col;it.col2=m.col2;upd();re()});
   if($('tBuild'))$('tBuild').onclick=()=>{once();if(it.style!=='custom'){const base=TK.PREM[lk.p]?JSON.parse(JSON.stringify(TK.PREM[lk.p])):{box:'round',fill:'$2',pad:.45};it.cs=base;it.col=lk.col;it.col2=lk.col2;it.style='custom'}ttab='build';upd();re()};
   if(ttab==='build')bindBuild(it,sh,once,upd,re);
-  if($('tAll'))$('tAll').onclick=()=>{once();E.items.filter(i=>i.track==='text'&&i!==it).forEach(o=>['style','font','col','col2','tex','ow','ls','lh','align','wt','ital','caps','op2','size'].forEach(k=>{if(it[k]===undefined)delete o[k];else o[k]=it[k]}));upd();toast('Style applied to all')};
-  sh.querySelectorAll('[data-c]').forEach(b=>{if(b.closest('.tcats'))b.onclick=()=>{tcat=b.dataset.c;re()};else b.onclick=()=>{once();it[tcolK]=b.dataset.c;upd();re()}});
+  if($('tAll'))$('tAll').onclick=()=>{once();E.items.filter(i=>i.track==='text'&&i!==it).forEach(o=>['style','font','col','col2','olc','bgc','tex','ow','ls','lh','align','wt','ital','caps','op2','size'].forEach(k=>{if(it[k]===undefined)delete o[k];else o[k]=it[k]}));upd();toast('Style applied to all')};
+  const setCol=v=>{it[tcolK]=v;if(tcolK==='olc'&&!it.ow)it.ow=16};
+  sh.querySelectorAll('[data-c]').forEach(b=>{if(b.closest('.tcats'))b.onclick=()=>{tcat=b.dataset.c;re()};else b.onclick=()=>{once();setCol(b.dataset.c);upd();re()}});
+  if($('tNone'))$('tNone').onclick=()=>{once();it[tcolK]='none';upd();re()};
   sh.querySelectorAll('.seg.two [data-k]').forEach(b=>b.onclick=()=>{tcolK=b.dataset.k;re()});
-  if($('tPick'))$('tPick').addEventListener('input',e=>{once();it[tcolK]=e.target.value;draw()}),$('tPick').addEventListener('change',()=>{scheduleSave();re()});
-  sh.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{once();it.font=b.dataset.f;delete it.wt;upd();re()});
+  if($('tPick'))$('tPick').addEventListener('input',e=>{once();setCol(e.target.value);draw()}),$('tPick').addEventListener('change',()=>{scheduleSave();re()});
+  sh.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{once();it.font=b.dataset.f;delete it.wt;const F=TK.FONTS[it.font];if(F&&F[2]==='Extra large'){it.caps=true;it.size=Math.max(it.size||7,12)}upd();re()});
   sh.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{once();it.tex=b.dataset.x;upd();re()});
   sh.querySelectorAll('[data-al]').forEach(b=>b.onclick=()=>{once();it.align=b.dataset.al;upd();re()});
   sh.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{once();const k=b.dataset.tg;if(k==='wt')it.wt=lk.wt>=800?0:900;else if(k==='thin')it.wt=lk.wt&&lk.wt<500?0:400;else it[k]=!it[k];upd();re()});

@@ -1442,6 +1442,85 @@ drawWidget = function (L, o, lt) {
   return null;
 };
 
+/* ---------- Two more collages (Dec 19): Side by side comparison and Caption over photo. Umacut's own designs ---------- */
+WG_COLLAGE.push(
+  CL('ccompare', 'Side by side', { bg: '#efebe5', fill: '#7fd6b3', fill2: '#ef9fa0', color: '#141414', tl: 'Option A', tr: 'Option B', items: ['Price: Free', 'Time: 3 minutes'], items2: ['Price: $150', 'Time: 3 days'] }),
+  CL('cframe', 'Caption and photo', { bg: '#c8363a', fill: '#ffffff', color: '#141414', text: 'I DID THAT!' })
+);
+Object.assign(WG_FIELDS, {
+  ccompare: [['tl', 'Left title', 'line'], ['tr', 'Right title', 'line'], ['img', 'Left photo or video', 'pic'], ['img1', 'Right photo or video', 'pic'],
+    ['items', 'Left rows (write Label: value, one per line)', 'lines'], ['items2', 'Right rows (Label: value, one per line)', 'lines'],
+    ['fill', 'Left colour', 'color'], ['fill2', 'Right colour', 'color'], ['color', 'Text colour', 'color'], ['bg', 'Background', 'color']],
+  cframe: [['text', 'Caption', 'line'], ['img', 'Photo or video', 'pic'], ['fill', 'Frame and caption colour', 'color'], ['color', 'Caption text colour', 'color'], ['bg', 'Background', 'color']]
+});
+const WG_BASE8 = drawWidget;
+// eslint-disable-next-line no-func-assign
+drawWidget = function (L, o, lt) {
+  const r0 = WG_BASE8(L, o, lt); if (r0) return r0;
+  const k = L.wg || ''; if (k !== 'ccompare' && k !== 'cframe') return null;
+  const tt = lt - (L.at || 0) * (S.k || 1), P = U, BG = L.bg || '#efebe5', TC = L.color || '#141414', TAU = Math.PI * 2;
+  const ease = q => E.out(clamp(q)), back = q => E.back(clamp(q)), spr = q => E.spring(clamp(q));
+  // a soft paper or card-stock grain, the same every frame
+  const grain = (dark, light) => { X.save(); let s = 7; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 1400; i++) { const x = -W / 2 + rnd() * W, y = -H / 2 + rnd() * H, r = (rnd() * 1.6 + .6) * P; X.fillStyle = rnd() < .5 ? dark : light; X.fillRect(x, y, r, r); } X.restore(); };
+  const img = (im, x, y, w, h, r) => { X.save(); rr(x, y, w, h, r); X.clip(); cover(im, x, y, w, h, 1 + .05 * clamp(tt / 9)); X.restore(); };
+  const empty = (x, y, w, h, r, dark) => { X.save(); X.setLineDash([16 * P, 12 * P]); X.lineWidth = 4 * P; X.strokeStyle = dark ? 'rgba(0,0,0,.28)' : 'rgba(255,255,255,.6)'; rr(x, y, w, h, r); X.stroke(); X.setLineDash([]);
+    const cx = x + w / 2, cy = y + h / 2 - 20 * P, rd = 46 * P; X.shadowColor = 'rgba(0,0,0,.15)'; X.shadowBlur = 14 * P; X.fillStyle = '#ffffff'; X.beginPath(); X.arc(cx, cy, rd, 0, TAU); X.fill(); X.shadowColor = 'transparent';
+    X.strokeStyle = '#2f6bff'; X.lineWidth = 7 * P; X.lineCap = 'round'; X.beginPath(); X.moveTo(cx - rd * .45, cy); X.lineTo(cx + rd * .45, cy); X.moveTo(cx, cy - rd * .45); X.lineTo(cx, cy + rd * .45); X.stroke();
+    wgFont('500', 'Add a picture', 38 * P, SANS); X.fillStyle = dark ? 'rgba(0,0,0,.45)' : 'rgba(255,255,255,.8)'; X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText('Add a picture', cx, cy + rd + 40 * P); X.restore(); };
+  // a marker stroke behind words: a slightly tilted band that sweeps in from the left
+  const marker = (x, y, w, h, col, q) => { if (q <= 0) return; X.save(); X.fillStyle = col; X.globalAlpha *= .9; X.beginPath(); const ww = w * q;
+    X.moveTo(x, y + h * .12); X.lineTo(x + ww, y); X.lineTo(x + ww, y + h * .9); X.lineTo(x, y + h); X.closePath(); X.fill(); X.restore(); };
+
+  if (k === 'ccompare') {
+    X.fillStyle = BG; X.fillRect(-W / 2, -H / 2, W, H); grain('rgba(0,0,0,.035)', 'rgba(255,255,255,.25)');
+    const cols = [[-W / 4, L.tl, L.img, L.items, L.fill || '#7fd6b3'], [W / 4, L.tr, L.img1, L.items2, L.fill2 || '#ef9fa0']], cw = W * .42, top = -H / 2 + H * .07;
+    // the line down the middle grows from the top
+    const lq = ease(tt / .7); X.fillStyle = TC; X.globalAlpha *= .85; X.fillRect(-2 * P, top - 30 * P, 4 * P, (H * .86) * lq); X.globalAlpha /= .85;
+    cols.forEach(([cx, title, im, rows, col], c) => {
+      const d = c * .15, tq = back((tt - d) / .5);
+      // title with a coloured bar behind it
+      const ts = String(title || ''); if (ts) { X.save(); X.globalAlpha *= clamp((tt - d) / .25); X.translate(cx, top + 40 * P); X.scale(tq, tq);
+        const fs = wgFont('600', ts, 62 * P, SANS, cw - 30 * P), tw = X.measureText(ts).width; marker(-tw / 2 - 18 * P, -fs * .15, tw + 36 * P, fs * .7, col, ease((tt - d - .2) / .4));
+        X.fillStyle = TC; X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText(ts, 0, 0); X.restore(); }
+      // the photo spot
+      const pw = cw - 40 * P, phh = pw * .9, px = cx - pw / 2, py = top + 120 * P, pq = spr((tt - .25 - d) / .6);
+      if (pq > 0) { X.save(); X.globalAlpha *= clamp(pq * 2); X.translate(cx, py + phh / 2); X.scale(.85 + .15 * pq, .85 + .15 * pq); X.translate(-cx, -(py + phh / 2));
+        if (im) { X.shadowColor = 'rgba(0,0,0,.2)'; X.shadowBlur = 24 * P; X.shadowOffsetY = 10 * P; X.fillStyle = '#ffffff'; rr(px, py, pw, phh, 28 * P); X.fill(); X.shadowColor = 'transparent'; img(im, px, py, pw, phh, 28 * P); }
+        else empty(px, py, pw, phh, 28 * P, wgLum(BG) > .5);
+        X.restore(); }
+      // rows: a small label, then the value big and bold on a marker stroke
+      let y = py + phh + 120 * P;
+      (rows || []).slice(0, 4).forEach((row, i) => { const s = String(row), m = s.indexOf(':'), lab = m >= 0 ? s.slice(0, m + 1).trim() : '', val = (m >= 0 ? s.slice(m + 1) : s).trim(), rd = .55 + d + i * .3, rq = ease((tt - rd) / .45);
+        if (rq <= 0) { y += 250 * P; return; }
+        X.save(); X.globalAlpha *= rq; X.translate(0, (1 - rq) * 26 * P); X.textAlign = 'center'; X.textBaseline = 'middle';
+        if (lab) { wgFont('400', lab, 54 * P, SANS, cw); X.fillStyle = TC; X.fillText(lab, cx, y); }
+        const fs = wgFont('900', val, 104 * P, '"Archivo Black", "Inter Tight", Inter, sans-serif', cw - 10 * P), vw = X.measureText(val).width, vy = y + (lab ? 100 * P : 40 * P);
+        marker(cx - vw / 2 - 12 * P, vy + fs * .02, vw + 24 * P, fs * .42, col, ease((tt - rd - .2) / .45));
+        X.fillStyle = TC; X.fillText(val, cx, vy); X.restore(); y += 270 * P; });
+    });
+    return { hw: W / 2, hh: H / 2 };
+  }
+  if (k === 'cframe') {
+    X.fillStyle = BG; X.fillRect(-W / 2, -H / 2, W, H); grain('rgba(0,0,0,.09)', 'rgba(255,255,255,.07)');
+    // a gentle light from the top so the colour doesn't look flat
+    const lg = X.createRadialGradient(0, -H * .35, 0, 0, -H * .2, H * .9); lg.addColorStop(0, 'rgba(255,255,255,.12)'); lg.addColorStop(1, 'rgba(0,0,0,.18)'); X.fillStyle = lg; X.fillRect(-W / 2, -H / 2, W, H);
+    const FR = L.fill || '#ffffff', fw = W * .66, fh = H * .6, fx = -fw / 2, fy = -H / 2 + H * .3, bd = 16 * P, fq = spr((tt - .15) / .7);
+    if (fq > 0) { X.save(); X.translate(0, fy + fh / 2); X.rotate((1 - fq) * .06); X.scale(.8 + .2 * fq, .8 + .2 * fq); X.globalAlpha *= clamp(fq * 2); X.translate(0, -(fy + fh / 2));
+      X.shadowColor = 'rgba(0,0,0,.35)'; X.shadowBlur = 40 * P; X.shadowOffsetY = 18 * P; X.fillStyle = FR; rr(fx, fy, fw, fh, 30 * P); X.fill(); X.shadowColor = 'transparent';
+      const ix = fx + bd, iy = fy + bd, iw = fw - bd * 2, ih = fh - bd * 2; if (L.img) img(L.img, ix, iy, iw, ih, 20 * P); else { X.fillStyle = 'rgba(0,0,0,.08)'; rr(ix, iy, iw, ih, 20 * P); X.fill(); empty(ix, iy, iw, ih, 20 * P, true); }
+      X.restore(); }
+    // the caption pill pops in above the frame, with a small bounce now and then
+    const cap = String(L.text || '').toUpperCase(); if (cap) { const cq = back((tt - .05) / .45), bob = Math.sin(Math.max(0, tt - .6) * 2.2) * 4 * P;
+      X.save(); X.translate(0, fy - 110 * P + bob); X.scale(cq, cq); X.globalAlpha *= clamp(tt / .15);
+      const fs = wgFont('400', cap, 120 * P, 'Anton, "Bebas Neue", Impact, sans-serif', W * .78), cwid = X.measureText(cap).width + 80 * P, ch = fs * 1.25;
+      X.shadowColor = 'rgba(0,0,0,.3)'; X.shadowBlur = 24 * P; X.shadowOffsetY = 10 * P; X.fillStyle = FR; rr(-cwid / 2, -ch / 2, cwid, ch, 26 * P); X.fill(); X.shadowColor = 'transparent';
+      X.fillStyle = TC; X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText(cap, 0, fs * .04); X.restore(); }
+    return { hw: W / 2, hh: H / 2 };
+  }
+  return null;
+};
+
 /* ---------- Text look for every widget: font, bold, italic, colour and a text effect (some animated) ---------- */
 const WG_FONTS = [['', 'Original'], ['Inter', 'Inter'], ['Inter Tight', 'Inter Tight'], ['Bricolage Grotesque', 'Bricolage'], ['Anton', 'Anton'], ['Playfair Display', 'Playfair'], ['Instrument Serif', 'Serif'], ['JetBrains Mono', 'Mono']];
 const WG_TFX = [['', 'None'], ['glow', 'Glow'], ['outline', 'Outline'], ['shadow', 'Shadow'], ['wave', 'Wave'], ['bounce', 'Letters pop in'], ['type', 'Typewriter'], ['shake', 'Shake'], ['rainbow', 'Rainbow'], ['flicker', 'Neon flicker']];

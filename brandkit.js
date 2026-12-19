@@ -34,45 +34,61 @@ const kitMain=k=>{const c=(k&&k.colors)||[];return c.find(x=>lum(x)>.15&&lum(x)<
 window.UBrand={style(it){const k=getKit();if(!k||k.auto===false||proLock()||!it)return;const f=kitFont(k);if(f)it.font=f;it.col='#ffffff';it.col2=kitMain(k)}};
 function useKit(k){const f=kitFont(k),main=kitMain(k);if(!texts().length&&!wgs().length){toast('Brand saved. Add text or elements and they will use it.');return}
   applyLook({font:f||undefined,col:'#ffffff',col2:main,acc:main,wfont:k.fonts&&k.fonts[0]||(f&&TK.FONTS[f]?TK.FONTS[f][0]:undefined)});toast('Your brand is on this video')}
-window.openBrand=function(){if(proLock()){UPro.paywall('brand');return}pause();const sh=$('sheet');
-  const kitHtml=k=>!k?'':`<div class="bkit"><div class="bkhd">${k.logo?`<img alt="" src="${k.logo}">`:''}<b>${esc(k.name||k.site||'Your brand')}</b><small>${esc(k.site||'')}</small></div>`+
-    (k.colors&&k.colors.length?`<div class="bksw">`+k.colors.map(c=>`<button type="button" data-bc="${c}" style="background:${c}" aria-label="Use this colour on the picked text"></button>`).join('')+'</div><p class="hint">Tap a colour to put it on the text or element you picked.</p>':'')+
-    (k.fonts&&k.fonts.length?`<p class="hint">Font: ${k.fonts.map(esc).join(', ')}</p>`:'')+
-    `<button type="button" class="pri" id="bkUse" style="width:100%;margin-top:6px">Use my brand on this video</button>`+
-    `<div class="row2" style="flex-wrap:wrap;gap:8px;margin-top:8px">${k.logo?'<button type="button" id="bkLogo">Add my logo</button>':''}<button type="button" id="bkAuto">${k.auto===false?'Use on new text: off':'Use on new text: on'}</button><button type="button" id="bkClr">Remove brand</button></div></div>`;
-  const kit=getKit(),mine=(kit&&kit.colors&&kit.colors.length?kit.colors:['#e0301e','#111111','#ffffff']).slice(0,4);while(mine.length<4)mine.push(['#2563eb','#ffd23f','#22c55e'][mine.length-1]||'#888888');
-  sh.className='sheet';sh.innerHTML=`<div class="hd"><b>Brand kit</b><button class="done" id="shDone">Done</button></div><div class="mpsheet">
-    <p class="hint">Type your brand's name or website, like nike or nike.com. Umacut finds its colours, font and logo.</p>
-    <div class="row2"><input type="text" id="bkUrl" placeholder="Brand name or website" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" style="flex:1" value="${esc(kit&&kit.site||'')}"><button type="button" class="pri" id="bkGo">Find</button></div>
-    <div id="bkOut">${kitHtml(kit)}</div>
-    <span class="lbl">Or make your own</span>
-    <p class="hint">Tap a circle to pick a colour, pick a font, then save.</p>
-    <div class="bksw" id="bkMine">${mine.map((c,i)=>`<label style="background:${c}" data-mi="${i}"><input type="color" value="${c}" aria-label="Brand colour ${i+1}" style="opacity:0;width:100%;height:100%;border:0;padding:0"></label>`).join('')}</div>
-    <div class="pills" id="bkFonts" style="margin:8px 0">${FPICK.filter(f=>TK.FONTS[f]).map(f=>`<button type="button" data-bf="${f}" aria-pressed="${kit&&kit.fk===f}" style="font-family:'${TK.FONTS[f][0]}'">${esc(TK.FONTS[f][0])}</button>`).join('')}</div>
-    <div class="row2" style="gap:8px"><button type="button" id="bkUp">${kit&&kit.logo?'Change logo':'Add your logo'}</button><button type="button" class="pri" id="bkSave">Save my kit</button></div>
-    <span class="lbl">Ready-made looks</span><div class="mpgrid">`+THEMES.map(([n,f,c1,c2,acc,bg],i)=>`<button type="button" class="mpc" data-th="${i}"><i style="background:${bg};display:flex;align-items:center;justify-content:center;gap:4px"><b style="width:18px;height:18px;border-radius:5px;background:${c2}"></b><b style="width:18px;height:18px;border-radius:5px;background:${acc}"></b><b style="width:18px;height:18px;border-radius:5px;background:${c1};outline:1px solid #0002"></b></i><span>${esc(n)}</span></button>`).join('')+`</div>
-    <p class="hint">A look puts one font and its colours on every text and element. Undo brings back the old look.</p></div>`;
-  showSheet();$('shDone').onclick=closeSheet;
-  let draft={colors:mine.slice(),fk:kit&&kit.fk||null,logo:kit&&kit.logo||''};
-  sh.querySelectorAll('#bkMine input').forEach((inp,i)=>inp.oninput=()=>{draft.colors[i]=inp.value;inp.parentNode.style.background=inp.value});
-  sh.querySelectorAll('[data-bf]').forEach(b=>b.onclick=()=>{draft.fk=b.dataset.bf;sh.querySelectorAll('[data-bf]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
-  $('bkUp').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const f=i.files&&i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);draft.logo=c.toDataURL('image/png');$('bkUp').textContent='Logo added';toast('Logo added. Tap Save my kit')};im.src=r.result};r.readAsDataURL(f)};i.click()};
-  $('bkSave').onclick=()=>{const old=getKit()||{};const k={name:old.site&&!draft.changedSite?old.name:'My brand',site:'',colors:draft.colors,fonts:[],fk:draft.fk,logo:draft.logo,auto:old.auto!==false};
-    if(k.fk&&TK.FONTS[k.fk])k.fonts=[TK.FONTS[k.fk][0]];putKit(k);$('bkOut').innerHTML=kitHtml(k);bind();useKit(k)};
-  const bind=()=>{const k=getKit();if(!k)return;
+/* One simple screen: your saved kit with one button to use it, or three short steps to make one
+   (name, colours, font, and a logo if you like). Filling it in from a website is optional. */
+window.openBrand=function(editing){if(proLock()){UPro.paywall('brand');return}pause();const sh=$('sheet'),kit=getKit();
+  const sw=c=>`<b style="width:30px;height:30px;border-radius:50%;background:${c};display:inline-block;border:2px solid #ffffff40"></b>`;
+  const top=`<div class="hd"><b>Brand kit</b><button class="done" id="shDone">Done</button></div><div class="mpsheet">`;
+  const looks=`<span class="lbl" style="margin-top:18px;display:block">Or use a ready-made look</span><div class="mpgrid">`+THEMES.map(([n,f,c1,c2,acc,bg],i)=>`<button type="button" class="mpc" data-th="${i}"><i style="background:${bg};display:flex;align-items:center;justify-content:center;gap:4px"><b style="width:18px;height:18px;border-radius:5px;background:${c2}"></b><b style="width:18px;height:18px;border-radius:5px;background:${acc}"></b><b style="width:18px;height:18px;border-radius:5px;background:${c1};outline:1px solid #0002"></b></i><span>${esc(n)}</span></button>`).join('')+`</div>`;
+  const bindLooks=()=>sh.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{const [n,f,c1,c2,acc,bg,wf]=THEMES[+b.dataset.th];if(!texts().length&&!wgs().length){toast('Add some text or an element first');return}
+    applyLook({font:TK.FONTS[f]?f:undefined,col:c1,col2:c2,acc,bg,wfont:wf});toast(n+' look on everything')});
+  sh.className='sheet';
+  // a kit is saved: show it, with one big button
+  if(kit&&!editing){const f=kitFont(kit);
+    sh.innerHTML=top+`<div class="bkit"><div class="bkhd">${kit.logo?`<img alt="" src="${kit.logo}">`:''}<b>${esc(kit.name||'My brand')}</b></div>`+
+      `<div class="bksw" style="gap:10px">`+(kit.colors||[]).slice(0,4).map(c=>`<button type="button" data-bc="${c}" style="background:${c}" aria-label="Use this colour on the picked text"></button>`).join('')+`</div>`+
+      (f&&TK.FONTS[f]?`<p class="hint" style="font-family:'${TK.FONTS[f][0]}';font-size:17px;margin:8px 0 0">${esc(TK.FONTS[f][0])}</p>`:'')+`</div>`+
+      `<button type="button" class="pri" id="bkUse" style="width:100%;padding:16px;font-size:17px">Use my brand on this video</button>`+
+      `<div class="row2" style="flex-wrap:wrap;gap:8px;margin-top:10px">${kit.logo?'<button type="button" id="bkLogo">Put my logo on the video</button>':''}<button type="button" id="bkEdit">Change my kit</button><button type="button" id="bkClr">Remove</button></div>`+
+      `<p class="hint">Tap a colour above to put it on the text or element you picked. New text you add uses your brand${kit.auto===false?' when this is on':''}.</p>`+
+      `<div class="pills"><button type="button" id="bkAuto" aria-pressed="${kit.auto!==false}">Use my brand on new text</button></div>`+looks+`</div>`;
+    showSheet();$('shDone').onclick=closeSheet;bindLooks();
+    $('bkUse').onclick=()=>useKit(getKit());$('bkEdit').onclick=()=>openBrand(true);
+    $('bkClr').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}toast('Brand removed. Your video keeps its look until you change it');openBrand()};
+    $('bkAuto').onclick=()=>{const k2=getKit();k2.auto=k2.auto===false;putKit(k2);$('bkAuto').setAttribute('aria-pressed',k2.auto)};
     sh.querySelectorAll('[data-bc]').forEach(b=>b.onclick=()=>{const it=byId(E.sel),c=b.dataset.bc;
       if(it&&it.track==='text'){pushHist();it.col=c;if(it.mt){delete it.mt;it._box=null}}else if(it&&it.kind==='piece'&&it.ly&&it.ly.kind==='wg'){pushHist();it.ly=Object.assign({},it.ly,{fill:c});it._th=null}
-      else{toast('Pick a text or an element on the timeline first, then tap a colour.');return}draw();scheduleSave();toast('Colour used')});
-    if($('bkUse'))$('bkUse').onclick=()=>useKit(getKit());
-    if($('bkAuto'))$('bkAuto').onclick=()=>{const k2=getKit();k2.auto=k2.auto===false;putKit(k2);$('bkAuto').textContent=k2.auto?'Use on new text: on':'Use on new text: off'};
-    if($('bkClr'))$('bkClr').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}$('bkOut').innerHTML='';toast('Brand removed. Your video keeps its look until you change it')};
-    if($('bkLogo'))$('bkLogo').onclick=async()=>{try{const b=await (await fetch(k.logo)).blob(),f=new File([b],'logo.'+((b.type.split('/')[1]||'png').replace('svg+xml','svg').replace(/[^a-z]/g,'')),{type:b.type||'image/png'});closeSheet();await addOverlay(f)}catch(e){toast('The logo could not be added')}}};
-  bind();
-  const go=async()=>{const u=$('bkUrl').value.trim();if(!u){toast('Type a brand name or website first');return}const out=$('bkOut');out.innerHTML='<p class="hint">Looking at the website…</p>';$('bkUrl').blur();
-    try{const r=await fetch(API+'/api/brand?url='+encodeURIComponent(u)),j=await r.json();
-      if(j.error){out.innerHTML=`<p class="hint">${j.error==='bad_url'?'Umacut could not find that website. Try its full address, like yourbrand.com, or make your own kit below.':'That website did not answer. Try its full address, or make your own kit below.'}</p>`;return}
-      (j.fonts||[]).forEach(regFont);j.auto=true;putKit(j);out.innerHTML=kitHtml(j);bind()}catch(e){out.innerHTML='<p class="hint">Umacut could not reach the website. Check your internet and try again.</p>'}};
-  $('bkGo').onclick=go;$('bkUrl').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};
-  sh.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{const [n,f,c1,c2,acc,bg,wf]=THEMES[+b.dataset.th];if(!texts().length&&!wgs().length){toast('Add some text or an element first');return}
-    applyLook({font:TK.FONTS[f]?f:undefined,col:c1,col2:c2,acc,bg,wfont:wf});toast(n+' look on everything')})};
+      else{toast('Pick a text or an element first, then tap a colour.');return}draw();scheduleSave();toast('Colour used')});
+    if($('bkLogo'))$('bkLogo').onclick=async()=>{try{const b=await (await fetch(kit.logo)).blob(),fl=new File([b],'logo.'+((b.type.split('/')[1]||'png').replace('svg+xml','svg').replace(/[^a-z]/g,'')),{type:b.type||'image/png'});closeSheet();await addOverlay(fl)}catch(e){toast('The logo could not be added')}};
+    return}
+  // make or change a kit: name, colours, font, logo, then one Save button
+  const d={name:kit&&kit.name||'',colors:((kit&&kit.colors&&kit.colors.length)?kit.colors:['#e0301e','#111111','#ffffff']).slice(0,3),fk:kit&&kitFont(kit)||'anton',logo:kit&&kit.logo||''};
+  while(d.colors.length<3)d.colors.push(['#111111','#ffffff'][d.colors.length-1]||'#888888');
+  const fonts=()=>{const L=FPICK.filter(f=>TK.FONTS[f]);if(d.fk&&!L.includes(d.fk)&&TK.FONTS[d.fk])L.unshift(d.fk);return L};
+  const render=()=>{sh.innerHTML=top+
+    `<span class="lbl">1. Your brand name</span><input type="text" id="bkName" placeholder="For example: Lafresh Studio" value="${esc(d.name)}" style="width:100%">`+
+    `<span class="lbl" style="margin-top:14px;display:block">2. Your colours</span><p class="hint" style="margin:0 0 6px">Tap a circle to change it.</p>`+
+    `<div class="bksw" id="bkMine" style="gap:14px">${d.colors.map((c,i)=>`<label style="background:${c};width:58px;height:58px" data-mi="${i}"><input type="color" value="${c}" aria-label="Brand colour ${i+1}" style="opacity:0;width:100%;height:100%;border:0;padding:0"></label>`).join('')}</div>`+
+    `<span class="lbl" style="margin-top:14px;display:block">3. Your font</span><div class="pills" id="bkFonts">${fonts().map(f=>`<button type="button" data-bf="${f}" aria-pressed="${d.fk===f}" style="font-family:'${TK.FONTS[f][0]}'">${esc(TK.FONTS[f][3]||TK.FONTS[f][0])}</button>`).join('')}</div>`+
+    `<span class="lbl" style="margin-top:14px;display:block">4. Your logo (if you have one)</span><div class="row2" style="gap:10px;align-items:center">${d.logo?`<img alt="" src="${d.logo}" style="width:48px;height:48px;border-radius:10px;object-fit:contain;background:#fff">`:''}<button type="button" id="bkUp">${d.logo?'Change logo':'Add logo'}</button>${d.logo?'<button type="button" id="bkLx">Remove logo</button>':''}</div>`+
+    `<button type="button" class="pri" id="bkSave" style="width:100%;padding:16px;font-size:17px;margin-top:18px">Save and use on this video</button>`+
+    `<details style="margin-top:14px"><summary class="hint" style="cursor:pointer">Fill this in from my website</summary><div class="row2" style="margin-top:8px"><input type="text" id="bkUrl" placeholder="Your website or brand name" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" style="flex:1"><button type="button" id="bkGo">Fill in</button></div><p class="hint" id="bkMsg"></p></details>`+
+    (kit?'<div class="row2" style="margin-top:8px"><button type="button" id="bkBack">Back to my kit</button></div>':'')+looks+`</div>`;
+    showSheet();$('shDone').onclick=closeSheet;bindLooks();
+    $('bkName').oninput=e=>{d.name=e.target.value};
+    sh.querySelectorAll('#bkMine input').forEach((inp,i)=>inp.oninput=()=>{d.colors[i]=inp.value;inp.parentNode.style.background=inp.value});
+    sh.querySelectorAll('[data-bf]').forEach(b=>b.onclick=()=>{d.fk=b.dataset.bf;sh.querySelectorAll('[data-bf]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+    $('bkUp').onclick=()=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const fl=i.files&&i.files[0];if(!fl)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);d.logo=c.toDataURL('image/png');render()};im.src=r.result};r.readAsDataURL(fl)};i.click()};
+    if($('bkLx'))$('bkLx').onclick=()=>{d.logo='';render()};
+    if($('bkBack'))$('bkBack').onclick=()=>openBrand();
+    $('bkSave').onclick=()=>{const old=getKit()||{};const k={name:d.name.trim()||'My brand',site:'',colors:d.colors.slice(),fonts:d.fk&&TK.FONTS[d.fk]?[TK.FONTS[d.fk][0]]:[],fk:d.fk,logo:d.logo,auto:old.auto!==false};
+      putKit(k);if(texts().length||wgs().length)useKit(k);else toast('Brand saved. New text and elements will use it.');openBrand()};
+    const go=async()=>{const u=$('bkUrl').value.trim(),msg=$('bkMsg');if(!u){msg.textContent='Type your website or brand name first.';return}msg.textContent='Looking at the website…';$('bkUrl').blur();
+      try{const r=await fetch(API+'/api/brand?url='+encodeURIComponent(u)),j=await r.json();
+        if(j.error){msg.textContent='Umacut could not read that website. You can fill in the steps above yourself.';return}
+        (j.fonts||[]).forEach(regFont);if(j.name)d.name=j.name;if(j.colors&&j.colors.length){d.colors=j.colors.slice(0,3);while(d.colors.length<3)d.colors.push('#ffffff')}
+        const fk=j.fonts&&j.fonts[0]?regFont(j.fonts[0]):null;if(fk)d.fk=fk;if(j.logo)d.logo=j.logo;render();toast('Filled in from the website. Check it, then tap Save.')}
+      catch(e){msg.textContent='Umacut could not reach the website. Check your internet and try again.'}};
+    $('bkGo').onclick=go;$('bkUrl').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}}};
+  render()};
 })();

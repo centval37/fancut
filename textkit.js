@@ -1,6 +1,9 @@
 /* Umacut text kit: fonts, colours, text styles and textures shared by the editor and templates */
 (function(){
 const FONTS={
+  /* Extra large: heavy fonts used for the huge words in viral videos (picking one also makes the words bigger) */
+  xl_mont:['Montserrat',900,'Extra large','Montserrat Black'],xl_pop:['Poppins',900,'Extra large','Poppins Black'],xl_lilita:['Lilita One',400,'Extra large','Lilita'],
+  xl_bowlby:['Bowlby One',400,'Extra large','Bowlby'],xl_dela:['Dela Gothic One',400,'Extra large','Dela Gothic'],xl_league:['League Gothic',400,'Extra large','League Gothic'],xl_shoulders:['Big Shoulders Display',900,'Extra large','Big Shoulders'],
   classic:['Bricolage Grotesque',800,'Simple','Classic'],inter:['Inter',700,'Simple','Inter'],poppins:['Poppins',600,'Simple','Poppins'],
   montserrat:['Montserrat',700,'Simple','Montserrat'],dmsans:['DM Sans',700,'Simple','DM Sans'],plex:['IBM Plex Sans',600,'Simple','Plex Sans'],
   anton:['Anton',400,'Bold','Anton'],bebas:['Bebas Neue',400,'Bold','Bebas Neue'],archivo:['Archivo Black',400,'Bold','Archivo Black'],
@@ -27,9 +30,9 @@ const PRESETS={none:'None',outline:'Outline',inv_outline:'Inverted outline',bg:'
   chrome:'Chrome',blast:'Blast 3D',double:'Double outline',retro:'Retro shift',aurora:'Aurora glow',
   titlebig:'Big title',counter:'Big number',serifit:'Serif italic',glowserif:'Glow serif',softpill:'Soft pill',label:'Label',hollow:'Hollow',
   neontube:'Neon tube',sticker:'Sticker',marker:'Marker',code:'Code',capbold:'Caption bold',slim:'Slim',headline:'Headline',hand:'Handwritten note',
-  px_lines:'Story lines',px_night:'Night card',px_edit:'Editorial',px_ubar:'Underline tag',px_stack:'Stacked card',px_peach:'Peach blend',px_hlpen:'Highlighter',
-  px_gold:'Gold foil',px_echo:'Echo stack',px_long:'Long shadow',px_glitch:'Glitch',px_triple:'Triple stroke'};
-/* Pro text styles (Dec 19): 7 with a calm background (one colour, or two at most), 5 without */
+  px_lines:'Story lines',px_night:'Midnight glow',px_edit:'Editorial',px_ubar:'Sunset pill',px_stack:'Pop card',px_peach:'Ocean glass',px_hlpen:'Highlighter',
+  px_gold:'Gold foil',px_echo:'Echo stack',px_long:'Long shadow',px_glitch:'Glitch',px_triple:'Candy stroke'};
+/* Styles (Dec 19, free): 7 with a background, 5 without. The editor lists them after Build your own style */
 const PRO={px_lines:'bg',px_night:'bg',px_edit:'bg',px_ubar:'bg',px_stack:'bg',px_peach:'bg',px_hlpen:'bg',px_gold:'nobg',px_echo:'nobg',px_long:'nobg',px_glitch:'nobg',px_triple:'nobg'};
 /* Premium styles: each one is a recipe for the style engine below (the same engine the style builder uses).
    $1 = text colour, $2 = second colour, both changeable in Colour. */
@@ -64,37 +67,37 @@ const PREM={
   headline:{box:'none',shc:'rgba(0,0,0,.5)',shb:14,shy:4},
   hand:{box:'round',fill:'$2',pad:.4,shc:'rgba(0,0,0,.3)',shb:12,shy:5},
   /* Pro, with background */
-  px_lines:{box:'none',lineBox:1,fill:'$2',pad:.3,shc:'rgba(0,0,0,.2)',shb:10,shy:3},
-  px_night:{box:'round',fill:'$2',bop:82,bord:'rgba(255,255,255,.16)',bw:1.6,pad:.55,shc:'rgba(0,0,0,.35)',shb:24,shy:8},
-  px_edit:{box:'rect',fill:'#f6f0e4',bar:'$2',pad:.5,shc:'rgba(0,0,0,.22)',shb:16,shy:5},
-  px_ubar:{box:'rect',fill:'#ffffff',bbar:'$2',pad:.45,shc:'rgba(0,0,0,.22)',shb:14,shy:5},
-  px_stack:{box:'round',fill:'$2',stack:'#111111',pad:.5},
-  px_peach:{box:'round',fill:'$2',fill2:'#ffc8d2',pad:.5,shc:'rgba(120,40,40,.22)',shb:18,shy:6},
+  px_lines:{box:'none',lineBox:1,fill:'$2',pad:.32,shc:'rgba(0,0,0,.3)',shb:16,shy:5},
+  px_night:{box:'round',fill:'#0d0f1a',fill2:'#2b1760',bord:'$2',bw:2.4,bglow:30,pad:.55,glow:22,glc:'$2'},
+  px_edit:{box:'rect',fill:'#fbf4e6',bar:'$2',stack:'#111111',pad:.5},
+  px_ubar:{box:'pill',fill:'$2',fill2:'#ff3d8b',pad:.55,shc:'$2',shb:30,shy:6},
+  px_stack:{box:'round',fill:'$2',stack:'#111111',bord:'#111111',bw:5,pad:.5},
+  px_peach:{box:'round',fill:'$2',fill2:'#7b5cff',bop:90,bord:'rgba(255,255,255,.6)',bw:2.5,pad:.55,shc:'rgba(0,0,0,.3)',shb:22,shy:8},
   px_hlpen:{box:'none',mark:'$2',markH:.84,markY:.42,markTilt:-1.2},
   /* Pro, no background */
   px_gold:{box:'none',tgs:['#fffbe6','#ffd56b','#c48a1c','#7a4f0a','#f5d57a'],ol:3.4,olc:'$2',ol2:2,ol2c:'#f7dc8a',shc:'rgba(0,0,0,.7)',shb:16,shy:6},
   px_echo:{box:'none',echo:3,echoGap:.5,echoc:'$2',ol:2.4,olc:'$2',shc:'rgba(0,0,0,.45)',shb:12,shy:4},
   px_long:{box:'none',longsh:'$2',lsLen:.34},
   px_glitch:{box:'none',glitch:['#00f0ff','$2'],shc:'rgba(0,0,0,.5)',shb:8,shy:2},
-  px_triple:{box:'none',ol:6,olc:'#111111',ol2:6,ol2c:'$2',ol3:5,ol3c:'#111111',shc:'rgba(0,0,0,.4)',shb:12,shy:6}};
+  px_triple:{box:'none',tgs:['#ffffff','$1'],ol:6,olc:'#111111',ol2:6,ol2c:'$2',ol3:5,ol3c:'#111111',shc:'rgba(0,0,0,.4)',shb:12,shy:6}};
 /* font and letter case each of those styles starts with (you can still change them in Font) */
 const PREMFONT={titlebig:{font:'anton',caps:1},counter:{font:'anton'},serifit:{font:'playfair',ital:1},glowserif:{font:'playfair',ital:1},
   softpill:{font:'classic'},label:{font:'classic',caps:1},hollow:{font:'anton',caps:1},neontube:{font:'classic'},sticker:{font:'luckiest'},
   marker:{font:'classic'},code:{font:'jbmono'},capbold:{font:'anton',caps:1},slim:{font:'intertight'},headline:{font:'instrument'},hand:{font:'patrick'},
-  px_lines:{font:'classic'},px_night:{font:'intertight'},px_edit:{font:'instrument'},px_ubar:{font:'montserrat',caps:1},px_stack:{font:'archivo'},px_peach:{font:'poppins'},px_hlpen:{font:'classic'},
+  px_lines:{font:'classic'},px_night:{font:'intertight'},px_edit:{font:'instrument'},px_ubar:{font:'poppins'},px_stack:{font:'archivo'},px_peach:{font:'poppins'},px_hlpen:{font:'classic'},
   px_gold:{font:'abril'},px_echo:{font:'anton',caps:1},px_long:{font:'archivo',caps:1},px_glitch:{font:'bebas',caps:1},px_triple:{font:'titan'}};
 const PREMDEF={news:['#111111','#e0301e'],bubble:['#111111','#ffffff'],tag:['#111111','#ffd23f'],glass:['#ffffff','#ffffff'],pill:['#ffffff','#7b5cff'],quote:['#ffffff','#ffd23f'],
   ticket:['#111111','#111111'],neonbox:['#ffffff','#00e5ff'],chrome:['#ffffff','#1b1f27'],blast:['#ffd23f','#7a1a00'],double:['#ffe600','#ffffff'],retro:['#ffffff','#ff2bd6'],aurora:['#ffffff','#b06bff'],
   titlebig:['#ffffff','#000000'],counter:['#ffffff','#ffd23f'],serifit:['#ffffff','#000000'],glowserif:['#ffffff','#ff7a59'],softpill:['#111111','#ffffff'],
   label:['#111111','#ffd23f'],hollow:['#ffffff','#000000'],neontube:['#ffffff','#ff2bd6'],sticker:['#ffd23f','#ffffff'],marker:['#111111','#c4fb54'],
   code:['#7ff0ff','#7ff0ff'],capbold:['#ffffff','#000000'],slim:['#ffffff','#000000'],headline:['#ffffff','#000000'],hand:['#111111','#fef6c8'],
-  px_lines:['#111111','#ffffff'],px_night:['#ffffff','#0f1115'],px_edit:['#1a1a1a','#e2552b'],px_ubar:['#111111','#2f6bff'],px_stack:['#111111','#ffd23f'],px_peach:['#3b1d1d','#ffe3c2'],px_hlpen:['#111111','#ffe55c'],
-  px_gold:['#ffffff','#2b1a03'],px_echo:['#ffffff','#ffd23f'],px_long:['#ffd23f','#5b1a8a'],px_glitch:['#ffffff','#ff2a6d'],px_triple:['#ffffff','#ffd23f']};
+  px_lines:['#111111','#ffffff'],px_night:['#ffffff','#9b6bff'],px_edit:['#1a1a1a','#e2552b'],px_ubar:['#ffffff','#ff9a1f'],px_stack:['#111111','#ffd23f'],px_peach:['#ffffff','#00c2ff'],px_hlpen:['#111111','#ffe55c'],
+  px_gold:['#ffffff','#2b1a03'],px_echo:['#ffffff','#ffd23f'],px_long:['#ffd23f','#5b1a8a'],px_glitch:['#ffffff','#ff2a6d'],px_triple:['#ffb3e6','#ffd23f']};
 const PDEF={custom:['#ffffff','#000000'],outline:['#ffffff','#000000'],inv_outline:['#000000','#ffffff'],bg:['#ffffff','#000000'],inv_bg:['#000000','#ffffff'],hl:['#000000','#ffd23f'],shadow:['#ffffff','#000000'],glow:['#ffffff','#5b8cff'],d3:['#ffffff','#e8333a'],pop:['#ffd23f','#e8333a']};
 Object.assign(PDEF,PREMDEF);
 const LEGACY={classic:['outline',null,'#000000'],box:['bg',null,'rgba(0,0,0,.78)'],yellow:['outline','#ffd23f','#000000'],red:['bg',null,'#e0301e']};
 let loaded=false;
-function loadFonts(){if(loaded)return;loaded=true;const fams=['Inter:wght@400;700;900','Poppins:wght@400;600;800','Montserrat:wght@400;700;900','DM+Sans:wght@400;700',
+function loadFonts(){if(loaded)return;loaded=true;const fams=['Inter:wght@400;700;900','Poppins:wght@400;600;800;900','Lilita+One','Bowlby+One','Dela+Gothic+One','League+Gothic','Big+Shoulders+Display:wght@900','Montserrat:wght@400;700;900','DM+Sans:wght@400;700',
   'IBM+Plex+Sans:wght@400;600;700','Anton','Bebas+Neue','Archivo+Black','Oswald:wght@500;700','Titan+One','Righteous','Bungee','Monoton','Press+Start+2P','Lobster',
   'Bangers','Luckiest+Guy','Fredoka:wght@500;700','Permanent+Marker','Caveat:wght@700','Playfair+Display:ital,wght@0,700;0,800;1,700','Cormorant+Garamond:wght@600;700',
   'DM+Serif+Display','Abril+Fatface','Great+Vibes','IBM+Plex+Mono:wght@500;700','Space+Mono:wght@400;700','Inter+Tight:wght@600;800','Instrument+Serif:ital@0;1','Patrick+Hand','JetBrains+Mono:wght@500;700','Bricolage+Grotesque:opsz,wght@12..96,400;12..96,800'];
@@ -112,7 +115,7 @@ function fill(ctx,tex,col,x,y,w,h){const t=TEX[tex];if(!t||tex==='none')return c
 /* resolve a text item's look, filling in defaults and older styles */
 function look(it){const L=LEGACY[it.style];const p=L?L[0]:(it.style||'outline');
   return {p,font:FONTS[it.font]?it.font:'classic',col:it.col||(L&&L[1])||(PDEF[p]||PDEF.none)[0],col2:it.col2||(L&&L[2])||(PDEF[p]||PDEF.none)[1],
-    cs:it.cs||null,tex:it.tex||'none',ow:it.ow==null?16:it.ow,ls:it.ls||0,lh:it.lh||122,align:it.align||'center',wt:it.wt||0,ital:!!it.ital,caps:!!it.caps,op:it.op2==null?100:it.op2}}
+    cs:it.cs||null,tex:it.tex||'none',ow:it.ow==null?16:it.ow,ls:it.ls||0,lh:it.lh||122,align:it.align||'center',wt:it.wt||0,ital:!!it.ital,caps:!!it.caps,op:it.op2==null?100:it.op2,olc:it.olc||'',bgc:it.bgc||''}}
 function fontStr(lk,fs){const f=FONTS[lk.font];return (lk.ital?'italic ':'')+(lk.wt||f[1])+' '+Math.round(fs)+'px "'+f[0]+'", system-ui, sans-serif'}
 function lineW(ctx,s,ls){return ctx.measureText(s).width+Math.max(0,s.length-1)*ls}
 /* letter effects: when CH.fn is set, every letter is drawn on its own with the move CH.fn gives it
@@ -128,16 +131,21 @@ function chAt(i){if(CH.fn&&CH.offs)CH.base=CH.offs[i]||0}
 function withChars(fn,f){CH.fn=fn;try{return f()}finally{CH.fn=null;CH.offs=null}}
 function drawLine(ctx,s,x,y,ls,mode){if(CH.fn){chLine(ctx,s,x,y,ls,mode);return}if(!ls){mode==='s'?ctx.strokeText(s,x,y):ctx.fillText(s,x,y);return}let cx=x;for(const ch of s){mode==='s'?ctx.strokeText(ch,cx,y):ctx.fillText(ch,cx,y);cx+=ctx.measureText(ch).width+ls}}
 /* draw wrapped lines centred on (0,0) of ctx. full = all lines (for box size), lines = visible lines (typewriter) */
-function paint(ctx,lk,fs,full,lines){if(PREM[lk.p]||lk.p==='custom')return paintCS(ctx,lk,fs,full,lines,lk.p==='custom'?(lk.cs||{}):PREM[lk.p]);const ls=lk.ls*fs/100,lh=fs*lk.lh/100,pad=fs*.35;let maxw=0;full.forEach(x=>maxw=Math.max(maxw,lineW(ctx,x,ls)));
+function paint(ctx,lk,fs,full,lines){if(PREM[lk.p]||lk.p==='custom'){let cs=lk.p==='custom'?(lk.cs||{}):PREM[lk.p];
+    /* Colour > Outline and Colour > Background work on every style */
+    if(lk.olc||lk.bgc){cs=Object.assign({},cs);
+      if(lk.olc==='none'){delete cs.ol;delete cs.ol2;delete cs.ol3}else if(lk.olc){cs.ol=Math.max(1.5,lk.ow||16);cs.olc=lk.olc}
+      if(lk.bgc==='none'){cs.box='none';delete cs.lineBox;delete cs.mark}else if(lk.bgc){if(!cs.box||cs.box==='none'){if(!cs.lineBox){cs.box='round';cs.pad=cs.pad||.45}}cs.fill=lk.bgc;delete cs.fill2;cs.bop=100}}
+    return paintCS(ctx,lk,fs,full,lines,cs)}const ls=lk.ls*fs/100,lh=fs*lk.lh/100,pad=fs*.35;let maxw=0;full.forEach(x=>maxw=Math.max(maxw,lineW(ctx,x,ls)));
   const bw=maxw+pad*2,bh=full.length*lh+pad*1.2,top=-(lines.length*lh)/2+lh/2,p=lk.p;ctx.textAlign='left';ctx.textBaseline='middle';
   const xs=l=>{const w=lineW(ctx,l,ls);return lk.align==='left'?-maxw/2:lk.align==='right'?maxw/2-w:-w/2};
   ctx.globalAlpha*=lk.op/100;
-  if(p==='bg'||p==='inv_bg'){let lw=0;lines.forEach(x=>lw=Math.max(lw,lineW(ctx,x,ls)));const w2=lw+pad*2,h2=lines.length*lh+pad*1.2;ctx.fillStyle=lk.col2;
+  if(((p==='bg'||p==='inv_bg')&&lk.bgc!=='none')||(lk.bgc&&lk.bgc!=='none')){let lw=0;lines.forEach(x=>lw=Math.max(lw,lineW(ctx,x,ls)));const w2=lw+pad*2,h2=lines.length*lh+pad*1.2;ctx.fillStyle=lk.bgc&&lk.bgc!=='none'?lk.bgc:lk.col2;
     const ox=lk.align==='left'?-maxw/2-pad:lk.align==='right'?maxw/2-lw-pad:-w2/2;rrp(ctx,ox,-h2/2,w2,h2,fs*.25);ctx.fill()}
   if(p==='hl'){ctx.fillStyle=lk.col2;lines.forEach((l,i)=>{const w=lineW(ctx,l,ls);rrp(ctx,xs(l)-pad*.6,top+i*lh-lh*.48,w+pad*1.2,lh*.96,fs*.16);ctx.fill()})}
   const fs2=fill(ctx,lk.tex,lk.col,-maxw/2,top-lh/2,maxw,lines.length*lh);
   chStart(lines);lines.forEach((l,i)=>{chAt(i);const x=xs(l),y=top+i*lh;ctx.lineJoin='round';ctx.miterLimit=2;
-    if(p==='outline'||p==='inv_outline'){ctx.lineWidth=Math.max(2,fs*lk.ow/100);ctx.strokeStyle=lk.col2;drawLine(ctx,l,x,y,ls,'s')}
+    if(((p==='outline'||p==='inv_outline')&&lk.olc!=='none')||(lk.olc&&lk.olc!=='none')){ctx.lineWidth=Math.max(2,fs*lk.ow/100);ctx.strokeStyle=lk.olc&&lk.olc!=='none'?lk.olc:lk.col2;drawLine(ctx,l,x,y,ls,'s')}
     if(p==='d3'){const n=Math.max(2,Math.round(fs*.08));ctx.fillStyle=lk.col2;for(let k=n;k>0;k--)drawLine(ctx,l,x+k*.7,y+k,ls,'f')}
     if(p==='pop'){ctx.fillStyle=lk.col2;drawLine(ctx,l,x+fs*.07,y+fs*.07,ls,'f');ctx.lineWidth=Math.max(2,fs*.06);ctx.strokeStyle='#000';drawLine(ctx,l,x+fs*.07,y+fs*.07,ls,'s')}
     ctx.save();
