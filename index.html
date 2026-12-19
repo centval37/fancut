@@ -507,6 +507,13 @@ html.upro-lock .aqb i::after{content:'PRO';position:absolute;top:-4px;right:-8px
       .fgrp{display:flex;flex-direction:column;gap:10px}.fgrp h4{margin:6px 0 0;font:600 .95rem var(--display);opacity:.8}
       .tnone{color:var(--muted);text-align:center;margin:20px 0}
       #fcCreate.searching .tsec .tgrid2 .tpc{display:flex}
+      .tfeat{display:flex;flex-direction:column;gap:12px}
+      #fcCreate.brief .tsec{display:none}
+      #fcCreate:not(.brief) .tfeat,#fcCreate.searching .tfeat{display:none}
+      .tmore{border:0;border-radius:999px;background:var(--tally);color:#fff;font:700 .95rem var(--body);padding:14px 18px;cursor:pointer;width:100%}
+      .tmore:active{transform:scale(.98)}
+      .tmot{display:flex;flex-direction:column;gap:10px}#fcCreate.searching .tmot{display:none}
+      .tmot .tim{aspect-ratio:9/16;position:relative}.tmot .tim em{position:absolute;top:8px;right:8px;font:800 .66rem var(--body);font-style:normal;letter-spacing:.06em;color:#1a1300;background:linear-gradient(180deg,#ffe58a,#f5b82e);padding:3px 7px;border-radius:999px}
       .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:22px 8px 18px;background:var(--panel);border:1px solid var(--line);border-radius:18px;color:var(--fg);text-decoration:none;text-align:center;-webkit-tap-highlight-color:transparent}
       .tile:active{transform:scale(.97)}
       .tile .ti{display:grid;place-items:center;width:50px;height:50px;border-radius:14px;color:var(--tally);background:color-mix(in srgb,var(--tally) 13%,transparent)}
@@ -593,6 +600,7 @@ html.upro-lock .aqb i::after{content:'PRO';position:absolute;top:-4px;right:-8px
       
       
       
+      <section class="tmot" id="tMot"><div class="sh"><h3>Pro motion videos</h3><a class="see" href="/motion.html#hub" style="text-decoration:none">See all</a></div><div class="tgrid2"><a class="tpc" href="/motion.html#pro-cine" data-n="cinematic words motion video "><span class="tim"><img src="/motion-thumbs/pro-cine.jpg" alt="" loading="lazy" decoding="async"><em>PRO</em></span><b>Cinematic Words</b></a><a class="tpc" href="/motion.html#pro-card" data-n="profile card motion video "><span class="tim"><img src="/motion-thumbs/pro-card.jpg" alt="" loading="lazy" decoding="async"><em>PRO</em></span><b>Profile Card</b></a><a class="tpc" href="/motion.html#pro-editorial" data-n="editorial explainer motion video "><span class="tim"><img src="/motion-thumbs/pro-editorial.jpg" alt="" loading="lazy" decoding="async"><em>PRO</em></span><b>Editorial Explainer</b></a><a class="tpc" href="/motion.html#pro-neon" data-n="neon launch motion video "><span class="tim"><img src="/motion-thumbs/pro-neon.jpg" alt="" loading="lazy" decoding="async"><em>PRO</em></span><b>Neon Launch</b></a><a class="tpc" href="/motion.html#pro-voxel" data-n="red voxel motion video "><span class="tim"><img src="/motion-thumbs/pro-voxel.jpg" alt="" loading="lazy" decoding="async"><em>PRO</em></span><b>Red Voxel</b></a><a class="tpc" href="/motion.html#pro-widgets" data-n="widget flight motion video "><span class="tim"><img src="/motion-thumbs/pro-widgets.jpg" alt="" loading="lazy" decoding="async"><em>PRO</em></span><b>Widget Flight</b></a></div></section>
       <p class="tnone" id="tNone" hidden>No templates match your search.</p>
     </div>
     <script>
@@ -619,10 +627,17 @@ html.upro-lock .aqb i::after{content:'PRO';position:absolute;top:-4px;right:-8px
 
 <script>
 (function(){const root=document.getElementById('fcCreate');if(!root)return;
+ /* Templates opens short: the first 4 templates, a View more button, then the Pro motion videos */
+ {const first=root.querySelector('.tsec'),mot=document.getElementById('tMot');if(first&&mot){const f=document.createElement('section');f.className='tfeat';f.id='tFeat';
+   f.innerHTML='<div class="tgrid2"></div><button type="button" class="tmore" id="tMore">View more templates</button>';
+   [...first.querySelectorAll('.tgrid2 .tpc')].slice(0,4).forEach(c=>f.firstChild.appendChild(c.cloneNode(true)));
+   first.parentNode.insertBefore(f,first);root.classList.add('brief');
+   f.querySelector('#tMore').onclick=()=>{root.classList.remove('brief');const s=root.querySelector('.tsec:not([hidden])');if(s)s.scrollIntoView({behavior:'smooth',block:'start'})};
+   root.appendChild(mot);const tn=document.getElementById('tNone');if(tn)root.appendChild(tn)}}
  root.querySelectorAll('.tim img').forEach(im=>{const on=()=>im.classList.add('ld');if(im.complete)on();else im.addEventListener('load',on)});
- root.querySelectorAll('.see').forEach(b=>b.onclick=()=>{const sec=b.closest('.tsec');sec.classList.toggle('open');b.textContent=sec.classList.contains('open')?'Show less':'See all'});
- const secs=[...root.querySelectorAll('.tsec')],fms=[...root.querySelectorAll('.fm')];
- function cat(c){fms.forEach(f=>f.setAttribute('aria-pressed',String(f.dataset.c===c)));secs.forEach(x=>{const show=c==='all'||x.dataset.cat===c;x.hidden=!show;if(c!=='all'&&show)x.classList.add('open')})}
+ root.querySelectorAll('button.see').forEach(b=>b.onclick=()=>{const sec=b.closest('.tsec');sec.classList.toggle('open');b.textContent=sec.classList.contains('open')?'Show less':'See all'});
+ const secs=[...root.querySelectorAll('.tsec')].filter(x=>!x.closest('.tfeat')),fms=[...root.querySelectorAll('.fm')];
+ function cat(c){if(c!=='all')root.classList.remove('brief');fms.forEach(f=>f.setAttribute('aria-pressed',String(f.dataset.c===c)));secs.forEach(x=>{const show=c==='all'||x.dataset.cat===c;x.hidden=!show;if(c!=='all'&&show)x.classList.add('open')})}
  fms.forEach(f=>f.onclick=()=>{document.getElementById('tSearch').value='';root.classList.remove('searching');cat(f.dataset.c)});
  document.getElementById('tSearch').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();root.classList.toggle('searching',!!q);
   if(!q){cat('all');secs.forEach(x=>{x.querySelectorAll('.tpc').forEach(c=>c.hidden=false)});document.getElementById('tNone').hidden=true;return}
@@ -2514,10 +2529,10 @@ function openEditor(){if(openP)return openP;if(restored)return Promise.resolve()
 /* Motion videos and Templates open inside the editor, in a panel like the others.
    The page inside sends a finished video or picture back, and it goes at the end of the video. */
 const PG={kind:null,mot:null,tpl:null,auto:null,motFull:false,home:null};
-function pgShow(kind){closeSheet();if(E.sel){E.sel=null;renderTimeline()}renderTools();pause();
+function pgShow(kind,mid){closeSheet();if(kind==='motion'&&mid&&PG.mot){PG.mot.remove();PG.mot=null}if(E.sel){E.sel=null;renderTimeline()}renderTools();pause();
   const b=$('pgB');PG.kind=kind;$('pgT').textContent=kind==='motion'?'Motion videos':'Templates';$('pgOk').innerHTML=svg(IC.check,24);
   [...b.children].forEach(c=>c.hidden=true);
-  if(kind==='motion'){if(!PG.mot){PG.mot=document.createElement('iframe');PG.mot.title='Motion videos';PG.mot.allow='autoplay';PG.mot.src='/motion.html?embed=1#hub';b.appendChild(PG.mot)}else{PG.mot.hidden=false;try{PG.mot.contentWindow.postMessage({uma:'resume'},'*')}catch(e){}}}
+  if(kind==='motion'){if(!PG.mot){PG.mot=document.createElement('iframe');PG.mot.title='Motion videos';PG.mot.allow='autoplay';PG.mot.src='/motion.html?embed=1#'+(mid||'hub');b.appendChild(PG.mot)}else{PG.mot.hidden=false;try{PG.mot.contentWindow.postMessage({uma:'resume'},'*')}catch(e){}}}
   else{let w=b.querySelector('.pgtpl');if(!w){w=document.createElement('div');w.className='pgtpl';b.appendChild(w)}
     const fc=$('fcCreate');if(fc&&fc.parentNode!==w){PG.home={par:fc.parentNode,next:fc.nextSibling};w.appendChild(fc)}w.hidden=false;
     fc.querySelectorAll('.tim img').forEach(im=>{im.loading='eager';if(im.complete)im.classList.add('ld')});
@@ -2538,6 +2553,7 @@ $('pgOk').onclick=closePg;
 document.addEventListener('click',e=>{if(PG.kind!=='tpl')return;const vb=e.target.closest&&e.target.closest('[data-tv],[data-ta]');
   if(vb){e.preventDefault();e.stopPropagation();const ah=vb.closest('a[href]'),hh=ah?ah.getAttribute('href')||'':'';if(!/^\/studio\.html/.test(hh))return;if(vb.hasAttribute('data-ta'))tplAuto(hh);else tplOpenPage(hh);return}
   const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href')||'';
+  const mm=/^\/motion\.html#([\w-]+)$/.exec(h);if(mm){e.preventDefault();e.stopPropagation();closePg();pgShow('motion',mm[1]==='hub'?'':mm[1]);return}
   if(/^\/(studio|canvas)\.html/.test(h)){e.preventDefault();e.stopPropagation();const lq=$('lqSheet');if(lq)lq.hidden=true;tplOpenPage(h)}},true);
 addEventListener('message',async e=>{const d=e.data;if(!d||typeof d!=='object'||!d.uma)return;
   if(PG.tse&&e.source===PG.tse.f.contentWindow){const t=byId(PG.tse.id);
