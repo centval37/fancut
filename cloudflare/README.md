@@ -14,4 +14,4 @@ Nothing here changes the live site while it is on Vercel. Vercel keeps using /ap
 Why two hosts: checking a password (scrypt) takes about 46 ms of computer work; Cloudflare's free plan
 allows 10 ms per request. Everything else mostly waits on other services, which doesn't count.
 
-Check on Cloudflare (umacut.centval37.workers.dev until the move): /api/health shows which settings are in place (never the values) and whether the database answers.
+Check on Cloudflare (test address umacut.centval37.workers.dev until the move): /api/health shows which settings are in place (never the values) and whether the database answers.
