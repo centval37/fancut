@@ -61,7 +61,7 @@ function apply(g,cv,key,amt,t,maskOverride){const r=REC[key];if(!r||amt<=0)retur
   p.globalCompositeOperation='destination-in';p.imageSmoothingQuality='high';p.drawImage(m,0,0,W,H);p.globalCompositeOperation='source-over';
   g.drawImage(Pc,0,0);g.restore()}
 // a small picture for the filter list: a soft oval stands in for the person
-const fm=mk(30,40);{const x=fm.getContext('2d'),gr=x.createRadialGradient(15,22,2,15,24,15);gr.addColorStop(0,'#fff');gr.addColorStop(.75,'#fff');gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.beginPath();x.ellipse(15,26,11,15,0,0,7);x.fill();x.beginPath();x.arc(15,12,6,0,7);x.fill()}
-function thumb(base,key){const c=mk(base.width,base.height),x=c.getContext('2d');x.drawImage(base,0,0);try{apply(x,c,key,1,0,fm)}catch(e){}return c}
+const fm=mk(30,40);{const x=fm.getContext('2d');x.fillStyle='#fff';x.beginPath();x.ellipse(15,15,6.5,8,0,0,7);x.fill();x.beginPath();x.ellipse(15,38,13,15,0,0,7);x.fill();x.fillRect(11,20,8,6)}
+function thumb(base,key){const c=mk(base.width,base.height),x=c.getContext('2d');x.drawImage(base,0,0);let m=fm;if(state==='ready'){try{m=UAI.personMask(base)||fm}catch(e){m=fm}}try{apply(x,c,key,1,0,m)}catch(e){}return c}
 window.URoom={list:R.map(([k,n,c])=>[k,n,c]),apply,thumb,ready:()=>state==='ready',ensure};
 })();
