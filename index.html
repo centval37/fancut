@@ -401,7 +401,7 @@ html.upro-lock .aqb i::after{content:'PRO';position:absolute;top:-4px;right:-8px
 @media not all and (min-width:1024px) and (hover:hover) and (pointer:fine){.tool{flex:0 0 68px;min-height:58px;margin:0 1px 4px;padding:4px 2px;gap:7px}}
 .tb-back{background:none;box-shadow:none}
 </style>
-<script src="/cfilter.js"></script><script src="/grades.js"></script>
+<script src="/cfilter.js"></script><script src="/grades.js"></script><script src="/roomfx.js"></script>
 <script src="/native.js"></script>
 <script src="/textkit.js"></script>
 <script src="/mtext.js"></script>
@@ -814,10 +814,11 @@ const LOOKS={normal:{n:'None',f:'',c:'#3a3631',cat:'x'},
   bodycam:{n:'Bodycam',f:'contrast(125%) saturate(70%) brightness(96%) sepia(8%)',c:'#4f5f2a',cat:'story'},
   cctv:{n:'CCTV',f:'grayscale(100%) contrast(140%) brightness(92%)',c:'#3a3a3a',cat:'story'},
   night:{n:'Night Cam',f:'grayscale(100%) sepia(100%) hue-rotate(60deg) saturate(240%) brightness(90%)',c:'#2c6b2c',cat:'story'}};
-const CATS={all:'All',grade:'Colour grades',feat:'Featured',film:'Film',mood:'Mood',story:'Story',pro:'Pro FX'};
+const CATS={all:'All',room:'Room and studio',grade:'Colour grades',feat:'Featured',film:'Film',mood:'Mood',story:'Story',pro:'Pro FX'};
 /* Colour grades (grades.js): 34 film grades with glow, listed first */
 if(window.UGrade){const rest=Object.keys(LOOKS).filter(k=>k!=='normal').map(k=>[k,LOOKS[k]]);rest.forEach(([k])=>delete LOOKS[k]);
   UGrade.list.forEach(([k,n,fx])=>{const h=fx.gt&&fx.gt!=='#ffffff'?parseInt(fx.gt.slice(1),16):0x8a909c,dk=v=>Math.round(v*.55);LOOKS['gr_'+k]={n,f:'',c:`rgb(${dk(h>>16&255)},${dk(h>>8&255)},${dk(h&255)})`,cat:'grade',gr:k}});rest.forEach(([k,v])=>{LOOKS[k]=v})}
+if(window.URoom){const RC={room:'#1f6f78',studio:'#6b5a45',pod:'#2a3d9a'};URoom.list.forEach(([k,n,c])=>{LOOKS['rm_'+k]={n,f:'',c:RC[c],cat:'room',rm:k}})}
 if(window.UGL){const PC=['#1e6f7a','#6b6f78','#c98a3a','#3b4fa8','#7a6a55','#a83b6b','#d0602a','#8a8f99','#222222','#b07bc4','#7a2bd0','#2f7a4f'];UGL.LOOKS.forEach(([k,n],i)=>{LOOKS['gl_'+k]={n,f:'',c:PC[i%PC.length],cat:'pro',gl:k}})}
 const TSTYLES={classic:'Classic',box:'Black box',yellow:'Yellow',red:'Red box'};try{if(document.fonts)document.fonts.addEventListener('loadingdone',()=>{try{draw()}catch(e){}});}catch(e){}
 const TANIMS={none:'None',pop:'Pop',fade:'Fade',type:'Typewriter',slide:'Slide up',rise:'Rise',drop:'Drop',slideL:'From left',slideR:'From right',zoom:'Zoom',stamp:'Stamp',flip:'Flip',spinIn:'Spin in',glitch:'Glitch',spring:'Spring',elastic:'Elastic up',swoop:'Swoop',unfold:'Unfold',tiltIn:'Tilt in',shrink:'Shrink in',glowin:'Glow in',blurin:'Blur in'};
@@ -1193,6 +1194,7 @@ function drawMain(m,t,W,H){
     g.filter=(filterFor(m)+zbf).trim()||'none';dimg(m,...box)}catch(e){}delete m._aqS;g.filter='none';g.restore();g.globalAlpha=1;
   const gl0=(LOOKS[m.look]||{}).gl;if(gl0&&window.UGL){const r=UGL.look(gl0,cv,amt/100,t);if(r)g.drawImage(r,0,0,W,H)}
   const gr0=(LOOKS[m.look]||{}).gr;if(gr0&&window.UGrade)try{UGrade.apply(g,cv,gr0,amt/100,m.lookGlow==null?null:m.lookGlow/100,t)}catch(e){}
+  const rm0=(LOOKS[m.look]||{}).rm;if(rm0&&window.URoom)try{URoom.apply(g,cv,rm0,amt/100,t)}catch(e){}
   applyEnh(m,t,W,H);
   if(A.wm){g.globalCompositeOperation='soft-light';g.fillStyle=A.wm>0?`rgba(255,140,30,${A.wm/50*.55})`:`rgba(30,110,255,${-A.wm/50*.55})`;g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over'}
   if(A.fd){g.globalCompositeOperation='screen';g.fillStyle=`rgba(70,70,70,${A.fd/100})`;g.fillRect(0,0,W,H);g.globalCompositeOperation='source-over'}
@@ -1814,7 +1816,7 @@ function previewFrom(it,t){E.t=t;scrollToT(E.t);play();clearTimeout(previewFrom.
 function filterThumbs(it){const out={};const c=document.createElement('canvas');c.width=90;c.height=120;const cx=c.getContext('2d');
   const b0=document.createElement('canvas');b0.width=90;b0.height=120;const bx=b0.getContext('2d');
   try{const [sw,sh]=srcSize(it),sc=Math.max(90/sw,120/sh);bx.drawImage(it.el,(90-sw*sc)/2,(120-sh*sc)/2,sw*sc,sh*sc)}catch(e){bx.fillStyle='#333';bx.fillRect(0,0,90,120)}
-  for(const k in LOOKS){if(LOOKS[k].gr){out[k]='';continue}cx.clearRect(0,0,90,120);if(LOOKS[k].gl){const r=window.UGL&&UGL.look(LOOKS[k].gl,b0,1,0);cx.drawImage(r||b0,0,0,90,120)}else{cx.filter=LOOKS[k].f||'none';cx.drawImage(b0,0,0);cx.filter='none'}try{out[k]=c.toDataURL('image/jpeg',.7)}catch(e){out[k]=''}}out._base=b0;return out}
+  for(const k in LOOKS){if(LOOKS[k].gr){out[k]='';continue}if(LOOKS[k].rm&&window.URoom){try{out[k]=URoom.thumb(b0,LOOKS[k].rm).toDataURL('image/jpeg',.7)}catch(e){out[k]=''}continue}cx.clearRect(0,0,90,120);if(LOOKS[k].gl){const r=window.UGL&&UGL.look(LOOKS[k].gl,b0,1,0);cx.drawImage(r||b0,0,0,90,120)}else{cx.filter=LOOKS[k].f||'none';cx.drawImage(b0,0,0);cx.filter='none'}try{out[k]=c.toDataURL('image/jpeg',.7)}catch(e){out[k]=''}}out._base=b0;return out}
 /* colour-grade pictures are made a few at a time after the panel opens, so it opens at once */
 function gradeThumbs(b,th){if(!window.UGrade||!th._base)return;const els=[...b.querySelectorAll('.ft[data-k^="gr_"]')];let i=0;const step=()=>{if(!b.isConnected)return;const t0=performance.now();while(i<els.length&&performance.now()-t0<24){const el=els[i++],k=el.dataset.k,im=el.querySelector('.im');if(!th[k]){try{th[k]=UGrade.thumb(th._base,LOOKS[k].gr).toDataURL('image/jpeg',.7)}catch(e){th[k]=''}}if(im&&th[k])im.style.backgroundImage=`url(${th[k]})`}if(i<els.length)setTimeout(step,16)};setTimeout(step,30)}
 const ADJ=[['br','Brightness','sun',-50,50],['ct','Contrast','contrast',-50,50],['sa','Saturation','drop',-50,50],['ex','Exposure','expo',-50,50],['wm','Warmth','therm',-50,50],['tn','Tint','tint',-50,50],['fd','Fade','fade',0,100],['vg','Vignette','vig',0,100],['gr','Grain','grain',0,100]];
@@ -2388,7 +2390,7 @@ async function autoCut(it){
   finally{autoCut.busy=false;v.removeAttribute('src');try{v.load()}catch(e){}v.remove()}
 }
 const loopSecs=()=>E.items.filter(i=>i.loop&&i.loop!=='none').reduce((a,i)=>a+i.dur,0);
-function natEligible(){return !E.read&&!E.bg2&&!E.bgfx&&!E.items.some(it=>it.bgrm)&&!E.items.some(it=>it.track==='text'&&(it.cap||it.roll&&it.roll!=='none'||it.emo||it.path||['glowin','blurin'].includes(it.anim)))&&mains().length>0&&!hasPieces()&&!mains().some(hasEnh)&&!mains().some(m=>aqOn(m)||(m.aq&&m.aq.stab))&&loopSecs()<=20&&!E.items.some(it=>it.track==='overlay'&&it.kind==='video'&&((it.loop&&it.loop!=='none')||NEW_IN.includes(it.anim||'')))&&!mains().some(it=>it.fx&&(it.fx.drift||it.fx.breathe))&&!mains().some(it=>it.tr==='wipeup'||it.tr==='rows'||String(it.tr||'').startsWith('g:')||(LOOKS[it.look]||{}).gl||(LOOKS[it.look]||{}).gr)&&E.items.every(it=>it.track==='text'||!!it.fk)&&!E.items.some(it=>it.track==='overlay'&&it.kind==='video'&&(it.cr||it.rot))}
+function natEligible(){return !E.read&&!E.bg2&&!E.bgfx&&!E.items.some(it=>it.bgrm)&&!E.items.some(it=>it.track==='text'&&(it.cap||it.roll&&it.roll!=='none'||it.emo||it.path||['glowin','blurin'].includes(it.anim)))&&mains().length>0&&!hasPieces()&&!mains().some(hasEnh)&&!mains().some(m=>aqOn(m)||(m.aq&&m.aq.stab))&&loopSecs()<=20&&!E.items.some(it=>it.track==='overlay'&&it.kind==='video'&&((it.loop&&it.loop!=='none')||NEW_IN.includes(it.anim||'')))&&!mains().some(it=>it.fx&&(it.fx.drift||it.fx.breathe))&&!mains().some(it=>it.tr==='wipeup'||it.tr==='rows'||String(it.tr||'').startsWith('g:')||(LOOKS[it.look]||{}).gl||(LOOKS[it.look]||{}).gr||(LOOKS[it.look]||{}).rm)&&E.items.every(it=>it.track==='text'||!!it.fk)&&!E.items.some(it=>it.track==='overlay'&&it.kind==='video'&&(it.cr||it.rot))}
 function natExt(t,kind){t=t||'';if(/webm|ogg/.test(t))return null;if(kind==='image'){if(/png/.test(t))return 'png';if(/heic|heif/.test(t))return 'heic';if(/webp/.test(t))return 'webp';if(/gif/.test(t))return 'gif';return 'jpg'}
   if(t.includes('quicktime'))return 'mov';if(/mpeg|mp3/.test(t))return 'mp3';if(/wav|wave/.test(t))return 'wav';
   if(/m4a|aac|audio\/mp4/.test(t))return 'm4a';if(t.includes('video/mp4'))return 'mp4';return kind==='audio'?'m4a':'mp4'}
