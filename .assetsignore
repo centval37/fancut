@@ -13,3 +13,8 @@ wrangler.jsonc
 package.json
 package-lock.json
 codemagic.yaml
+.wrangler
+bun.lock
+bun.lockb
+.gitignore
+vercel.json
