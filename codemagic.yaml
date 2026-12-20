@@ -96,8 +96,12 @@ workflows:
             t = pr.targets.find { |x| x.name == "App" }
             ref = pr.main_group["App"].new_reference("SceneDelegate.swift")
             t.add_file_references([ref])
-            t.add_file_references([pr.main_group["App"].new_reference("MainViewController.swift")])
-            t.add_file_references([pr.main_group["App"].new_reference("DualCam.swift")])
+            # every Swift file from ios-app/native goes into the app (MainViewController, DualCam, AIKit and any new ones)
+            Dir.glob("../../native/*.swift").map { |f| File.basename(f) }.sort.each do |n|
+              next if t.source_build_phase.files_references.any? { |r| r && r.path && File.basename(r.path) == n }
+              t.add_file_references([pr.main_group["App"].new_reference(n)])
+              puts "Added to app: " + n
+            end
             t.build_configurations.each do |c|
               c.build_settings["IPHONEOS_DEPLOYMENT_TARGET"] = "15.0"
               c.build_settings["TARGETED_DEVICE_FAMILY"] = "1"
@@ -105,6 +109,8 @@ workflows:
               c.build_settings["DEVELOPMENT_TEAM"] = ENV["TEAM"]
               c.build_settings["CODE_SIGN_IDENTITY"] = "Apple Distribution"
               c.build_settings["PROVISIONING_PROFILE_SPECIFIER"] = ENV["PNAME"]
+              # Apple Intelligence (iOS 26) is optional: phones on older iOS still open the app
+              c.build_settings["OTHER_LDFLAGS"] = ["$(inherited)", "-weak_framework", "FoundationModels"]
             end
             pr.save
             po = Xcodeproj::Project.open("Pods/Pods.xcodeproj")
