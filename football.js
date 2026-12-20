@@ -431,7 +431,7 @@ mk('fx_goalposter',{name:'Goal Poster',s:{big:'GOAL',name:'Your Name',col:'#d810
    g.shadowColor='rgba(255,255,255,.35)';g.shadowBlur=u*18;g.fillText(word,W/2,u*50);g.fillText(word,W/2,u*50+fs*1.02);g.shadowBlur=0});
   blk('p0','Your photo',W*.06,H*.08,W*.88,H*.92,()=>{const m=media('p0');if(m){const mw=m.videoWidth||m.width,mh=m.videoHeight||m.height,sc=Math.max(W*.88/mw,H*.92/mh),dw=mw*sc,dh=mh*sc;g.drawImage(m,W/2-dw/2,H-dh,dw,dh)}else person('p0',W*.18,H*.24,W*.64,H*.76,'rgba(255,255,255,.55)')},{text:false});
   blk('plate','Name plate',W*.22,H*.82,W*.56,u*150,()=>{g.save();g.shadowColor='rgba(0,0,0,.3)';g.shadowBlur=u*20;g.shadowOffsetY=u*8;g.fillStyle=s.pcol;rr(W*.22,H*.82,W*.56,u*130,u*16);g.fill();g.restore();
-   const n=(s.name||'').toUpperCase(),fs=fitFont(n,W*.5,u*96,'Anton',false,u*30);g.fillStyle=lum(s.pcol)>.6?s.col:'#fff';g.font=fnt(fs,'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText(n,W/2,H*.82+u*68)});wm(s,th(s))}});
+   const n=(s.name||'').toUpperCase(),fs=fitFont(n,W*.5,u*96,'Anton',false,u*30);g.fillStyle=lum(s.pcol)>.6?s.col:'#fff';g.font=fnt(fs,'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText(n,W/2,H*.82+u*68)});wm(s,{tx:"#fff"})}});
 mk('fx_matchposter',{name:'Matchday Poster',s:{big:'MATCHDAY',home:'Home FC',away:'Away United',when:'Saturday 3:00 PM K.O.',venue:'Your Stadium',col:'#2f6f5c',dim:55},
  ui(){const s=this.s;return sec('Words',TX('big','Title',s.big)+TX('home','Home team',s.home)+TX('away','Away team',s.away)+TX('when','Date and time',s.when)+TX('venue','Stadium',s.venue)+TX('brand','Brand',s.brand))+photosUI([['bg','Stadium photo']])+teamsUI([s.home,s.away])+sec('Colours',C('col','Tint colour',s.col)+R('dim','Tint strength',0,100,s.dim))},
  draw(){const s=this.s,u=U(),p=media('bg');g.fillStyle=shade(s.col,.55);g.fillRect(0,0,W,H);
@@ -444,7 +444,7 @@ mk('fx_matchposter',{name:'Matchday Poster',s:{big:'MATCHDAY',home:'Home FC',awa
   blk('teams','Teams',u*40,H*.32,W-u*80,u*380,()=>{const cy=H*.32+u*190;crest(s.home,W*.24,cy,u*165);crest(s.away,W*.76,cy,u*165);g.fillStyle='#fff';g.font=fnt(u*150,'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText('VS',W/2,cy+u*6)});
   blk('names','Team names',u*40,H*.32+u*400,W-u*80,u*60,()=>{g.fillStyle='rgba(255,255,255,.9)';g.textAlign='center';g.textBaseline='middle';[[s.home,W*.24],[s.away,W*.76]].forEach(([n,x])=>{g.font=fnt(fitFont((n||'').toUpperCase(),W*.4,u*40,'Anton',false,u*20),'Anton');g.fillText((n||'').toUpperCase(),x,H*.32+u*430)})});
   bigT('when','Date and time',(s.when||'').toUpperCase(),u*80,H*.78,W-u*160,u*80,'#fff');
-  bigT('venue','Stadium',(s.venue||'').toUpperCase(),u*120,H*.78+u*92,W-u*240,u*70,'#fff');wm(s,th(s))}});
+  bigT('venue','Stadium',(s.venue||'').toUpperCase(),u*120,H*.78+u*92,W-u*240,u*70,'#fff');wm(s,{tx:"#fff"})}});
 mk('fx_htboard',{name:'Half Time Score',s:{comp:'YOUR LEAGUE',big:'HALF TIME',home:'Home FC',away:'Away United',hs:'3',as:'2',hsc:"Player One '8\nPlayer Two '15\nPlayer Three '32",asc:"Player Four '21\nPlayer Five '44",col:'#1d3fa8'},
  ui(){const s=this.s;return sec('Score',TX('big','Title',s.big)+TX('comp','Competition',s.comp)+TX('home','Home team',s.home)+TX('hs','Home goals',s.hs)+TX('away','Away team',s.away)+TX('as','Away goals',s.as))+
   sec('Scorers',TX('hsc','Home scorers (one per line)',s.hsc,3)+TX('asc','Away scorers (one per line)',s.asc,3)+TX('brand','Brand',s.brand))+teamsUI([s.home,s.away])+photosUI([['bg','Background photo']])+sec('Colours',C('col','Main colour',s.col))},
@@ -460,7 +460,7 @@ mk('fx_htboard',{name:'Half Time Score',s:{comp:'YOUR LEAGUE',big:'HALF TIME',ho
    g.font=fnt(fitFont(tt,W-u*320,u*96,'Anton',false,u*30),'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText(tt,W/2,u*405)});
   blk('score','Score',u*40,u*560,W-u*80,u*300,()=>{const cy=u*710;crest(s.home,u*200,cy,u*125);crest(s.away,W-u*200,cy,u*125);g.fillStyle='#fff';g.font=fnt(u*260,'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText(s.hs+':'+s.as,W/2,cy+u*8)});
   const sc=(txt,x,al,k)=>blk(k,al==='left'?'Home scorers':'Away scorers',x-u*230,u*900,u*460,u*300,()=>{g.fillStyle='#fff';g.font=fnt(u*44,'Sans',true);g.textAlign='center';g.textBaseline='top';lines(txt).slice(0,5).forEach((l,i)=>g.fillText(l.toUpperCase(),x,u*920+i*u*54,u*440))});
-  sc(s.hsc,u*240,'left','hsc');sc(s.asc,W-u*240,'right','asc');wm(s,th(s))}});
+  sc(s.hsc,u*240,'left','hsc');sc(s.asc,W-u*240,'right','asc');wm(s,{tx:"#fff"})}});
 mk('fx_htphoto',{name:'Half-Time Photo',s:{big:'HALF-TIME',home:'Home FC',away:'Away United',hs:'2',as:'1',col:'#1f3fc4',bend:60},
  ui(){const s=this.s;return sec('Score',TX('big','Title',s.big)+TX('home','Home team',s.home)+TX('hs','Home goals',s.hs)+TX('away','Away team',s.away)+TX('as','Away goals',s.as)+TX('brand','Brand',s.brand))+photosUI([['p0','Match photo']])+teamsUI([s.home,s.away])+sec('Look',C('col','Band colour',s.col)+R('bend','Curve',0,100,s.bend))},
  draw(){const s=this.s,u=U(),bend=(s.bend==null?60:s.bend)/100,top=H*.52,dip=u*150*bend;g.fillStyle=s.col;g.fillRect(0,0,W,H);
@@ -472,7 +472,7 @@ mk('fx_htphoto',{name:'Half-Time Photo',s:{big:'HALF-TIME',home:'Home FC',away:'
   blk('big','Title',u*40,top+dip*.4,W-u*80,H*.3,()=>{const tt=(s.big||'').toUpperCase(),bw=W-u*90,bh=H*.27,c=document.createElement('canvas');c.width=Math.ceil(bw);c.height=Math.ceil(bh);const x=c.getContext('2d');
    let fs=bh*.9;x.font='400 '+Math.round(fs)+'px Anton, Impact, sans-serif';const tw=x.measureText(tt).width;x.fillStyle='#fff';x.textAlign='center';x.textBaseline='bottom';x.save();x.scale(bw/Math.max(tw,1),1);x.fillText(tt,tw/2,bh);x.restore();
    const y0=top+dip*.4,n=Math.ceil(bw/3);for(let i=0;i<n;i++){const sx=i*bw/n,sw=bw/n+1,d=(sx+sw/2)/bw-.5,k=1-.32*bend*(1-4*d*d)*(1);const h=bh*k;g.drawImage(c,sx,0,sw,bh,u*45+sx,y0+bh-h,sw,h)}});
-  blk('score','Score',u*80,H-u*230,W-u*160,u*190,()=>{const cy=H-u*130;crest(s.home,W*.28,cy,u*72);crest(s.away,W*.72,cy,u*72);g.fillStyle='#fff';g.font=fnt(u*150,'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText(s.hs+' - '+s.as,W/2,cy+u*6)});wm(s,th(s))}});
+  blk('score','Score',u*80,H-u*262,W-u*160,u*190,()=>{const cy=H-u*162;crest(s.home,W*.28,cy,u*72);crest(s.away,W*.72,cy,u*72);g.fillStyle='#fff';g.font=fnt(u*150,'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText(s.hs+' - '+s.as,W/2,cy+u*6)});wm(s,{tx:"#fff"})}});
 window.FXK={mk,crest,kit,th,bg,title,tag,tagRaw,lum,wm,person,media,LOOK,BGS,teamsUI,photosUI,P,ini,U,BADGE,bkey,THEMES};
 window.FX_GROUPS=[['Stats & Tables',['fx_table','fx_ranked','fx_stats','fx_compare']],['Matchday',['fx_fixtures','fx_preview','fx_predict','fx_gameday','fx_countdown']],['Results',['fx_fulltime','fx_goalalert','fx_motm','fx_results','fx_form']],['Line-ups',['fx_lineup','fx_squad','fx_teamnews']],['Transfers & Rankings',['fx_transfer','fx_transfers','fx_quote','fx_tier','fx_bracket']]];
 })();
