@@ -15,7 +15,12 @@ export default async (request, context) => {
   const key = process.env.ACCOUNT_PROXY_KEY || '';
   const fromCloudflare = key && sameKey(request.headers.get('x-umacut-proxy-key'), key);
   const ip = (fromCloudflare && request.headers.get('x-umacut-ip')) || context.ip || '';
-  try { return await runNode(account, request, ip); }
+  try {
+    const res = await runNode(account, request, ip);
+    // tells Cloudflare's /api/health whether the shared key matched (never the key itself)
+    if (new URL(request.url).searchParams.get('check')) res.headers.set('x-umacut-link', fromCloudflare ? 'ok' : 'direct');
+    return res;
+  }
   catch (e) { return new Response(JSON.stringify({ error: 'failed' }), { status: 500, headers: { 'content-type': 'application/json' } }); }
 };
 

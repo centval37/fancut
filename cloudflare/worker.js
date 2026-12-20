@@ -34,7 +34,16 @@ async function health(env) {
   const set = k => (env[k] ? 'set' : 'missing');
   let db = 'missing';
   if (env.DATABASE_URL) { try { await neon(env.DATABASE_URL)`select 1`; db = 'works'; } catch (e) { db = 'error'; } }
-  return json(200, { db, groq: set('GROQ_API_KEY'), football: set('FOOTBALL_DATA_KEY'), account_api: set('ACCOUNT_API_URL'), proxy_key: set('ACCOUNT_PROXY_KEY') });
+  // account_link: asks Netlify whether the shared ACCOUNT_PROXY_KEY matches ("works" or "key_mismatch")
+  let account_link = 'missing';
+  if (env.ACCOUNT_API_URL && env.ACCOUNT_PROXY_KEY) {
+    try {
+      const r = await fetch(env.ACCOUNT_API_URL + '?check=1', { headers: { 'x-umacut-proxy-key': env.ACCOUNT_PROXY_KEY } });
+      const l = r.headers.get('x-umacut-link');
+      account_link = l === 'ok' ? 'works' : l === 'direct' ? 'key_mismatch' : 'error';
+    } catch (e) { account_link = 'error'; }
+  }
+  return json(200, { db, groq: set('GROQ_API_KEY'), football: set('FOOTBALL_DATA_KEY'), account_api: set('ACCOUNT_API_URL'), proxy_key: set('ACCOUNT_PROXY_KEY'), account_link });
 }
 
 export default {
