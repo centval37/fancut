@@ -14,6 +14,43 @@ class MainViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(SaveMediaPlugin())
         bridge?.registerPluginInstance(UmaAIPlugin())
+        // iPhone apps can't stop screenshots, but they can hide while the screen is being recorded or mirrored
+        NotificationCenter.default.addObserver(self, selector: #selector(captureChanged), name: UIScreen.capturedDidChangeNotification, object: nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in self?.captureChanged() }
+    }
+
+    private var recCover: UIView?
+
+    @objc private func captureChanged() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            let captured = self.view.window?.windowScene?.screen.isCaptured ?? false
+            if captured {
+                if self.recCover != nil { return }
+                let cover = UIView(frame: self.view.bounds)
+                cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                cover.backgroundColor = UIColor(red: 0.07, green: 0.07, blue: 0.06, alpha: 1)
+                let label = UILabel()
+                label.text = "Umacut is hidden while your screen is being recorded"
+                label.textColor = .white
+                label.font = .systemFont(ofSize: 17, weight: .semibold)
+                label.numberOfLines = 0
+                label.textAlignment = .center
+                label.translatesAutoresizingMaskIntoConstraints = false
+                cover.addSubview(label)
+                NSLayoutConstraint.activate([
+                    label.centerXAnchor.constraint(equalTo: cover.centerXAnchor),
+                    label.centerYAnchor.constraint(equalTo: cover.centerYAnchor),
+                    label.leadingAnchor.constraint(greaterThanOrEqualTo: cover.leadingAnchor, constant: 32),
+                    label.trailingAnchor.constraint(lessThanOrEqualTo: cover.trailingAnchor, constant: -32)
+                ])
+                self.view.addSubview(cover)
+                self.recCover = cover
+            } else {
+                self.recCover?.removeFromSuperview()
+                self.recCover = nil
+            }
+        }
     }
 }
 

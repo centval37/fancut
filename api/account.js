@@ -103,8 +103,13 @@ async function refreshPro(row) {
     return { ...row, pro_until: until, pro_checked: new Date() };
   } catch (e) { return row; }
 }
+// The app owner has Pro for life. Only the email's fingerprint is stored here, and it only counts on an account that
+// signs in with Google (Google has checked the email) and has no password, so nobody else can claim it by signing up with it.
+const OWNERS = new Set(['a689881bbae7816e44a9caaa89dce3ac36f820cd58f1434526f39d7e44db6154']);
+const isOwner = row => !!(row && row.email && row.google_sub && !row.pass_hash && OWNERS.has(crypto.createHash('sha256').update(String(row.email).toLowerCase()).digest('hex')));
 function pub(row) {
-  const until = row.pro_until ? new Date(row.pro_until) : null;
+  const owner = isOwner(row);
+  const until = owner ? new Date('2999-01-01T00:00:00Z') : row.pro_until ? new Date(row.pro_until) : null;
   return {
     id: row.id, email: row.email, name: row.name || '', photo: row.photo || null,
     pro: !!(until && until > new Date()), proUntil: until && until.getFullYear() < 2999 ? until.toISOString() : null,

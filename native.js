@@ -92,7 +92,7 @@ window.umaDeliver=async function(blobs,names,o){o=o||{};blobs=[].concat(blobs);n
    else if(drag){H.classList.remove('umaDrag');B().style.transition='transform .2s ease,opacity .2s ease';B().style.transform='';B().style.opacity='';setTimeout(()=>B().style.transition='',220)}drag=false},{passive:true})})();
 
 /* Umacut Pro: locks, Pro screen and export mark (pro.js). */
-(function(){if(window.UPro||document.querySelector('script[src*="pro.js"]'))return;const s=document.createElement('script');s.src='/pro.js';s.defer=true;(document.head||document.documentElement).appendChild(s)})();
+(function(){if(window.UPro||document.querySelector('script[src="/pro.js"],script[src="pro.js"]'))return;const s=document.createElement('script');s.src='/pro.js';s.defer=true;(document.head||document.documentElement).appendChild(s)})();
 
 /* Umacut accounts: profile button, sign-in and profile sheet (account.js). */
 (function(){if(window.UAcct||document.querySelector('script[src*="account.js"]'))return;const s=document.createElement('script');s.src='/account.js';s.defer=true;(document.head||document.documentElement).appendChild(s)})();

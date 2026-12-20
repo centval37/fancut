@@ -158,7 +158,7 @@ html.tedit .top,html.tedit #stage,html.tedit #elx,html.tedit #arr,html.tedit #to
 $('tpl').innerHTML=Object.keys(TPL).map(k=>'<option value="'+k+'">'+TPL[k].name+'</option>').join('');
 $('tpl').onchange=e=>use(e.target.value);
 const wmUp=()=>{$('wmb').textContent=wmOn()?'On · tap to remove':'Off · tap to add'};$('wmb').onclick=()=>{WMST.hide=!WMST.hide;if(!WMST.hide)delete WMST.hide;wmUp();draw();toast(wmOn()?'Badge added. Tap it to move or resize.':'Badge removed from saved files')};wmUp();
-$('save').onclick=()=>{SEL=null;arrUI();saveImage()};arrBind();
+$('save').onclick=async()=>{if(window.UPro&&UPro.beforeSave&&!(await UPro.beforeSave()))return;SEL=null;arrUI();saveImage()};arrBind();
 addEventListener('resize',fit);
 /* links can carry settings: #rank?t=pie opens that chart type, #fx_table?comp=PL&live=table fills real data */
 function openHash(){const [id,qs]=(location.hash.slice(1)||'headline').split('?');use(id);if(!qs)return;const q=new URLSearchParams(qs);

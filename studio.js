@@ -119,7 +119,7 @@ function bind(){
     const f=e.target.files[0];if(!f)return;const k=inp.dataset.f;
     if(/^video\//.test(f.type)&&window.cmVid){cmVid(f,k,true);e.target.value='';return}
     if(T.v&&T.v[k]){T.v[k].pause();T.v[k].remove();delete T.v[k]}
-    try{const c=await fastImg(f,T.maxImg||2000);T.im[k]=c;if(T.onImg)T.onImg(k,c);draw()}
+    try{const c=await fastImg(f,T.maxImg||2000);T.im[k]=c;if(T._orig)delete T._orig[k];if(T.onImg)T.onImg(k,c);else setTimeout(mount,0);draw()}
     catch(err){toast('That photo could not be opened. Try another one.')}
     e.target.value=''}});
   box.querySelectorAll('[data-a]').forEach(b=>{b.onclick=()=>{if(b.dataset.a==='play'&&window.cmPlay&&!T.cm)cmPlay();else if(T.act)T.act(b.dataset.a)}});
@@ -128,6 +128,21 @@ function mount(){
   const hasV=!T.cm&&Object.keys(T.v||{}).length;
   $('ctrls').innerHTML=(hasV?sec('Video',AB('play','▶ Play / pause')+hint('This design has a video, so Save makes a video with sound.')):'')+T.ui()+sec('Shape','<select class="sel" id="fmt">'+Object.keys(FMT).map(k=>'<option value="'+k+'"'+(k===fmt?' selected':'')+'>'+FMT[k]+'</option>').join('')+'</select>')+sec('My brand (fills every design)','<label class="ctl"><span>Name</span><input type="text" id="brN" value="'+esc(BRAND.name||'')+'" placeholder="Umacut"></label><label class="ctl"><span>@handle or website</span><input type="text" id="brH" value="'+esc(BRAND.handle||'')+'" placeholder="@umacut"></label>');
   const rd=$('ctrls').querySelector('.sec[data-t="Real data"]');if(rd)$('ctrls').prepend(rd);
+  /* (Dec 20) photo and video settings always come first, so you add your media before anything else */
+  const mediaSecs=[...$('ctrls').querySelectorAll('.sec')].filter(x=>!/badge|brand|shape/i.test(x.dataset.t||'')&&(x.querySelector('input[type=file][accept*="image"],input[type=file][accept*="video"]')||/^(photos?|videos?|media|your photo|your video|background photo)$/i.test(x.dataset.t||'')));
+  mediaSecs.slice().reverse().forEach(x=>$('ctrls').prepend(x));
+  /* Remove background on the photos you added (Pro): cut out once, and you can put the background back */
+  mediaSecs.forEach(x=>{const keys=[...x.querySelectorAll('input[type=file][data-f]')].map(i=>i.dataset.f).filter(k=>T.im&&T.im[k]&&!(T.v&&T.v[k])&&k.indexOf('crest:')!==0);if(!keys.length)return;
+    const cut=keys.some(k=>T._orig&&T._orig[k]),b=document.createElement('button');b.type='button';b.className='btn';b.style.cssText='width:100%;margin-top:8px';
+    b.textContent=cut?'Put the background back':'✂ Remove background from my photo';
+    b.onclick=async()=>{if(cut){keys.forEach(k=>{if(T._orig&&T._orig[k]){T.im[k]=T._orig[k];delete T._orig[k]}});mount();draw();return}
+      if(window.UPro&&UPro.locked&&UPro.locked()){UPro.paywall('cutout');return}
+      b.disabled=true;b.textContent='Removing the background…';
+      try{if(!window.UAI)await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='/ai-core.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
+        T._orig=T._orig||{};for(const k of keys){const r=await UAI.cutout(T.im[k],{max:T.maxImg||2000});T._orig[k]=T.im[k];T.im[k]=r.canvas}
+        mount();draw();toast('Background removed')}
+      catch(e){b.disabled=false;b.textContent='✂ Remove background from my photo';toast('The background could not be removed here. Try the Umacut iPhone app.')}};
+    x.querySelector('.secb').appendChild(b)});
   $('fmt').onchange=e=>setFmt(e.target.value);bind();accBind()}
 const ACC={};
 function accBind(){const key=T.id,set=ACC[key]||(ACC[key]=new Set()),secs=[...document.querySelectorAll('#ctrls .sec')];
@@ -377,7 +392,7 @@ function plainCut(b,tolPct){
   x.putImageData(id,0,0);return c}
 
 /* ================= 1. HEADLINE ================= */
-TPL.headline=Object.assign({name:'Meme Maker',fmt:'1080x1350',im:{},
+TPL.headline=Object.assign({name:'Viral Maker',fmt:'1080x1350',im:{},
 s:{text:'SACKED',font:'Anton',color:'#111111',size:24,bold:0,dark:20,fade:35,caps:true,box:'none',px:.5,py:.5},
 ui(){const s=this.s;return sec('Your headline',TX('text','Headline text',s.text,2)+FB('photo','Add your photo'))
  +sec('Style',PL('font','Font',{Anton:'Anton',Impact:'Impact',Bricolage:'Modern',Serif:'Serif',Marker:'Marker'},s.font)+C('color','Colour',s.color)+R('size','Size',6,60,s.size)+R('bold','Boldness',0,20,s.bold)+PL('box','Label behind the text',{none:'None',black:'Black',red:'Red',white:'White'},s.box)+TG('caps','ALL CAPS',s.caps))

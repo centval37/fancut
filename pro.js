@@ -35,7 +35,7 @@
   {const a=acct();if(a&&a.pro){S.acPro=true;S.acUntil=a.proUntil||null}}
   mix();
   const enforce=()=>TEST==='test'||(S.shop&&NATIVE());
-  const FEAT={auto:'Auto Style and Motion videos',acut:'Auto cut',scut:'Cut silence',trans:'This transition',looks:'This look',vq:'Glow, halation and face smoothing',
+  const FEAT={auto:'Motion videos',acut:'Auto cut',scut:'Cut silence',trans:'This transition',looks:'This look',vq:'Glow, halation and face smoothing',
     tpl:'This template',aitool:'This AI tool',live:'Live football tables and fixtures',autoq:'Auto enhance, HD quality, noise reduction and stabilize',football:'Pro football analysis designs',textpro:'Pro text styles',max:'Best quality export',mark:'Exports without the Umacut mark',
     brand:'Brand kit',stick:'This sticker',cutout:'Background removal',bgpro:'This background',fx:'This effect',elem:'This element',read:'Read-along captions',collage:'Advanced collages',bigtext:'Big 3D neon text',k4:'4K export',roomfx:'Room and studio filters',capadv:'Pro caption styles'};
 
@@ -55,7 +55,7 @@
       const o=await offerings();if(!o||!(o.yearly||o.monthly)){S.offer=null;S.shop=false}}catch(e){S.shop=false}}
     /* Locks only switch on once Apple has products to sell, so nobody is locked out with no way to pay. */
     S.ready=true;paint();document.dispatchEvent(new CustomEvent('upro'));
-    if(enforce()&&!S.pro&&!LS('seen')&&document.getElementById('home'))setTimeout(()=>{if(!S.pro&&!LS('seen')){LS('seen',1);paywall()}},1400)}
+    /* (Dec 20) the Pro screen no longer opens by itself when the app starts */}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.shop)rc('getCustomerInfo').then(readInfo).catch(()=>{})});
   async function offerings(){if(S.offer)return S.offer;if(!S.shop)return null;
     try{const r=await rc('getOfferings'),o=(r&&(r.current||(r.offerings&&r.offerings.current)))||null,ps=(o&&o.availablePackages)||[];
@@ -99,8 +99,8 @@
 .upO .pm{display:block;font:600 12px system-ui;color:#64748b;text-align:right}
 .upMsg{margin:10px 0 0;text-align:center;font:600 13px system-ui;color:#b45309}
 html.upro-lock :is(#xq [data-v=max],#xq [data-v=k4],[data-act=acut],[data-act=scut],[data-lq]){position:relative}
-html.upro-lock #fcCreate .tgrid2>.tpc:nth-child(n+5) .tim{position:relative}
-html.upro-lock :is(#xq [data-v=max],#xq [data-v=k4],[data-act=acut],[data-act=scut],[data-lq] .tim,#fcCreate .tgrid2>.tpc:nth-child(n+5) .tim,#pnBody .rt.upk,#pnBody .ft.upk)::after{content:'PRO';position:absolute;top:4px;right:4px;z-index:2;font:900 8.5px/1 system-ui;letter-spacing:.05em;color:#fff;background:linear-gradient(135deg,#f59e0b,#ef4444);border-radius:5px;padding:3px 4px;pointer-events:none}
+html.upro-lock #fcCreate :not(.tmot)>.tgrid2>.tpc:nth-child(n+5) .tim{position:relative}
+html.upro-lock :is(#xq [data-v=max],#xq [data-v=k4],[data-act=acut],[data-act=scut],[data-lq] .tim,#fcCreate :not(.tmot)>.tgrid2>.tpc:nth-child(n+5) .tim,#pnBody .rt.upk,#pnBody .ft.upk)::after{content:'PRO';position:absolute;top:4px;right:4px;z-index:2;font:900 8.5px/1 system-ui;letter-spacing:.05em;color:#fff;background:linear-gradient(135deg,#f59e0b,#ef4444);border-radius:5px;padding:3px 4px;pointer-events:none}
 html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
 .upToast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:310;background:#0f172a;color:#fff;font:600 14px system-ui;padding:10px 16px;border-radius:999px;box-shadow:0 10px 24px rgba(0,0,0,.25);animation:upF .2s ease both}
 @keyframes upF{from{opacity:0}}@keyframes upU{from{transform:translateY(40px);opacity:0}}`;
@@ -109,7 +109,8 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   /* ---------- which things are Pro ---------- */
-  const FREE_LOOKS=new Set(['normal','vivid','bright','warm','cool','vintage','mono']);
+  /* 14 filters are free (Dec 20) */
+  const FREE_LOOKS=new Set(['normal','vivid','bright','warm','cool','vintage','mono','pastel','sunset','punchy','cinema','teal','matte','moody','noir']);
   const FREE_TR=new Set(['g:whip-pan','g:flash-through-white']);
   const VQ_PRO=new Set(['pro','gw','ha','sm','lt']);
   const tab=k=>!!document.querySelector(`#pnTabs [data-k="${k}"][aria-pressed="true"]`);
@@ -121,7 +122,10 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
     ['#pnBody .rt[data-k^="g:"]','trans',el=>tab('animIn')&&!FREE_TR.has(el.dataset.k)],
     ['#pnBody .ft[data-k]','looks',el=>!FREE_LOOKS.has(el.dataset.k)],
     ['#pnBody .rt[data-k]','vq',el=>tab('vq')&&VQ_PRO.has(el.dataset.k)]];
-  const locked=()=>enforce()&&!S.pro;
+  /* Edit first (Dec 20): a new person can use everything while they edit. At their first save they make a free account,
+     then the Pro screen offers the 7-day free trial. After that first save the normal Pro locks apply. */
+  const graceOn=()=>!LS('graceDone');
+  const locked=()=>enforce()&&!S.pro&&!graceOn();
   document.addEventListener('click',e=>{if(!locked()||!e.target.closest)return;
     for(const [sel,f,ok] of LOCKS){const el=e.target.closest(sel);if(el&&(!ok||ok(el))){e.preventDefault();e.stopImmediatePropagation();paywall(f);return}}},true);
   // panels are drawn on the fly, so tag their Pro buttons as they appear
@@ -169,7 +173,7 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
       <table class="upC"><thead><tr><th scope="col" aria-label="Feature"></th><th scope="col">FREE</th><th scope="col" class="p">PRO</th></tr></thead><tbody>
         <tr><td>Teleprompter, editor, auto captions</td><td><span class="y">✓</span></td><td class="p"><span class="y">✓</span></td></tr>
         <tr><td>Templates in every group</td><td>4 each</td><td class="p">All</td></tr>
-        <tr><td>Motion videos and Auto Style</td><td>${CFG.tries} saves</td><td class="p">No limit</td></tr>
+        <tr><td>Motion videos</td><td>${CFG.tries} saves</td><td class="p">No limit</td></tr>
         <tr><td>Magic eraser, AI voiceover, 3D wall text</td><td>${CFG.tries} tries each</td><td class="p">No limit</td></tr>
         <tr><td>Cut silence and auto cut</td><td><span class="n">–</span></td><td class="p"><span class="y">✓</span></td></tr>
         <tr><td>Transitions, looks, glow, face smooth</td><td>A few</td><td class="p">All</td></tr>
@@ -220,7 +224,16 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
   function proInfo(){const until=S.until?new Date(S.until).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'';
     toast(S.until?`You have Pro until ${until}. Manage it in iPhone Settings, then Apple ID, then Subscriptions.`:'You have Umacut Pro',4500)}
 
-  window.UPro={account,toast,get pro(){return S.pro},get ready(){return S.ready},isPro:()=>S.pro,locked,enforce,paywall,tryUse,triesLeft,tryTool,toolTriesLeft,needMark,mark,markCanvas,restore,_s:S};
+  const gone=id=>new Promise(r=>{const t=setInterval(()=>{if(!document.getElementById(id)){clearInterval(t);r()}},250)});
+  /* Call before saving a video or design. Returns false if the save should wait (no account yet). */
+  let saving=null;
+  async function beforeSave(){if(saving)return saving;saving=(async()=>{try{
+    const A=window.UAcct;
+    if(A&&!A.signedIn){toast('Create a free account to save your work',3000);A.open('signup');await new Promise(r=>setTimeout(r,300));await gone('uaB');
+      if(!A.signedIn){toast('Saving needs a free Umacut account',3000);return false}}
+    if(graceOn()){LS('graceDone',1);if(enforce()&&!S.pro){await paywall();await gone('upB')}paint()}
+    return true}finally{saving=null}})();return saving}
+  window.UPro={beforeSave,graceOn,account,toast,get pro(){return S.pro},get ready(){return S.ready},isPro:()=>S.pro,locked,enforce,paywall,tryUse,triesLeft,tryTool,toolTriesLeft,needMark,mark,markCanvas,restore,_s:S};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{paint();start()});else{paint();start()}
   // checking the Pro screen's look: ?upro=test&paywall=1 opens it (test mode only, nothing can be bought)
   if(TEST==='test'&&/[?&]paywall=1\b/.test(location.search))setTimeout(()=>paywall(),900);

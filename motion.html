@@ -282,6 +282,8 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
         <button class="btn" id="useSample">Sample</button>
       </div>
       <label class="tg">Make the template as long as my video<input type="checkbox" id="fit" checked></label>
+      <div class="row" id="mBgRow" hidden><button class="btn" id="mBg">✂ Remove background from my photo</button></div>
+      <p class="note" id="mBgNote" hidden>To remove the background from a video, tap Open in editor and use Remove background there.</p>
     </div>
     <div class="tsec" data-tab="music" hidden>
       <div class="row"><label class="btn pri">Add your music<input type="file" accept="audio/*,video/*" id="myMusicIn" aria-label="Choose your music"></label></div>
@@ -2586,7 +2588,7 @@ function dupScene() {
 const sheets = ['media', 'scene', 'edit', 'add', 'tpl'];
 function show(t) {
   if (t !== 'tpl') galStop();
-  sheets.forEach(s => { const el2 = $('sh-' + s); if (s === t && el2.hidden) tabsReset(s); el2.hidden = s !== t; });
+  sheets.forEach(s => { const el2 = $('sh-' + s); if (s === t && el2.hidden) { tabsReset(s); if (s === 'media') openTab('media', 'you'); } el2.hidden = s !== t; });
   document.querySelectorAll('.dk').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t));
   if (t === 'scene') renderSceneSheet(); if (t === 'edit') renderEdit(); if (t === 'media') renderMedia(); if (t === 'tpl') renderTpl(); if (t === 'add') renderAddOvl();
   $('hint').hidden = !!t; requestAnimationFrame(fitCanvas);
@@ -2643,6 +2645,21 @@ $('myMusicIn').onchange = async e => {
 };
 function renderMedia() {
   $('fit').checked = S.fit;
+  { const ph = S.main && S.main.kind === 'photo', vd = S.main && S.main.kind === 'video';
+    $('mBgRow').hidden = !ph; $('mBgNote').hidden = !vd;
+    if (ph) { $('mBg').textContent = S.main.orig ? 'Put the background back' : '✂ Remove background from my photo';
+      $('mBg').onclick = async () => {
+        const m = S.main; if (!m || m.kind !== 'photo') return;
+        if (m.orig) { m.el = m.orig; delete m.orig; renderScenes(); renderMedia(); return; }
+        if (window.UPro && UPro.locked && UPro.locked()) { UPro.paywall('cutout'); return; }
+        const b = $('mBg'); b.disabled = true; b.textContent = 'Removing the background…';
+        try {
+          if (!window.UAI) await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = '/ai-core.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+          const r = await UAI.cutout(m.el, { max: 2048 }); const blob = await new Promise(res => r.canvas.toBlob(res, 'image/png'));
+          const img = new Image(); img.src = URL.createObjectURL(blob); await img.decode();
+          m.orig = m.el; m.el = img; renderScenes(); toast('Background removed');
+        } catch (e) { toast('The background could not be removed here. Try the Umacut iPhone app.', 4000); }
+        b.disabled = false; renderMedia(); }; } }
   renderMusicList();
   slider('mvol', S.mvol, v => Math.round(v * 100) + '%', v => { S.mvol = v; if (mGain) mGain.gain.value = v; });
   document.querySelectorAll('[data-size]').forEach(b => { b.setAttribute('aria-pressed', +b.dataset.size === S.w); b.onclick = () => { S.w = +b.dataset.size; S.h = S.w === 1080 ? 1920 : 1280; renderMedia(); }; });
@@ -3348,6 +3365,7 @@ async function deliver(blob, name) {
 }
 $('save').onclick = async () => {
   if (!S.blob) return;
+  if (window.UPro && UPro.beforeSave && !(await UPro.beforeSave())) return;
   const r = await deliver(S.blob, fileName());
   toast(r === 'photos' || r === 'shared' ? 'Video saved' : r === 'downloaded' ? 'Saved as a file' : 'Not saved');
 };

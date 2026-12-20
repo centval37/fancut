@@ -339,6 +339,8 @@ render(root){
       blob=UAI.wav(buf);q('au').src=URL.createObjectURL(blob);q('save').disabled=false;P.ok(`Done, ${Math.round(buf.duration)} seconds. Press play to listen.`)}
     catch(err){P.err(err)}finally{q('go').disabled=false}};
   q('save').onclick=async()=>{if(blob)await saved(await UAI.save(blob,'umacut-voiceover.wav'),P)};
+  /* opened inside the editor: add the voice straight to the video */
+  if(/[?&]embed=1\b/.test(location.search)&&window.parent!==window){q('save').textContent='Add to my video';q('save').onclick=()=>{if(blob)window.parent.postMessage({uma:'aiVoice',blob},'*')}}
 }};
 
 /* =====================================================================
