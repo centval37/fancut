@@ -37,7 +37,7 @@
   const enforce=()=>TEST==='test'||(S.shop&&NATIVE());
   const FEAT={auto:'Auto Style and Motion videos',acut:'Auto cut',scut:'Cut silence',trans:'This transition',looks:'This look',vq:'Glow, halation and face smoothing',
     tpl:'This template',aitool:'This AI tool',live:'Live football tables and fixtures',autoq:'Auto enhance, HD quality, noise reduction and stabilize',football:'Pro football analysis designs',textpro:'Pro text styles',max:'Best quality export',mark:'Exports without the Umacut mark',
-    brand:'Brand kit',stick:'This sticker',cutout:'Background removal',bgpro:'This background',fx:'This effect',elem:'This element',read:'Read-along captions',collage:'Advanced collages'};
+    brand:'Brand kit',stick:'This sticker',cutout:'Background removal',bgpro:'This background',fx:'This effect',elem:'This element',read:'Read-along captions',collage:'Advanced collages',bigtext:'Big 3D neon text',k4:'4K export',roomfx:'Room and studio filters',capadv:'Pro caption styles'};
 
   /* ---------- RevenueCat ---------- */
   function readInfo(r){const ci=(r&&(r.customerInfo||r))||{},act=(ci.entitlements&&ci.entitlements.active)||{},e=act[CFG.entitlement]||act[Object.keys(act)[0]];
@@ -98,9 +98,9 @@
 .upTl li:before{content:'';position:absolute;left:-25px;top:3px;width:12px;height:12px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 3px #fff}
 .upO .pm{display:block;font:600 12px system-ui;color:#64748b;text-align:right}
 .upMsg{margin:10px 0 0;text-align:center;font:600 13px system-ui;color:#b45309}
-html.upro-lock :is(#xq [data-v=max],[data-act=acut],[data-act=scut],[data-lq]){position:relative}
+html.upro-lock :is(#xq [data-v=max],#xq [data-v=k4],[data-act=acut],[data-act=scut],[data-lq]){position:relative}
 html.upro-lock #fcCreate .tgrid2>.tpc:nth-child(n+5) .tim{position:relative}
-html.upro-lock :is(#xq [data-v=max],[data-act=acut],[data-act=scut],[data-lq] .tim,#fcCreate .tgrid2>.tpc:nth-child(n+5) .tim,#pnBody .rt.upk,#pnBody .ft.upk)::after{content:'PRO';position:absolute;top:4px;right:4px;z-index:2;font:900 8.5px/1 system-ui;letter-spacing:.05em;color:#fff;background:linear-gradient(135deg,#f59e0b,#ef4444);border-radius:5px;padding:3px 4px;pointer-events:none}
+html.upro-lock :is(#xq [data-v=max],#xq [data-v=k4],[data-act=acut],[data-act=scut],[data-lq] .tim,#fcCreate .tgrid2>.tpc:nth-child(n+5) .tim,#pnBody .rt.upk,#pnBody .ft.upk)::after{content:'PRO';position:absolute;top:4px;right:4px;z-index:2;font:900 8.5px/1 system-ui;letter-spacing:.05em;color:#fff;background:linear-gradient(135deg,#f59e0b,#ef4444);border-radius:5px;padding:3px 4px;pointer-events:none}
 html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
 .upToast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:310;background:#0f172a;color:#fff;font:600 14px system-ui;padding:10px 16px;border-radius:999px;box-shadow:0 10px 24px rgba(0,0,0,.25);animation:upF .2s ease both}
 @keyframes upF{from{opacity:0}}@keyframes upU{from{transform:translateY(40px);opacity:0}}`;
@@ -115,7 +115,7 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
   const tab=k=>!!document.querySelector(`#pnTabs [data-k="${k}"][aria-pressed="true"]`);
   const LOCKS=[
     ['[data-act="acut"]','acut'],['[data-act="scut"]','scut'],
-    ['#xq [data-v="max"]','max'],
+    ['#xq [data-v="max"]','max'],['#xq [data-v="k4"]','k4'],
     ['[data-lq]','live'],
     ['#fcCreate .tgrid2>.tpc:nth-child(n+5)','tpl'],
     ['#pnBody .rt[data-k^="g:"]','trans',el=>tab('animIn')&&!FREE_TR.has(el.dataset.k)],
@@ -127,7 +127,7 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
   // panels are drawn on the fly, so tag their Pro buttons as they appear
   function tagPanes(){if(!locked())return;const b=document.getElementById('pnBody');if(!b)return;
     b.querySelectorAll('.rt[data-k],.ft[data-k]').forEach(el=>{const k=el.dataset.k,on=el.classList.contains('ft')?!FREE_LOOKS.has(k):(k.startsWith('g:')&&tab('animIn')&&!FREE_TR.has(k))||(tab('vq')&&VQ_PRO.has(k));el.classList.toggle('upk',on)})}
-  new MutationObserver(()=>{clearTimeout(tagPanes.t);tagPanes.t=setTimeout(tagPanes,30)}).observe(document.documentElement,{childList:true,subtree:true});
+  new MutationObserver(()=>{if(!locked()||tagPanes.t)return;tagPanes.t=setTimeout(()=>{tagPanes.t=0;tagPanes()},60)}).observe(document.documentElement,{childList:true,subtree:true});
 
   function paint(){const h=document.documentElement;h.classList.toggle('upro-lock',locked());tagPanes();
     const home=document.getElementById('home'),h1=home&&home.querySelector('h1');if(!h1)return;
@@ -173,7 +173,10 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
         <tr><td>Magic eraser, AI voiceover, 3D wall text</td><td>${CFG.tries} tries each</td><td class="p">No limit</td></tr>
         <tr><td>Cut silence and auto cut</td><td><span class="n">–</span></td><td class="p"><span class="y">✓</span></td></tr>
         <tr><td>Transitions, looks, glow, face smooth</td><td>A few</td><td class="p">All</td></tr>
-        <tr><td>Saved videos</td><td>Small mark</td><td class="p">No mark, best quality</td></tr>
+        <tr><td>Background removal, room filters</td><td><span class="n">–</span></td><td class="p"><span class="y">✓</span></td></tr>
+        <tr><td>Big 3D neon text, stickers, frames, kinetic titles</td><td><span class="n">–</span></td><td class="p"><span class="y">✓</span></td></tr>
+        <tr><td>Brand kit, read-along captions</td><td><span class="n">–</span></td><td class="p"><span class="y">✓</span></td></tr>
+        <tr><td>Saved videos</td><td>Small mark, up to 1080p</td><td class="p">No mark, 4K and 60 fps</td></tr>
       </tbody></table>
       <div class="upP" id="upP"><div class="upW">Loading prices…</div></div><ol class="upTl" id="upTl" hidden></ol>
       <button class="upGo" id="upGo" disabled>Continue</button><div class="upMsg" id="upMsg" hidden></div>

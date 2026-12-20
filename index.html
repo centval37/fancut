@@ -255,27 +255,30 @@ html.upro-lock .aqb i::after{content:'PRO';position:absolute;top:-4px;right:-8px
 .hint2{margin:0;color:#8b847b;font-size:12.5px;line-height:1.4}
 /* ---------- Desktop editor: tools on the left, picture in the middle, settings on the right, timeline across the bottom ---------- */
 @media (min-width:1024px) and (hover:hover) and (pointer:fine){
-  .ed{display:grid;grid-template-columns:96px minmax(0,1fr) 0;grid-template-rows:auto minmax(0,1fr) auto clamp(220px,30vh,320px);
-    grid-template-areas:"top top top" "tools pv side" "tools tr side" "tl tl tl"}
-  .ed.sheeton,.ed.pgon{grid-template-columns:96px minmax(0,1fr) clamp(360px,28vw,440px)}
+  /* Desktop editor (Dec 20): like a desktop video editor. Preview on the left, the tools as tabs on the right
+     with their settings under them, and a tall full-width timeline across the bottom. */
+  .ed{display:grid;grid-template-columns:minmax(0,1fr) clamp(380px,32vw,520px);grid-template-rows:auto auto minmax(0,1fr) auto clamp(240px,34vh,380px);
+    grid-template-areas:"top top" "pv tools" "pv side" "tr side" "tl tl"}
+  .ed::after{content:'Pick a tool above to edit your video';grid-area:side;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:#8a857c;font:500 14px var(--body);border-left:1px solid var(--e-line);background:#141312}
+  .ed.sheeton::after,.ed.pgon::after{display:none}
   .ed-top{grid-area:top;border-bottom:1px solid #1f1d1a;padding:8px 16px;background:#111010}
   .ed-top .topmid{gap:8px}
-  .pv{grid-area:pv;padding:18px 24px 8px;background:radial-gradient(120% 90% at 50% 40%,#171512 0%,#0d0c0b 70%)}
+  .pv{grid-area:pv;padding:18px 24px 8px;background:radial-gradient(120% 90% at 50% 40%,#171512 0%,#0d0c0b 70%);min-height:0}
   .pv canvas{box-shadow:0 10px 40px rgba(0,0,0,.55);border-radius:4px}
   .transport{grid-area:tr;padding:4px 20px 8px}
   .tlwrap{grid-area:tl;height:auto;border-top:1px solid #24221f}
   .ed.sheeton .tlwrap,.ed.pgon .tlwrap{display:block}
   .ed.sheeton .tools,.ed.pgon .tools{display:flex}
-  .tools{grid-area:tools;flex-direction:column;overflow-y:auto;overflow-x:hidden;padding:8px 6px;border-top:0;border-right:1px solid #1f1d1a;gap:2px;background:#111010}
-  .tool{flex:0 0 auto;width:100%;min-height:64px;border-radius:10px;font-size:11px}
-  .tool{margin:0 0 8px}
+  .tools{grid-area:tools;flex-direction:row;flex-wrap:wrap;overflow:visible;padding:8px 10px;border-top:0;border-left:1px solid var(--e-line);border-bottom:1px solid var(--e-line);gap:4px;background:#111010;max-height:none}
+  .tool{flex:0 0 auto;width:auto;min-width:64px;min-height:52px;margin:0;padding:6px 8px;border-radius:10px;font-size:11px}
   .tool:hover:not(:disabled){background:linear-gradient(180deg,#403c47 0%,#26232b 100%)}
-  .tb-back{position:sticky;top:0;flex:0 0 40px;width:100%;margin:0 0 6px}
-  .sheet:not([hidden]),.ed.sheeton .sheet{grid-area:side;grid-row:2/4;position:relative;left:auto;right:auto;bottom:auto;height:auto;max-height:none;border-radius:0;border-top:0;border-left:1px solid var(--e-line);min-height:0;overflow-y:auto}
+  .tb-back{position:static;flex:0 0 auto;width:auto;margin:0}
+  .sheet:not([hidden]),.ed.sheeton .sheet{grid-area:side;position:relative;left:auto;right:auto;bottom:auto;height:auto;max-height:none;border-radius:0;border-top:0;border-left:1px solid var(--e-line);min-height:0;overflow-y:auto;transform:none;animation:none}
   .sheet.pn,.tsheet{height:auto}
-  .pgp{grid-area:side;grid-row:2/4;height:auto;border-top:0;border-left:1px solid var(--e-line)}
+  .pgp{grid-area:side;height:auto;border-top:0;border-left:1px solid var(--e-line)}
   .ed.pgfull .pgp{grid-area:auto;grid-row:auto}
-  .ed.full{grid-template-columns:0 minmax(0,1fr) 0;grid-template-rows:0 minmax(0,1fr) auto 0}
+  .ed.full{grid-template-columns:minmax(0,1fr) 0;grid-template-rows:0 0 minmax(0,1fr) auto 0}
+  .ed.full::after,.ed.full .tools{display:none}
   .ib:hover:not(:disabled),.playbtn:hover{background:#1f1d1a;border-radius:10px}
   .clip{cursor:pointer}
 }
@@ -903,7 +906,7 @@ const FX={zoom:'Slow zoom',drift:'Drift',breathe:'Breathe',pulse:'Pulse',shake:'
 const FITS={fill:'Fill',fit:'Fit',blur:'Blur fill'};
 const SPEEDS=[0.25,0.5,0.75,1,1.5,2,3,4];
 const TRANS={none:'None',slide:'Slide in',zoom:'Zoom in',zblur:'Zoom blur',spin:'Spin in',wipe:'Wipe',flash:'Flash'};
-const EXPQ={sd:{n:'720p · Standard',s:1,bps:8e6,fps:30},hd:{n:'1080p · HD',s:1.5,bps:16e6,fps:30},max:{n:'1080p · Max (60 fps)',s:1.5,bps:26e6,fps:60}};
+const EXPQ={sd:{n:'720p · Standard',s:1,bps:8e6,fps:30},hd:{n:'1080p · HD',s:1.5,bps:16e6,fps:30},max:{n:'1080p · Max (60 fps)',s:1.5,bps:26e6,fps:60},k4:{n:'4K · Ultra',s:3,bps:45e6,fps:30,k4:1}};
 const E={bg:'#000000',muteMain:false,items:[],shape:'Original',t:0,playing:false,sel:null,pxs:40,undo:[],redo:[],exporting:false,recording:false};
 let uid=1,actx=null,master=null,recDest=null,clock0=0,t0=0,raf=0,exportStop=null;
 
@@ -1069,7 +1072,10 @@ $('firstAdd').onclick=()=>addMenu();
 
 /* Shape */
 function origSize(){const m=mains()[0];if(!m)return [720,1280];let [w,h]=srcSize(m);if(((m.rot||0)%180+180)%180)[w,h]=[h,w];if(!w||!h)return [720,1280];const k=1280/Math.max(w,h);return [Math.max(4,Math.round(w*k/4)*4),Math.max(4,Math.round(h*k/4)*4)]}
-function setCanvasSize(){const [w,h]=E.shape==='Original'?origSize():SHAPES[E.shape],q=E.exporting?(E.xq?E.xq.s:1):0.6;cv.width=Math.round(w*q);cv.height=Math.round(h*q);noisePat=null}
+/* Smooth playback: if a frame takes too long to draw while playing, the preview drops to a lighter size (exports are never affected),
+   and goes back to full sharpness when you pause */
+let PVQ=.6,pvPlayQ=.6,drawAvg=0,skipNext=false;
+function setCanvasSize(){const [w,h]=E.shape==='Original'?origSize():SHAPES[E.shape],q=E.exporting?(E.xq?E.xq.s:1):PVQ;cv.width=Math.round(w*q);cv.height=Math.round(h*q);noisePat=null}
 function setShape(s,quiet){E.shape=s;$('shapeBtn').textContent='Aspect ratio';$('shapeBtn').title=s;setCanvasSize();fitCanvas();draw();
   if(!quiet){toast({'Original':'Original size of your video','9:16':'Vertical 9:16 · TikTok, Reels, Shorts','1:1':'Square 1:1','4:5':'Portrait 4:5 · Instagram feed','3:4':'Portrait 3:4','16:9':'Wide 16:9 · YouTube'}[s]);scheduleSave()}}
 $('shapeBtn').onclick=()=>{pause();openPanel([['ratio','Aspect ratio']],'ratio',null)};
@@ -1444,8 +1450,9 @@ function play(){
   /* iPhone only lets a video play later if a tap started it once: warm up every clip now */
   for(const el of new Set(E.items.filter(i=>i.el&&i.kind!=='image').map(i=>i.el))){if(el._ok||!el.paused){el._ok=true;continue}
     el._ok=true;el.muted=true;const p=el.play();if(p)p.then(()=>{if(!E.items.some(i=>i.el===el&&activeAt(i,E.t)))el.pause();el.muted=false}).catch(()=>{el._ok=false;el.muted=false})}
+  if(!E.exporting&&PVQ!==pvPlayQ){PVQ=pvPlayQ;setCanvasSize();fitCanvas()}drawAvg=0;skipNext=false;
   cancelAnimationFrame(raf);raf=requestAnimationFrame(step)}
-function pause(){if(!E.playing)return;E.playing=false;setPlayIcon(false);cancelAnimationFrame(raf);syncMedia(false);draw()}
+function pause(){if(!E.playing)return;E.playing=false;setPlayIcon(false);cancelAnimationFrame(raf);syncMedia(false);if(!E.exporting&&PVQ!==.6){PVQ=.6;setCanvasSize();fitCanvas()}draw()}
 function masterAt(t){const m=mains().find(i=>activeAt(i,t));return m&&m.kind==='video'?m:null}
 function step(now){
   /* the play line moves on a smooth clock and is only nudged toward the video's own time,
@@ -1455,7 +1462,10 @@ function step(now){
     if(vt>=prev-0.5&&vt<=prev+0.5){master=el;const d=vt-E.t;if(d<-0.15)E.t=prev;else if(d>0.15)E.t=vt;else E.t+=d*0.05;clock0=now;t0=E.t}}
   const tt=total();
   if(E.t>=tt&&!E.recording){E.t=tt;if(E.exporting&&exportStop){exportStop();return}pause();scrollToT(E.t);return}
-  syncMedia(true,master);draw();if(!tlTouch)scrollToT(E.t);
+  syncMedia(true,master);
+  if(E.exporting)draw();else if(skipNext)skipNext=false;else{const d0=performance.now();draw();const dd=performance.now()-d0;drawAvg=drawAvg?drawAvg*.85+dd*.15:dd;skipNext=dd>45;
+    if(drawAvg>30&&PVQ>.36){PVQ=pvPlayQ=Math.round((PVQ-.08)*100)/100;setCanvasSize();fitCanvas();drawAvg=0}}
+  if(!tlTouch)scrollToT(E.t);
   if(E.exporting)$('expBar').style.width=(E.t/tt*100).toFixed(1)+'%';
   if(E.recording)$('recTime').textContent=fmt1(E.t-vrStart);
   raf=requestAnimationFrame(step)}
@@ -1835,9 +1845,10 @@ function previewFrom(it,t){E.t=t;scrollToT(E.t);play();clearTimeout(previewFrom.
 function filterThumbs(it){const out={};const c=document.createElement('canvas');c.width=90;c.height=120;const cx=c.getContext('2d');
   const b0=document.createElement('canvas');b0.width=90;b0.height=120;const bx=b0.getContext('2d');
   try{const [sw,sh]=srcSize(it),sc=Math.max(90/sw,120/sh);bx.drawImage(it.el,(90-sw*sc)/2,(120-sh*sc)/2,sw*sc,sh*sc)}catch(e){bx.fillStyle='#333';bx.fillRect(0,0,90,120)}
-  for(const k in LOOKS){if(LOOKS[k].gr){out[k]='';continue}if(LOOKS[k].rm&&window.URoom){try{out[k]=URoom.thumb(b0,LOOKS[k].rm).toDataURL('image/jpeg',.7)}catch(e){out[k]=''}continue}cx.clearRect(0,0,90,120);if(LOOKS[k].gl){const r=window.UGL&&UGL.look(LOOKS[k].gl,b0,1,0);cx.drawImage(r||b0,0,0,90,120)}else{cx.filter=LOOKS[k].f||'none';cx.drawImage(b0,0,0);cx.filter='none'}try{out[k]=c.toDataURL('image/jpeg',.7)}catch(e){out[k]=''}}out._base=b0;return out}
+  for(const k in LOOKS){if(LOOKS[k].gr){out[k]='';continue}if(LOOKS[k].rm){out[k]='';continue}cx.clearRect(0,0,90,120);if(LOOKS[k].gl){const r=window.UGL&&UGL.look(LOOKS[k].gl,b0,1,0);cx.drawImage(r||b0,0,0,90,120)}else{cx.filter=LOOKS[k].f||'none';cx.drawImage(b0,0,0);cx.filter='none'}try{out[k]=c.toDataURL('image/jpeg',.7)}catch(e){out[k]=''}}out._base=b0;return out}
 /* colour-grade pictures are made a few at a time after the panel opens, so it opens at once */
-function gradeThumbs(b,th){if(!window.UGrade||!th._base)return;const els=[...b.querySelectorAll('.ft[data-k^="gr_"]')];let i=0;const step=()=>{if(!b.isConnected)return;const t0=performance.now();while(i<els.length&&performance.now()-t0<24){const el=els[i++],k=el.dataset.k,im=el.querySelector('.im');if(!th[k]){try{th[k]=UGrade.thumb(th._base,LOOKS[k].gr).toDataURL('image/jpeg',.7)}catch(e){th[k]=''}}if(im&&th[k])im.style.backgroundImage=`url(${th[k]})`}if(i<els.length)setTimeout(step,16)};setTimeout(step,30)}
+/* colour grades and room filters are drawn a few at a time after the panel opens, so tapping Filters never freezes */
+function gradeThumbs(b,th){if(!th._base)return;const els=[...b.querySelectorAll('.ft[data-k^="gr_"],.ft[data-k^="rm_"]')];let i=0;const step=()=>{if(!b.isConnected)return;const t0=performance.now();while(i<els.length&&performance.now()-t0<24){const el=els[i++],k=el.dataset.k,im=el.querySelector('.im');if(!th[k]){try{th[k]=LOOKS[k].gr?UGrade.thumb(th._base,LOOKS[k].gr).toDataURL('image/jpeg',.7):URoom.thumb(th._base,LOOKS[k].rm).toDataURL('image/jpeg',.7)}catch(e){th[k]=''}}if(im&&th[k])im.style.backgroundImage=`url(${th[k]})`}if(i<els.length)setTimeout(step,16)};setTimeout(step,30)}
 const ADJ=[['br','Brightness','sun',-50,50],['ct','Contrast','contrast',-50,50],['sa','Saturation','drop',-50,50],['ex','Exposure','expo',-50,50],['wm','Warmth','therm',-50,50],['tn','Tint','tint',-50,50],['fd','Fade','fade',0,100],['vg','Vignette','vig',0,100],['gr','Grain','grain',0,100]];
 const VQ=[['enh','Enhance','wand'],['pro','Creator look','spark'],['sh','Sharpen','sharp'],['cl','Clarity','clar'],['gw','Glow','glow'],['ha','Halation','halo'],['sm','Face smooth','face'],['lt','Face light','sun'],['nr','Reduce noise','noise'],['nb','Night boost','moon']];
 const VQ_PRO={sh:30,cl:20,gw:18,ha:0,sm:35,lt:15};
@@ -2079,6 +2090,7 @@ function openTextSheet(it,tab){if(tab)ttab=tab;TK.loadFonts();const lk=TK.look(i
     const proTile=([k,v])=>`<button data-st="${k}" aria-pressed="${lk.p===k}"><img alt="" src="${TK.styleTile(k)}"><span>${v}</span></button>`,proL=w=>Object.entries(TK.PRESETS).filter(([k])=>PRO[k]===w);
     h+=`<button type="button" class="buildst" id="tBuild">＋ Build your own style</button>`+
     (mine.length?`<span class="lbl">My styles</span><div class="tgrid tprem">`+mine.map((m,i)=>`<button data-my="${i}"><img alt="" src="${TK.styleTile('custom',m.cs,m.col,m.col2)}"><span>${esc(m.name)}</span><i class="tdel" data-mydel="${i}" aria-label="Delete">×</i></button>`).join('')+`</div>`:'')+
+      `<span class="lbl">Big 3D neon</span><div class="tgrid tprem">`+proL('big').map(([k,v])=>`<button data-st="${k}" aria-pressed="${lk.p===k}" style="position:relative"><img alt="" src="${TK.styleTile(k)}"><span>${v}</span>${plk?'<em class="wgpro">PRO</em>':''}</button>`).join('')+`</div>`+
       `<span class="lbl">Styles with a background</span><div class="tgrid tprem">`+proL('bg').map(proTile).join('')+`</div>`+
       `<span class="lbl">Styles without a background</span><div class="tgrid tprem">`+proL('nobg').map(proTile).join('')+`</div>`+
       `<span class="lbl">3D</span><div class="tgrid"><button type="button" id="tWall" style="position:relative"><span style="font:400 19px Anton,Impact,sans-serif;letter-spacing:.02em;color:#fff;text-shadow:1px 1px 0 #e11d2e,2px 2px 0 #e11d2e,3px 3px 0 #a3121e,4px 4px 0 #a3121e">3D WALL TEXT</span>${plk?'<em class="wgpro">PRO</em>':''}</button></div>`+
@@ -2105,7 +2117,7 @@ function openTextSheet(it,tab){if(tab)ttab=tab;TK.loadFonts();const lk=TK.look(i
   sh.querySelectorAll('.ttabs button').forEach(b=>b.onclick=()=>{ttab=b.dataset.t;re()});
   if($('sTxt')){const t=$('sTxt');t.addEventListener('input',()=>{once();it.text=t.value;draw()});t.addEventListener('change',scheduleSave)}
   if($('tWall'))$('tWall').onclick=()=>{if(window.textToWall)textToWall(it)};
-  sh.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{once();it.style=b.dataset.st;delete it.col;delete it.col2;delete it.cs;const pf=TK.PREMFONT&&TK.PREMFONT[it.style];if(pf){it.font=pf.font;it.ital=!!pf.ital;it.caps=!!pf.caps}upd();re()});
+  sh.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{if(TK.BIG&&TK.BIG.has(b.dataset.st)&&window.UPro&&UPro.locked&&UPro.locked()){UPro.paywall('bigtext');return}once();it.style=b.dataset.st;if(TK.BIG&&TK.BIG.has(it.style))it.size=Math.max(it.size||7,13);delete it.col;delete it.col2;delete it.cs;const pf=TK.PREMFONT&&TK.PREMFONT[it.style];if(pf){it.font=pf.font;it.ital=!!pf.ital;it.caps=!!pf.caps}upd();re()});
   sh.querySelectorAll('[data-my]').forEach(b=>b.onclick=e=>{const d=e.target.closest('[data-mydel]');const L=myStyles();if(d){L.splice(+d.dataset.mydel,1);saveMyStyles(L);re();return}
     const m=L[+b.dataset.my];if(!m)return;once();it.style='custom';it.cs=JSON.parse(JSON.stringify(m.cs));it.col=m.col;it.col2=m.col2;upd();re()});
   if($('tBuild'))$('tBuild').onclick=()=>{once();if(it.style!=='custom'){const base=TK.PREM[lk.p]?JSON.parse(JSON.stringify(TK.PREM[lk.p])):{box:'round',fill:'$2',pad:.45};it.cs=base;it.col=lk.col;it.col2=lk.col2;it.style='custom'}ttab='build';upd();re()};
@@ -2500,6 +2512,7 @@ function openShare(src){const sh=$('sheet'),saved=src.res==='photos'||!!(src.pat
     if(dl()){const b=$('shFile');b.textContent='✓ Saved as a file';toast('Saved as a file')}}}
 /* ---------- Export ---------- */
 async function runExport(xq){
+  if(xq.k4&&!(window.UMA_NATIVE&&natEligible())){xq=EXPQ.max;toast('4K works on videos without special effects. Saving in 1080p Max instead.')}
   if(window.UMA_NATIVE&&!xq.web&&natEligible()){const r=await natExport(xq);if(r!=='fallback')return;toast('Using the standard export for this video')}
   if(!E.items.length)return;if(hasPieces())await ENG.load();
   if(!xq.web&&typeof edFast==='function'){const r=await edFast(xq);if(r!=='fallback')return}
@@ -2519,7 +2532,7 @@ async function runExport(xq){
   const type=r.mimeType||'video/mp4',fname=`umacut-${Date.now()}.${type.includes('mp4')?'mp4':'webm'}`,vb=new Blob(parts,{type});const res=window.toPhotosBlob&&await toPhotosBlob(vb)?'photos':null;
   if(res)toast('Video saved');if(E.pid)plistUpd(E.pid,{exp:1});openShare({file:new File([vb],fname,{type}),res});
 }
-$('expBtn').onclick=()=>{if(!E.items.length)return;pause();const sh=$('sheet');sh.innerHTML='<div class="hd"><b>Export quality</b><button class="done" id="shDone">Close</button></div><div class="pills" id="xq">'+Object.entries(EXPQ).map(([k,v])=>`<button data-v="${k}" aria-pressed="${k==='hd'}">${v.n}</button>`).join('')+'</div><p class="hint">Higher quality makes a sharper video and a bigger file.'+(window.UMA_NATIVE?'':' Keep this screen open while it exports.')+'</p><div class="row2"><button id="xGo" style="background:var(--e-acc);color:#03140a;border-color:var(--e-acc)">Export</button></div>';sh.className='sheet';showSheet();let cur='hd';$('shDone').onclick=closeSheet;
+$('expBtn').onclick=()=>{if(!E.items.length)return;pause();const sh=$('sheet');sh.innerHTML='<div class="hd"><b>Export quality</b><button class="done" id="shDone">Close</button></div><div class="pills" id="xq">'+Object.entries(EXPQ).filter(([k,v])=>!v.k4||window.UMA_NATIVE).map(([k,v])=>`<button data-v="${k}" aria-pressed="${k==='hd'}">${v.n}</button>`).join('')+'</div><p class="hint">Higher quality makes a sharper video and a bigger file.'+(window.UMA_NATIVE?'':' Keep this screen open while it exports.')+'</p><div class="row2"><button id="xGo" style="background:var(--e-acc);color:#03140a;border-color:var(--e-acc)">Export</button></div>';sh.className='sheet';showSheet();let cur='hd';$('shDone').onclick=closeSheet;
   $('xq').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=b.dataset.v;$('xq').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});$('xGo').onclick=()=>{closeSheet();runExport(EXPQ[cur])}};
 
 setCanvasSize();renderTools();updBtns();
