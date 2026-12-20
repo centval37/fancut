@@ -410,6 +410,69 @@ y+=u*30;
    crest(from,u*100,yy+h/2,u*30);g.fillStyle=t.acc;g.font=fnt(u*40,'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText('→',u*160,yy+h/2);crest(to,u*220,yy+h/2,u*30);
    g.fillStyle=t.tx;g.textAlign='left';g.font=fnt(fitFont(r[0]||'',W-u*560,u*44,'Sans',true,u*22),'Sans',true);g.fillText(r[0]||'',u*280,yy+h*.38);g.fillStyle=t.sub;g.font=fnt(u*28,'Sans');g.fillText((from||'')+' → '+(to||''),u*280,yy+h*.7,W-u*560);
    g.fillStyle=t.acc;g.font=fnt(fitFont(r[2]||'',u*220,u*42,'Anton',false,u*20),'Anton');g.textAlign='right';g.fillText(r[2]||'',W-u*80,yy+h/2)})});wm(s,t)}});
+/* =============== Poster designs (Dec 20): Goal poster, Matchday poster, Half time scoreboard, Half-time photo poster.
+   Umacut's own layouts: no club, league or sponsor marks. Crests are the user's uploads or our neutral badges. =============== */
+const shade=(c,f)=>{const m=String(c).match(/^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})/i);if(!m)return c;const k=v=>Math.max(0,Math.min(255,Math.round(parseInt(v,16)*f)));return 'rgb('+k(m[1])+','+k(m[2])+','+k(m[3])+')'};
+// a soft knitted-shirt texture: rows of small V stitches
+function knit(col){const u=U();g.save();g.fillStyle=col;g.fillRect(0,0,W,H);g.strokeStyle='rgba(0,0,0,.16)';g.lineWidth=u*2.2;const sx=u*16,sy=u*14;
+ for(let y=0;y<H+sy;y+=sy)for(let x=((y/sy)%2)*sx/2;x<W+sx;x+=sx){g.beginPath();g.moveTo(x-sx*.32,y-sy*.3);g.lineTo(x,y+sy*.3);g.lineTo(x+sx*.32,y-sy*.3);g.stroke()}
+ // big soft blocks of lighter and darker knit, like the shirt pattern
+ let sd=11;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;for(let i=0;i<10;i++){g.fillStyle=rn()<.5?'rgba(0,0,0,.08)':'rgba(255,255,255,.06)';g.fillRect(rn()*W,rn()*H,u*(120+rn()*260),u*(60+rn()*160))}
+ const v=g.createRadialGradient(W/2,H*.4,W*.2,W/2,H*.5,W*.95);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.35)');g.fillStyle=v;g.fillRect(0,0,W,H);g.restore()}
+function hexes(col){const u=U();const hx=(cx,cy,r,fill)=>{g.beginPath();for(let i=0;i<6;i++){const a=Math.PI/6+i*Math.PI/3;i?g.lineTo(cx+r*Math.cos(a),cy+r*Math.sin(a)):g.moveTo(cx+r*Math.cos(a),cy+r*Math.sin(a))}g.closePath();if(fill){g.fillStyle=fill;g.fill()}else g.stroke()};
+ g.save();g.strokeStyle='rgba(255,255,255,.22)';g.lineWidth=u*4;
+ [[.1,.28,.13,col],[.9,.12,.11,col],[.92,.42,.12,0],[.06,.82,.14,0],[.88,.8,.13,0],[.3,.72,.1,col],[.62,.92,.12,0]].forEach(([x,y,r,f])=>{g.globalAlpha=f?.35:.6;hx(W*x,H*y,W*r,f?shade(f,.7):0)});g.restore()}
+mk('fx_goalposter',{name:'Goal Poster',s:{big:'GOAL',name:'Your Name',col:'#d8102e',pcol:'#ffffff'},
+ ui(){const s=this.s;return sec('Words',TX('big','Big word behind you',s.big)+TX('name','Name on the plate',s.name)+TX('brand','Brand',s.brand))+photosUI([['p0','Your photo (no background works best)']])+
+  '<p class="hint" style="padding:0 4px">Tip: cut yourself out first with Remove background in Create, so the big letters show behind you.</p>'+sec('Colours',C('col','Shirt colour',s.col)+C('pcol','Plate colour',s.pcol))},
+ draw(){const s=this.s,u=U(),word=(s.big||'GOAL').toUpperCase();knit(s.col);
+  // the word twice, huge and white, behind the player
+  blk('big','Big word',u*20,u*40,W-u*40,H*.66,()=>{const fs=fitFont(word,W-u*90,H*.33,'Anton',false,u*80);g.font=fnt(fs,'Anton');g.textAlign='center';g.textBaseline='top';g.fillStyle='#fff';
+   g.shadowColor='rgba(255,255,255,.35)';g.shadowBlur=u*18;g.fillText(word,W/2,u*50);g.fillText(word,W/2,u*50+fs*1.02);g.shadowBlur=0});
+  blk('p0','Your photo',W*.06,H*.08,W*.88,H*.92,()=>{const m=media('p0');if(m){const mw=m.videoWidth||m.width,mh=m.videoHeight||m.height,sc=Math.max(W*.88/mw,H*.92/mh),dw=mw*sc,dh=mh*sc;g.drawImage(m,W/2-dw/2,H-dh,dw,dh)}else person('p0',W*.18,H*.24,W*.64,H*.76,'rgba(255,255,255,.55)')},{text:false});
+  blk('plate','Name plate',W*.22,H*.82,W*.56,u*150,()=>{g.save();g.shadowColor='rgba(0,0,0,.3)';g.shadowBlur=u*20;g.shadowOffsetY=u*8;g.fillStyle=s.pcol;rr(W*.22,H*.82,W*.56,u*130,u*16);g.fill();g.restore();
+   const n=(s.name||'').toUpperCase(),fs=fitFont(n,W*.5,u*96,'Anton',false,u*30);g.fillStyle=lum(s.pcol)>.6?s.col:'#fff';g.font=fnt(fs,'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText(n,W/2,H*.82+u*68)});wm(s,th(s))}});
+mk('fx_matchposter',{name:'Matchday Poster',s:{big:'MATCHDAY',home:'Home FC',away:'Away United',when:'Saturday 3:00 PM K.O.',venue:'Your Stadium',col:'#2f6f5c',dim:55},
+ ui(){const s=this.s;return sec('Words',TX('big','Title',s.big)+TX('home','Home team',s.home)+TX('away','Away team',s.away)+TX('when','Date and time',s.when)+TX('venue','Stadium',s.venue)+TX('brand','Brand',s.brand))+photosUI([['bg','Stadium photo']])+teamsUI([s.home,s.away])+sec('Colours',C('col','Tint colour',s.col)+R('dim','Tint strength',0,100,s.dim))},
+ draw(){const s=this.s,u=U(),p=media('bg');g.fillStyle=shade(s.col,.55);g.fillRect(0,0,W,H);
+  if(p){const mw=p.videoWidth||p.width,mh=p.videoHeight||p.height,sc=Math.max(W/mw,H/mh);g.drawImage(p,(W-mw*sc)/2,(H-mh*sc)/2,mw*sc,mh*sc)}
+  else{// a simple stadium drawn in lines when there is no photo
+   g.save();g.strokeStyle='rgba(255,255,255,.16)';g.lineWidth=u*3;for(let i=0;i<14;i++){const y=H*.5+i*u*36;g.beginPath();g.moveTo(-u*40,y);g.quadraticCurveTo(W/2,y-u*60,W+u*40,y);g.stroke()}
+   g.fillStyle='rgba(255,255,255,.05)';g.fillRect(0,H*.86,W,H*.14);g.restore()}
+  g.save();g.globalAlpha=(s.dim==null?55:s.dim)/100*.9+.05;g.fillStyle=s.col;g.fillRect(0,0,W,H);g.restore();hexes(s.col);
+  bigT('big','Title',(s.big||'').toUpperCase(),u*60,H*.07,W-u*120,u*230,'#fff');
+  blk('teams','Teams',u*40,H*.32,W-u*80,u*380,()=>{const cy=H*.32+u*190;crest(s.home,W*.24,cy,u*165);crest(s.away,W*.76,cy,u*165);g.fillStyle='#fff';g.font=fnt(u*150,'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText('VS',W/2,cy+u*6)});
+  blk('names','Team names',u*40,H*.32+u*400,W-u*80,u*60,()=>{g.fillStyle='rgba(255,255,255,.9)';g.textAlign='center';g.textBaseline='middle';[[s.home,W*.24],[s.away,W*.76]].forEach(([n,x])=>{g.font=fnt(fitFont((n||'').toUpperCase(),W*.4,u*40,'Anton',false,u*20),'Anton');g.fillText((n||'').toUpperCase(),x,H*.32+u*430)})});
+  bigT('when','Date and time',(s.when||'').toUpperCase(),u*80,H*.78,W-u*160,u*80,'#fff');
+  bigT('venue','Stadium',(s.venue||'').toUpperCase(),u*120,H*.78+u*92,W-u*240,u*70,'#fff');wm(s,th(s))}});
+mk('fx_htboard',{name:'Half Time Score',s:{comp:'YOUR LEAGUE',big:'HALF TIME',home:'Home FC',away:'Away United',hs:'3',as:'2',hsc:"Player One '8\nPlayer Two '15\nPlayer Three '32",asc:"Player Four '21\nPlayer Five '44",col:'#1d3fa8'},
+ ui(){const s=this.s;return sec('Score',TX('big','Title',s.big)+TX('comp','Competition',s.comp)+TX('home','Home team',s.home)+TX('hs','Home goals',s.hs)+TX('away','Away team',s.away)+TX('as','Away goals',s.as))+
+  sec('Scorers',TX('hsc','Home scorers (one per line)',s.hsc,3)+TX('asc','Away scorers (one per line)',s.asc,3)+TX('brand','Brand',s.brand))+teamsUI([s.home,s.away])+photosUI([['bg','Background photo']])+sec('Colours',C('col','Main colour',s.col))},
+ draw(){const s=this.s,u=U(),p=media('bg');const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,shade(s.col,1.05));gr.addColorStop(1,shade(s.col,.45));g.fillStyle=gr;g.fillRect(0,0,W,H);
+  if(p){const mw=p.videoWidth||p.width,mh=p.videoHeight||p.height,sc=Math.max(W/mw,H/mh);g.save();g.globalAlpha=.35;g.drawImage(p,(W-mw*sc)/2,(H-mh*sc)/2,mw*sc,mh*sc);g.restore()}
+  // a faint star-and-line pattern across the top, and a soft light low down like stadium lights
+  g.save();g.strokeStyle='rgba(255,255,255,.07)';g.lineWidth=u*2;const st=u*120;for(let y=0;y<H*.6;y+=st)for(let x=0;x<W+st;x+=st){g.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,r=i%2?st*.22:st*.5;i?g.lineTo(x+r*Math.cos(a),y+r*Math.sin(a)):g.moveTo(x+r,y)}g.closePath();g.stroke()}
+  const lg=g.createRadialGradient(W/2,H*.75,0,W/2,H*.75,W*.8);lg.addColorStop(0,'rgba(255,255,255,.18)');lg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=lg;g.fillRect(0,0,W,H);g.restore();
+  blk('comp','Competition',W/2-u*200,u*50,u*400,u*230,()=>{const cx=W/2,cy=u*130,r=u*70;g.save();g.fillStyle='rgba(255,255,255,.95)';g.beginPath();g.arc(cx,cy,r,0,7);g.fill();g.strokeStyle=s.col;g.lineWidth=u*7;
+   for(let i=0;i<3;i++){const a=-Math.PI/2+i*2*Math.PI/3;g.beginPath();g.arc(cx+Math.cos(a)*r*.55,cy+Math.sin(a)*r*.55,r*.42,a+Math.PI*.6,a+Math.PI*1.4);g.stroke()}g.restore();
+   g.fillStyle='#fff';g.font=fnt(fitFont((s.comp||'').toUpperCase(),u*380,u*40,'Anton',false,u*20),'Anton');g.textAlign='center';g.textBaseline='top';g.fillText((s.comp||'').toUpperCase(),cx,cy+r+u*14)});
+  blk('big','Title',u*110,u*320,W-u*220,u*170,()=>{g.fillStyle=shade(s.col,.35);rr(u*110,u*320,W-u*220,u*165,u*22);g.fill();const tt=(s.big||'').toUpperCase().split('').join(' ');g.fillStyle='#fff';
+   g.font=fnt(fitFont(tt,W-u*320,u*96,'Anton',false,u*30),'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText(tt,W/2,u*405)});
+  blk('score','Score',u*40,u*560,W-u*80,u*300,()=>{const cy=u*710;crest(s.home,u*200,cy,u*125);crest(s.away,W-u*200,cy,u*125);g.fillStyle='#fff';g.font=fnt(u*260,'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText(s.hs+':'+s.as,W/2,cy+u*8)});
+  const sc=(txt,x,al,k)=>blk(k,al==='left'?'Home scorers':'Away scorers',x-u*230,u*900,u*460,u*300,()=>{g.fillStyle='#fff';g.font=fnt(u*44,'Sans',true);g.textAlign='center';g.textBaseline='top';lines(txt).slice(0,5).forEach((l,i)=>g.fillText(l.toUpperCase(),x,u*920+i*u*54,u*440))});
+  sc(s.hsc,u*240,'left','hsc');sc(s.asc,W-u*240,'right','asc');wm(s,th(s))}});
+mk('fx_htphoto',{name:'Half-Time Photo',s:{big:'HALF-TIME',home:'Home FC',away:'Away United',hs:'2',as:'1',col:'#1f3fc4',bend:60},
+ ui(){const s=this.s;return sec('Score',TX('big','Title',s.big)+TX('home','Home team',s.home)+TX('hs','Home goals',s.hs)+TX('away','Away team',s.away)+TX('as','Away goals',s.as)+TX('brand','Brand',s.brand))+photosUI([['p0','Match photo']])+teamsUI([s.home,s.away])+sec('Look',C('col','Band colour',s.col)+R('bend','Curve',0,100,s.bend))},
+ draw(){const s=this.s,u=U(),bend=(s.bend==null?60:s.bend)/100,top=H*.52,dip=u*150*bend;g.fillStyle=s.col;g.fillRect(0,0,W,H);
+  blk('p0','Match photo',0,0,W,top+dip,()=>person('p0',0,0,W,top+dip,'rgba(255,255,255,.5)'),{text:false});
+  // the colour band rises at the sides and dips in the middle, cutting into the photo
+  g.save();g.fillStyle=s.col;g.beginPath();g.moveTo(0,top-dip*.6);g.quadraticCurveTo(W/2,top+dip*1.6,W,top-dip*.6);g.lineTo(W,H);g.lineTo(0,H);g.closePath();g.fill();
+  let sd=5;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;g.clip();g.globalAlpha=.07;for(let i=0;i<1600;i++){g.fillStyle=rn()<.5?'#fff':'#000';g.fillRect(rn()*W,top-dip+rn()*(H-top+dip),u*2,u*2)}g.restore();
+  // the big title, stretched taller at the edges so it follows the curve
+  blk('big','Title',u*40,top+dip*.4,W-u*80,H*.3,()=>{const tt=(s.big||'').toUpperCase(),bw=W-u*90,bh=H*.27,c=document.createElement('canvas');c.width=Math.ceil(bw);c.height=Math.ceil(bh);const x=c.getContext('2d');
+   let fs=bh*.9;x.font='400 '+Math.round(fs)+'px Anton, Impact, sans-serif';const tw=x.measureText(tt).width;x.fillStyle='#fff';x.textAlign='center';x.textBaseline='bottom';x.save();x.scale(bw/Math.max(tw,1),1);x.fillText(tt,tw/2,bh);x.restore();
+   const y0=top+dip*.4,n=Math.ceil(bw/3);for(let i=0;i<n;i++){const sx=i*bw/n,sw=bw/n+1,d=(sx+sw/2)/bw-.5,k=1-.32*bend*(1-4*d*d)*(1);const h=bh*k;g.drawImage(c,sx,0,sw,bh,u*45+sx,y0+bh-h,sw,h)}});
+  blk('score','Score',u*80,H-u*230,W-u*160,u*190,()=>{const cy=H-u*130;crest(s.home,W*.28,cy,u*72);crest(s.away,W*.72,cy,u*72);g.fillStyle='#fff';g.font=fnt(u*150,'Anton');g.textAlign='center';g.textBaseline='middle';g.fillText(s.hs+' - '+s.as,W/2,cy+u*6)});wm(s,th(s))}});
 window.FXK={mk,crest,kit,th,bg,title,tag,tagRaw,lum,wm,person,media,LOOK,BGS,teamsUI,photosUI,P,ini,U,BADGE,bkey,THEMES};
 window.FX_GROUPS=[['Stats & Tables',['fx_table','fx_ranked','fx_stats','fx_compare']],['Matchday',['fx_fixtures','fx_preview','fx_predict','fx_gameday','fx_countdown']],['Results',['fx_fulltime','fx_goalalert','fx_motm','fx_results','fx_form']],['Line-ups',['fx_lineup','fx_squad','fx_teamnews']],['Transfers & Rankings',['fx_transfer','fx_transfers','fx_quote','fx_tier','fx_bracket']]];
 })();
