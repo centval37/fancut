@@ -1011,13 +1011,16 @@ function loadMedia(file,as,hint){return new Promise((res,rej)=>{
   el.src=url;$('bin').appendChild(el);el.load();connectAudio(el)})}
 function thumbFrom(src,w,h){try{const c=document.createElement('canvas');c.height=48;c.width=Math.max(24,Math.round(48*w/h));c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.6)}catch(e){return null}}
 /* Filmstrip: grab frames spread across the video for the timeline */
+let tlDirty=false;
 function makeStrip(url,owner){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';
   let done=false;const fin=()=>{if(done)return;done=true;v.removeAttribute('src');v.load()};
   v.onloadeddata=async()=>{const d=v.duration||1,n=clamp(Math.round(d),6,30),fr=[];owner._frames=fr;
     const c=document.createElement('canvas');c.height=96;c.width=Math.max(40,Math.round(96*(v.videoWidth||9)/(v.videoHeight||16)));const cx=c.getContext('2d');
     for(let i=0;i<n;i++){if(done)return;await new Promise(r=>{const tm=setTimeout(r,1500);v.onseeked=()=>{clearTimeout(tm);r()};try{v.currentTime=(i+.5)/n*d}catch(e){r()}});
-      try{cx.drawImage(v,0,0,c.width,c.height);fr[i]=c.toDataURL('image/jpeg',.55)}catch(e){fr[i]=fr[i-1]||''}
-      if(i===0)owner._thumb=fr[0];if(i===0||i===n-1||i%6===5){if(!$('edit').hidden&&(!$('edit').classList.contains('sheeton')||DESK()))renderTimeline()}}
+      try{cx.drawImage(v,0,0,c.width,c.height);if(i===0)owner._thumb=c.toDataURL('image/jpeg',.55);
+        const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.55));fr[i]=b?URL.createObjectURL(b):(fr[i-1]||'')}catch(e){fr[i]=fr[i-1]||''}
+      /* short picture links keep the timeline light; it is redrawn while paused, never in the middle of playback */
+      if(i===0||i===n-1||i%6===5){if(!$('edit').hidden&&(!$('edit').classList.contains('sheeton')||DESK())){if(E.playing)tlDirty=true;else renderTimeline()}}}
     fin()};
   setTimeout(fin,60000);v.src=url}
 function connectAudio(el){if(!actx||el._src||el.tagName==='IMG')return;try{el._src=actx.createMediaElementSource(el);el._gain=actx.createGain();el._src.connect(el._gain).connect(master)}catch(e){}}
@@ -1476,13 +1479,15 @@ function setPlayIcon(p){$('playIcon').setAttribute('d',p?'M6 4h4v16H6zM14 4h4v16
 function play(){
   if(!E.items.length)return;ensureAudio();if(actx&&actx.state!=='running')actx.resume().catch(()=>{});
   if(E.t>=total()-0.05&&!E.recording)E.t=0;
+  /* a finger that left the timeline while it was being redrawn can leave the timeline thinking it is still held: pressing Play always lets it follow again */
+  if(typeof tlTouch!=='undefined')tlTouch=false;stepAt=performance.now();
   E.playing=true;setPlayIcon(true);clock0=performance.now();t0=E.t;syncMedia(true);
   /* iPhone only lets a video play later if a tap started it once: warm up every clip now */
   for(const el of new Set(E.items.filter(i=>i.el&&i.kind!=='image').map(i=>i.el))){if(el._ok||!el.paused){el._ok=true;continue}
     el._ok=true;el.muted=true;const p=el.play();if(p)p.then(()=>{if(!E.items.some(i=>i.el===el&&activeAt(i,E.t)))el.pause();el.muted=false}).catch(()=>{el._ok=false;el.muted=false})}
   if(!E.exporting&&PVQ!==pvPlayQ){PVQ=pvPlayQ;setCanvasSize();fitCanvas()}drawAvg=0;skipNext=false;
   cancelAnimationFrame(raf);raf=requestAnimationFrame(step)}
-function pause(){if(!E.playing)return;E.playing=false;setPlayIcon(false);cancelAnimationFrame(raf);syncMedia(false);if(!E.exporting&&PVQ!==.6){PVQ=.6;setCanvasSize();fitCanvas()}draw();setTimeout(()=>{if(!E.playing&&!E.exporting)draw()},200)}
+function pause(){if(!E.playing)return;E.playing=false;setPlayIcon(false);cancelAnimationFrame(raf);syncMedia(false);if(tlDirty){tlDirty=false;try{renderTimeline();scrollToT(E.t)}catch(e){}}if(!E.exporting&&PVQ!==.6){PVQ=.6;setCanvasSize();fitCanvas()}draw();setTimeout(()=>{if(!E.playing&&!E.exporting)draw()},200)}
 function masterAt(t){const m=mains().find(i=>activeAt(i,t));return m&&m.kind==='video'?m:null}
 function step(now){
   /* the play line moves on a smooth clock and is only nudged toward the video's own time,
@@ -1490,15 +1495,21 @@ function step(now){
   const m=masterAt(E.t),el=m&&m.el,prev=E.t;let master=null;E.t=t0+(now-clock0)/1000;
   if(el&&!el.paused&&!el.seeking&&el.readyState>=2){const vt=m.start+(el.currentTime-m.in)/(m.speed||1);
     if(vt>=prev-0.5&&vt<=prev+0.5){master=el;const d=vt-E.t;if(d<-0.15)E.t=prev;else if(d>0.15)E.t=vt;else E.t+=d*0.05;clock0=now;t0=E.t}}
+  /* the video is still loading the next part (long clips on a slow connection or phone): the line waits for it instead of running ahead */
+  else if(el&&!el.paused&&(el.seeking||el.readyState<2)&&prev>=m.start&&now-(step.hold0||(step.hold0=now))<2500){E.t=prev;clock0=now;t0=prev}
+  if(!(el&&!el.paused&&(el.seeking||el.readyState<2)))step.hold0=0;
   const tt=total();
   if(E.t>=tt&&!E.recording){E.t=tt;if(E.exporting&&exportStop){exportStop();return}pause();scrollToT(E.t);return}
-  syncMedia(true,master);
-  if(E.exporting)draw();else if(skipNext)skipNext=false;else{const d0=performance.now();draw();const dd=performance.now()-d0;drawAvg=drawAvg?drawAvg*.85+dd*.15:dd;skipNext=dd>45;
-    if(drawAvg>30&&PVQ>.36){PVQ=pvPlayQ=Math.round((PVQ-.08)*100)/100;setCanvasSize();fitCanvas();drawAvg=0}}
-  if(!tlTouch)scrollToT(E.t);
+  /* every part below is guarded: if one part fails on a frame, the play line, the time and the next frame still carry on */
+  try{syncMedia(true,master)}catch(e){console.warn('sync',e)}
+  try{if(E.exporting)draw();else if(skipNext)skipNext=false;else{const d0=performance.now();draw();const dd=performance.now()-d0;drawAvg=drawAvg?drawAvg*.85+dd*.15:dd;skipNext=dd>45;
+    if(drawAvg>30&&PVQ>.36){PVQ=pvPlayQ=Math.round((PVQ-.08)*100)/100;setCanvasSize();fitCanvas();drawAvg=0}}}catch(e){console.warn('draw',e)}
+  try{if(!tlTouch)scrollToT(E.t);const tcs=`<b>${fmt2(E.t)}</b> / ${fmt2(tt)}`;if(tcs!==lastTc){lastTc=tcs;$('tc').innerHTML=tcs}}catch(e){console.warn('line',e)}
   if(E.exporting)$('expBar').style.width=(E.t/tt*100).toFixed(1)+'%';
   if(E.recording)$('recTime').textContent=fmt1(E.t-vrStart);
-  raf=requestAnimationFrame(step)}
+  stepAt=performance.now();raf=requestAnimationFrame(step)}
+/* watchdog: if the phone ever drops the frame loop while the video keeps playing, start it again */
+let stepAt=0;setInterval(()=>{if(E.playing&&!document.hidden&&performance.now()-stepAt>700){cancelAnimationFrame(raf);clock0=performance.now();t0=E.t;raf=requestAnimationFrame(step)}},500);
 $('edPlay').onclick=()=>E.playing?pause():play();
 
 /* ---------- Timeline ---------- */
@@ -1582,7 +1593,7 @@ function placeAdd(){const r=tlin.querySelector('.trow[data-track="main"]'),b=$('
 $('addFix').onclick=()=>addMenu();
 tl.addEventListener('scroll',()=>{if(tl.scrollTop===tlTop)return;tlTop=tl.scrollTop;$('tlHead').style.transform=`translateY(${-tlTop}px)`;placeAdd()},{passive:true});
 function stripHtml(it,wpx,h){const fr=it.el&&it.el._frames;if(!fr||!fr.length)return '';const ar=(it.w&&it.h)?it.w/it.h:(it.kind==='image'?(it.el.naturalWidth/it.el.naturalHeight):9/16);
-  const fw=Math.max(24,Math.round(h*ar)),n=Math.min(200,Math.ceil(wpx/fw)),sp=it.speed||1,sd=isFinite(it.srcDur)?it.srcDur:1;let o='';
+  const fw=Math.max(24,Math.round(h*ar),Math.ceil(wpx/160)),n=Math.min(160,Math.ceil(wpx/fw)),sp=it.speed||1,sd=isFinite(it.srcDur)?it.srcDur:1;let o='';
   for(let i=0;i<n;i++){const x=i*fw,st=it.kind==='image'?0:it.in+(x+fw/2)/E.pxs*sp,idx=it.kind==='image'?0:clamp(Math.floor(st/sd*fr.length),0,fr.length-1);const u=fr[idx]||fr.find(Boolean);if(u)o+=`<i class="fr" style="left:${x}px;width:${fw}px;background-image:url(${u})"></i>`}return o}
 function row(track,lane,h,isMain){
   const its=E.items.filter(i=>i.track===track&&(isMain||i._lane===lane));
