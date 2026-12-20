@@ -1494,10 +1494,13 @@ function step(now){
      because a phone reports video time in uneven steps and following it exactly makes the timeline judder */
   const m=masterAt(E.t),el=m&&m.el,prev=E.t;let master=null;E.t=t0+(now-clock0)/1000;
   if(el&&!el.paused&&!el.seeking&&el.readyState>=2){const vt=m.start+(el.currentTime-m.in)/(m.speed||1);
-    if(vt>=prev-0.5&&vt<=prev+0.5){master=el;const d=vt-E.t;if(d<-0.15)E.t=prev;else if(d>0.15)E.t=vt;else E.t+=d*0.05;clock0=now;t0=E.t}}
+    if(vt>=prev-0.5&&vt<=prev+0.5){master=el;step.off0=0;const d=vt-E.t;if(d<-0.15)E.t=prev;else if(d>0.15)E.t=vt;else E.t+=d*0.05;clock0=now;t0=E.t}
+    /* the line and the playing video drifted apart and stayed apart: the line jumps to where the video really is */
+    else if(vt>=m.start-0.05&&vt<=m.start+m.dur+0.05){if(!step.off0)step.off0=now;else if(now-step.off0>600){step.off0=0;E.t=vt;master=el;clock0=now;t0=vt}}}
   /* the video is still loading the next part (long clips on a slow connection or phone): the line waits for it instead of running ahead */
   else if(el&&!el.paused&&(el.seeking||el.readyState<2)&&prev>=m.start&&now-(step.hold0||(step.hold0=now))<2500){E.t=prev;clock0=now;t0=prev}
   if(!(el&&!el.paused&&(el.seeking||el.readyState<2)))step.hold0=0;
+  if(!(el&&!el.paused&&!el.seeking&&el.readyState>=2))step.off0=0;
   const tt=total();
   if(E.t>=tt&&!E.recording){E.t=tt;if(E.exporting&&exportStop){exportStop();return}pause();scrollToT(E.t);return}
   /* every part below is guarded: if one part fails on a frame, the play line, the time and the next frame still carry on */
@@ -1509,7 +1512,10 @@ function step(now){
   if(E.recording)$('recTime').textContent=fmt1(E.t-vrStart);
   stepAt=performance.now();raf=requestAnimationFrame(step)}
 /* watchdog: if the phone ever drops the frame loop while the video keeps playing, start it again */
-let stepAt=0;setInterval(()=>{if(E.playing&&!document.hidden&&performance.now()-stepAt>700){cancelAnimationFrame(raf);clock0=performance.now();t0=E.t;raf=requestAnimationFrame(step)}},500);
+let stepAt=0;setInterval(()=>{if(E.playing&&!document.hidden&&performance.now()-stepAt>700){cancelAnimationFrame(raf);
+  /* pick the line up from where the video really is, so the video is never pulled back */
+  try{const m=masterAt(E.t),el=m&&m.el;if(el&&!el.paused&&!el.seeking&&el.readyState>=2){const vt=m.start+(el.currentTime-m.in)/(m.speed||1);if(vt>=m.start&&vt<=m.start+m.dur)E.t=vt}}catch(e){}
+  clock0=performance.now();t0=E.t;raf=requestAnimationFrame(step)}},500);
 $('edPlay').onclick=()=>E.playing?pause():play();
 
 /* ---------- Timeline ---------- */
