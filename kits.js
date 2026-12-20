@@ -48,12 +48,12 @@ const KITS={
  football:{name:'Football kit',bg:['#0b3d1f','#04170b'],
   start(){T('MATCHDAY',cx(),D.h*.1,120,{font:'Anton',fill:'#ffffff'});T('⚽',cx(),D.h*.28,160,{font:'Sans',bold:0});
    Sh('round',cx(),D.h*.5,900,240,'#ffffff');T('HOME   0 - 0   AWAY',cx(),D.h*.5,82,{font:'Anton',fill:'#111111'});
-   T('Saturday · 17:30 · Stadium',cx(),D.h*.66,46,{font:'Sans',fill:'#ffffff'});T('Premier League',cx(),D.h*.9,40,{fill:'#111',bgc:'#34d27b'})},
+   T('Saturday · 17:30 · Stadium',cx(),D.h*.66,46,{font:'Sans',fill:'#ffffff'});T('Top Division',cx(),D.h*.9,40,{fill:'#111',bgc:'#34d27b'})},
   parts:[['🧮','Scoreboard',()=>{Sh('round',cx(),cy(),900,220,'#111111');T('ARS  2 - 1  CHE',cx(),cy(),84,{font:'Anton',fill:'#fff'})}],
    ['🆚','VS badge',()=>{Sh('burst',cx(),cy(),300,300,'#ffd23f',{stroke:'#111',sw:8});T('VS',cx(),cy(),110,{font:'Anton',fill:'#111'})}],
    ['🥅','GOAL!',()=>{T('GOAL!',cx(),cy(),220,{font:'Anton',fill:'#ffd23f',stroke:'#111111',sw:14,rot:-0.1})}],
    ['⏱️','Full time',()=>{T('FULL-TIME',cx(),cy(),56,{fill:'#111',bgc:'#34d27b'})}],
-   ['📅','Date & venue',()=>{T('Sat 15 Mar · 17:30 · Emirates',cx(),cy(),44,{font:'Sans',fill:'#fff'})}],
+   ['📅','Date & venue',()=>{T('Sat 15 Mar · 17:30 · Northbank Arena',cx(),cy(),44,{font:'Sans',fill:'#fff'})}],
    ['⭐','Man of the match',()=>{Sh('star',cx(),cy()-60,200,200,'#ffd23f');T('MAN OF THE MATCH',cx(),cy()+90,54,{font:'Anton',fill:'#fff'})}],
    ['🛡️','Club badge',()=>{Sh('round',cx(),cy(),200,230,'#c8102e',{stroke:'#ffffff',sw:10});T('FC',cx(),cy(),90,{font:'Anton',fill:'#fff'})}],
    ['📋','Line-up 4-3-3',()=>{const P=[[.5,.9],[.15,.72],[.38,.75],[.62,.75],[.85,.72],[.25,.52],[.5,.55],[.75,.52],[.2,.3],[.5,.25],[.8,.3]];P.forEach(([x,y],i)=>{Sh('circle',D.w*x,D.h*y,110,110,'#ffffff');T(String(i+1),D.w*x,D.h*y,50,{font:'Anton',fill:'#111'})})}],

@@ -13,7 +13,7 @@ function photo(k,x,y,w,h,rad,col){const m=(T.v&&T.v[k])||(T.im&&T.im[k]);g.save(
 function V(id,def){const t=Object.assign({fmt:'1080x1350',im:{},v:{},maxImg:1600,onImg(){setTimeout(mount,0)}},def);TPL[id]=t;return t}
 
 /* ---- 1. This or That ---- */
-V('v_poll',{name:'This or That',s:{q:'WHO WINS THIS ONE?',a:'MESSI',b:'RONALDO',apct:54,show:true,theme:'cloud',acc:'#2563eb',acc2:'#e11d48',brand:'umacut.online',cta:'Vote in the comments 👇'},
+V('v_poll',{name:'This or That',s:{q:'WHO WINS THIS ONE?',a:'PLAYER A',b:'PLAYER B',apct:54,show:true,theme:'cloud',acc:'#2563eb',acc2:'#e11d48',brand:'umacut.online',cta:'Vote in the comments 👇'},
  ui(){const s=this.s;return sec('Question',TX('q','Question',s.q,2)+TX('a','Option A',s.a)+TX('b','Option B',s.b)+FB('pa','Add photo for A')+FB('pb','Add photo for B'))
   +sec('Votes',TG('show','Show vote bar',s.show)+R('apct','A gets %',1,99,s.apct)+TX('cta','Bottom line',s.cta))
   +sec('Look',PL('theme','Background',THM,s.theme)+C('acc','Colour A',s.acc)+C('acc2','Colour B',s.acc2)+TX('brand','Brand',s.brand))},
@@ -29,7 +29,7 @@ V('v_poll',{name:'This or That',s:{q:'WHO WINS THIS ONE?',a:'MESSI',b:'RONALDO',
   BR(s,p)}});
 
 /* ---- 2. Guess the Player ---- */
-V('v_quiz',{name:'Guess the Player',s:{title:'GUESS THE PLAYER',clues:'Won the Ballon d\'Or in 2018\nPlayed for Real Madrid and Inter\nCaptained Croatia to a World Cup final\nWears number 10',answer:'Luka Modric',reveal:false,theme:'cloud',acc:'#16a34a',brand:'umacut.online'},
+V('v_quiz',{name:'Guess the Player',s:{title:'GUESS THE PLAYER',clues:'Won the league three times\nPlayed in two countries\nCaptained his country at a World Cup\nWears number 10',answer:'Player name',reveal:false,theme:'cloud',acc:'#16a34a',brand:'umacut.online'},
  ui(){const s=this.s;return sec('Clues',TX('title','Title',s.title)+'<div class="ctl"><span>Clues (easy to hard, top to bottom)</span>'+LE('clues',{cols:[{ph:'Type a clue',w:1}],blank:[''],add:'+ Add a clue',start:()=>lines(s.clues).map(l=>[l]),fmt:r=>r[0].trim()})+'</div>')
   +sec('Answer',FB('ph','Add the player photo')+TX('answer','Answer',s.answer)+TG('reveal','Show the answer',s.reveal))+LOOKV(s)+sec('Brand',TX('brand','Brand',s.brand))},
  draw(){const s=this.s,u=W/1080,p=vbg(s),cl=lines(s.clues).slice(0,5);

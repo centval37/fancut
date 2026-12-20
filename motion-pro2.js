@@ -240,7 +240,7 @@ function proSports(L, t, src) {
   const bg = X.createLinearGradient(0, 0, 0, top); bg.addColorStop(0, '#0d1b3d'); bg.addColorStop(1, '#060a16'); X.fillStyle = bg; X.fillRect(0, 0, 1080, top);
   X.save(); X.globalCompositeOperation = 'lighter'; for (let k = 0; k < 4; k++) { const x = 140 + k * 270 + Math.sin(t * .5 + k) * 30, g = X.createLinearGradient(0, 0, 0, top); g.addColorStop(0, 'rgba(120,170,255,.16)'); g.addColorStop(1, 'rgba(120,170,255,0)'); X.fillStyle = g; X.beginPath(); X.moveTo(x - 20, 0); X.lineTo(x + 20, 0); X.lineTo(x + 160, top); X.lineTo(x - 160, top); X.closePath(); X.fill(); } X.restore();
   const P1 = 4.2, P2e = 8.2;
-  const head = t < P1 ? (L.title || 'Arsenal are top') : t < P2e ? ((L.home || 'Home') + '   ' + (L.score || '2-1').replace('-', ' – ') + '   ' + (L.away || 'Away')) : (L.title3 || 'This won\'t last');
+  const head = t < P1 ? (L.title || 'Northbank are top') : t < P2e ? ((L.home || 'Home') + '   ' + (L.score || '2-1').replace('-', ' – ') + '   ' + (L.away || 'Away')) : (L.title3 || 'This won\'t last');
   const sec = t < P1 ? (L.league || 'PREMIER LEAGUE') : t < P2e ? 'FULL TIME' : 'HOT TAKE';
   const hp = PE.expo(pp(t % 100 < P1 ? t : t < P2e ? t - P1 : t - P2e, 0, .5));
   X.globalAlpha = hp; pFont(30, PF.sans, 800); pTrack(3); X.fillStyle = acc; X.textAlign = 'left'; X.textBaseline = 'alphabetic'; X.fillText(sec, 50, 82); pTrack(0);
@@ -262,7 +262,7 @@ function proSports(L, t, src) {
       X.restore();
       if (k === 0) { const f = PE.expo(pp(t, 1.5, 1.9)); if (f > 0) { X.save(); X.globalAlpha = f; X.strokeStyle = acc; X.lineWidth = 6; pShadow(acc, 24); pRR(x0 - 4, y - 4, w + 8, rh + 8, 18); X.stroke(); X.restore(); } }
     });
-    const nq = PE.spring(pp(t, 2.1, 2.9)); if (nq > 0) { X.save(); X.translate(540, 212); X.scale(nq, nq); p2Pill(L.note || 'Arsenal: 6 points clear', 0, 0, 40, '#fff', '#0d1b3d', { r: 14, shadow: true }); X.restore(); }
+    const nq = PE.spring(pp(t, 2.1, 2.9)); if (nq > 0) { X.save(); X.translate(540, 212); X.scale(nq, nq); p2Pill(L.note || 'Northbank: 6 points clear', 0, 0, 40, '#fff', '#0d1b3d', { r: 14, shadow: true }); X.restore(); }
   } else if (t < P2e) {
     // scoreboard: crests fly in, the score drops, scorers fade under each side
     const lt = t - P1, [hs, as] = String(L.score || '2-1').split(/[-:–]/).map(s => s.trim());

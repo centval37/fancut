@@ -92,7 +92,7 @@ const chipCol=st=>/^LIVE/i.test(st)?'#e11d2e':/^HT/i.test(st)?'#f59e0b':/^FT/i.t
 /* 1. Scores: live, half-time, full-time and upcoming, marked clearly */
 const SC_WHEN={today:'Today',yesterday:'Yesterday',tomorrow:'Tomorrow',week:'This week'};
 mk('fx_scores',{name:'Scores & Live',openN:2,s:{title:'Scores',sub:'Top leagues · Today',lay:'cards',showLg:true,
-  rows:"Arsenal | 2-1 | Chelsea | LIVE 67' | Premier League\nLiverpool | 1-1 | Man City | HT | Premier League\nBarcelona | 3-0 | Sevilla | FT | La Liga\nReal Madrid | 2-2 | Atletico | FT | La Liga\nInter | | Juventus | 20:45 | Serie A\nBayern | | Dortmund | 18:30 | Bundesliga"},
+  rows:"Northbank | 2-1 | Westbridge | LIVE 67' | Top Division\nHarbour Town | 1-1 | Skyline City | HT | Top Division\nCiudad Azul | 3-0 | Solana | FT | Liga Sol\nRoyal Castilla | 2-2 | Atlas Club | FT | Liga Sol\nLombardi | | Bianconera | 20:45 | Lega Uno\nAlpenwald | | Ruhrstadt | 18:30 | Liga Nord"},
  rs(){return P.lines(this.s.rows).map(l=>{const p=l.split('|').map(x=>x.trim());return {h:p[0]||'',sc:p[1]||'',a:p[2]||'',st:p[3]||'',lg:p[4]||''}}).filter(r=>r.h||r.a)},
  ui(){const s=this.s;return sec('Layout',PL('lay','Style',{cards:'Cards',list:'Clean list'},s.lay)+TG('showLg','Show league names',s.showLg))+UMA_LIVEBOX('scores')
   +sec('Games','<div class="ctl"><span>Home · Score · Away · Status (LIVE 67\', HT, FT or a time)</span>'+LE('rows',{cols:[{ph:'Home',w:3},{ph:'2-1',w:1.4,max:7},{ph:'Away',w:3},{ph:'FT',w:1.8,max:12}],blank:['','','','',''],add:'+ Add a game',start:()=>lines(s.rows).map(l=>{const p=l.split('|').map(x=>x.trim());while(p.length<5)p.push('');return p}),fmt:r=>(r[0].trim()||r[2].trim())?[r[0],r[1],r[2],r[3],r[4]||''].map(x=>String(x).trim()).join(' | '):''})+'</div>'+TX('title','Title',s.title)+TX('sub','Small line',s.sub)+TX('brand','Brand',s.brand))+teamsUI(this.rs().flatMap(r=>[r.h,r.a]))+LOOK(s)+BGS(s)},
@@ -117,8 +117,8 @@ spec('fx_scores',{kind:'scores',top:true,comp:'TOP',opts:[['when','When',SC_WHEN
 /* 2. Top 6 leagues: who leads where */
 const LG6={PL:1,PD:1,SA:1,BL1:1,FL1:1};
 mk('fx_leaders',{name:'Top 6 Leagues',openN:2,s:{title:'Who leads Europe?',sub:'Top 6 leagues',n:'4',
-  ln0:'Premier League',lr0:'Arsenal 29, Man City 23, Chelsea 22, Liverpool 22',ln1:'La Liga',lr1:'Real Madrid 31, Barcelona 28, Villarreal 26, Atletico 24',ln2:'Serie A',lr2:'Napoli 25, Inter 24, Milan 24, Roma 24',
-  ln3:'Bundesliga',lr3:'Bayern 31, Leipzig 22, Dortmund 22, Stuttgart 21',ln4:'Ligue 1',lr4:'Lens 28, PSG 27, Marseille 25, Lille 23',ln5:'Champions League',lr5:'Arsenal 15, Bayern 15, Inter 12, Real Madrid 12'},
+  ln0:'Top Division',lr0:'Northbank 29, Skyline City 23, Westbridge 22, Harbour Town 22',ln1:'Liga Sol',lr1:'Royal Castilla 31, Ciudad Azul 28, Castellón Gold 26, Atlas Club 24',ln2:'Lega Uno',lr2:'Vesuvio 25, Lombardi 24, Milano Rossa 24, Lupa 24',
+  ln3:'Liga Nord',lr3:'Alpenwald 31, Saxonia 22, Ruhrstadt 22, Neckarsberg 21',ln4:'Ligue Une',lr4:'Artois 28, Lumière 27, Calanques 25, Flandre 23',ln5:'Champions Cup',lr5:'Northbank 15, Alpenwald 15, Lombardi 12, Royal Castilla 12'},
  rows(i){return String(this.s['lr'+i]||'').split(',').map(x=>x.trim()).filter(Boolean).map(x=>{const m=x.match(/^(.*?)\s+(-?\d+)$/);return m?{team:m[1],pts:m[2]}:{team:x,pts:''}})},
  ui(){const s=this.s;let w='';for(let i=0;i<6;i++)w+=TX('ln'+i,'League '+(i+1),s['ln'+i])+TX('lr'+i,'Teams and points (Team 29, Team 23…)',s['lr'+i],2);
   return sec('Layout',PL('n','Teams per league',{'3':'Top 3','4':'Top 4','5':'Top 5'},s.n))+UMA_LIVEBOX('leaders')+sec('Leagues',w)+sec('Words',TX('title','Title',s.title)+TX('sub','Small line',s.sub)+TX('brand','Brand',s.brand))+LOOK(s)+BGS(s)},
@@ -133,7 +133,7 @@ spec('fx_leaders',{kind:'leaders',noComp:true,opts:[['sixth','6th league',SIXTH]
  go:async(t,lv)=>{const list=['PL','PD','SA','BL1','FL1',lv.o.sixth];const d=await get('leaders',{comps:list.join(',')});if(!d)return;let ok=0;
   d.leagues.forEach((L,i)=>{if(!L.rows.length)return;ok++;t.s['ln'+i]=LG[L.code]||L.comp;t.s['lr'+i]=L.rows.slice(0,5).map(r=>r.team+' '+r.pts).join(', ')});if(!ok){toast('Could not load the tables');return false}if(ok<6)toast('Some leagues did not load. You can type them in.');return true}});
 /* 3. Title race / top 4 / relegation battle */
-mk('fx_race',{name:'Title Race',openN:2,s:{title:'Title race',sub:'Premier League · Matchday 13',rows:'Arsenal | 29 | 13\nMan City | 26 | 13\nChelsea | 25 | 13\nLiverpool | 22 | 13\nAston Villa | 21 | 13',gap:true},
+mk('fx_race',{name:'Title Race',openN:2,s:{title:'Title race',sub:'Top Division · Matchday 13',rows:'Northbank | 29 | 13\nSkyline City | 26 | 13\nWestbridge | 25 | 13\nHarbour Town | 22 | 13\nHillcrest | 21 | 13',gap:true},
  rs(){return P.lines(this.s.rows).map(l=>{const p=l.split('|').map(x=>x.trim());return {team:p[0]||'',pts:parseFloat(p[1])||0,pl:p[2]||''}}).filter(r=>r.team)},
  ui(){const s=this.s;return sec('Words',TX('title','Title',s.title)+TX('sub','Small line',s.sub)+'<div class="ctl"><span>Teams · Points · Played</span>'+LE('rows',{cols:[{ph:'Team',w:3},{ph:'Pts',w:1,m:'numeric',max:4},{ph:'Played',w:1,m:'numeric',max:3}],blank:['','',''],add:'+ Add a team',start:()=>lines(s.rows).map(l=>{const p=l.split('|').map(x=>x.trim());return [p[0]||'',p[1]||'',p[2]||'']}),fmt:r=>r[0].trim()?r.map(x=>x.trim()).join(' | '):''})+'</div>'+TG('gap','Show points behind the leader',s.gap)+TX('brand','Brand',s.brand))+UMA_LIVEBOX('table')+teamsUI(this.rs().map(r=>r.team))+LOOK(s)+BGS(s)},
  draw(){const s=this.s,t=th(s),u=U();bg(s,t);let y=title(s,t,u*60,u*130)+u*30;const rs=this.rs().slice(0,8),n=Math.max(1,rs.length),mx=Math.max(1,...rs.map(r=>r.pts)),mn=Math.min(...rs.map(r=>r.pts)),base=Math.max(0,mn-(mx-mn)*1.2-3);
@@ -149,7 +149,7 @@ spec('fx_race',{kind:'table',opts:[['mode','Race',{title:'Title race',top4:'Top 
   const pick=lv.o.mode==='top4'?R.slice(2,7):lv.o.mode==='drop'?R.slice(Math.max(0,n-6)):R.slice(0,5);
   t.s.rows=pick.map(r=>r.team+' | '+r.pts+' | '+r.pl).join('\n');t.s.title={title:'Title race',top4:'Race for the top 4',drop:'Relegation battle'}[lv.o.mode];t.s.sub=LG[lv.comp]+(d.md?' · Matchday '+d.md:'');t.s.gap=lv.o.mode!=='drop';return true}});
 /* 4. Head-to-head record between two clubs */
-mk('fx_h2h',{name:'H2H Record',openN:2,s:{title:'Head to head',home:'Arsenal',away:'Chelsea',hw:'5',dr:'3',aw:'2',note:'Last 10 meetings',last:'Arsenal | 1-0 | Chelsea | Mar 2025\nChelsea | 1-1 | Arsenal | Nov 2024\nArsenal | 5-0 | Chelsea | Apr 2024'},
+mk('fx_h2h',{name:'H2H Record',openN:2,s:{title:'Head to head',home:'Northbank',away:'Westbridge',hw:'5',dr:'3',aw:'2',note:'Last 10 meetings',last:'Northbank | 1-0 | Westbridge | Mar 2025\nWestbridge | 1-1 | Northbank | Nov 2024\nNorthbank | 5-0 | Westbridge | Apr 2024'},
  ls(){return P.lines(this.s.last).map(l=>{const p=l.split('|').map(x=>x.trim());return {h:p[0]||'',sc:p[1]||'',a:p[2]||'',d:p[3]||''}}).filter(r=>r.h)},
  ui(){const s=this.s;return UMA_LIVEBOX('h2h')+sec('Record',TX('home','Team 1',s.home)+TX('away','Team 2',s.away)+'<div class="row2">'+TX('hw','Team 1 wins',s.hw)+TX('aw','Team 2 wins',s.aw)+'</div>'+TX('dr','Draws',s.dr)+TX('note','Small line',s.note))
   +sec('Last meetings','<div class="ctl"><span>Home · Score · Away · Date</span>'+LE('last',{cols:[{ph:'Home',w:3},{ph:'1-0',w:1.3,max:7},{ph:'Away',w:3},{ph:'Date',w:2}],blank:['','','',''],add:'+ Add a game',start:()=>lines(s.last).map(l=>{const p=l.split('|').map(x=>x.trim());while(p.length<4)p.push('');return p}),fmt:r=>r[0].trim()?r.map(x=>x.trim()).join(' | '):''})+'</div>'+TX('title','Title',s.title)+TX('brand','Brand',s.brand))+teamsUI([s.home,s.away])+LOOK(s)+BGS(s)},
@@ -166,7 +166,7 @@ spec('fx_h2h',{need:'match',list:'fixtures',go:async(t,lv)=>{const m=await pickM
   Object.assign(t.s,{home:m.h,away:m.a,hw:String(d.home.wins||0),dr:String(d.home.draws||0),aw:String(d.away.wins||0),note:'Last '+d.total+' meetings',
    last:d.matches.slice(0,6).map(x=>[x.h,score(x),x.a,new Date(x.utc).toLocaleDateString([],{month:'short',year:'numeric'})].join(' | ')).join('\n')});return true}});
 /* 5. Season so far for one club */
-mk('fx_season',{name:'Season So Far',openN:2,s:{team:'Arsenal',comp:'Premier League',pos:'1',pl:'13',w:'9',d:'2',l:'2',gf:'25',ga:'9',pts:'29',form:'WWDWL',next:'Next: Arsenal vs Chelsea · Sat 17:30',title:''},
+mk('fx_season',{name:'Season So Far',openN:2,s:{team:'Northbank',comp:'Top Division',pos:'1',pl:'13',w:'9',d:'2',l:'2',gf:'25',ga:'9',pts:'29',form:'WWDWL',next:'Next: Northbank vs Westbridge · Sat 17:30',title:''},
  ui(){const s=this.s;return UMA_LIVEBOX('team')+sec('Numbers',TX('team','Team',s.team)+TX('comp','League',s.comp)+'<div class="row2">'+TX('pos','Position',s.pos)+TX('pts','Points',s.pts)+TX('pl','Played',s.pl)+TX('w','Won',s.w)+TX('d','Drawn',s.d)+TX('l','Lost',s.l)+TX('gf','Scored',s.gf)+TX('ga','Conceded',s.ga)+'</div>'+TX('form','Form, newest last (W D L)',s.form)+TX('next','Next game line',s.next)+TX('brand','Brand',s.brand))+teamsUI([s.team])+LOOK(s)+BGS(s)},
  draw(){const s=this.s,t=th(s),u=U();bg(s,t);const cr=u*120;let y=u*70;
   blk('crest','Badge',W/2-cr,y,cr*2,cr*2,()=>crest(s.team,W/2,y+cr,cr),{text:false});y+=cr*2+u*20;

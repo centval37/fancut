@@ -6,7 +6,7 @@ function niceStep(max){const p=Math.pow(10,Math.floor(Math.log10(max))),m=max/p;
 const numTxt=v=>String(Number(v.toFixed(6)));
 /* chart type picker shows a real sample of each chart, each with its own example data */
 const CHN={bar:'Bars',column:'Columns',line:'Line',area:'Area',pie:'Pie',donut:'Donut',rings:'Rings',lollipop:'Lollipop',bubble:'Bubbles'};
-const CHS={bar:['Most followed footballers (M)','Ronaldo | 640\nMessi | 505\nNeymar | 225\nMbappé | 120\nVinícius | 50',' M',false],
+const CHS={bar:['Most followed creators (M)','Creator A | 640\nCreator B | 505\nCreator C | 225\nCreator D | 120\nCreator E | 50',' M',false],
  column:['Monthly sales (k)','Jan | 12\nFeb | 18\nMar | 15\nApr | 24\nMay | 30',' k',false],
  line:['Bitcoin price ($k)','2019 | 7\n2020 | 29\n2021 | 46\n2022 | 16\n2023 | 42\n2024 | 93','k',false],
  area:['App users (M)','Q1 | 2\nQ2 | 3.5\nQ3 | 5.1\nQ4 | 8',' M',false],
@@ -263,7 +263,7 @@ draw(){const s=this.s,u=W/1080,im=this.im.photo;
 
 /* ---- Versus ---- */
 TPL.versus={name:'Head-to-Head',fmt:'1080x1350',im:{},
-s:{title:'WHO WINS?',nl:'Messi',nr:'Ronaldo',cl:'#1d4ed8',cr:'#dc2626',stats:'Goals | 820 | 890\nAssists | 360 | 250\nTrophies | 45 | 34',vs:'VS'},
+s:{title:'WHO WINS?',nl:'Player A',nr:'Player B',cl:'#1d4ed8',cr:'#dc2626',stats:'Goals | 820 | 890\nAssists | 360 | 250\nTrophies | 45 | 34',vs:'VS'},
 ui(){const s=this.s;return sec('Top',TX('title','Title (optional)',s.title))
  +sec('Left side',TX('nl','Name',s.nl)+FB('pl','Add photo')+C('cl','Colour',s.cl))
  +sec('Right side',TX('nr','Name',s.nr)+FB('pr','Add photo')+C('cr','Colour',s.cr))

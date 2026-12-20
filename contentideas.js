@@ -589,7 +589,7 @@ function gAct(a){if(a==='gplay'){T._anim=!T._anim;T._p0=performance.now();const 
   if(a==='gsave'){T._anim=false;(async()=>{const b=await recordVideo(6,t=>{T._rec=t});T._rec=null;if(b)showVideo(b)})();return true}return false}
 
 /* 1. Goal Burst: shockwave rings, spinning rays, confetti and a slamming GOAL */
-add('ci_goalburst','Goal Burst',{s:{big:'GOAL!',name:'Victor Osimhen',min:"67'",home:'Napoli',away:'Juventus',hs:'2',as:'1',bg:'#3a0612',acc:'#ffd23f',_b:{ph:{shape:'circle'}}},
+add('ci_goalburst','Goal Burst',{s:{big:'GOAL!',name:'Daniel Okoro',min:"67'",home:'Vesuvio',away:'Bianconera',hs:'2',as:'1',bg:'#3a0612',acc:'#ffd23f',_b:{ph:{shape:'circle'}}},
  ctl:s=>gCtl(s,sec('Words',TX('big','Big word',s.big)+TX('name','Scorer',s.name)+TX('min','Minute',s.min)+TX('home','Home team',s.home)+TX('hs','Home goals',s.hs)+TX('away','Away team',s.away)+TX('as','Away goals',s.as))),
  media:[['ph','Scorer photo']],cols:[['bg','Background'],['acc','Burst colour']],
  act(a){if(gAct(a))return;return cmAct.call(this,a)},
@@ -619,7 +619,7 @@ add('ci_goalburst','Goal Burst',{s:{big:'GOAL!',name:'Victor Osimhen',min:"67'",
 
 /* 2. Stadium Board: the scorer as a glowing LED screen, with a flashing GOAL */
 const LED={c:null,x:null,tc:null,tx:null};
-add('ci_goalboard','Stadium Board',{s:{big:'GOAL!',name:'OSIMHEN',line:"67'  NAPOLI 2-1 JUVENTUS",bg:'#07080c',acc:'#ffb21a',colour:'on'},
+add('ci_goalboard','Stadium Board',{s:{big:'GOAL!',name:'OKORO',line:"67'  VESUVIO 2-1 BIANCONERA",bg:'#07080c',acc:'#ffb21a',colour:'on'},
  ctl:s=>gCtl(s,sec('Words',TX('big','Big word',s.big)+TX('name','Scorer',s.name)+TX('line','Bottom line (minute and score)',s.line))+sec('Look',PL('colour','Photo dots',{on:'Full colour',amber:'One colour'},s.colour))),
  media:[['ph','Scorer photo']],cols:[['bg','Screen'],['acc','LED colour']],
  act(a){if(gAct(a))return;return cmAct.call(this,a)},
@@ -649,7 +649,7 @@ add('ci_goalboard','Stadium Board',{s:{big:'GOAL!',name:'OSIMHEN',line:"67'  NAP
   for(const sx of [u*110,W-u*110]){for(let k=0;k<6;k++){g.fillStyle=(live&&Math.floor(t*4+k)%3===0)?'#fff7d6':'#d9d3b8';g.beginPath();g.arc(sx+(k%3-1)*u*34,u*70+((k/3)|0)*u*34,u*13,0,7);g.fill()}}}});
 
 /* 3. Hologram Goal Card: a collectible foil card that flips in and shimmers */
-add('ci_goalcard','Hologram Goal Card',{s:{top:'GOAL OF THE MATCH',name:'OSIMHEN',team:'Napoli',min:"67'",spd:'112 km/h',dist:'24 m',score:'NAPOLI 2-1 JUVENTUS',bg:'#05060d',acc:'#7df9ff',_b:{ph:{shape:'arch'}}},
+add('ci_goalcard','Hologram Goal Card',{s:{top:'GOAL OF THE MATCH',name:'OKORO',team:'Vesuvio',min:"67'",spd:'112 km/h',dist:'24 m',score:'VESUVIO 2-1 BIANCONERA',bg:'#05060d',acc:'#7df9ff',_b:{ph:{shape:'arch'}}},
  ctl:s=>gCtl(s,sec('Words',TX('top','Top line',s.top)+TX('name','Player',s.name)+TX('team','Team',s.team)+TX('min','Minute',s.min)+TX('spd','Shot speed',s.spd)+TX('dist','Distance',s.dist)+TX('score','Score line',s.score))),
  media:[['ph','Scorer photo']],cols:[['bg','Background'],['acc','Foil colour']],
  act(a){if(gAct(a))return;return cmAct.call(this,a)},

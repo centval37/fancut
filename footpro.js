@@ -47,9 +47,9 @@ function rateCol(v){v=num(v);return v>=8.5?'#16a34a':v>=7.5?'#22c55e':v>=6.8?'#8
 /* =============== 1. TACTICS BOARD =============== */
 const ZONES={'left wing':[.5,0,.5,.2],'right wing':[.5,.8,.5,.2],'left half-space':[.45,.2,.4,.2],'right half-space':[.45,.6,.4,.2],'centre':[.35,.33,.3,.34],'zone 14':[.66,.33,.17,.34],'box':[.84,.2,.16,.6],'six-yard box':[.95,.37,.05,.26],
   'midfield':[.35,0,.3,1],'final third':[.67,0,.33,1],'high press':[.6,0,.4,1],'low block':[0,0,.35,1],'back line':[.12,0,.12,1],'own box':[0,.2,.16,.6],'left channel':[.6,.08,.3,.16],'right channel':[.6,.76,.3,.16]};
-mk('fp_tactics',{name:'Tactics Board',s:{title:'HOW THEY BREAK THE PRESS',sub:'Build-up in a 3-2 shape',team:'Arsenal',form:'4-3-3',xi:'1 Raya\n4 White\n2 Saliba\n6 Gabriel\n33 Calafiori\n8 Odegaard\n41 Rice\n29 Havertz\n7 Saka\n9 Jesus\n11 Martinelli',
-  showOpp:true,opp:'Chelsea',oppForm:'4-2-3-1',oxi:'',arrows:'33 > 41 | pass\n41 > 8 | pass\n8 > right channel | pass\n7 > box | run\n11 > zone 14 | run\n9 > 4 | press',zones:'right half-space | Overload\nzone 14 | Free man',
-  notes:'Left back steps into midfield to make a back three\nRice drops between the centre backs to draw the press\nSaka holds the width, Odegaard attacks the half-space',spot:'8',look:'grass',theme:'night',pat:'none',caps:true},
+mk('fp_tactics',{name:'Tactics Board',s:{title:'HOW THEY BREAK THE PRESS',sub:'Build-up in a 3-2 shape',team:'Northbank',form:'4-3-3',xi:'1 Hale\n4 Brooks\n2 Mensah\n6 Costa\n33 Ricci\n8 Lund\n41 Hayes\n29 Keller\n7 Okafor\n9 Silva\n11 Moretti',
+  showOpp:true,opp:'Westbridge',oppForm:'4-2-3-1',oxi:'',arrows:'33 > 41 | pass\n41 > 8 | pass\n8 > right channel | pass\n7 > box | run\n11 > zone 14 | run\n9 > 4 | press',zones:'right half-space | Overload\nzone 14 | Free man',
+  notes:'Left back steps into midfield to make a back three\nHayes drops between the centre backs to draw the press\nOkafor holds the width, Lund attacks the half-space',spot:'8',look:'grass',theme:'night',pat:'none',caps:true},
  ui(){const s=this.s;return sec('Board',PL('look','Pitch',{grass:'Grass',dark:'Dark'},s.look)+TG('showOpp','Show the other team',s.showOpp)+TX('spot','Spotlight shirt number',s.spot))
   +sec('Words',TX('title','Title',s.title)+TX('sub','Small line',s.sub)+TX('notes','Key points (one per line, up to 4)',s.notes,4)+TX('brand','Brand',s.brand))
   +sec('Your team',TX('team','Team',s.team)+TX('form','Formation (e.g. 4-3-3, 3-4-2-1)',s.form)+TX('xi','Players: number and name, keeper first, then each line from right to left, the way line-ups are written',s.xi,11))
@@ -90,9 +90,9 @@ mk('fp_tactics',{name:'Tactics Board',s:{title:'HOW THEY BREAK THE PRESS',sub:'B
   wm(s,t)}});
 
 /* =============== 2. PLAYER RATINGS =============== */
-mk('fp_ratings',{name:'Player Ratings',s:{title:'PLAYER RATINGS',team:'Arsenal',opp:'Chelsea',score:'3-1',comp:'Premier League',form:'4-3-3',
-  xi:'1 Raya 6.5\n4 White 7.0\n2 Saliba 8.0\n6 Gabriel 7.5\n33 Calafiori 6.0\n8 Odegaard 8.5\n41 Rice 9.0\n29 Havertz 7.0\n7 Saka 8.0\n9 Jesus 5.5\n11 Martinelli 7.0',
-  subs:'19 Trossard 7.0\n5 Partey 6.5\n14 Nketiah 6.0',motm:'',verdict:'Rice ran the midfield. Jesus struggled to hold the ball up.',lay:'pitch',theme:'night',pat:'none',caps:true},
+mk('fp_ratings',{name:'Player Ratings',s:{title:'PLAYER RATINGS',team:'Northbank',opp:'Westbridge',score:'3-1',comp:'Top Division',form:'4-3-3',
+  xi:'1 Hale 6.5\n4 Brooks 7.0\n2 Mensah 8.0\n6 Costa 7.5\n33 Ricci 6.0\n8 Lund 8.5\n41 Hayes 9.0\n29 Keller 7.0\n7 Okafor 8.0\n9 Silva 5.5\n11 Moretti 7.0',
+  subs:'19 Dubois 7.0\n5 Owusu 6.5\n14 Asante 6.0',motm:'',verdict:'Hayes ran the midfield. Silva struggled to hold the ball up.',lay:'pitch',theme:'night',pat:'none',caps:true},
  ui(){const s=this.s;return sec('Layout',PL('lay','Style',{pitch:'On the pitch',list:'Ranked list'},s.lay))
   +sec('Match',TX('title','Title',s.title)+TX('team','Team',s.team)+TX('opp','Opponent',s.opp)+TX('score','Score (team first)',s.score)+TX('comp','Competition',s.comp)+TX('form','Formation',s.form))
   +sec('Ratings',TX('xi','Starting XI: number, name, rating out of 10 (keeper first, each line from right to left)',s.xi,11)+TX('subs','Subs: number, name, rating',s.subs,4)+TX('motm','Player of the match (empty = highest rating)',s.motm)+TX('verdict','Verdict',s.verdict,2)+TX('brand','Brand',s.brand))
@@ -124,8 +124,8 @@ mk('fp_ratings',{name:'Player Ratings',s:{title:'PLAYER RATINGS',team:'Arsenal',
 /* =============== 3. LIVE MATCH CENTRE =============== */
 const EVI={goal:'⚽',pen:'⚽',og:'⚽',yellow:'Y',red:'R',sub:'⇄',var:'VAR',miss:'✕',save:'✋',chance:'!'};
 function parseEv(l){const m=l.match(/^(\d{1,3}(?:\+\d{1,2})?)'?\s+(\w+)\s+([HhAa])\s+(.+)$/);if(!m)return null;return {min:m[1],k:m[2].toLowerCase(),side:m[3].toUpperCase(),who:m[4].trim()}}
-mk('fp_centre',{name:'Live Match Centre',s:{home:'Liverpool',away:'Man City',hs:'2',as:'1',min:"67'",status:'LIVE',comp:'Premier League · Anfield',
-  events:"12' goal H Salah (Szoboszlai)\n29' yellow A Rodri\n41' goal A Haaland\n55' var H Penalty check, no penalty\n58' sub A Foden > Doku\n63' goal H Gakpo (Robertson)",
+mk('fp_centre',{name:'Live Match Centre',s:{home:'Harbour Town',away:'Skyline City',hs:'2',as:'1',min:"67'",status:'LIVE',comp:'Top Division · Harbour Park',
+  events:"12' goal H Haddad (Varga)\n29' yellow A Serra\n41' goal A Lindqvist\n55' var H Penalty check, no penalty\n58' sub A Pryce > Lambert\n63' goal H Adjei (McLean)",
   stats:'Possession 46 54\nShots 14 9\nOn target 6 3\nxG 1.9 1.1\nCorners 5 4\nPasses 412 520\nFouls 9 12',lay:'board',theme:'night',pat:'lights',caps:true},
  ui(){const s=this.s;return sec('Layout',PL('lay','Style',{board:'Full board',cam:'Your video + scorebug'},s.lay))
   +sec('Score',TX('home','Home',s.home)+TX('hs','Home goals',s.hs)+TX('away','Away',s.away)+TX('as','Away goals',s.as)+TX('min','Clock',s.min)+PL('status','Status',{LIVE:'Live',HT:'Half-time',FT:'Full-time','KICK OFF':'Kick off',ET:'Extra time',PENS:'Penalties'},s.status)+TX('comp','Competition and stadium',s.comp))
@@ -167,9 +167,9 @@ mk('fp_centre',{name:'Live Match Centre',s:{home:'Liverpool',away:'Man City',hs:
 /* =============== 4. xG RACE AND SHOT MAP =============== */
 function parseShot(l){const m=l.match(/^(\d{1,3})'?\s+([HhAa])\s+([\d.,]+)(?:\s+(goal|saved|miss|blocked|post|woodwork))?(?:\s*@\s*(\d{1,3})\s*,\s*(\d{1,3}))?(?:\s+(.+))?$/i);if(!m)return null;
   return {min:+m[1],side:m[2].toUpperCase(),xg:Math.min(1,num(m[3])),out:(m[4]||'').toLowerCase(),x:m[5]!=null?+m[5]:null,y:m[6]!=null?+m[6]:null,who:(m[7]||'').trim()}}
-mk('fp_xg',{name:'xG and Shot Map',s:{title:'THE xG STORY',home:'Arsenal',away:'Tottenham',hs:'2',as:'1',
-  shots:"8 H 0.08 miss\n14 H 0.42 goal Saka\n21 A 0.11 saved\n33 H 0.06 blocked\n38 A 0.55 goal Son\n52 H 0.31 saved\n61 H 0.72 goal Havertz\n70 A 0.09 miss\n77 A 0.18 saved\n84 H 0.05 miss\n88 A 0.27 post",
-  verdict:'Arsenal created the better chances and finished two of their three best.',lay:'both',theme:'night',pat:'none',caps:true},
+mk('fp_xg',{name:'xG and Shot Map',s:{title:'THE xG STORY',home:'Northbank',away:'Lilyford',hs:'2',as:'1',
+  shots:"8 H 0.08 miss\n14 H 0.42 goal Okafor\n21 A 0.11 saved\n33 H 0.06 blocked\n38 A 0.55 goal Park\n52 H 0.31 saved\n61 H 0.72 goal Keller\n70 A 0.09 miss\n77 A 0.18 saved\n84 H 0.05 miss\n88 A 0.27 post",
+  verdict:'Northbank created the better chances and finished two of their three best.',lay:'both',theme:'night',pat:'none',caps:true},
  ui(){const s=this.s;return sec('Layout',PL('lay','Show',{both:'xG race + shot map',race:'xG race only',map:'Shot map only'},s.lay))
   +sec('Match',TX('title','Title',s.title)+TX('home','Home',s.home)+TX('hs','Home goals',s.hs)+TX('away','Away',s.away)+TX('as','Away goals',s.as))
   +sec('Shots',TX('shots',"Shots: minute, H or A, xG, result (goal, saved, miss, blocked, post), then the scorer. Add @across,distance (both 0 to 100, distance from goal) to place it exactly",s.shots,11))
@@ -203,8 +203,8 @@ const ATTR=['Pace','Shooting','Passing','Dribbling','Defending','Physical'];
 const HEAT={'striker':[[.5,.12,.22],[.4,.22,.14],[.6,.22,.14]],'winger left':[[.15,.25,.2],[.2,.45,.15],[.3,.18,.12]],'winger right':[[.85,.25,.2],[.8,.45,.15],[.7,.18,.12]],'attacking mid':[[.5,.3,.2],[.35,.25,.13],[.65,.25,.13]],
   'central mid':[[.5,.5,.24],[.35,.42,.14],[.65,.58,.14]],'holding mid':[[.5,.62,.22],[.38,.7,.13],[.62,.7,.13]],'full back left':[[.12,.65,.18],[.15,.4,.15],[.2,.82,.12]],'full back right':[[.88,.65,.18],[.85,.4,.15],[.8,.82,.12]],
   'centre back':[[.5,.8,.22],[.38,.84,.13],[.62,.84,.13]],'keeper':[[.5,.93,.12]]};
-mk('fp_scout',{name:'Scout Report',s:{name:'Bukayo Saka',club:'Arsenal',pos:'Right winger',age:'24',foot:'Left',height:'1.78 m',value:'€140m',rating:'88',
-  attrs:'91 82 86 89 48 70',cmp:false,name2:'Vinicius Jr',attrs2:'95 83 80 93 30 70',heat:'winger right',
+mk('fp_scout',{name:'Scout Report',s:{name:'Tobi Okafor',club:'Northbank',pos:'Right winger',age:'24',foot:'Left',height:'1.78 m',value:'€140m',rating:'88',
+  attrs:'91 82 86 89 48 70',cmp:false,name2:'Rafael Lima',attrs2:'95 83 80 93 30 70',heat:'winger right',
   stats:'Apps 33\nGoals 16\nAssists 11\nKey passes 3.1 per game',pros:'Beats a full back one on one\nCreates from the right half-space\nPresses from the front',cons:'Heading\nCan drift out of games',
   theme:'night',pat:'grid',caps:true},
  ui(){const s=this.s;return sec('Player',TX('name','Name',s.name)+TX('club','Club',s.club)+TX('pos','Position',s.pos)+TX('age','Age',s.age)+TX('foot','Strong foot',s.foot)+TX('height','Height',s.height)+TX('value','Value',s.value)+TX('rating','Overall (out of 100)',s.rating))
@@ -237,7 +237,7 @@ mk('fp_scout',{name:'Scout Report',s:{name:'Bukayo Saka',club:'Arsenal',pos:'Rig
 
 /* =============== 6. TRANSFER RUMOUR METER =============== */
 const STAGES=['Rumour','Interest','Talks','Bid','Agreed','Medical','Done'];
-mk('fp_rumour',{name:'Transfer Rumour Meter',s:{player:'Florian Wirtz',from:'Leverkusen',to:'Liverpool',fee:'€125m',contract:'5 years',info:'Attacking midfielder · 22',stage:'Talks',chance:'72',
+mk('fp_rumour',{name:'Transfer Rumour Meter',s:{player:'Jonas Albrecht',from:'Rheinfeld',to:'Harbour Town',fee:'€125m',contract:'5 years',info:'Attacking midfielder · 22',stage:'Talks',chance:'72',
   sources:'1 | Club insider: personal terms close\n2 | National paper: second bid being prepared\n4 | Social media: shirt number already picked',take:'Closer than people think. The fee is the last hurdle.',theme:'night',pat:'lights',caps:true},
  ui(){const s=this.s;return sec('Deal',TX('player','Player',s.player)+TX('info','Position and age',s.info)+TX('from','From',s.from)+TX('to','To',s.to)+TX('fee','Fee',s.fee)+TX('contract','Contract',s.contract))
   +sec('Status',PL('stage','Stage',Object.fromEntries(STAGES.map(x=>[x,x])),s.stage)+R('chance','Chance it happens (%)',0,100,s.chance))
@@ -269,7 +269,7 @@ mk('fp_rumour',{name:'Transfer Rumour Meter',s:{player:'Florian Wirtz',from:'Lev
 
 /* =============== 7. POWER RANKINGS =============== */
 mk('fp_power',{name:'Power Rankings',s:{title:'POWER RANKINGS',sub:'After matchday 16',
-  rows:'Liverpool +1 | WWWDW | Best defence in the league\nArsenal -1 | WDWWL | Dropped points at home again\nChelsea +3 | WWWWW | Five in a row, no one can stop them\nAston Villa 0 | WLWWD | Tough to beat at home\nMan City -2 | LDWLW | Something is not right\nNewcastle +2 | WWDLW | Isak back to his best\nTottenham -1 | LWLWD | Great going forward, open at the back\nBrighton +1 | DWWDL | Young side, playing with freedom',
+  rows:'Harbour Town +1 | WWWDW | Best defence in the league\nNorthbank -1 | WDWWL | Dropped points at home again\nWestbridge +3 | WWWWW | Five in a row, no one can stop them\nHillcrest 0 | WLWWD | Tough to beat at home\nSkyline City -2 | LDWLW | Something is not right\nNorthgate +2 | WWDLW | Nyberg back to his best\nLilyford -1 | LWLWD | Great going forward, open at the back\nSeagate +1 | DWWDL | Young side, playing with freedom',
   lay:'podium',theme:'night',pat:'stripes',caps:true},
  ui(){const s=this.s;return sec('Layout',PL('lay','Style',{podium:'Top 3 + list',list:'Full list'},s.lay))
   +sec('Words',TX('title','Title',s.title)+TX('sub','Small line',s.sub)+TX('rows','Teams in order: team, places moved (+2, -1, 0) | last five (W D L) | your verdict',s.rows,10)+TX('brand','Brand',s.brand))
