@@ -424,7 +424,7 @@ function hexes(col){const u=U();const hx=(cx,cy,r,fill)=>{g.beginPath();for(let 
  [[.1,.28,.13,col],[.9,.12,.11,col],[.92,.42,.12,0],[.06,.82,.14,0],[.88,.8,.13,0],[.3,.72,.1,col],[.62,.92,.12,0]].forEach(([x,y,r,f])=>{g.globalAlpha=f?.35:.6;hx(W*x,H*y,W*r,f?shade(f,.7):0)});g.restore()}
 mk('fx_goalposter',{name:'Goal Poster',s:{big:'GOAL',name:'Your Name',col:'#d8102e',pcol:'#ffffff'},
  ui(){const s=this.s;return sec('Words',TX('big','Big word behind you',s.big)+TX('name','Name on the plate',s.name)+TX('brand','Brand',s.brand))+photosUI([['p0','Your photo (no background works best)']])+
-  '<p class="hint" style="padding:0 4px">Tip: cut yourself out first with Remove background in Create, so the big letters show behind you.</p>'+sec('Colours',C('col','Shirt colour',s.col)+C('pcol','Plate colour',s.pcol))},
+  '<p class="hint" style="padding:0 4px">Tip: add your photo, then tap Remove background under it, so the big letters show behind you.</p>'+sec('Colours',C('col','Shirt colour',s.col)+C('pcol','Plate colour',s.pcol))},
  draw(){const s=this.s,u=U(),word=(s.big||'GOAL').toUpperCase();knit(s.col);
   // the word twice, huge and white, behind the player
   blk('big','Big word',u*20,u*40,W-u*40,H*.66,()=>{const fs=fitFont(word,W-u*90,H*.33,'Anton',false,u*80);g.font=fnt(fs,'Anton');g.textAlign='center';g.textBaseline='top';g.fillStyle='#fff';
