@@ -544,6 +544,80 @@ function capsFor(text,t0,speak){const ws=String(text).split(/\s+/).filter(Boolea
     if(!cur||cur.n>=3||/[.?!,;:]$/.test(cur.last)){if(cur)out.push(cur);cur={text:w,start:t,end:t+d,n:1,last:w,ws:[{t:0,d:+d.toFixed(3)}]}}
     else{cur.ws.push({t:+(t-cur.start).toFixed(3),d:+d.toFixed(3)});cur.text+=' '+w;cur.end=t+d;cur.n++;cur.last=w}t+=d});
   if(cur)out.push(cur);return out.map(c=>({text:c.text,start:+c.start.toFixed(3),dur:+(c.end-c.start).toFixed(3),ws:c.ws}))}
+/* ---------- the "director": picks Umacut's own pieces, looks, moves, transitions and sounds for each scene ----------
+   Everything it adds is a normal piece in the editor (Kinetic titles, Animated icons, Stickers, Charts, Story book,
+   Light leaks...), so it can be moved, changed or deleted. No social or phone icons, and no names it made up. */
+const SFX={whoosh:'107aKzeVIZ1wg3F6wKbtWqimq9XBCDwiE',cine:'1JCsbbb1Zd41M8Ctv8B8MtyWNNFhUqElF',ding:'1PbBlV4KvnlMiCW5RqgLutK4fb1EgHAqO',bass:'19_A_suBNUveuVMeW1y_-JbX2E1vgtwBP'};
+const MOODS=[
+  [/\b(crash\w*|explo\w*|boom\w*|insane|crazy|unbelievable|shock\w*|smash\w*|blew|blast\w*)\b/i,'boom'],
+  [/\b(disaster\w*|danger\w*|deadly|tragic|tragedy|storm\w*|war|attack\w*|sank|sink\w*|collaps\w*|fear\w*|scared|terrif\w*)\b/i,'bolt'],
+  [/\b(idea\w*|secret\w*|tips?|tricks?|learn\w*|discover\w*|realiz\w*|realis\w*|hack\w*|lesson\w*|smart\w*|genius)\b/i,'bulb'],
+  [/\b(win|won|winn\w*|champion\w*|celebrat\w*|victory|party)\b/i,'confetti'],
+  [/\b(rich\w*|king|queen|best|greatest|legend\w*|luxury|million\w*|billion\w*)\b/i,'crown'],
+  [/\b(fire|hot|viral|trend\w*|burn\w*|lit|heat)\b/i,'fire'],
+  [/\b(love\w*|heart\w*|kind\w*|care\w*|family|friend\w*)\b/i,'heart'],
+  [/\b(fast\w*|grow\w*|launch\w*|rocket\w*|rise|rising|boost\w*|success\w*|skyrocket\w*|speed)\b/i,'rocket'],
+  [/\b(warn\w*|careful|never|stop\w*|mistake\w*|alert\w*|avoid\w*|wrong)\b/i,'bell'],
+  [/\b(important|remember|key|must|truth|actually|real reason)\b/i,'marker'],
+  [/\b(beautiful|amazing|magic\w*|wonder\w*|shin\w*|bright\w*|perfect)\b/i,'sparkle']];
+const DARK=/\b(mystery|mysterious|dark\w*|crime\w*|murder\w*|ghost\w*|haunt\w*|missing|vanish\w*|night|strange|creepy|unsolved)\b/i;
+const NUMRE=/(\$|£|€|₦)?\s?(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(%|percent|k\b|million|billion|thousand)?/i;
+const capW=s=>s.split(' ').map(w=>w&&w[0].toUpperCase()+w.slice(1)).join(' ');
+function strongWords(text,n){const raw=String(text).replace(/[^A-Za-z0-9'\s-]/g,' ').split(/\s+/).filter(Boolean),sc=[];
+  raw.forEach((w,i)=>{const l=w.toLowerCase().replace(/'s$/,'');if(l.length<3||STOPW.has(l)||/^\d+$/.test(l))return;sc.push({w:l,i,v:Math.min(l.length,9)+(i&&/^[A-Z]/.test(w)?3:0)})});
+  return sc.sort((a,b)=>b.v-a.v).slice(0,n).sort((a,b)=>a.i-b.i).map(x=>x.w)}
+const short=(s,n)=>{s=String(s).trim();if(s.length<=n)return s;const c=s.slice(0,n+1).replace(/\s+\S*$/,'');return c||s.slice(0,n)};
+function afterWords(text,idx,n){return wordsOf(text.slice(idx)).filter(w=>!/^(of|the|a|an|and|in|on|for|to|your|my|our|their|his|her|its|than|more|over|about)$/.test(w)&&!/^\d/.test(w)).slice(0,n).join(' ')}
+// a name in the opening (words with capitals), for the Story book's title
+function nameOf(text){const m=String(text).replace(/^\s*\S+/,'').match(/\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2}/g);return m?m.filter(x=>!STOPW.has(x.toLowerCase()))[0]||'':''}
+function direct(scenes,durs,look){const n=scenes.length,all=scenes.map(s=>s.text).join(' '),dark=DARK.test(all),story=look==='vintage'||/\b(once|years ago|story|legend)\b|\bin (1[5-9]|20)\d\d\b/i.test(scenes[0]?scenes[0].text:'');
+  const acc=look==='vintage'?'#d9674e':look==='photos'?'#7c5cff':dark?'#e0301e':'#ffd23f',ink=acc==='#ffd23f'?'#111111':'#ffffff';
+  const grade=look==='vintage'?'vintage':dark?'mystery':look==='photos'?'bright':'reel';
+  const pieces=[],sfx=[],plan=[],TRS=['zoom','slide','zblur','wipe'],CAMS=['kb','in','pl','out','pr'];let t=0,last='';
+  const add=(i,name,ly,o)=>{o=o||{};const st=starts[i]+(o.at==null?.15:o.at),d=Math.max(.8,Math.min(o.dur||3.2,durs[i]-(o.at==null?.25:o.at+.1)));
+    pieces.push({ly,name,x:o.x==null?.5:o.x,y:o.y==null?.3:o.y,scale:o.scale||1,start:+st.toFixed(3),dur:+d.toFixed(3)});(plan[i]=plan[i]||[]).push(name)};
+  const starts=[];durs.forEach(d=>{starts.push(t);t+=d});
+  const base=(wg,extra)=>Object.assign({kind:'wg',wg,x:.5,y:.5,size:1,at:.05,anim:'none',loop:'none'},extra);
+  scenes.forEach((s,i)=>{const text=s.text,m=NUMRE.exec(text);let used='';
+    if(i===0){
+      if(story){add(0,'Story book',base('dbook',{text:short(nameOf(text)||capW(strongWords(all,2).join(' '))||'Our Story',24),sub:'a short story',label2:'Chapter one',line:short(text,90),items:['Night Roads','Small Town','The Letter','Old Money','Gold Coast','River Song','Lost Keys','Home'],label:'Story book'}),{y:.5,dur:durs[0]-.2,at:0});used='book'}
+      else{add(0,'Slam title',base('tslam',{text:short(strongWords(text,3).join(' ').toUpperCase()||'WATCH THIS',18),color:ink==='#111111'?'#ffffff':'#ffffff',fill:acc==='#ffd23f'?'#e0301e':acc,label:'Slam title'}),{y:.3,dur:2.4});used='slam';sfx.push({id:SFX.bass,at:starts[0]+.15,name:'Bass boost'})}
+      pieces.push({ly:{kind:'fx',fx:'leak',size:.8,speed:1,label:'Light leaks'},name:'Light leaks',x:.5,y:.5,scale:1,start:0,dur:+durs[0].toFixed(3)});(plan[0]=plan[0]||[]).push('Light leaks');
+      sfx.push({id:SFX.cine,at:0,name:'Cinematic whoosh'})}
+    else if(m&&!used){const num=m[2].replace(/,/g,''),unit=(m[3]||'').toLowerCase(),cur=m[1]||'';
+      if(!cur&&!unit&&!/,/.test(m[2])&&/^(1[5-9]|20)\d\d$/.test(num)){add(i,'Rise from a line',base('tmask',{text:num,sub:short(afterWords(text,m.index+m[0].length,3)||strongWords(text,2).join(' '),22),color:'#ffffff',fill:'#ffffff',label:'Rise from a line'}),{y:.3});used='year'}
+      else if(unit==='%'||unit==='percent'){const v=Math.min(100,Math.round(+num));add(i,'Progress ring',base('sring',{text:String(v),sub:'percent',len:2,fill:acc==='#ffd23f'?'#2bd96b':acc,color:'#ffffff',label:'Progress ring'}),{y:.32});used='pct'}
+      else if(+num>0&&num.length<=9){const word={'$':'dollars','£':'pounds','€':'euros','₦':'naira'}[cur]||'',u={k:'thousand',thousand:'thousand',million:'million',billion:'billion'}[unit]||'';
+        add(i,'Number count up',base('tcount',{text:num,sub:short([u,word,afterWords(text,m.index+m[0].length,1)].filter(Boolean).join(' '),20),len:1.6,color:'#ffffff',fill:acc==='#ffd23f'?'#2bd96b':acc,label:'Number count up'}),{y:.32});used='num'}}
+    if(!used&&/\?\s*$/.test(text.trim())){if(i%2){add(i,'Buddy (mascot)',base('imascot',{text:'wave',fill:acc==='#ffd23f'?'#d9674e':acc,label:'Buddy'}),{x:.22,y:.6,scale:.8,dur:3})}
+      else add(i,'Speech bubble',base('sbubble',{text:text.trim().length<=28?text.trim():(short(strongWords(text,3).join(' '),24)||'Why?')+'?',fill:'#ffffff',color:'#111111',label:'Speech bubble'}),{y:.24});used='q'}
+    // a list in the words ("coffee, rides and snacks"): the run of short items at the end of the line
+    if(!used){const parts=text.replace(/[.!?]+$/,'').split(/,|;|\band\b|\bor\b|:/).map(x=>x.trim()).filter(Boolean);let run=[];for(let k=parts.length-1;k>=0&&parts[k].split(/\s+/).length<=2;k--)run.unshift(parts[k]);
+      if(run.length>=3){add(i,'Growing dot list',base('dots',{items:run.slice(-4).map(x=>short(x,16)),gap:.45,color:'#ffffff',fill:acc,label:'Growing dot list'}),{x:.38,y:.36});used='list'}}
+    if(!used){for(const [re,k] of MOODS){if(!re.test(text)||k===last)continue;
+      const kw=short((strongWords(text,1)[0]||'').toUpperCase(),10);
+      if(k==='boom'){add(i,'Boom burst',base('sboom',{text:(kw||'BOOM')+'!',fill:'#ffd23f',color:'#e0301e',label:'Boom burst'}),{y:.3,dur:1.6});sfx.push({id:SFX.bass,at:starts[i]+.15,name:'Bass boost'})}
+      else if(k==='bolt')add(i,'Lightning',base('sbolt',{fill:'#ffe14d',label:'Lightning'}),{x:.78,y:.24,scale:.7,dur:1.8});
+      else if(k==='bulb'){add(i,'Idea bulb',base('ibulb',{fill:'#ffd23f',label:'Idea bulb'}),{x:.78,y:.24,scale:.75,dur:2.2});sfx.push({id:SFX.ding,at:starts[i]+.2,name:'Ding'})}
+      else if(k==='confetti'){pieces.push({ly:{kind:'fx',fx:'confetti',size:1,speed:1,at:.2,label:'Confetti'},name:'Confetti',x:.5,y:.5,scale:1,start:+(starts[i]+.1).toFixed(3),dur:+Math.min(3,durs[i]-.2).toFixed(3)});(plan[i]=plan[i]||[]).push('Confetti')}
+      else if(k==='crown')add(i,'Crown drop',base('scrown',{fill:'#ffc83d',label:'Crown drop'}),{y:.24,scale:.8,dur:2});
+      else if(k==='fire')add(i,'Fire',base('ifire',{fill:'#ff6a1a',label:'Fire'}),{x:.78,y:.24,scale:.75,dur:2.2});
+      else if(k==='heart')add(i,'Heart burst',base('iheart',{fill:'#ff3d6e',label:'Heart burst'}),{x:.78,y:.24,scale:.75,dur:2});
+      else if(k==='rocket')add(i,'Rocket launch',base('irocket',{fill:'#4f7dff',label:'Rocket launch'}),{x:.78,y:.26,scale:.75,dur:2.4});
+      else if(k==='bell')add(i,'Bell ring',base('ibell',{fill:'#ffb020',label:'Bell ring'}),{x:.78,y:.24,scale:.75,dur:2});
+      else if(k==='marker'){add(i,'Marker sweep',base('tmark',{text:short(strongWords(text,3).join(' '),22)||'the important part',color:'#111111',fill:'#ffd23f',label:'Marker sweep'}),{y:.3,dur:2.6});sfx.push({id:SFX.ding,at:starts[i]+.2,name:'Ding'})}
+      else if(k==='sparkle'){pieces.push({ly:{kind:'fx',fx:'sparkle',x:.5,y:.45,size:1,speed:1,at:.2,label:'Sparkles'},name:'Sparkles',x:.5,y:.5,scale:1,start:+(starts[i]+.1).toFixed(3),dur:+Math.min(3,durs[i]-.2).toFixed(3)});(plan[i]=plan[i]||[]).push('Sparkles')}
+      used=k;break}}
+    // long scripts get a part card now and then, so the video has a clear shape
+    if(!used&&n>=9&&i%4===0&&i<n-1)add(i,'Chapter card',base('chapter',{label:'Part',num:i/4+1,total:Math.ceil((n-1)/4),text:capW(short(strongWords(text,3).join(' '),24)),fill:acc,color:'#1d1b19'}),{y:.24,dur:2.6});
+    if(i===n-1&&n>2){if(!used)add(i,story?'Stamp':'Marker sweep',story?base('sstamp',{text:'THE END',fill:'#e0301e',label:'Stamp'}):base('tmark',{text:short(strongWords(text,3).join(' '),22)||'remember this',color:'#111111',fill:'#ffd23f',label:'Marker sweep'}),{y:.3,dur:Math.min(3,durs[i]-.3)});
+      pieces.push({ly:{kind:'fx',fx:'leak',size:.8,speed:1,label:'Light leaks'},name:'Light leaks',x:.5,y:.5,scale:1,start:+starts[i].toFixed(3),dur:+durs[i].toFixed(3)});(plan[i]=plan[i]||[]).push('Light leaks')}
+    last=used||'';
+    // the cut into this scene: a flash on big moments, otherwise a calm mix; a whoosh on every second cut
+    s._tr=i===0?'':(used==='boom'||i===1?'flash':TRS[i%TRS.length]);if(i>0&&i%2===1&&sfx.length<10)sfx.push({id:SFX.whoosh,at:Math.max(0,starts[i]-.18),name:'Whoosh'});
+    s._cam=i===0?'dolly':CAMS[i%CAMS.length]});
+  return {pieces,sfx:sfx.slice(0,10),plan,grade,cap:{cap:'karaoke',kc:acc==='#ffd23f'?'#ffd23f':acc}}}
+
 function toEditor(payload){return new Promise((res,rej)=>{const r=indexedDB.open('umacut-handoff',1);r.onupgradeneeded=()=>r.result.createObjectStore('q');r.onerror=()=>rej(r.error);
   r.onsuccess=()=>{const tx=r.result.transaction('q','readwrite');tx.objectStore('q').put(payload,'pending');tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)}})}
 
@@ -557,13 +631,13 @@ render(root){
     <button class="btn main" id="find">Find scenes</button><div class="bar"><i id="pr"></i></div><p class="note" id="st"></p></div>
   <div class="card" id="bd" hidden><h2>Your scenes</h2><p class="note">Tap Swap for another clip, Search to look for something else, or Mine to use your own.</p><div id="sc" style="display:flex;flex-direction:column;gap:12px"></div></div>
   <div class="card" id="mk" hidden><h2>Music and captions</h2><select id="mu" aria-label="Music"></select>
-    <div class="row"><button class="chip" id="cp" aria-pressed="true">Captions</button></div>
+    <div class="row"><button class="chip" id="cp" aria-pressed="true">Captions</button><button class="chip" id="px" aria-pressed="true">Pro touches</button></div><p class="note">Pro touches add Umacut's own titles, animated icons, stickers, charts, light leaks, colour grade, camera moves, transitions and sound effects that fit each scene. You can change or delete any of them in the editor.</p>
     <button class="btn main" id="go">Make video</button><div class="bar"><i id="pr2"></i></div><p class="note" id="st2"></p>
     <p class="note">Clips and photos come from free public sources: Wikimedia Commons, Openverse, NASA, the Internet Archive and Umacut's own library. Umacut only picks ones that anyone may use for free, even in videos that make money.</p></div>`);
   const P=progress(q('pr'),q('st')),P2=progress(q('pr2'),q('st2'));let mode='script',look='mix',secs=60,scenes=[],busy=false;
   chips(q('lk'),look,v=>look=v);chips(q('tl'),secs,v=>secs=+v);
   chips(q('md'),mode,v=>{mode=v;q('tp').hidden=v!=='topic';q('tx').placeholder=v==='topic'?'Your script will appear here. You can change it.':'Paste your script here'});
-  q('cp').onclick=()=>q('cp').setAttribute('aria-pressed',String(q('cp').getAttribute('aria-pressed')!=='true'));
+  ['cp','px'].forEach(k=>q(k).onclick=()=>q(k).setAttribute('aria-pressed',String(q(k).getAttribute('aria-pressed')!=='true')));
   // writing from a topic needs Apple's on-device model (iPhone app, iPhone 15 Pro and newer)
   UAI.writerState().then(s=>{if(s==='ready')q('md').hidden=false}).catch(()=>{});
   q('tw').onclick=async()=>{const t=q('tq').value.trim();if(!t){toast('Type what the video is about');return}q('tw').disabled=true;P.set(.3,'Writing your script…');
@@ -574,11 +648,12 @@ render(root){
   const thumbOf=(s,i)=>{const c=s.own?{kind:s.own.type.startsWith('image')?'image':'video',thumb:s.ownUrl}:s.cands[s.pick];
     if(!c)return `<img alt="" src="${bgCanvas(i,108,192).toDataURL('image/jpeg',.8)}">`;
     return c.kind==='video'&&!/\.(jpe?g|png|webp)(\?|$)|services\/img/i.test(c.thumb)?`<video src="${esc(c.thumb)}#t=1" muted playsinline preload="metadata"></video>`:`<img alt="" loading="lazy" src="${esc(c.thumb)}">`};
+  const durOf=()=>scenes.map(s=>clamp(s.text.trim().split(/\s+/).filter(Boolean).length/2.6+.4,2,9));let plan=[];
   const label=s=>{if(s.own)return 'Your own '+(s.own.type.startsWith('image')?'photo':'clip');const c=s.cands[s.pick];return c?`${c.kind==='video'?'🎬':'🖼️'} ${esc(c.src)}${c.title?' · '+esc(String(c.title).slice(0,60)):''}`:'No match, a soft moving background is used'};
   function row(i){const s=scenes[i],el=q('sc').querySelector(`[data-i="${i}"]`);if(!el)return;
     el.innerHTML=`<div style="width:86px;height:153px;border-radius:10px;overflow:hidden;background:#000;flex:none" class="th">${thumbOf(s,i)}</div>
       <div style="flex:1;display:flex;flex-direction:column;gap:6px;min-width:0"><b style="font-size:13px">Scene ${i+1}</b><textarea class="stx" style="min-height:64px">${esc(s.text)}</textarea>
-      <small style="color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s.busy?'Looking…':label(s)}</small>
+      <small style="color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s.busy?'Looking…':label(s)}</small>${plan[i]&&plan[i].length?`<small style="color:var(--acc);font-size:12px">✨ ${esc(plan[i].join(', '))}</small>`:''}
       <div class="row"><button class="chip" data-a="swap"${s.cands.length>1&&!s.own?'':' disabled'}>Swap</button><button class="chip" data-a="find">Search</button><label class="chip" style="position:relative">Mine<input type="file" accept="video/*,image/*" style="position:absolute;inset:0;opacity:0;width:100%"></label></div>
       <div class="row sq" hidden><input type="text" value="${esc(s.q)}" style="flex:1"><button class="chip" data-a="go">Go</button></div></div>`;
     el.querySelectorAll('.th img,.th video').forEach(m=>{m.style.cssText='width:100%;height:100%;object-fit:cover;display:block';m.onerror=()=>{m.replaceWith(Object.assign(new Image(),{src:bgCanvas(i,108,192).toDataURL('image/jpeg',.8),style:'width:100%;height:100%;object-fit:cover'}))}});
@@ -603,6 +678,7 @@ render(root){
         done++;P.set(.1+.85*done/scenes.length,`Finding free clips and photos… ${done} of ${scenes.length}`)};
       // a few scenes at a time, so the free sources aren't asked too much at once
       let next=0;await Promise.all([0,1,2,3].map(async()=>{while(next<scenes.length)await work(next++)}));
+      try{plan=direct(scenes,durOf(),look).plan}catch(_){plan=[]}
       q('sc').innerHTML=scenes.map((_,i)=>`<div data-i="${i}" style="display:flex;gap:10px;align-items:flex-start"></div>`).join('');scenes.forEach((_,i)=>row(i));
       q('bd').hidden=false;q('mk').hidden=false;const miss=scenes.filter(s=>!s.cands.length).length;
       P.ok(miss?`${scenes.length} scenes ready. ${miss} had no free match, so they get a soft moving background. You can search for those.`:`${scenes.length} scenes ready. Check them, then tap Make video.`);q('bd').scrollIntoView({behavior:'smooth'})}
@@ -610,7 +686,8 @@ render(root){
 
   q('go').onclick=async()=>{if(busy||!scenes.length)return;if(!proOK('s2v'))return;busy=true;q('go').disabled=true;
     try{// 1. each scene lasts as long as its words take to read at a calm pace
-      const durs=scenes.map(s=>clamp(s.text.trim().split(/\s+/).filter(Boolean).length/2.6+.4,2,9)),speaks=durs.map(d=>d-.35),total=durs.reduce((a,d)=>a+d,0);
+      const durs=durOf(),speaks=durs.map(d=>d-.35),total=durs.reduce((a,d)=>a+d,0);
+      const pro=q('px').getAttribute('aria-pressed')==='true';let D=null;if(pro){try{D=direct(scenes,durs,look)}catch(_){D=null}}
       // 2. the clips and photos (if one can't be downloaded, the next match is tried)
       const out=[],CAMS=['kb','in','pl','out','pr'],TRS=['zoom','slide','zblur'];let fails=0,got=0;
       const one=async i=>{const s=scenes[i],d=durs[i];
@@ -622,8 +699,10 @@ render(root){
               // old films start with titles: begin somewhere in the middle part
               const room=Math.max(0,inf.dur-d-.2);inPt=c.ia?Math.min(room,inf.dur*.2+Math.random()*inf.dur*.5):Math.min(room,Math.random()*Math.min(room,4));kind='video'}else kind='image';
             blob=b}catch(_){}}
-        if(!blob){if(s.cands.length&&!s.own)fails++;blob=await new Promise(r=>bgCanvas(i,1080,1920).toBlob(r,'image/jpeg',.9));kind='image'}
-        out[i]={blob,type:blob.type,name:'scene-'+(i+1),label:'Scene '+(i+1),dur:+d.toFixed(3),in:+inPt.toFixed(3),cam:kind==='image'?CAMS[i%CAMS.length]:'',tr:TRS[i%TRS.length]};
+        if(!blob){if(s.cands.length&&!s.own)fails++;blob=await new Promise(r=>bgCanvas(i,1080,1920).toBlob(r,'image/jpeg',.9));blob._gen=1;kind='image'}
+        const gen=!s.own&&!s.cands.length||blob._gen;
+        out[i]={blob,type:blob.type,name:'scene-'+(i+1),label:'Scene '+(i+1),dur:+d.toFixed(3),in:+inPt.toFixed(3),
+          cam:D?(kind==='image'?s._cam:(i===0?'punch':'in')):(kind==='image'?CAMS[i%CAMS.length]:''),camAmt:D&&kind==='video'?35:undefined,tr:D?s._tr:TRS[i%TRS.length],look:D&&!gen?D.grade:undefined};
         got++;P2.set(.05+.85*got/scenes.length,`Getting your scenes… ${got} of ${scenes.length}`)};
       // four scenes at a time, so the whole video comes together quickly
       P2.set(.04,'Getting your scenes…');let next=0;await Promise.all([0,1,2,3].map(async()=>{while(next<scenes.length)await one(next++)}));
@@ -631,7 +710,7 @@ render(root){
       let caps=[];if(q('cp').getAttribute('aria-pressed')==='true'){let t=0;scenes.forEach((s,i)=>{caps=caps.concat(capsFor(s.text,t+.05,Math.max(.5,speaks[i]-.05)));t+=durs[i]})}
       let music=null;const mid=q('mu').value;if(mid&&window.UMusic){P2.set(.92,'Making the music…');try{music=UMusic.toWav(await UMusic.render(mid,total+.5))}catch(_){}}
       P2.set(.97,'Opening the editor…');
-      await toEditor({s2v:{scenes:out,music,caps}});
+      await toEditor({s2v:{scenes:out,music,caps,pieces:D?D.pieces:[],sfx:D?D.sfx:[],capDef:D?D.cap:null}});
       if(fails)toast(`${fails} scene${fails>1?'s':''} could not be downloaded, so ${fails>1?'they get':'it gets'} a soft background.`,3000);
       setTimeout(()=>{location.href='/#handoff'},fails?1200:200)}
     catch(err){P2.err(err);busy=false;q('go').disabled=false}};
