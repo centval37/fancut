@@ -46,6 +46,33 @@ async function health(env) {
   return json(200, { db, groq: set('GROQ_API_KEY'), football: set('FOOTBALL_DATA_KEY'), account_api: set('ACCOUNT_API_URL'), proxy_key: set('ACCOUNT_PROXY_KEY'), account_link });
 }
 
+// /api/media?u=...: Script to video gets free pictures and clips straight from the free sources on the phone.
+// When a source doesn't let a phone read its files directly, the phone asks here and this passes the file on.
+// Only these free, open sources are allowed, and only pictures, videos and the sources' search answers.
+const MEDIA_HOSTS = /(^|\.)(wikimedia\.org|openverse\.org|nasa\.gov|archive\.org|staticflickr\.com)$/;
+async function media(request) {
+  const cors = { 'access-control-allow-origin': '*' };
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'access-control-allow-methods': 'GET', 'access-control-max-age': '86400' } });
+  if (request.method !== 'GET') return json(405, { error: 'get_only' });
+  let u;
+  try { u = new URL(new URL(request.url).searchParams.get('u') || ''); } catch (e) { return json(400, { error: 'bad_address' }); }
+  if (!/^https?:$/.test(u.protocol) || !MEDIA_HOSTS.test(u.hostname)) return json(403, { error: 'not_allowed' });
+  u.protocol = 'https:';
+  let r;
+  try {
+    r = await fetch(u.toString(), { redirect: 'follow', headers: { 'user-agent': 'Umacut/1.0 (+https://umacut.online)' }, cf: { cacheTtl: 86400, cacheEverything: true } });
+  } catch (e) { return json(502, { error: 'source_unreachable' }); }
+  // after any redirect the file must still come from one of the allowed sources
+  if (!MEDIA_HOSTS.test(new URL(r.url).hostname)) return json(403, { error: 'not_allowed' });
+  const type = (r.headers.get('content-type') || '').toLowerCase();
+  if (!/^(image\/|video\/|application\/json|application\/octet-stream)/.test(type)) return json(415, { error: 'not_media' });
+  const len = +r.headers.get('content-length') || 0;
+  if (len > 60e6) return json(413, { error: 'too_big' });
+  const h = { ...cors, 'content-type': type, 'cache-control': 'public, max-age=86400' };
+  if (len) h['content-length'] = String(len);
+  return new Response(r.body, { status: r.status, headers: h });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -54,6 +81,7 @@ export default {
     if (m) {
       if (m[1] === 'account') return account(request, env, ip);
       if (m[1] === 'health') return health(env);
+      if (m[1] === 'media') return media(request);
       const h = API[m[1]];
       if (!h) return json(404, { error: 'not_found' });
       // football answers are shared for 5 minutes (like Vercel's edge cache), so the football

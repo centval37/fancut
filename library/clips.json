@@ -1,0 +1,4 @@
+{
+  "about": "Umacut's own free clip library for Script to video. Only public domain or CC0 clips go here (for example from NASA, Wikimedia Commons or the Internet Archive's Prelinger films, or the owner's own footage). Never files from Pexels, Pixabay, Mixkit or other stock sites, whose licences don't allow handing them out as a library. Each clip: f = file path from the site root, tags = words it matches, title, src = where it came from, thumb = optional picture.",
+  "clips": []
+}

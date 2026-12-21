@@ -485,8 +485,215 @@ render(root){
 }};
 
 /* ---------- the page: list of tools, one tool open at a time (#voice, #cutout, …) ---------- */
-const TOOLS={voice,cutout,writer,eraser,reframe,voiceover,beatsync,walltext};
-const NEW=new Set(['walltext']),PRO=new Set(['eraser','voiceover','beatsync','walltext']);
+/* =====================================================================
+   9. SCRIPT TO VIDEO: paste a script (or a topic in the iPhone app), get scenes with free clips
+      and photos, a voice, captions, music and transitions, then open it all in the editor.
+      Free, open sources only, with no keys or accounts: Wikimedia Commons and Openverse (only
+      public domain / CC0, so no credit is needed), NASA (public domain), the Internet Archive's
+      Prelinger films (free to reuse) and Umacut's own library on umacut.online.
+   ===================================================================== */
+const S2V_BASE=(window.UMA_NATIVE||window.UMA_ANDROID)?'https://umacut.online':'';
+const STOPW=new Set(('a an the and or but if then than so of to in on at by for with from into onto over under about after before again all also am are as be been being both can could did do does doing done down each even ever every few had has have having he her here hers him his how i im its it is just like made make makes many may me might more most much must my no nor not now off often once only other our ours out own same she should some such that thats their theirs them there these they this those through too up us very was we were what when where which while who whom why will would yet you your yours youre really actually basically going get got gets lot lots way ways one two three first next last good great best know knew think thought want need see saw look looks use used say said says tell told day days time times year years thing things something anything everything nothing someone everyone people because into still around never always maybe started start became become left right back well take took come came went gone give gave keep kept turned turn called call another little long whole without nobody somebody anybody happen happened happens within hours hour minutes minute seconds believe believed appear appeared seemed seem felt feel ones until since across among along').split(' '));
+const wordsOf=t=>String(t).toLowerCase().replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(w=>w.length>1);
+// the word the whole script is about (said most often), used when a scene finds little
+function topicOf(text){const c=new Map();wordsOf(text).forEach(w=>{if(w.length<4||STOPW.has(w)||/^\d+$/.test(w))return;c.set(w,(c.get(w)||0)+1)});const t=[...c.entries()].sort((a,b)=>b[1]*Math.min(b[0].length,8)-a[1]*Math.min(a[0].length,8))[0];return t?t[0]:''}
+function splitScenes(text){
+  const sents=(String(text).replace(/\s+/g,' ').trim().match(/[^.!?]+[.!?]+["'\u201d\u2019)]*|[^.!?]+$/g)||[]).map(x=>x.trim()).filter(Boolean),parts=[];
+  for(const s of sents){const w=s.split(' ');if(w.length<=20){parts.push(s);continue}
+    // a long sentence is cut at a comma (or after 16 words) so each scene stays short
+    let cur=[];for(const x of w){cur.push(x);if(cur.length>=8&&(/[,;:]$/.test(x)||cur.length>=16)){parts.push(cur.join(' '));cur=[]}}
+    if(cur.length){if(cur.length<4&&parts.length)parts[parts.length-1]+=' '+cur.join(' ');else parts.push(cur.join(' '))}}
+  // very short lines join the one before, so a scene is never a flash
+  const out=[];for(const p of parts){const n=p.split(' ').length,last=out[out.length-1];
+    if(last&&(n<5||last.split(' ').length<5)&&(last+' '+p).split(' ').length<=22)out[out.length-1]=last+' '+p;else out.push(p)}
+  return out.slice(0,40)}
+// search words for a scene without AI: the longest, most specific words, names first
+function keyOf(text){
+  const raw=String(text).replace(/[^A-Za-z0-9'\s-]/g,' ').split(/\s+/).filter(Boolean),sc=new Map();
+  raw.forEach((w,i)=>{const l=w.toLowerCase().replace(/'s$/,'').replace(/[^a-z0-9]/g,'');if(l.length<4||STOPW.has(l)||/^\d+$/.test(l))return;
+    const v=Math.min(l.length,9)+(i&&/^[A-Z]/.test(w)?3:0)+(/(ing|ly|ed)$/.test(l)?-3:0);sc.set(l,Math.max(sc.get(l)||0,v))});
+  return [...sc.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0]).slice(0,2).join(' ')}
+// with Apple's on-device model (iPhone 15 Pro and newer): better search words for every scene in one go
+async function aiKeys(scenes){try{if(await UAI.writerState()!=='ready')return null;
+  const r=await UAI.write(INSTR+' You pick stock footage for videos.','For each numbered line below, give a 1 to 3 word search phrase for a free stock photo or video clip that shows it. Use plain, concrete things a camera can film (for example: city at night, coins, ocean waves). Answer with the same numbers, one phrase per line, nothing else.\n\n'+scenes.map((s,i)=>(i+1)+'. '+s).join('\n'),.3);
+  const out=[];String(r).split('\n').forEach(l=>{const m=/^\s*(\d+)\s*[.):-]\s*(.+?)\s*$/.exec(l);if(m)out[+m[1]-1]=m[2].replace(/["*]/g,'').toLowerCase().slice(0,40)});return out}catch(_){return null}}
+async function aiScript(topic,secs){return UAI.write(INSTR,`Write a voiceover script for a short faceless video about: ${topic}. About ${Math.round(secs*2.5)} words. Start with a strong hook sentence. Use short, simple sentences. No headings, no lists, no emojis, no stage directions. Do not invent quotes, numbers or facts about real people.`,.7)}
+
+/* ---------- getting things from the free sources ---------- */
+const https=u=>String(u||'').replace(/^http:\/\//,'https://');
+async function tfetch(url,ms){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms||15000);try{return await fetch(url,{signal:ac.signal})}finally{clearTimeout(t)}}
+// straight from the source; if the phone isn't allowed to read it there, through umacut.online
+const viaUma=u=>S2V_BASE+'/api/media?u='+encodeURIComponent(u);
+async function getJSON(u){try{const r=await tfetch(u);if(r.ok)return await r.json()}catch(_){}
+  const r=await tfetch(viaUma(u));if(!r.ok)throw new Error('source');return r.json()}
+const typeByName=u=>/\.(mp4|m4v)(\?|$)/i.test(u)?'video/mp4':/\.jpe?g(\?|$)/i.test(u)?'image/jpeg':/\.png(\?|$)/i.test(u)?'image/png':'';
+async function getMedia(u,maxMB){const lim=(maxMB||45)*1e6;
+  for(const x of [u,viaUma(u)]){try{const r=await tfetch(x,90000);if(!r.ok)continue;if((+r.headers.get('content-length')||0)>lim)return null;
+    let b=await r.blob();if(b.size>lim||b.size<3000)continue;if(!/^(image|video)\//.test(b.type)){const t=typeByName(u);if(!t)continue;b=new Blob([b],{type:t})}return b}catch(_){}}
+  return null}
+const PD=/^(cc0|cc-zero|public domain|pd\b|pd-|pdm|no restrictions)/i;
+let libP=null;const libList=()=>libP||(libP=tfetch(S2V_BASE+'/library/clips.json').then(r=>r.ok?r.json():{}).then(d=>d.clips||[]).catch(()=>[]));
+const S2V_SRC={
+  // Umacut's own library: free clips kept on umacut.online, matched by their tags
+  async lib(q){const ws=wordsOf(q),L=await libList();
+    return L.map(c=>({c,n:ws.filter(w=>(c.tags||[]).some(t=>t===w||(w.length>3&&(t.startsWith(w)||w.startsWith(t))))).length})).filter(x=>x.n).sort((a,b)=>b.n-a.n)
+      .map(({c})=>({kind:/\.(mp4|m4v|mov)$/i.test(c.f)?'video':'image',src:'Umacut library',title:c.title||(c.tags||[])[0]||'',thumb:S2V_BASE+'/'+(c.thumb||c.f),url:S2V_BASE+'/'+c.f}))},
+  // Wikimedia Commons: photos marked public domain or CC0 only
+  async commons(q){const d=await getJSON('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=24&gsrsearch='+encodeURIComponent(q+' filetype:bitmap')+'&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=1280&iiextmetadatafilter=LicenseShortName');
+    return Object.values((d.query&&d.query.pages)||{}).sort((a,b)=>(a.index||0)-(b.index||0)).map(p=>{const ii=p.imageinfo&&p.imageinfo[0];if(!ii||!ii.thumburl)return null;
+      const lic=((ii.extmetadata||{}).LicenseShortName||{}).value||'';if(!PD.test(lic)||(ii.width||0)<700)return null;
+      return {kind:'image',src:'Wikimedia Commons',title:String(p.title||'').replace(/^File:/,'').replace(/\.[a-z0-9]+$/i,''),thumb:ii.thumburl,url:ii.thumburl}}).filter(Boolean)},
+  // Openverse: photos marked CC0 or public domain only
+  async openverse(q){const d=await getJSON('https://api.openverse.org/v1/images/?q='+encodeURIComponent(q)+'&license=cc0,pdm&page_size=20&mature=false');
+    return (d.results||[]).filter(r=>r.url&&(!r.width||r.width>=700)).map(r=>({kind:'image',src:'Openverse',title:r.title||'',thumb:r.thumbnail||r.url,url:r.url,alt:r.thumbnail}))},
+  // NASA: public domain videos and photos (kept only when the title or tags really match)
+  async nasa(q){const ws=wordsOf(q),d=await getJSON('https://images-api.nasa.gov/search?q='+encodeURIComponent(q)+'&media_type=video,image');
+    return (((d.collection||{}).items)||[]).slice(0,30).map(it=>{const m=it.data&&it.data[0];if(!m||!/^(video|image)$/.test(m.media_type))return null;
+      const hay=(m.title+' '+(m.keywords||[]).join(' ')).toLowerCase();if(!ws.some(w=>hay.includes(w)))return null;
+      const pv=(it.links||[]).find(l=>l.rel==='preview')||(it.links||[])[0];if(!pv)return null;
+      return {kind:m.media_type,src:'NASA',title:m.title||'',thumb:https(pv.href),manifest:https(it.href)}}).filter(Boolean)},
+  // Internet Archive, Prelinger films: old public films anyone may reuse
+  async archive(q){const ws=wordsOf(q).slice(0,3);if(!ws.length)return [];
+    const qq='collection:prelinger AND mediatype:movies AND '+ws.map(w=>`(title:${w} OR subject:${w} OR description:${w})`).join(' AND ');
+    const d=await getJSON('https://archive.org/advancedsearch.php?q='+encodeURIComponent(qq)+'&fl[]=identifier&fl[]=title&fl[]=licenseurl&rows=12&output=json');
+    return (((d.response||{}).docs)||[]).filter(x=>x.identifier&&(!x.licenseurl||/publicdomain|zero/i.test(x.licenseurl)))
+      .map(x=>({kind:'video',src:'Internet Archive',title:String(x.title||x.identifier),thumb:'https://archive.org/services/img/'+encodeURIComponent(x.identifier),ia:x.identifier}))}
+};
+// the file to download for a pick
+async function fileOf(c){
+  if(c.manifest){const list=(await getJSON(c.manifest)).map(https);
+    for(const p of (c.kind==='video'?['~mobile.mp4','~small.mp4','~preview.mp4','~medium.mp4']:['~large.jpg','~medium.jpg','~orig.jpg'])){const f=list.find(u=>u.endsWith(p));if(f)return f}return null}
+  if(c.ia){const d=await getJSON('https://archive.org/metadata/'+encodeURIComponent(c.ia)),L=(d.metadata||{}).licenseurl;if(L&&!/publicdomain|zero/i.test(L))return null;
+    const rank=f=>({'h.264':0,'h.264 IA':0,'MPEG4':1,'512Kb MPEG4':2}[f.format]??3);
+    const fs=(d.files||[]).filter(f=>/\.mp4$/i.test(f.name)&&(+f.size||0)>3e5&&(+f.size)<=45e6).sort((a,b)=>rank(a)-rank(b)||(+a.size)-(+b.size));
+    return fs[0]?'https://archive.org/download/'+encodeURIComponent(c.ia)+'/'+fs[0].name.split('/').map(encodeURIComponent).join('/'):null}
+  return c.url}
+// when nothing fits: a soft, light background that slowly moves (made here, nothing to download)
+const BGS=[['#fde68a','#fbcfe8'],['#bae6fd','#e9d5ff'],['#bbf7d0','#fef9c3'],['#fecaca','#fed7aa'],['#e0e7ff','#f5f5f4'],['#ccfbf1','#dbeafe']];
+function bgCanvas(i,W,H){const c=UAI.mk(W,H),g=c.getContext('2d'),[a,b]=BGS[i%BGS.length],gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,a);gr.addColorStop(1,b);g.fillStyle=gr;g.fillRect(0,0,W,H);
+  for(let k=0;k<7;k++){const x=(i*53+k*197)%1000/1000*W,y=(i*91+k*311)%1000/1000*H,r=(.18+((i+k)*67)%300/1000)*W,rg=g.createRadialGradient(x,y,0,x,y,r);rg.addColorStop(0,'rgba(255,255,255,.55)');rg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=rg;g.fillRect(0,0,W,H)}
+  return c}
+async function findFor(q,look){const safe=async f=>{try{return await f()}catch(_){return []}};
+  const [lb,na,cm,ia]=await Promise.all([safe(()=>S2V_SRC.lib(q)),safe(()=>S2V_SRC.nasa(q)),safe(()=>S2V_SRC.commons(q)),look==='vintage'?safe(()=>S2V_SRC.archive(q)):[]]);
+  const ov=cm.length<4?await safe(()=>S2V_SRC.openverse(q)):[];
+  const vid=[...lb,...na].filter(c=>c.kind==='video'),img=[...lb,...cm,...na,...ov].filter(c=>c.kind==='image');
+  const all=look==='photos'?[...img,...vid]:look==='vintage'?[...ia,...vid,...img]:[...vid,...img],seen=new Set();
+  return all.filter(c=>{const k=c.url||c.manifest||c.ia;if(seen.has(k))return false;seen.add(k);return true}).slice(0,24)}
+// captions: a few words each, timed across the spoken part of the scene (longer words take longer)
+function capsFor(text,t0,speak){const ws=String(text).split(/\s+/).filter(Boolean);if(!ws.length)return [];
+  const lens=ws.map(w=>w.replace(/[^\w]/g,'').length+2),tot=lens.reduce((a,b)=>a+b,0);let t=t0;
+  const out=[];let cur=null;ws.forEach((w,i)=>{const d=speak*lens[i]/tot;
+    if(!cur||cur.n>=3||/[.?!,;:]$/.test(cur.last)){if(cur)out.push(cur);cur={text:w,start:t,end:t+d,n:1,last:w,ws:[{t:0,d:+d.toFixed(3)}]}}
+    else{cur.ws.push({t:+(t-cur.start).toFixed(3),d:+d.toFixed(3)});cur.text+=' '+w;cur.end=t+d;cur.n++;cur.last=w}t+=d});
+  if(cur)out.push(cur);return out.map(c=>({text:c.text,start:+c.start.toFixed(3),dur:+(c.end-c.start).toFixed(3),ws:c.ws}))}
+function toEditor(payload){return new Promise((res,rej)=>{const r=indexedDB.open('umacut-handoff',1);r.onupgradeneeded=()=>r.result.createObjectStore('q');r.onerror=()=>rej(r.error);
+  r.onsuccess=()=>{const tx=r.result.transaction('q','readwrite');tx.objectStore('q').put(payload,'pending');tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)}})}
+
+const s2v={icon:'🎬',name:'Script to video',blurb:'Paste a script and get a full video with free clips, voice and captions',
+render(root){
+  const q=ui(root,`<h1>Script to video</h1><p class="sub">Paste your script. Umacut splits it into scenes, finds free clips and photos, adds a voice, captions and music, then opens it in the editor so you can change anything.</p>
+  <div class="card"><div class="row" id="md" hidden><button class="chip" data-v="script">My script</button><button class="chip" data-v="topic">From a topic</button></div>
+    <textarea id="tx" placeholder="Paste your script here" style="min-height:150px"></textarea>
+    <div id="tp" hidden><input type="text" id="tq" placeholder="What is the video about?" maxlength="160"><p class="note" style="margin-top:8px">Length</p><div class="row" id="tl"><button class="chip" data-v="30">30 s</button><button class="chip" data-v="60">60 s</button><button class="chip" data-v="90">90 s</button></div><button class="btn" id="tw" style="margin-top:8px">Write the script</button></div>
+    <p class="note">Look</p><div class="row" id="lk"><button class="chip" data-v="mix">Moving clips first</button><button class="chip" data-v="photos">Photos</button><button class="chip" data-v="vintage">Old films</button></div>
+    <button class="btn main" id="find">Find scenes</button><div class="bar"><i id="pr"></i></div><p class="note" id="st"></p></div>
+  <div class="card" id="bd" hidden><h2>Your scenes</h2><p class="note">Tap Swap for another clip, Search to look for something else, or Mine to use your own.</p><div id="sc" style="display:flex;flex-direction:column;gap:12px"></div></div>
+  <div class="card" id="mk" hidden><h2>Voice, music and captions</h2><select id="vc" aria-label="Voice"></select><select id="mu" aria-label="Music"></select>
+    <div class="row"><button class="chip" id="cp" aria-pressed="true">Captions</button></div><p class="note" id="eng"></p>
+    <button class="btn main" id="go">Make video</button><div class="bar"><i id="pr2"></i></div><p class="note" id="st2"></p>
+    <p class="note">Clips and photos come from free public sources: Wikimedia Commons, Openverse, NASA, the Internet Archive and Umacut's own library. Umacut only picks ones that anyone may use for free, even in videos that make money.</p></div>`);
+  const P=progress(q('pr'),q('st')),P2=progress(q('pr2'),q('st2'));let mode='script',look='mix',secs=60,scenes=[],apple=false,busy=false;
+  chips(q('lk'),look,v=>look=v);chips(q('tl'),secs,v=>secs=+v);
+  chips(q('md'),mode,v=>{mode=v;q('tp').hidden=v!=='topic';q('tx').placeholder=v==='topic'?'Your script will appear here. You can change it.':'Paste your script here'});
+  q('cp').onclick=()=>q('cp').setAttribute('aria-pressed',String(q('cp').getAttribute('aria-pressed')!=='true'));
+  // writing from a topic needs Apple's on-device model (iPhone app, iPhone 15 Pro and newer)
+  UAI.writerState().then(s=>{if(s==='ready')q('md').hidden=false}).catch(()=>{});
+  q('tw').onclick=async()=>{const t=q('tq').value.trim();if(!t){toast('Type what the video is about');return}q('tw').disabled=true;P.set(.3,'Writing your script…');
+    try{const s=await aiScript(t,secs);if(!s)throw plain('The script could not be written. Try again.');q('tx').value=s;P.ok('Done. Change anything you like, then tap Find scenes.')}catch(err){P.err(err)}finally{q('tw').disabled=false}};
+  // voices and music
+  (async()=>{const n=await UAI.native();let opts='<option value="">No voice (captions only)</option>';
+    if(n&&n.voices){try{const vs=(await UAI.voices('en')).sort((a,b)=>({premium:0,enhanced:1,default:2}[a.quality]-{premium:0,enhanced:1,default:2}[b.quality]));
+      if(vs.length){apple=true;q('vc').innerHTML=vs.map(v=>`<option value="${esc(v.id)}">${esc(v.name)} (${esc(v.lang)}${v.quality!=='default'?', '+v.quality:''})</option>`).join('')+opts;q('eng').textContent='Uses Apple voices on this iPhone.';}}catch(_){}}
+    if(!apple){q('vc').innerHTML=KOKORO_VOICES.map(([k,nm])=>`<option value="${k}">${nm}</option>`).join('')+opts;q('eng').textContent='The voice runs on your device with a free open voice model. The first time it downloads once (about 90 MB).'}
+    const T=(window.UMusic&&UMusic.tracks)||[];q('mu').innerHTML='<option value="">No music</option>'+T.map(t=>`<option value="${esc(t.id)}">Music: ${esc(t.name)}</option>`).join('');if(T.length)q('mu').value=T[0].id})();
+
+  const thumbOf=(s,i)=>{const c=s.own?{kind:s.own.type.startsWith('image')?'image':'video',thumb:s.ownUrl}:s.cands[s.pick];
+    if(!c)return `<img alt="" src="${bgCanvas(i,108,192).toDataURL('image/jpeg',.8)}">`;
+    return c.kind==='video'&&!/\.(jpe?g|png|webp)(\?|$)|services\/img/i.test(c.thumb)?`<video src="${esc(c.thumb)}#t=1" muted playsinline preload="metadata"></video>`:`<img alt="" loading="lazy" src="${esc(c.thumb)}">`};
+  const label=s=>{if(s.own)return 'Your own '+(s.own.type.startsWith('image')?'photo':'clip');const c=s.cands[s.pick];return c?`${c.kind==='video'?'🎬':'🖼️'} ${esc(c.src)}${c.title?' · '+esc(String(c.title).slice(0,60)):''}`:'No match, a soft moving background is used'};
+  function row(i){const s=scenes[i],el=q('sc').querySelector(`[data-i="${i}"]`);if(!el)return;
+    el.innerHTML=`<div style="width:86px;height:153px;border-radius:10px;overflow:hidden;background:#000;flex:none" class="th">${thumbOf(s,i)}</div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:6px;min-width:0"><b style="font-size:13px">Scene ${i+1}</b><textarea class="stx" style="min-height:64px">${esc(s.text)}</textarea>
+      <small style="color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s.busy?'Looking…':label(s)}</small>
+      <div class="row"><button class="chip" data-a="swap"${s.cands.length>1&&!s.own?'':' disabled'}>Swap</button><button class="chip" data-a="find">Search</button><label class="chip" style="position:relative">Mine<input type="file" accept="video/*,image/*" style="position:absolute;inset:0;opacity:0;width:100%"></label></div>
+      <div class="row sq" hidden><input type="text" value="${esc(s.q)}" style="flex:1"><button class="chip" data-a="go">Go</button></div></div>`;
+    el.querySelectorAll('.th img,.th video').forEach(m=>{m.style.cssText='width:100%;height:100%;object-fit:cover;display:block';m.onerror=()=>{m.replaceWith(Object.assign(new Image(),{src:bgCanvas(i,108,192).toDataURL('image/jpeg',.8),style:'width:100%;height:100%;object-fit:cover'}))}});
+    el.querySelector('.stx').oninput=e=>{s.text=e.target.value};
+    el.querySelector('[data-a="swap"]').onclick=()=>{s.pick=(s.pick+1)%s.cands.length;row(i)};
+    el.querySelector('[data-a="find"]').onclick=()=>{const r=el.querySelector('.sq');r.hidden=!r.hidden;if(!r.hidden)r.querySelector('input').focus()};
+    const go=async()=>{const v=el.querySelector('.sq input').value.trim();if(!v)return;s.q=v;s.own=null;s.busy=true;row(i);s.cands=await findFor(v,look);s.pick=0;s.busy=false;row(i);if(!s.cands.length)toast('Nothing free found for that. Try other words.')};
+    el.querySelector('[data-a="go"]').onclick=go;el.querySelector('.sq input').onkeydown=e=>{if(e.key==='Enter')go()};
+    el.querySelector('input[type=file]').onchange=e=>{const f=e.target.files[0];if(!f)return;if(s.ownUrl)URL.revokeObjectURL(s.ownUrl);s.own=f;s.ownUrl=URL.createObjectURL(f);row(i)}}
+
+  q('find').onclick=async()=>{if(busy)return;const text=q('tx').value.trim();if(!text){toast(mode==='topic'?'Write the script first':'Paste your script first');return}
+    if(text.length>5000){toast('Please keep the script under 5,000 characters');return}
+    busy=true;q('find').disabled=true;q('bd').hidden=true;q('mk').hidden=true;
+    try{const parts=splitScenes(text);if(!parts.length)throw plain('No sentences were found in your script.');
+      P.set(.05,`Splitting your script into ${parts.length} scenes…`);
+      const ai=await aiKeys(parts);
+      scenes.forEach(s=>{if(s.ownUrl)URL.revokeObjectURL(s.ownUrl)});
+      scenes=parts.map((t,i)=>({text:t,q:(ai&&ai[i])||keyOf(t)||keyOf(text)||'nature',cands:[],pick:0,own:null}));
+      const topic=topicOf(text);let done=0;const work=async i=>{const s=scenes[i];s.cands=await findFor(s.q,look);
+        if(!s.cands.length&&s.q.includes(' '))s.cands=await findFor(s.q.split(' ')[0],look);
+        if(s.cands.length<2&&topic&&!s.q.split(' ').includes(topic))s.cands=s.cands.concat(await findFor(topic,look));
+        done++;P.set(.1+.85*done/scenes.length,`Finding free clips and photos… ${done} of ${scenes.length}`)};
+      // a few scenes at a time, so the free sources aren't asked too much at once
+      let next=0;await Promise.all([0,1,2].map(async()=>{while(next<scenes.length)await work(next++)}));
+      q('sc').innerHTML=scenes.map((_,i)=>`<div data-i="${i}" style="display:flex;gap:10px;align-items:flex-start"></div>`).join('');scenes.forEach((_,i)=>row(i));
+      q('bd').hidden=false;q('mk').hidden=false;const miss=scenes.filter(s=>!s.cands.length).length;
+      P.ok(miss?`${scenes.length} scenes ready. ${miss} had no free match, so they get a soft moving background. You can search for those.`:`${scenes.length} scenes ready. Check them, then tap Make video.`);q('bd').scrollIntoView({behavior:'smooth'})}
+    catch(err){P.err(err)}finally{busy=false;q('find').disabled=false}};
+
+  q('go').onclick=async()=>{if(busy||!scenes.length)return;if(!proOK('s2v'))return;busy=true;q('go').disabled=true;
+    try{const voice=q('vc').value,SR=apple?48000:24000;let tts=null;const pcm=[],durs=[],speaks=[],GAP=.3;
+      // 1. the voice, scene by scene, so each scene lasts as long as its words
+      for(let i=0;i<scenes.length;i++){const t=scenes[i].text.trim();
+        if(!voice||!t){const d=clamp(t.split(/\s+/).length/2.6,2,8);durs.push(d);speaks.push(d-.2);pcm.push(null);continue}
+        P2.set(.02+.33*i/scenes.length,i===0&&!apple?'Getting the voice ready (the first time takes a while)…':`Reading scene ${i+1} of ${scenes.length}…`);
+        let a;if(apple){const b=await UAI.decode(await UAI.speak(t,{voice,rate:.5}),SR);a=monoOf(b)}
+        else{tts=tts||await kokoro();const parts=splitText(t),ch=[];for(const p of parts){const r=await tts.generate(p,{voice});ch.push(r.audio)}
+          a=new Float32Array(ch.reduce((s,c)=>s+c.length,0));let o=0;for(const c of ch){a.set(c,o);o+=c.length}}
+        pcm.push(a);speaks.push(a.length/SR);durs.push(a.length/SR+GAP)}
+      const total=durs.reduce((s,d)=>s+d,0);let voiceBlob=null;
+      if(pcm.some(Boolean)){const all=new Float32Array(Math.ceil(total*SR)+SR);let t=0;pcm.forEach((a,i)=>{if(a)all.set(a,Math.round(t*SR));t+=durs[i]});
+        const buf=new AudioBuffer({length:all.length,numberOfChannels:1,sampleRate:SR});buf.copyToChannel(all,0);voiceBlob=UAI.wav(buf)}
+      // 2. the clips and photos (if one can't be downloaded, the next match is tried)
+      const out=[],CAMS=['kb','in','pl','out','pr'],TRS=['zoom','slide','zblur'];let t0=0,fails=0;
+      for(let i=0;i<scenes.length;i++){const s=scenes[i],d=durs[i];P2.set(.35+.55*i/scenes.length,`Getting scene ${i+1} of ${scenes.length}…`);
+        let blob=s.own||null,kind=blob?(blob.type.startsWith('image')?'image':'video'):null,inPt=0;
+        for(let k=0;!blob&&k<Math.min(4,s.cands.length);k++){const c=s.cands[(s.pick+k)%s.cands.length];
+          try{const u=await fileOf(c);if(!u)continue;let b=await getMedia(u,c.kind==='video'?45:15);if(!b&&c.alt)b=await getMedia(c.alt,15);if(!b)continue;
+            if(b.type.startsWith('video')){const url=URL.createObjectURL(b);let inf=null;try{inf=await videoInfo(url)}catch(_){}URL.revokeObjectURL(url);
+              if(!inf||!(inf.dur>d*.5))continue;
+              // old films start with titles: begin somewhere in the middle part
+              const room=Math.max(0,inf.dur-d-.2);inPt=c.ia?Math.min(room,inf.dur*.2+Math.random()*inf.dur*.5):Math.min(room,Math.random()*Math.min(room,4));kind='video'}else kind='image';
+            blob=b}catch(_){}}
+        if(!blob){if(s.cands.length)fails++;blob=await new Promise(r=>bgCanvas(i,1080,1920).toBlob(r,'image/jpeg',.9));kind='image'}
+        out.push({blob,type:blob.type,name:'scene-'+(i+1),label:'Scene '+(i+1),dur:+d.toFixed(3),in:+inPt.toFixed(3),cam:kind==='image'?CAMS[i%CAMS.length]:'',tr:TRS[i%TRS.length]});
+        t0+=d}
+      // 3. captions and music
+      let caps=[];if(q('cp').getAttribute('aria-pressed')==='true'){let t=0;scenes.forEach((s,i)=>{caps=caps.concat(capsFor(s.text,t+.05,Math.max(.5,speaks[i]-.05)));t+=durs[i]})}
+      let music=null;const mid=q('mu').value;if(mid&&window.UMusic){P2.set(.92,'Making the music…');try{music=UMusic.toWav(await UMusic.render(mid,total+.5))}catch(_){}}
+      P2.set(.97,'Opening the editor…');
+      await toEditor({s2v:{scenes:out,voice:voiceBlob,music,caps}});
+      if(fails)toast(`${fails} scene${fails>1?'s':''} could not be downloaded, so ${fails>1?'they get':'it gets'} a soft background.`,3000);
+      setTimeout(()=>{location.href='/#handoff'},fails?1200:200)}
+    catch(err){P2.err(err);busy=false;q('go').disabled=false}};
+  return ()=>{scenes.forEach(s=>{if(s.ownUrl)URL.revokeObjectURL(s.ownUrl)})}
+}};
+
+const TOOLS={s2v,voice,cutout,writer,eraser,reframe,voiceover,beatsync,walltext};
+const NEW=new Set(['walltext','s2v']),PRO=new Set(['s2v','eraser','voiceover','beatsync','walltext']);
 let cleanup=null;
 $('hubList').innerHTML=Object.entries(TOOLS).map(([k,t])=>`<button class="tool" data-k="${k}"><i>${t.icon}</i><b>${esc(t.name)}</b><small>${esc(t.blurb)}</small>${PRO.has(k)?'<em class="pro">PRO</em>':NEW.has(k)?'<em>NEW</em>':''}</button>`).join('');
 $('hubList').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.k});
