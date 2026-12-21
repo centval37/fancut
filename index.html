@@ -2781,23 +2781,30 @@ $('export').onclick=async()=>{
   try{sessionStorage.removeItem('umaFromEd')}catch(e){}setTimeout(()=>go('edit'),0)})();
 /* Script to video (ai.html#s2v): scenes with their clips or photos, the voice, music and captions,
    placed on the timeline so every part can still be changed */
-async function s2vPlace(P){if(E.items.length){try{saveProject()}catch(e){}resetEditor();restored=true}try{if(E.shape!=='9:16')setShape('9:16',true)}catch(e){}
+const s2vTime=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('slow')),ms))]);
+async function s2vPlace(P){showBusy('Putting your video together…');try{if(E.items.length){try{saveProject()}catch(e){}resetEditor();restored=true}try{if(E.shape!=='9:16')setShape('9:16',true)}catch(e){}
   pushHist();
   for(const [i,s] of (P.scenes||[]).entries()){const f=new File([s.blob],(s.name||('scene-'+(i+1))),{type:s.type||s.blob.type||''}),k=kindOf(f);
-    try{const m=await loadMedia(f,k),it={...base(),id:uid++,track:'main',kind:k,el:m.el,fk:storeFile(f),w:m.w,h:m.h,name:(s.label||shortName(f)).slice(0,24),dur:s.dur,srcDur:m.dur,vol:0,look:'normal',br:100,ct:100,sa:100,fit:'fill',fx:{}};
+    try{const m=await s2vTime(loadMedia(f,k),15000),it={...base(),id:uid++,track:'main',kind:k,el:m.el,fk:storeFile(f),w:m.w,h:m.h,name:(s.label||shortName(f)).slice(0,24),dur:s.dur,srcDur:m.dur,vol:0,look:'normal',br:100,ct:100,sa:100,fit:'fill',fx:{}};
       if(k==='video'){const sp=m.dur<s.dur?Math.max(.5,m.dur/s.dur):1;it.speed=sp;it.in=clamp(s.in||0,0,Math.max(0,m.dur-s.dur*sp-.05))}
       if(s.cam)it.cam=s.cam;if(s.camAmt!=null)it.camAmt=s.camAmt;if(i&&s.tr)it.tr=s.tr;if(s.look&&LOOKS[s.look])it.look=s.look;E.items.push(it)}
-    catch(e){}}
+    catch(e){// a clip that won't open in time: a soft background takes its place, so the timing stays right
+      try{const c=document.createElement('canvas');c.width=540;c.height=960;const x=c.getContext('2d'),gr=x.createLinearGradient(0,0,540,960);gr.addColorStop(0,['#fde68a','#bae6fd','#bbf7d0','#fecaca'][i%4]);gr.addColorStop(1,['#fbcfe8','#e9d5ff','#fef9c3','#fed7aa'][i%4]);x.fillStyle=gr;x.fillRect(0,0,540,960);
+        const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.9)),f2=new File([bl],'scene-'+(i+1)+'.jpg',{type:'image/jpeg'}),m=await loadMedia(f2,'image');
+        E.items.push({...base(),id:uid++,track:'main',kind:'image',el:m.el,fk:storeFile(f2),w:m.w,h:m.h,name:'Scene '+(i+1),dur:s.dur,srcDur:m.dur,vol:0,look:'normal',br:100,ct:100,sa:100,fit:'fill',fx:{},cam:'kb',tr:i?(s.tr||'none'):'none'})}catch(_){}}}
   layoutMain();
-  if(P.voice){const ok=await addAudio(new File([P.voice],'voiceover.wav',{type:'audio/wav'}),'Voiceover',0);if(ok){const a=E.items[E.items.length-1];a.vol=1}}
-  if(P.music){const ok=await addAudio(new File([P.music],'music.wav',{type:'audio/wav'}),'Music',0);if(ok){const a=E.items[E.items.length-1];a.vol=P.voice?.16:.5}}
+  if(P.voice){const ok=await s2vTime(addAudio(new File([P.voice],'voiceover.wav',{type:'audio/wav'}),'Voiceover',0),15000).catch(()=>false);if(ok){const a=E.items[E.items.length-1];a.vol=1}}
+  if(P.music){const ok=await s2vTime(addAudio(new File([P.music],'music.wav',{type:'audio/wav'}),'Music',0),15000).catch(()=>false);if(ok){const a=E.items[E.items.length-1];a.vol=P.voice?.16:.5}}
   // the pieces Script to video picked (titles, icons, stickers, charts, light leaks): normal overlays, each can be changed
   let np=0;(P.pieces||[]).forEach(p=>{if(!p||!p.ly)return;np++;E.items.push({...base(),id:uid++,track:'overlay',kind:'piece',ly:p.ly,k:1,off:0,fit:false,x:p.x==null?.5:p.x,y:p.y==null?.45:p.y,scale:p.scale||1,rot:0,op:1,vol:0,start:Math.max(0,p.start||0),dur:Math.max(.3,p.dur||2),srcDur:Infinity,name:String(p.name||'Motion piece').slice(0,60)})});
   if(np)try{ENG.load()}catch(e){}
   // sound effects from Umacut's library, quietly under the music
-  for(const x of (P.sfx||[])){try{const b=await sfxBlob(x.id);if(await addAudio(new File([b],(x.name||'Sound')+'.mp3',{type:'audio/mpeg'}),x.name||'Sound',Math.max(0,x.at||0))){const a=E.items[E.items.length-1];a.vol=.5}}catch(e){}}
+  // all sounds load at once, each with a time limit; one that is slow is simply left out
+  const sb=await Promise.all((P.sfx||[]).map(x=>s2vTime(sfxBlob(x.id),8000).catch(()=>null)));
+  for(const [k,x] of (P.sfx||[]).entries()){if(!sb[k])continue;try{if(await s2vTime(addAudio(new File([sb[k]],(x.name||'Sound')+'.mp3',{type:'audio/mpeg'}),x.name||'Sound',Math.max(0,x.at||0)),6000)){const a=E.items[E.items.length-1];a.vol=.5}}catch(e){}}
   const cp=capPref();(P.caps||[]).forEach(c=>{const ci={...base(),id:uid++,track:'text',kind:'text',auto:1,text:c.text,style:'outline',anim:'pop',size:6.5,x:.5,y:.72,start:c.start,dur:Math.max(.3,c.dur),srcDur:Infinity,ws:c.ws||[]};
     const pc=cp.cap&&cp.cap!=='none'?cp:(P.capDef||{});if(pc.cap&&pc.cap!=='none'){ci.cap=pc.cap;if(pc.cap!=='karaoke')ci.anim='none'}if(pc.kc)ci.kc=pc.kc;if(cp.emo)ci.emo=1;E.items.push(ci)});
+  }finally{hideBusy()}
   E.sel=null;E.t=0;try{scrollToT(0)}catch(e){}afterChange();toast('Your video is ready. Tap any scene, caption or sound to change it.',4000)}
 /* Hand-off from the Camera: open the clip straight in the editor */
 (async function(){if(location.hash!=='#handoff')return;document.documentElement.dataset.side='edit';

@@ -479,18 +479,26 @@ async function aiScript(topic,secs){return UAI.write(INSTR,`Write a script for a
 
 /* ---------- getting things from the free sources ---------- */
 const https=u=>String(u||'').replace(/^http:\/\//,'https://');
-async function tfetch(url,ms){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms||15000);try{return await fetch(url,{signal:ac.signal})}finally{clearTimeout(t)}}
+// every request has a time limit that covers the whole download, so nothing can wait forever
+const withTime=(p,ms,def)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(def),ms))]);
+async function tget(url,ms,how,lim){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms||15000);
+  try{const r=await fetch(url,{signal:ac.signal});if(!r.ok)return null;if(how==='json')return await r.json();
+    const type=(r.headers.get('content-type')||'').split(';')[0].trim();if(lim&&(+r.headers.get('content-length')||0)>lim){ac.abort();return null}
+    if(!r.body||!r.body.getReader)return {blob:await r.blob(),type};
+    // read it in pieces and stop as soon as it is too big
+    const rd=r.body.getReader(),parts=[];let got=0;for(;;){const {done,value}=await rd.read();if(done)break;got+=value.length;if(lim&&got>lim){ac.abort();return null}parts.push(value)}
+    return {blob:new Blob(parts,{type}),type}}
+  catch(_){return null}finally{clearTimeout(t)}}
 // straight from the source; if the phone isn't allowed to read it there, through umacut.online
 const viaUma=u=>S2V_BASE+'/api/media?u='+encodeURIComponent(u);
-async function getJSON(u){try{const r=await tfetch(u);if(r.ok)return await r.json()}catch(_){}
-  const r=await tfetch(viaUma(u));if(!r.ok)throw new Error('source');return r.json()}
+async function getJSON(u){let d=await tget(u,10000,'json');if(d)return d;d=await tget(viaUma(u),12000,'json');if(!d)throw new Error('source');return d}
 const typeByName=u=>/\.(mp4|m4v)(\?|$)/i.test(u)?'video/mp4':/\.jpe?g(\?|$)/i.test(u)?'image/jpeg':/\.png(\?|$)/i.test(u)?'image/png':'';
 async function getMedia(u,maxMB){const lim=(maxMB||45)*1e6;
-  for(const x of [u,viaUma(u)]){try{const r=await tfetch(x,30000);if(!r.ok)continue;if((+r.headers.get('content-length')||0)>lim)return null;
-    let b=await r.blob();if(b.size>lim||b.size<3000)continue;if(!/^(image|video)\//.test(b.type)){const t=typeByName(u);if(!t)continue;b=new Blob([b],{type:t})}return b}catch(_){}}
+  for(const x of [u,viaUma(u)]){const r=await tget(x,25000,'blob',lim);if(!r)continue;
+    let b=r.blob;if(b.size<3000)continue;if(!/^(image|video)\//.test(b.type)){const t=typeByName(u);if(!t)continue;b=new Blob([b],{type:t})}return b}
   return null}
 const PD=/^(cc0|cc-zero|public domain|pd\b|pd-|pdm|no restrictions)/i;
-let libP=null;const libList=()=>libP||(libP=tfetch(S2V_BASE+'/library/clips.json').then(r=>r.ok?r.json():{}).then(d=>d.clips||[]).catch(()=>[]));
+let libP=null;const libList=()=>libP||(libP=tget(S2V_BASE+'/library/clips.json',8000,'json').then(d=>(d&&d.clips)||[]).catch(()=>[]));
 const S2V_SRC={
   // Umacut's own library: free clips kept on umacut.online, matched by their tags
   async lib(q){const ws=wordsOf(q),L=await libList();
@@ -567,9 +575,10 @@ function strongWords(text,n){const raw=String(text).replace(/[^A-Za-z0-9'\s-]/g,
   raw.forEach((w,i)=>{const l=w.toLowerCase().replace(/'s$/,'');if(l.length<3||STOPW.has(l)||/^\d+$/.test(l))return;sc.push({w:l,i,v:Math.min(l.length,9)+(i&&/^[A-Z]/.test(w)?3:0)})});
   return sc.sort((a,b)=>b.v-a.v).slice(0,n).sort((a,b)=>a.i-b.i).map(x=>x.w)}
 const short=(s,n)=>{s=String(s).trim();if(s.length<=n)return s;const c=s.slice(0,n+1).replace(/\s+\S*$/,'');return c||s.slice(0,n)};
-function afterWords(text,idx,n){return wordsOf(text.slice(idx)).filter(w=>!/^(of|the|a|an|and|in|on|for|to|your|my|our|their|his|her|its|than|more|over|about)$/.test(w)&&!/^\d/.test(w)).slice(0,n).join(' ')}
+function afterWords(text,idx,n){return String(text.slice(idx)).replace(/[^A-Za-z0-9\s]/g,' ').split(/\s+/).filter(w=>w.length>1).filter(w=>!/^(of|the|a|an|and|in|on|for|to|your|my|our|their|his|her|its|than|more|over|about|from|it|has|had|have|was|were|is|are|will|be)$/i.test(w)&&!/^\d/.test(w)).slice(0,n).join(' ')}
 // a name in the opening (words with capitals), for the Story book's title
-function nameOf(text){const m=String(text).replace(/^\s*\S+/,'').match(/\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2}/g);return m?m.filter(x=>!STOPW.has(x.toLowerCase()))[0]||'':''}
+const MONTHS=/^(january|february|march|april|may|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday|today|tonight|yesterday|tomorrow)$/i;
+function nameOf(text){const m=String(text).replace(/^\s*\S+/,'').match(/\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2}/g);return m?m.filter(x=>!STOPW.has(x.toLowerCase())&&!MONTHS.test(x.split(' ')[0]))[0]||'':''}
 function direct(scenes,durs,look){const n=scenes.length,all=scenes.map(s=>s.text).join(' '),dark=DARK.test(all),story=look==='vintage'||/\b(once|years ago|story|legend)\b|\bin (1[5-9]|20)\d\d\b/i.test(scenes[0]?scenes[0].text:'');
   const acc=look==='vintage'?'#d9674e':look==='photos'?'#7c5cff':dark?'#e0301e':'#ffd23f',ink=acc==='#ffd23f'?'#111111':'#ffffff';
   const grade=look==='vintage'?'vintage':dark?'mystery':look==='photos'?'bright':'reel';
@@ -578,10 +587,13 @@ function direct(scenes,durs,look){const n=scenes.length,all=scenes.map(s=>s.text
     pieces.push({ly,name,x:o.x==null?.5:o.x,y:o.y==null?.3:o.y,scale:o.scale||1,start:+st.toFixed(3),dur:+d.toFixed(3)});(plan[i]=plan[i]||[]).push(name)};
   const starts=[];durs.forEach(d=>{starts.push(t);t+=d});
   const base=(wg,extra)=>Object.assign({kind:'wg',wg,x:.5,y:.5,size:1,at:.05,anim:'none',loop:'none'},extra);
-  scenes.forEach((s,i)=>{const text=s.text,m=NUMRE.exec(text);let used='';
+  const bestNum=text=>{const re=new RegExp(NUMRE.source,'gi'),all=[];let x;while((x=re.exec(text))){if(x[2])all.push(x)}if(!all.length)return null;
+    const yr=x=>!x[1]&&!x[3]&&!/,/.test(x[2])&&/^(1[5-9]|20)\d\d$/.test(x[2]);
+    return all.find(x=>/%|percent/i.test(x[3]||''))||all.find(yr)||all.find(x=>x[1]||x[3])||all.filter(x=>+x[2].replace(/,/g,'')>=2).sort((a,b)=>+b[2].replace(/,/g,'')-+a[2].replace(/,/g,''))[0]||null};
+  scenes.forEach((s,i)=>{const text=s.text,m=bestNum(text);let used='';
     if(i===0){
       if(story){add(0,'Story book',base('dbook',{text:short(nameOf(text)||capW(strongWords(all,2).join(' '))||'Our Story',24),sub:'a short story',label2:'Chapter one',line:short(text,90),items:['Night Roads','Small Town','The Letter','Old Money','Gold Coast','River Song','Lost Keys','Home'],label:'Story book'}),{y:.5,dur:durs[0]-.2,at:0});used='book'}
-      else{add(0,'Slam title',base('tslam',{text:short(strongWords(text,3).join(' ').toUpperCase()||'WATCH THIS',18),color:ink==='#111111'?'#ffffff':'#ffffff',fill:acc==='#ffd23f'?'#e0301e':acc,label:'Slam title'}),{y:.3,dur:2.4});used='slam';sfx.push({id:SFX.bass,at:starts[0]+.15,name:'Bass boost'})}
+      else{const yr=(text.match(/\b(1[5-9]|20)\d\d\b/)||[''])[0],nm=nameOf(text);add(0,'Slam title',base('tslam',{text:short((nm?[nm,yr].filter(Boolean).join(' '):strongWords(text,3).join(' ')).toUpperCase()||'WATCH THIS',18),color:ink==='#111111'?'#ffffff':'#ffffff',fill:acc==='#ffd23f'?'#e0301e':acc,label:'Slam title'}),{y:.3,dur:2.4});used='slam';sfx.push({id:SFX.bass,at:starts[0]+.15,name:'Bass boost'})}
       pieces.push({ly:{kind:'fx',fx:'leak',size:.8,speed:1,label:'Light leaks'},name:'Light leaks',x:.5,y:.5,scale:1,start:0,dur:+durs[0].toFixed(3)});(plan[0]=plan[0]||[]).push('Light leaks');
       sfx.push({id:SFX.cine,at:0,name:'Cinematic whoosh'})}
     else if(m&&!used){const num=m[2].replace(/,/g,''),unit=(m[3]||'').toLowerCase(),cur=m[1]||'';
@@ -660,7 +672,7 @@ render(root){
     el.querySelector('.stx').oninput=e=>{s.text=e.target.value};
     el.querySelector('[data-a="swap"]').onclick=()=>{s.pick=(s.pick+1)%s.cands.length;row(i)};
     el.querySelector('[data-a="find"]').onclick=()=>{const r=el.querySelector('.sq');r.hidden=!r.hidden;if(!r.hidden)r.querySelector('input').focus()};
-    const go=async()=>{const v=el.querySelector('.sq input').value.trim();if(!v)return;s.q=v;s.own=null;s.busy=true;row(i);s.cands=await findFor(v,look);s.pick=0;s.busy=false;row(i);if(!s.cands.length)toast('Nothing free found for that. Try other words.')};
+    const go=async()=>{const v=el.querySelector('.sq input').value.trim();if(!v)return;s.q=v;s.own=null;s.busy=true;row(i);s.cands=await withTime(findFor(v,look),25000,[]);s.pick=0;s.busy=false;row(i);if(!s.cands.length)toast('Nothing free found for that. Try other words.')};
     el.querySelector('[data-a="go"]').onclick=go;el.querySelector('.sq input').onkeydown=e=>{if(e.key==='Enter')go()};
     el.querySelector('input[type=file]').onchange=e=>{const f=e.target.files[0];if(!f)return;if(s.ownUrl)URL.revokeObjectURL(s.ownUrl);s.own=f;s.ownUrl=URL.createObjectURL(f);row(i)}}
 
@@ -672,9 +684,9 @@ render(root){
       const ai=await aiKeys(parts);
       scenes.forEach(s=>{if(s.ownUrl)URL.revokeObjectURL(s.ownUrl)});
       scenes=parts.map((t,i)=>({text:t,q:(ai&&ai[i])||keyOf(t)||keyOf(text)||'nature',cands:[],pick:0,own:null}));
-      const topic=topicOf(text);let done=0;const work=async i=>{const s=scenes[i];s.cands=await findFor(s.q,look);
-        if(!s.cands.length&&s.q.includes(' '))s.cands=await findFor(s.q.split(' ')[0],look);
-        if(s.cands.length<2&&topic&&!s.q.split(' ').includes(topic))s.cands=s.cands.concat(await findFor(topic,look));
+      const topic=topicOf(text);let done=0;const work=async i=>{const s=scenes[i],end=Date.now()+25000,left=()=>Math.max(1000,end-Date.now());s.cands=await withTime(findFor(s.q,look),left(),[]);
+        if(!s.cands.length&&s.q.includes(' ')&&Date.now()<end)s.cands=await withTime(findFor(s.q.split(' ')[0],look),left(),[]);
+        if(s.cands.length<2&&topic&&!s.q.split(' ').includes(topic)&&Date.now()<end)s.cands=s.cands.concat(await withTime(findFor(topic,look),left(),[]));
         done++;P.set(.1+.85*done/scenes.length,`Finding free clips and photos… ${done} of ${scenes.length}`)};
       // a few scenes at a time, so the free sources aren't asked too much at once
       let next=0;await Promise.all([0,1,2,3].map(async()=>{while(next<scenes.length)await work(next++)}));
@@ -692,9 +704,10 @@ render(root){
       const out=[],CAMS=['kb','in','pl','out','pr'],TRS=['zoom','slide','zblur'];let fails=0,got=0;
       const one=async i=>{const s=scenes[i],d=durs[i];
         let blob=s.own||null,kind=blob?(blob.type.startsWith('image')?'image':'video'):null,inPt=0;
-        for(let k=0;!blob&&k<Math.min(3,s.cands.length);k++){const c=s.cands[(s.pick+k)%s.cands.length];
-          try{const u=await fileOf(c);if(!u)continue;let b=await getMedia(u,c.kind==='video'?20:8);if(!b&&c.alt)b=await getMedia(c.alt,8);if(!b)continue;
-            if(b.type.startsWith('video')){const url=URL.createObjectURL(b);let inf=null;try{inf=await videoInfo(url)}catch(_){}URL.revokeObjectURL(url);
+        const until=Date.now()+40000;
+        for(let k=0;!blob&&k<Math.min(3,s.cands.length)&&Date.now()<until;k++){const c=s.cands[(s.pick+k)%s.cands.length];
+          try{const u=await withTime(fileOf(c),12000,null);if(!u)continue;let b=await getMedia(u,c.kind==='video'?20:8);if(!b&&c.alt)b=await getMedia(c.alt,8);if(!b)continue;
+            if(b.type.startsWith('video')){const url=URL.createObjectURL(b);let inf=null;try{inf=await withTime(videoInfo(url),10000,null)}catch(_){}URL.revokeObjectURL(url);
               if(!inf||!(inf.dur>d*.5))continue;
               // old films start with titles: begin somewhere in the middle part
               const room=Math.max(0,inf.dur-d-.2);inPt=c.ia?Math.min(room,inf.dur*.2+Math.random()*inf.dur*.5):Math.min(room,Math.random()*Math.min(room,4));kind='video'}else kind='image';
