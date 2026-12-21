@@ -258,8 +258,10 @@ html.upro-lock .aqb i::after{content:'PRO';position:absolute;top:-4px;right:-8px
 @media (min-width:1024px) and (hover:hover) and (pointer:fine){
   /* Desktop editor (Dec 20): like a desktop video editor. Preview on the left, the tools as tabs on the right
      with their settings under them, and a tall full-width timeline across the bottom. */
-  .ed{display:grid;grid-template-columns:minmax(0,1fr) clamp(380px,32vw,520px);grid-template-rows:auto auto minmax(0,1fr) auto clamp(240px,34vh,380px);
-    grid-template-areas:"top top" "pv tools" "pv side" "tr side" "tl tl"}
+  .ed{display:grid;grid-template-columns:minmax(0,1fr) clamp(380px,32vw,520px);grid-template-rows:auto auto minmax(0,1fr) auto clamp(220px,32vh,360px);
+    grid-template-areas:"top top" "pv tools" "pv side" "tr side" "tl side"}
+  /* with a tool open, the tool buttons shrink to two short rows so the settings, media and templates get the room */
+  .ed.sheeton .tools,.ed.pgon .tools{max-height:118px !important}
   .ed:not([hidden])::after{content:'Pick a tool above to edit your video';grid-area:side;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:#8a857c;font:500 14px var(--body);border-left:1px solid var(--e-line);background:#141312}
   .ed.sheeton::after,.ed.pgon::after{display:none}
   .ed-top{grid-area:top;border-bottom:1px solid #1f1d1a;padding:8px 16px;background:#111010}
