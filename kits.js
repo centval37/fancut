@@ -49,7 +49,7 @@ const KITS={
   start(){T('MATCHDAY',cx(),D.h*.1,120,{font:'Anton',fill:'#ffffff'});T('⚽',cx(),D.h*.28,160,{font:'Sans',bold:0});
    Sh('round',cx(),D.h*.5,900,240,'#ffffff');T('HOME   0 - 0   AWAY',cx(),D.h*.5,82,{font:'Anton',fill:'#111111'});
    T('Saturday · 17:30 · Stadium',cx(),D.h*.66,46,{font:'Sans',fill:'#ffffff'});T('Top Division',cx(),D.h*.9,40,{fill:'#111',bgc:'#34d27b'})},
-  parts:[['🧮','Scoreboard',()=>{Sh('round',cx(),cy(),900,220,'#111111');T('ARS  2 - 1  CHE',cx(),cy(),84,{font:'Anton',fill:'#fff'})}],
+  parts:[['🧮','Scoreboard',()=>{Sh('round',cx(),cy(),900,220,'#111111');T('NBK  2 - 1  WSB',cx(),cy(),84,{font:'Anton',fill:'#fff'})}],
    ['🆚','VS badge',()=>{Sh('burst',cx(),cy(),300,300,'#ffd23f',{stroke:'#111',sw:8});T('VS',cx(),cy(),110,{font:'Anton',fill:'#111'})}],
    ['🥅','GOAL!',()=>{T('GOAL!',cx(),cy(),220,{font:'Anton',fill:'#ffd23f',stroke:'#111111',sw:14,rot:-0.1})}],
    ['⏱️','Full time',()=>{T('FULL-TIME',cx(),cy(),56,{fill:'#111',bgc:'#34d27b'})}],
