@@ -468,7 +468,24 @@ html.upro-lock .aqb i::after{content:'PRO';position:absolute;top:-4px;right:-8px
       #fcCreate{border-top:0}
       .cat{grid-column:1/-1;margin:10px 2px -2px;font:700 .8rem var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
       .cat:first-child{margin-top:0}
-      .projs{margin-top:18px;position:relative;z-index:1}.prh{display:flex;align-items:baseline;gap:8px;margin:0 2px 10px}.prh h3{margin:0;font:800 19px var(--body,system-ui);color:#0f172a}.prh span{font:700 13px system-ui;color:#64748b}
+      .projs{margin-top:18px;position:relative;z-index:1}.prh{display:flex;align-items:baseline;gap:8px;margin:0 2px 10px}
+.prsel{margin-left:auto;border:0;background:#e6ecf7;color:#1d4ed8;font:600 14px/1 inherit;font-family:inherit;padding:8px 14px;border-radius:999px;cursor:pointer}
+.picking .prc .prt{transition:transform .15s}.picking .prc.pk .prt{outline:3px solid #22c55e;outline-offset:2px;transform:scale(.96)}
+.picking .prc .prt::after{content:'';position:absolute;top:8px;right:8px;width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.25);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.picking .prc.pk .prt::after{background:#22c55e url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22white%22 stroke-width=%223.5%22><path d=%22M5 12.5l4.5 4.5L19 7.5%22/></svg>') center/14px no-repeat}
+.picking .prm button{visibility:hidden}
+.prbar{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;background:#111827;color:#fff;padding:10px 10px 10px 18px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-size:14px;max-width:calc(100vw - 24px)}
+.prbar button{border:0;background:#22c55e;color:#03140a;font:700 14px/1 inherit;font-family:inherit;padding:11px 16px;border-radius:999px;cursor:pointer;white-space:nowrap}
+/* laptop and desktop: the home page uses the whole screen */
+@media (min-width:1024px) and (hover:hover) and (pointer:fine){
+  .wrap:has(#home:not([hidden])){max-width:min(1240px,92vw);padding-inline:32px}
+  #home h1{font-size:40px}
+  #home .hero2{grid-template-columns:1fr 1fr;gap:20px}
+  #home .bigc{min-height:170px}
+  #home .tools4{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:22px 16px}
+  #home .prl{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px}
+  #home .tgrid2{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}
+}.prh h3{margin:0;font:800 19px var(--body,system-ui);color:#0f172a}.prh span{font:700 13px system-ui;color:#64748b}
       .prl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.prc{cursor:pointer}.prt{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:#dde4f0;box-shadow:0 4px 14px rgba(30,60,120,.12)}.prt img{width:100%;height:100%;object-fit:cover}
       .prd{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.65);color:#fff;font:700 11px system-ui;border-radius:6px;padding:2px 6px}.prx{position:absolute;left:6px;top:6px;background:#15803d;color:#fff;font:700 10px system-ui;border-radius:6px;padding:2px 6px}.prx.dr{background:rgba(15,23,42,.7)}
       .prm{display:flex;align-items:center;justify-content:space-between;padding:5px 2px}.prm b{font:600 12px system-ui;color:#334155}.prdel{border:0;background:none;font:800 16px system-ui;color:#475569;padding:0 4px}.prdel.arm{color:#dc2626;font-size:12px}
@@ -949,8 +966,12 @@ async function natPick(kind,limit){const r=await Capacitor.nativePromise('SaveMe
 function natPickOr(inputId,kind,limit,use){const el=$(inputId),orig=el.click.bind(el);
   el.click=()=>{if(!window.UMA_NATIVE){orig();return}showBusy('Opening…');
     natPick(kind,limit).then(fs=>{hideBusy();if(fs.length)use(fs)}).catch(()=>{hideBusy();orig()})}}
-async function restoreProject(pid){
-  await DB.open();if(!pid)pid=await DB.get('meta','active');let p=pid?await DB.get('meta','proj:'+pid):null;if(!p)p=await DB.get('meta','project');if(!p||!p.items||!p.items.length)return;
+/* projGen changes whenever the editor is reset, so a project that was still loading can never land in a fresh New video */
+let projGen=0;
+async function restoreProject(pid){const g=++projGen;
+  await DB.open();if(!pid)pid=await DB.get('meta','active');let p=pid?await DB.get('meta','proj:'+pid):null;
+  /* the old single-project slot is only for people who have never had the project list */
+  if(!p&&pid===undefined)p=await DB.get('meta','project');if(g!==projGen||!p||!p.items||!p.items.length)return;
   E.pid=pid||('p'+Date.now());E._thumbed=0;DB.put('meta','active',E.pid);
   restoring=true;toast('Opening your last project…');const cache={};const kept=[];
   for(const it of p.items){
@@ -958,13 +979,14 @@ async function restoreProject(pid){
       const m=cache[it.fk];if(!m)continue;it.el=m.el}
     if(it.pm&&typeof pmRestore==='function')await pmRestore(it,cache);
     kept.push(it)}
+  if(g!==projGen){restoring=false;return}
   E.items=kept;E.bg=p.bg||'#000000';E.bg2=p.bg2||null;E.bgfx=p.bgfx||null;E.read=p.read||null;if(E.read&&window.URead)URead.restore();if(window.UMask)setTimeout(()=>UMask.wake(),300);E.muteMain=!!p.muteMain;uid=Math.max(p.uid||1,...kept.map(i=>i.id+1));setShape(p.shape||'9:16',true);restoring=false;afterChange();toast('Project opened')}
 let newArmed=0;
 $('newBtn').onclick=async()=>{
   if(!E.items.length)return;
   if(Date.now()-newArmed>3000){newArmed=Date.now();toast('Tap New again to start a fresh project');return}
   saveProject();resetEditor();await DB.put('meta','project',{shape:E.shape,uid,items:[]});afterChange();toast('New project')};
-function resetEditor(){pause();E.items.forEach(i=>{if(i.el&&i.el.pause)i.el.pause()});$('bin').innerHTML='';E.items=[];E.read=null;E.bgfx=null;E.bg2=null;E.undo=[];E.redo=[];E.sel=null;E.t=0;E.pid=null;closeSheet();setShape('Original',true);DB.put('meta','active','')}
+function resetEditor(){projGen++;pause();E.items.forEach(i=>{if(i.el&&i.el.pause)i.el.pause()});$('bin').innerHTML='';E.items=[];E.read=null;E.bgfx=null;E.bg2=null;E.undo=[];E.redo=[];E.sel=null;E.t=0;E.pid=null;closeSheet();setShape('Original',true);DB.put('meta','active','')}
 async function openProject(id){await DB.open();if(E.items.length)saveProject();resetEditor();restored=true;go('edit');await restoreProject(id)}
 async function newProject(){await DB.open();if(E.items.length)saveProject();resetEditor();restored=true;afterChange();go('edit')}
 async function deleteProject(id){const L=(await plist()).filter(x=>x.id!==id);await DB.put('meta','plist',L);await DB.del('meta','proj:'+id);
@@ -974,8 +996,34 @@ async function deleteProject(id){const L=(await plist()).filter(x=>x.id!==id);aw
 const ago=t=>{const s=(Date.now()-t)/1000;return s<60?'Just now':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'})};
 async function renderProjects(){const box=$('projs');if(!box)return;await DB.open();const L=await plist();
   if(!L.length){box.innerHTML='';box.hidden=true;return}box.hidden=false;
-  box.innerHTML=`<div class="prh"><h3>Your projects</h3><span>${L.length}</span></div><div class="prl">`+L.map(e=>`<div class="prc" data-pid="${e.id}"><div class="prt">${e.thumb?`<img alt="" src="${e.thumb}">`:''}<span class="prd">${fmt2(e.dur||0)}</span>${e.exp?'<span class="prx">Saved</span>':'<span class="prx dr">Draft</span>'}</div><div class="prm"><b>${ago(e.upd||e.created)}</b><button type="button" class="prdel" data-del="${e.id}" aria-label="Delete project">⋯</button></div></div>`).join('')+'</div>';
-  box.querySelectorAll('.prc').forEach(c=>c.onclick=e=>{const d=e.target.closest('[data-del]');if(d){if(confirmDel(d))deleteProject(d.dataset.del);return}openProject(c.dataset.pid)})}
+  box.innerHTML=`<div class="prh"><h3>Your projects</h3><span>${L.length}</span>${L.length>1?'<button type="button" class="prsel" id="prSel">Select</button>':''}</div><div class="prl">`+L.map(e=>`<div class="prc" data-pid="${e.id}"><div class="prt">${e.thumb?`<img alt="" src="${e.thumb}">`:''}<span class="prd">${fmt2(e.dur||0)}</span>${e.exp?'<span class="prx">Saved</span>':'<span class="prx dr">Draft</span>'}</div><div class="prm"><b>${ago(e.upd||e.created)}</b><button type="button" class="prdel" data-del="${e.id}" aria-label="Delete project">⋯</button></div></div>`).join('')+'</div>';
+  box.querySelectorAll('.prc').forEach(c=>c.onclick=e=>{if(box.classList.contains('picking')){e.preventDefault();c.classList.toggle('pk');prPickBar(box);return}
+    const d=e.target.closest('[data-del]');if(d){if(confirmDel(d))deleteProject(d.dataset.del);return}openProject(c.dataset.pid)});
+  const sb=$('prSel');if(sb)sb.onclick=()=>{const on=!box.classList.contains('picking');box.classList.toggle('picking',on);sb.textContent=on?'Cancel':'Select';if(!on)box.querySelectorAll('.prc.pk').forEach(x=>x.classList.remove('pk'));prPickBar(box)}}
+/* Pick several saved videos and put them one after another in a new video, to keep editing */
+function prPickBar(box){let b=$('prBar');const n=box.querySelectorAll('.prc.pk').length;
+  if(!box.classList.contains('picking')){if(b)b.remove();return}
+  if(!b){b=document.createElement('div');b.id='prBar';b.className='prbar';document.body.appendChild(b)}
+  b.innerHTML=n?`<span>${n} picked</span><button type="button" id="prGo">${n>1?'Combine in the editor':'Open in the editor'}</button>`:'<span>Tap the videos you want to combine, in order</span>';
+  const go2=$('prGo');if(go2)go2.onclick=()=>{const ids=[...box.querySelectorAll('.prc.pk')].map(x=>x.dataset.pid);
+    /* keep the order they were tapped in */const ord=box._ord||[];ids.sort((a,c)=>{const i=ord.indexOf(a),j=ord.indexOf(c);return (i<0?1e9:i)-(j<0?1e9:j)});
+    box.classList.remove('picking');b.remove();combineProjects(ids)};
+  box._ord=box._ord||[];box.querySelectorAll('.prc').forEach(c=>{const i=box._ord.indexOf(c.dataset.pid);if(c.classList.contains('pk')){if(i<0)box._ord.push(c.dataset.pid)}else if(i>=0)box._ord.splice(i,1)})}
+async function combineProjects(ids){if(!ids.length)return;if(ids.length===1){openProject(ids[0]);return}
+  await DB.open();if(E.items.length)saveProject();resetEditor();restored=true;go('edit');const g=++projGen;restoring=true;toast('Putting your videos together…');
+  const cache={},all=[];let off=0,nid=1,shape=null,bg=null;
+  for(const pid of ids){const p=await DB.get('meta','proj:'+pid);if(!p||!p.items||!p.items.length)continue;shape=shape||p.shape;bg=bg||p.bg;
+    const end=Math.max(0,...p.items.filter(i=>i.track==='main').map(i=>(i.start||0)+(i.dur||0)));const len=end||Math.max(0,...p.items.map(i=>(i.start||0)+(i.dur||0)));
+    for(const src of p.items){const it=JSON.parse(JSON.stringify(src));it.id=nid++;it.start=(it.start||0)+off;
+      if(it.fk){if(!(it.fk in cache)){const bl=await DB.get('files',it.fk);cache[it.fk]=bl?await loadMedia(bl,it.kind).catch(()=>null):null}const m=cache[it.fk];if(!m)continue;
+        /* the same file used twice needs its own player, or both clips would fight over one */
+        it.el=all.some(x=>x.el===m.el)?(await loadMedia(await DB.get('files',it.fk),it.kind).catch(()=>m)).el:m.el}
+      if(it.pm&&typeof pmRestore==='function')await pmRestore(it,cache);
+      all.push(it)}
+    off+=len}
+  if(g!==projGen){restoring=false;return}
+  E.items=all;uid=nid+1;E.bg=bg||'#000000';setShape(shape||'9:16',true);restoring=false;E.pid=null;afterChange();saveProject();toast(ids.length+' videos combined');
+  if(typeof renderTimeline==='function')renderTimeline()}
 function confirmDel(b){if(b.dataset.armed&&Date.now()-b.dataset.armed<3000)return true;b.dataset.armed=Date.now();b.textContent='Delete?';b.classList.add('arm');setTimeout(()=>{b.textContent='⋯';b.classList.remove('arm')},3000);return false}
 
 /* History */
@@ -1520,14 +1568,12 @@ $('edPlay').onclick=()=>E.playing?pause():play();
 
 /* ---------- Timeline ---------- */
 let padPx=180,progScroll=false;
-/* The timeline stays still and the white line (the playhead) moves across it, like a desktop editor.
-   The tracks only scroll when the line would leave the screen, or when you swipe them yourself. */
-function fitTimeline(){padPx=74}
+/* The white line (the playhead) stays still in the middle and the video tracks move under it, like CapCut.
+   Swiping the tracks moves through the video; while playing, the tracks slide along under the line. */
+function fitTimeline(){padPx=Math.max(74,Math.round(tl.clientWidth/2))}
 function phX(){return padPx+E.t*E.pxs}
-function placePh(follow){const p=$('ph2');if(p)p.style.left=phX()+'px';if(follow===false||!tl.clientWidth)return;const x=phX(),L=tl.scrollLeft,W=tl.clientWidth;
-  /* while playing, the tracks slide along once the line passes the middle, so the line never runs off the screen */
-  if(E.playing&&!E.exporting&&x>L+W*.5){progScroll=true;tl.scrollLeft=x-W*.5;requestAnimationFrame(()=>progScroll=false);return}
-  if(x<L+padPx-2||x>L+W-24){progScroll=true;tl.scrollLeft=Math.max(0,x-padPx-20);requestAnimationFrame(()=>progScroll=false)}}
+function placePh(follow){const p=$('ph2');if(p)p.style.left=phX()+'px';if(follow===false||!tl.clientWidth)return;
+  const L=Math.round(phX()-tl.clientWidth/2);if(Math.abs(tl.scrollLeft-L)<1)return;progScroll=true;tl.scrollLeft=L;requestAnimationFrame(()=>progScroll=false)}
 function scrollToT(t){placePh()}
 /* drag the white line (or along the time numbers) to move through the video */
 let phDrag=null;
@@ -1535,7 +1581,7 @@ function scrubTo(x){const r=tlin.getBoundingClientRect();E.t=clamp((x-r.left-pad
   if(!scrubRaf)scrubRaf=requestAnimationFrame(()=>{scrubRaf=0;syncMedia(false);draw();const it=byId(E.sel),k=it?String(activeAt(it,E.t)&&E.t-it.start>0.1&&it.start+it.dur-E.t>0.1):'';if(k!==toolKey){toolKey=k;renderTools()}})}
 tl.addEventListener('pointerdown',e=>{if(e.button>0||!(e.target.closest('.ph2 i')||e.target.closest('.ruler')))return;e.preventDefault();e.stopPropagation();if(E.playing)pause();phDrag={id:e.pointerId};try{tl.setPointerCapture(e.pointerId)}catch(_){}scrubTo(e.clientX)},true);
 tl.addEventListener('pointermove',e=>{if(phDrag&&e.pointerId===phDrag.id){e.preventDefault();scrubTo(e.clientX)}});
-const phEnd=e=>{if(phDrag&&e.pointerId===phDrag.id){phDrag=null;const x=phX(),L=tl.scrollLeft;if(x>L+tl.clientWidth-24||x<L+padPx)placePh()}};tl.addEventListener('pointerup',phEnd);tl.addEventListener('pointercancel',phEnd);
+const phEnd=e=>{if(phDrag&&e.pointerId===phDrag.id){phDrag=null;placePh()}};tl.addEventListener('pointerup',phEnd);tl.addEventListener('pointercancel',phEnd);
 /* drag the timeline while playing: the picture follows your finger, then playback carries on from there */
 let tlTouch=false,tlResume=false,tlIdle=0;
 const tlSettle=()=>{clearTimeout(tlIdle);tlIdle=setTimeout(()=>{if(!tlTouch&&tlResume&&!pinch){tlResume=false;play()}},180)};
@@ -1552,10 +1598,10 @@ tl.addEventListener('touchmove',e=>{if(!vlk||e.touches.length!==1||tlin.querySel
   if(vlk.ax!=='y')return;e.preventDefault();const vmax=Math.max(0,tlin.offsetHeight-tl.clientHeight);tl.scrollTop=clamp(vlk.top-dy,0,vmax)},{passive:false});
 tl.addEventListener('touchend',()=>{vlk=null},{passive:true});tl.addEventListener('touchcancel',()=>{vlk=null},{passive:true});
 tl.addEventListener('wheel',e=>{tlWheelT=performance.now();if(e.ctrlKey||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;const vmax=Math.max(0,tlin.offsetHeight-tl.clientHeight);if(!vmax)return;e.preventDefault();tl.scrollTop=clamp(tl.scrollTop+e.deltaY,0,vmax)},{passive:false});
-tl.addEventListener('scroll',()=>{if(true)return;/* scrolling no longer moves the playhead */if(progScroll||E.exporting||E.recording||!tl.clientWidth||($('edit').classList.contains('sheeton')&&!DESK())||Math.abs(tl.scrollLeft-E.t*E.pxs)<1.5)return;
+tl.addEventListener('scroll',()=>{/* swiping the tracks moves the video under the still white line */if(phDrag||progScroll||E.exporting||E.recording||!tl.clientWidth||($('edit').classList.contains('sheeton')&&!DESK())||Math.abs(tl.scrollLeft+tl.clientWidth/2-phX())<1.5)return;
   /* while playing, the app moves the timeline itself; only a finger or a wheel counts as the user scrubbing (a late scroll event used to pause and jump it back) */
   if(E.playing&&!tlTouch&&performance.now()-tlWheelT>300)return;
-  if(E.playing){pause();tlResume=true}if(tlResume)tlSettle();E.t=clamp(tl.scrollLeft/E.pxs,0,total());
+  if(E.playing){pause();tlResume=true}if(tlResume)tlSettle();E.t=clamp((tl.scrollLeft+tl.clientWidth/2-padPx)/E.pxs,0,total());const p2=$('ph2');if(p2)p2.style.left=phX()+'px';
   /* one picture update per screen frame, not one per scroll event, so scrubbing stays smooth on a phone */
   if(!scrubRaf)scrubRaf=requestAnimationFrame(()=>{scrubRaf=0;syncMedia(false);draw();const it=byId(E.sel),k=it?String(activeAt(it,E.t)&&E.t-it.start>0.1&&it.start+it.dur-E.t>0.1):'';if(k!==toolKey){toolKey=k;renderTools()}})},{passive:true});
 let toolKey='';
@@ -1570,7 +1616,7 @@ function ovLanes(its){const L=[],fits=(l,it)=>!(L[l]||[]).some(o=>o.start<it.sta
   let n=0;L.forEach(a=>{if(a&&a.length){a.forEach(i=>{i.ln=n;i._lane=n});n++}});return n}
 const HSV=(p,sz=18)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 function renderTimeline(){
-  fitTimeline();const tt=total();if(!E.pxsUser&&tl.clientWidth>200)E.pxs=clamp((tl.clientWidth-padPx-64)/Math.max(tt,1),8,90);const width=padPx+Math.max(tt,1)*E.pxs+Math.max(90,tl.clientWidth*.35);tlin.style.width=width+'px';tlin.style.setProperty('--pad0',padPx+'px');
+  fitTimeline();const tt=total();if(!E.pxsUser&&tl.clientWidth>200)E.pxs=clamp((tl.clientWidth-padPx-40)/Math.max(tt,1),8,90);const width=padPx*2+Math.max(tt,1)*E.pxs+60;tlin.style.width=width+'px';tlin.style.setProperty('--pad0',padPx+'px');
   let html='<div class="ruler">';const stepS=E.pxs>=60?1:E.pxs>=25?2:E.pxs>=12?5:10;
   for(let s=0;s<=Math.ceil(tt)+2;s+=stepS){const x=padPx+s*E.pxs;html+=`<span style="left:${x}px">${fmt2(s)}</span><i style="left:${x+stepS*E.pxs/2}px"></i>`}
   html+='</div>';
@@ -2537,21 +2583,23 @@ async function natExport(xq){
   E.xq=xq;pause();closeSheet();const keepSel=E.sel;E.sel=null;E.exporting=true;setCanvasSize();const W=cv.width,H=cv.height,tot=total();
   let cancelled=false,result='ok';const bar=v=>$('expBar').style.width=Math.round(v*100)+'%';
   $('expBox').hidden=false;bar(0);$('expMsg').textContent='Preparing media…';
-  $('expCancel').onclick=()=>{cancelled=true;Capacitor.nativePromise('SaveMedia','cancelExport',{}).catch(()=>{})};
+  /* Cancel always closes the export screen within a second, even if the phone is slow to stop the export */
+  let stopNow;const stopP=new Promise((_,rej)=>stopNow=rej);stopP.catch(()=>{});
+  $('expCancel').onclick=()=>{if(cancelled)return;cancelled=true;$('expMsg').textContent='Stopping…';Capacitor.nativePromise('SaveMedia','cancelExport',{}).catch(()=>{});setTimeout(()=>stopNow(new Error('cancelled')),900)};
   try{const ms=mains(),ovs=E.items.filter(i=>i.track==='overlay'&&i.kind==='video'),aus=E.items.filter(i=>i.track==='audio'),all=[...ms,...ovs,...aus];
     const clips=[],overlays=[],audio=[];
-    for(let i=0;i<all.length;i++){if(cancelled)throw new Error('cancelled');const it=all[i],id=await natSend(it);bar((i+1)/all.length*.15);
+    for(let i=0;i<all.length;i++){if(cancelled)throw new Error('cancelled');const it=all[i],id=await Promise.race([natSend(it),stopP]);bar((i+1)/all.length*.15);
       if(it.track==='main')clips.push(natClip(it,id,it.mask&&it.mask!=='none'?await natMask(it,W,H):null));
       else if(it.track==='overlay')overlays.push({file:id,start:it.start,in:it.in||0,dur:it.dur,speed:it.speed||1,vol:it.vol==null?1:it.vol,fi:it.fi||0,fo:it.fo||0,x:it.x,y:it.y,scale:it.scale,op:it.op==null?1:it.op});
       else audio.push({file:id,start:it.start,in:it.in||0,dur:it.dur,speed:it.speed||1,vol:it.vol==null?1:it.vol,fi:it.fi||0,fo:it.fo||0})}
     if(layerItems().length)$('expMsg').textContent='Rendering text…';
-    const layers=await natLayers(W,H,tot,p=>bar(.15+.15*p),()=>cancelled);
+    const layers=await Promise.race([natLayers(W,H,tot,p=>bar(.15+.15*p),()=>cancelled),stopP]);
     if(window.UPro&&UPro.needMark()){const mc=UPro.markCanvas(W,H);const mb=await new Promise(r=>mc.toBlob(r,'image/png'));if(mb)layers.push({file:await natBlob(mb,'png'),t0:0,t1:tot,anim:'none',s:0,d:tot,fi:0,fo:0,cx:W/2,cy:H/2})}
     if(cancelled)throw new Error('cancelled');
     $('expMsg').textContent='Exporting…';
     let done=false;const job=Capacitor.nativePromise('SaveMedia','exportVideo',{w:W,h:H,fps:xq.fps,bps:xq.bps,muteMain:!!E.muteMain,bg:hexRgb(E.bg),clips,overlays,audio,layers});job.then(()=>done=true,()=>done=true);
     (async()=>{while(!done){await new Promise(r=>setTimeout(r,300));try{const {p}=await Capacitor.nativePromise('SaveMedia','exportProgress',{});if(!done){bar(.3+.7*p);$('expMsg').textContent='Exporting… '+Math.round((.3+.7*p)*100)+'%'}}catch(e){}}})();
-    const jr=await job;toast('Video saved');if(E.pid)plistUpd(E.pid,{exp:1});setTimeout(()=>openShare({path:jr&&jr.path}),350)}
+    const jr=await Promise.race([job,stopP]);toast('Video saved');if(E.pid)plistUpd(E.pid,{exp:1});setTimeout(()=>openShare({path:jr&&jr.path}),350)}
   catch(e){const m=String(e&&e.message||e);if(cancelled||/cancel/.test(m)){result='cancelled';toast('Export cancelled')}else if(/denied/.test(m)){result='cancelled';toast('Allow Photos for Umacut in Settings, then export again')}else result='fallback'}
   finally{E.exporting=false;setCanvasSize();E.sel=keepSel;$('expBox').hidden=true;$('expMsg').textContent='Keep this screen open. It takes as long as the video.';draw()}
   return result}

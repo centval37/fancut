@@ -96,3 +96,17 @@ window.umaDeliver=async function(blobs,names,o){o=o||{};blobs=[].concat(blobs);n
 
 /* Umacut accounts: profile button, sign-in and profile sheet (account.js). */
 (function(){if(window.UAcct||document.querySelector('script[src*="account.js"]'))return;const s=document.createElement('script');s.src='/account.js';s.defer=true;(document.head||document.documentElement).appendChild(s)})();
+
+/* On a laptop or desktop, words written for phones ("from your phone") say "computer" instead. */
+(function(){if(window.UMA_NATIVE||window.Capacitor)return;
+  const desk=()=>matchMedia('(hover:hover) and (pointer:fine)').matches&&!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)&&navigator.maxTouchPoints<2;
+  if(!desk())return;
+  const RX=/\b(Your|your|This|this|The|the) phone(['’]s)?\b|\bphones\b/g;
+  const swap=(m,w,s)=>{if(m==='phones')return 'devices';const W={Your:'Your',your:'your',This:'This',this:'this',The:'Your',the:'your'}[w];return W+' computer'+(s||'')};
+  const fix=root=>{const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentNode&&/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName)?2:1});
+    let n;while((n=tw.nextNode())){const v=n.nodeValue;if(v.indexOf('phone')<0||/iPhone/.test(v))continue;const r=v.replace(RX,swap);if(r!==v)n.nodeValue=r}
+    root.querySelectorAll&&root.querySelectorAll('[placeholder*="phone"],[aria-label*="phone"],[title*="phone"]').forEach(e=>['placeholder','aria-label','title'].forEach(a=>{const v=e.getAttribute(a);if(v&&!/iPhone/.test(v))e.setAttribute(a,v.replace(RX,swap))}))};
+  let q=0,T=new Set();const run=()=>{q=0;const L=[...T];T.clear();L.forEach(t=>{if(t.isConnected)fix(t.nodeType===3?t.parentNode:t)})};
+  const start=()=>{fix(document.body);new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData'){if(m.target.nodeValue.indexOf('phone')>=0)T.add(m.target)}else m.addedNodes.forEach(n=>{if((n.textContent||'').indexOf('phone')>=0)T.add(n)})}
+    if(T.size&&!q)q=setTimeout(run,60)}).observe(document.body,{childList:true,subtree:true,characterData:true})};
+  if(document.body)start();else document.addEventListener('DOMContentLoaded',start)})();

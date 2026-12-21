@@ -601,9 +601,10 @@ final class UmaWriter {
     }
 
     func cancel() {
+        // only stop reading here: the writing loops see the flag and finish, then the writer is cancelled once.
+        // Cancelling the writer from here could leave a loop waiting forever, so the app never heard back.
         lock.lock(); _cancelled = true; lock.unlock()
         reader?.cancelReading()
-        writer?.cancelWriting()
     }
 
     /// done(ok, error, cancelled)
