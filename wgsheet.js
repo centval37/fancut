@@ -3,7 +3,7 @@
    move, pinch, trim and export all work the same as any other piece. Drawn by widgets.js inside Motion videos' engine. */
 (function(){
 // tabs: [what the tab says, the group it shows]; Motion pieces are the pieces from Motion videos (no backgrounds)
-const WGN=[['Basics','Widgets'],['Commentary','Commentary'],['Collage','Collage'],['Auto style','Auto style'],['Placeholders','Placeholders'],['Tiles and 3D','Tiles and 3D'],['Frames','Frames'],['Kinetic titles','Kinetic titles'],['Animated icons','Animated icons'],['Stickers','Stickers']];let wgTab='Basics';
+const WGN=[['Basics','Widgets'],['Charts and dots','Charts and dots'],['Commentary','Commentary'],['Collage','Collage'],['Auto style','Auto style'],['Placeholders','Placeholders'],['Tiles and 3D','Tiles and 3D'],['Frames','Frames'],['Kinetic titles','Kinetic titles'],['Animated icons','Animated icons'],['Stickers','Stickers']];let wgTab='Basics';
 // the strongest ones first in each tab
 const BEST=['Side by side','Caption and photo','Floating card','Profile card','Glow title','Chapter card','Tag and words','Name pill','Colour swatches','Growing dot list','Emoji pop','Before and after labels',
   'Animated phone','Four tiles','Cubes and stat card','Spinning 3D card','3D bar chart','Checklist pop','Growth curve','Headline storm','Magazine cover','Word ring',
@@ -11,8 +11,8 @@ const BEST=['Side by side','Caption and photo','Floating card','Profile card','G
   'Slam title','Number count up','Marker sweep','Stacked words','Rise from a line','Serif accent',
   'Boom burst','Bubble letters','Speech bubble','Circle and arrow','Confetti pop','Stamp','Spinning badge','Lightning','Progress ring','Crown drop','Sound bars','Glossy smiley'];
 const bestFirst=list=>list.slice().sort((a,b)=>{const i=BEST.indexOf(a[0]),j=BEST.indexOf(b[0]);return (i<0?999:i)-(j<0?999:j)});
-window.WG_NAMES=['Widgets','Frames','Tiles and 3D','Animated icons','Kinetic titles','Stickers','Placeholders','Collage','Auto style','Highlights','Text effects','Commentary'];
-const PRO_TABS=new Set(['Stickers','Frames','Kinetic titles','Collage']);const proLock=()=>window.UPro&&UPro.locked&&UPro.locked();
+window.WG_NAMES=['Widgets','Charts and dots','Frames','Tiles and 3D','Animated icons','Kinetic titles','Stickers','Placeholders','Collage','Auto style','Highlights','Text effects','Commentary'];
+const PRO_TABS=new Set(['Stickers','Frames','Kinetic titles','Collage','Charts and dots']);const proLock=()=>window.UPro&&UPro.locked&&UPro.locked();
 // Auto style keeps its free tries (3, then Pro); the rest of a Pro tab asks for Pro straight away
 const isTry=p=>typeof p==='string'&&p.slice(0,4)==='try:';
 const gateLocked=p=>isTry(p)?(proLock()&&UPro.toolTriesLeft(p.slice(4))<=0):(p&&proLock());

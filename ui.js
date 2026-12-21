@@ -28,3 +28,17 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mark); else mark();
   new MutationObserver(soon).observe(document.documentElement, { childList: true, subtree: true });
 })();
+
+/* Smoother tab switches: when a panel tab is tapped, mark its panel body for a moment so the new controls ease in (see ui.css .u-swap) */
+(function () {
+  'use strict';
+  const BODY = { pnTabs: 'pnBody' };
+  document.addEventListener('click', e => {
+    const b = e.target && e.target.closest && e.target.closest('.pn-tabs button,[role=tab]'); if (!b) return;
+    const bar = b.parentElement; if (!bar) return;
+    const id = BODY[bar.id] || bar.getAttribute('aria-controls') || b.getAttribute('aria-controls'); if (!id) return;
+    // after the page has drawn the new tab's controls
+    requestAnimationFrame(() => { const body = document.getElementById(id); if (!body) return; body.classList.remove('u-swap'); void body.offsetWidth; body.classList.add('u-swap');
+      clearTimeout(body._uswap); body._uswap = setTimeout(() => body.classList.remove('u-swap'), 450); });
+  }, false);
+})();

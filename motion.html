@@ -232,6 +232,7 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
 <script src="/motion-pro2.js"></script>
 <script src="/motion-overlay.js"></script>
 <script src="/widgets.js"></script>
+<script src="/widgets-data.js"></script>
 <script src="/fx-gl.js"></script>
 <link rel="stylesheet" href="/ui.css">
 </head>
@@ -1083,6 +1084,36 @@ const PRO2_TEMPLATES = [
       mid: 'Edited, captioned, ready to post', chats: ['Make a 15 second promo for my shop', 'Add bold captions that pop', 'Show my views on the home screen'],
       tiles: ['Views | 12.4k', 'Followers | +860', 'Posted | 3 today'], end1: 'Made in', end2: 'Umacut' }))] }
 ];
+/* Charts and dots (see widgets-data.js): charts that grow, dot effects, a story book and 3D cards, each piece editable */
+const dwg = (o) => Object.assign({ kind: 'wg', x: .5, y: .5, size: 1, rot: 0, at: .05, anim: 'none', loop: 'none' }, o);
+const darkBg = (a, b) => [a, b || '#05060a', 'plain'];
+const PRO3_TEMPLATES = [
+  { id: 'pro3-charts', name: 'Animated Charts', cat: 'Charts and data', music: 'corp',
+    about: 'Three charts in a row on dark glass cards: rings that grow round, bars that rise with the tallest glowing, then a line that draws itself.',
+    scenes: [
+      scn('Rings', 4.4, 'cut', darkBg('#151a2e'), 'none', 'none', [dwg({ wg: 'dring', text: 'Where my views come from', items: ['TikTok | 46', 'YouTube | 31', 'Instagram | 18', 'Facebook | 9'], fill: '#10131a', label: 'Ring chart' })]),
+      scn('Bars', 4.4, 'zoom', darkBg('#1a1530'), 'none', 'none', [dwg({ wg: 'dbars', text: 'Views per day', items: ['Mon | 12', 'Tue | 18', 'Wed | 15', 'Thu | 26', 'Fri | 34', 'Sat | 41', 'Sun | 29'], unit: 'k', fill: '#10131a', color: '#7c5cff', label: 'Bar chart' })]),
+      scn('Line', 4.8, 'zoom', darkBg('#0f2430'), 'none', 'none', [dwg({ wg: 'dline', text: 'Followers', items: ['Jan | 1.2', 'Feb | 1.9', 'Mar | 1.7', 'Apr | 3.4', 'May | 4.1', 'Jun | 6.8', 'Jul | 9.5'], unit: 'k', fill: '#10131a', color: '#22d3ee', label: 'Line chart' })])] },
+  { id: 'pro3-bubbles', name: 'Bubble Ranking', cat: 'Charts and data', music: 'hiphop',
+    about: 'Tiny stars swirl in and gather into bubbles sized by each number, with the winner marked number one.',
+    scenes: [scn('Ranking', 6, 'cut', darkBg('#141933'), 'none', 'none', [dwg({ wg: 'dbub', text: 'Top scorers', items: ['Okafor | 21', 'Mensah | 17', 'Bello | 14', 'Diallo | 11', 'Silva | 9', 'Adams | 7', 'Kone | 6', 'Eze | 4'], fill: '#10131a', label: 'Bubble ranking' })])] },
+  { id: 'pro3-heat', name: 'Dot Heat Map', cat: 'Charts and data', music: 'lofi',
+    about: 'A grid of dots heats up in a wave, a pointer warms the dots it passes and a big number counts up.',
+    scenes: [scn('Streak', 6, 'cut', darkBg('#2a1508'), 'none', 'none', [dwg({ wg: 'dheat', text: 'Days I posted', sub: 'last 20 weeks', num: '96', unit: 'days in a row', level: 70, fill: '#10131a', color: '#f97316', label: 'Dot heat map' })])] },
+  { id: 'pro3-led', name: 'LED Dot Matrix', cat: 'Pro motion', music: 'trap',
+    about: 'Words on a glowing LED sign, your photo or video turned into coloured dots, then a picture that builds itself from big pixels.',
+    scenes: [
+      scn('LED', 6, 'cut', darkBg('#1d0a24'), 'none', 'none', [
+        dwg({ wg: 'dled', text: 'BREAKING NEWS', color: '#ff4fd8', y: .17, size: .95, label: 'LED sign' }),
+        dwg({ wg: 'dledpic', text: 'LIVE', color: '#ff4fd8', y: .58, size: .9, at: .4, label: 'LED photo' })]),
+      scn('Pixels', 4.6, 'zoom', darkBg('#0d1630'), 'none', 'none', [dwg({ wg: 'dpixel', text: 'Loading the story', len: 2.4, fill: '#10131a', label: 'Pixel build' })])] },
+  { id: 'pro3-book', name: 'Story Book Intro', cat: 'Story intros', music: 'suspense',
+    about: 'Books drop onto a shelf, your book slides out, turns to show its cover, opens and the first line types in.',
+    scenes: [scn('Book', 10, 'cut', darkBg('#120c09'), 'none', 'none', [dwg({ wg: 'dbook', text: 'The Last Train', sub: 'a true story', label2: 'Chapter one', line: 'Nobody on the platform knew the train would never reach the city.', items: ['Night Roads', 'Small Town', 'The Letter', 'Old Money', 'Gold Coast', 'River Song', 'Lost Keys', 'Home'], size: 1.08, label: 'Story book' })])] },
+  { id: 'pro3-cards', name: '3D Card Showcase', cat: 'Pro motion', music: 'house',
+    about: 'Glass cards on a turning ring in 3D, each with a title and a tag, the front one stepping forward every beat.',
+    scenes: [scn('Cards', 9, 'cut', darkBg('#1b1238', '#070512'), 'none', 'none', [dwg({ wg: 'dcards', text: 'New this week', items: ['Auto captions | free', 'Motion videos | 60+', 'Teleprompter | built in', 'Voice changer | 12 voices', 'Colour grades | 34'], label: '3D cards' })])] }
+];
 const TEMPLATES = [{
   id: 'xmas-gifts', name: 'Christmas Gift List', cat: 'Christmas', music: 'xmas',
   about: 'A hook, a checklist, three gift reveals and a Merry Christmas ending.',
@@ -1156,7 +1187,7 @@ const TEMPLATES = [{
       { kind: 'text', st: 'marker', text: 'Follow for more', x: .5, y: .67, size: 1, color: '#111111', fill: '#ffd166', at: .6, anim: 'rise', loop: 'none', label: 'Marker text' },
       { kind: 'follow', text: 'Follow', done: 'Following', x: .5, y: .82, size: 1, fill: '#fe2c55', at: 1, anim: 'pop', loop: 'none', label: 'Follow button' }] }
   ]
-}, ...PRO_TEMPLATES, ...PRO2_TEMPLATES, ...TOPIC_TEMPLATES, ...CREATOR_TEMPLATES, ...VIRAL_TEMPLATES];
+}, ...PRO_TEMPLATES, ...PRO2_TEMPLATES, ...PRO3_TEMPLATES, ...TOPIC_TEMPLATES, ...CREATOR_TEMPLATES, ...VIRAL_TEMPLATES];
 
 const ANIMS = [['pop', 'Pop'], ['rise', 'Rise'], ['drop', 'Drop'], ['slideL', 'From left'], ['slideR', 'From right'], ['slideU', 'From below'], ['zoom', 'Zoom'], ['stamp', 'Stamp'], ['flip', 'Flip'], ['spinIn', 'Spin in'], ['glitch', 'Glitch'], ['fade', 'Fade'], ['spring', 'Spring'], ['elastic', 'Elastic up'], ['swoop', 'Swoop'], ['unfold', 'Unfold'], ['tiltIn', 'Tilt in'], ['shrink', 'Shrink in'], ['type', 'Type'], ['words', 'Word by word'], ['karaoke', 'Word highlight'], ['reveal', 'Words light up']];
 const TEXT_ONLY = ['type', 'words', 'karaoke', 'reveal'];
@@ -3513,7 +3544,7 @@ function renderHub() {
   // then the categories, each with its own templates
   const img = id => { const i = new Image(); i.loading = 'lazy'; i.decoding = 'async'; i.alt = ''; thumbFallback(i, id); i.src = '/motion-thumbs/' + id + '.jpg'; return i; };
   const cats = [...new Set(TEMPLATES.map(T => T.cat))];
-  const TOP = ['Pro motion', 'Creator styles', 'Talking head', 'Business', 'Tech', 'Documentary', 'Explainer', 'Transitions', 'Animation styles', 'Viral elements'].filter(c => cats.includes(c));
+  const TOP = ['Pro motion', 'Charts and data', 'Story intros', 'Creator styles', 'Talking head', 'Business', 'Tech', 'Documentary', 'Explainer', 'Transitions', 'Animation styles', 'Viral elements'].filter(c => cats.includes(c));
   const order = [...TOP, ...cats.filter(c => !TOP.includes(c) && c !== 'All effects'), 'All effects'];
   const autoSec = () => { const auto = sec('Auto Style', 'Moves with your own video'); auto.parentNode.classList.add('hb-auto');
     AUTO_STYLES.forEach(A => auto.appendChild(hubCard(A.name, null, img('as-' + A.id), () => { location.href = '/autostyle.html#style=' + A.id; }))); };
