@@ -128,6 +128,29 @@ footer nav a{padding:6px 8px;text-decoration:none}
 .reveal{opacity:0;translate:0 16px;transition:opacity .5s cubic-bezier(.23,1,.32,1),translate .5s cubic-bezier(.23,1,.32,1)}
 .reveal.in{opacity:1;translate:0 0}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;translate:none;transition:none}.btn{transition:none}.btn:active{scale:none}}
+/* Charts and dots section: an LED sign, a ring and bars that grow, a dot heat map (all our own code) */
+.dots{background:#0e1016;color:#fff;border-radius:32px;padding:clamp(28px,6vw,56px) clamp(20px,5vw,56px);overflow:hidden}
+.dots h2{color:#fff}.dots .sub{color:#a9adbb}.dots .kicker{color:#ff7ad9}
+.led{display:block;width:100%;height:auto;aspect-ratio:7/1;border-radius:18px;background:#06070a;border:1px solid rgba(255,255,255,.08);margin:6px 0 22px}
+.minis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:720px){.minis{grid-template-columns:1fr}}
+.mini{background:#161a24;border:1px solid rgba(255,255,255,.07);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px;min-height:220px;transition:transform .3s cubic-bezier(.23,1,.32,1)}
+.mini b{font:700 17px var(--display)}.mini small{color:#a9adbb;font-size:14px}
+.ring{width:120px;height:120px;margin:auto}
+.ring circle{fill:none;stroke-width:12;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}
+.ring .tr{stroke:rgba(255,255,255,.07)}
+.ring .a{stroke:#7c5cff;stroke-dasharray:314;stroke-dashoffset:314;transition:stroke-dashoffset 1.4s cubic-bezier(.23,1,.32,1) .2s}
+.ring .b{stroke:#22d3ee;stroke-dasharray:226;stroke-dashoffset:226;transition:stroke-dashoffset 1.4s cubic-bezier(.23,1,.32,1) .35s}
+.in .ring .a{stroke-dashoffset:144}.in .ring .b{stroke-dashoffset:96}
+.bars{display:flex;align-items:flex-end;gap:8px;height:120px;margin-top:auto}
+.bars i{flex:1;border-radius:8px 8px 4px 4px;background:linear-gradient(#7c5cff,rgba(124,92,255,.25));height:4%;transition:height .9s cubic-bezier(.34,1.4,.64,1)}
+.bars i.hot{background:linear-gradient(#a58bff,#7c5cff);box-shadow:0 0 22px rgba(124,92,255,.7)}
+.in .bars i{height:var(--h)}
+.bars i:nth-child(2){transition-delay:.08s}.bars i:nth-child(3){transition-delay:.16s}.bars i:nth-child(4){transition-delay:.24s}.bars i:nth-child(5){transition-delay:.32s}.bars i:nth-child(6){transition-delay:.4s}.bars i:nth-child(7){transition-delay:.48s}
+.heat{display:grid;grid-template-columns:repeat(14,1fr);gap:5px;margin-top:auto}
+.heat i{aspect-ratio:1;border-radius:50%;background:#262a35;transition:background-color .5s ease var(--d)}
+.in .heat i{background:var(--c)}
+@media (prefers-reduced-motion:reduce){.ring circle,.bars i,.heat i,.mini{transition:none}}
 </style>
 </head>
 <body>
@@ -136,7 +159,7 @@ footer nav a{padding:6px 8px;text-decoration:none}
   <div class="wrap">
     <a class="logo" href="#top" aria-label="Umacut home"><img src="/icons/icon-192.png" width="34" height="34" alt="">Umacut</a>
     <nav aria-label="Main">
-      <div class="links"><a href="#features">Features</a><a href="#templates">Templates</a><a href="#pro">Pro</a><a href="#faq">Questions</a></div>
+      <div class="links"><a href="#features">Features</a><a href="#templates">Templates</a><a href="#charts">Charts</a><a href="#pro">Pro</a><a href="#faq">Questions</a></div>
       <a class="btn sm" href="/?app=1">Open&nbsp;app</a>
       <button class="menu" type="button" aria-expanded="false" aria-controls="drop" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </nav>
@@ -252,6 +275,22 @@ footer nav a{padding:6px 8px;text-decoration:none}
     </div>
   </section>
 
+  <section id="charts">
+    <div class="wrap">
+      <div class="dots reveal">
+        <p class="kicker">New: charts and dots</p>
+        <h2>Numbers that move, dots that glow</h2>
+        <p class="sub">Charts that grow on screen, an LED sign, your photo in glowing dots, a story book intro and 3D cards. Change every word, then export.</p>
+        <canvas class="led" id="led" width="1400" height="200" role="img" aria-label="An LED sign that reads Charts, LED dots, story books and 3D cards"></canvas>
+        <div class="minis">
+          <div class="mini"><b>Ring chart</b><small>Shares that fill round</small><svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="tr" cx="60" cy="60" r="50"/><circle class="a" cx="60" cy="60" r="50"/><circle class="tr" cx="60" cy="60" r="36"/><circle class="b" cx="60" cy="60" r="36"/></svg></div>
+          <div class="mini"><b>Bar chart</b><small>The tallest one glows</small><div class="bars" aria-hidden="true"><i style="--h:30%"></i><i style="--h:44%"></i><i style="--h:38%"></i><i style="--h:63%"></i><i style="--h:82%"></i><i class="hot" style="--h:100%"></i><i style="--h:70%"></i></div></div>
+          <div class="mini"><b>Dot heat map</b><small>Your streak, day by day</small><div class="heat" id="heat" aria-hidden="true"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section id="pro">
     <div class="wrap reveal">
       <div class="pro">
@@ -318,6 +357,25 @@ footer nav a{padding:6px 8px;text-decoration:none}
 /* "Made with Umacut" videos play only while you can see them */
 (function(){const vs=document.querySelectorAll('video[data-play]');if(matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window))return;
   const io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting){v.preload='auto';v.play().catch(()=>{})}else v.pause()}),{threshold:.4});vs.forEach(v=>io.observe(v));})();
+/* LED sign: words drawn as glowing dots on a canvas, scrolling while you can see it */
+(function(){const c=document.getElementById('led');if(!c||!c.getContext)return;const g=c.getContext('2d'),COLS=84,ROWS=12,P=c.width/COLS,MSG='CHARTS  *  LED DOTS  *  STORY BOOKS  *  3D CARDS  *  ';
+  const t=document.createElement('canvas');t.height=ROWS;const tg=t.getContext('2d');tg.font='bold 10px ui-monospace,Menlo,monospace';const tw=Math.ceil(tg.measureText(MSG).width);t.width=tw*2;
+  tg.font='bold 10px ui-monospace,Menlo,monospace';tg.fillStyle='#fff';tg.textBaseline='middle';tg.fillText(MSG,0,ROWS/2+1);tg.fillText(MSG,tw,ROWS/2+1);
+  let px=null;try{px=tg.getImageData(0,0,t.width,ROWS).data}catch(e){}
+  const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;let on=false,off=0,last=0;
+  function draw(){g.clearRect(0,0,c.width,c.height);for(let x=0;x<COLS;x++)for(let y=0;y<ROWS;y++){const sx=(x+off)%tw,lit=px&&px[(y*t.width+sx)*4+3]>110,cx=(x+.5)*P,cy=(y+.5)*P*(c.height/(ROWS*P));
+      if(lit){g.fillStyle='rgba(255,79,216,.22)';g.beginPath();g.arc(cx,cy,P*.62,0,7);g.fill();g.fillStyle='#ff4fd8'}else g.fillStyle='rgba(255,255,255,.06)';g.beginPath();g.arc(cx,cy,P*.32,0,7);g.fill()}}
+  function loop(now){if(!on)return;if(now-last>70){last=now;off=(off+1)%tw;draw()}requestAnimationFrame(loop)}
+  draw();if(rm||!('IntersectionObserver' in window))return;
+  new IntersectionObserver(es=>es.forEach(e=>{on=e.isIntersecting;if(on)requestAnimationFrame(loop)})).observe(c);})();
+/* Dot heat map: dots warm up one after another */
+(function(){const h=document.getElementById('heat');if(!h)return;const ramp=['#2d3140','#5b3a2a','#a3501f','#e2661b','#ff8a3d'];let k=7,html='';
+  for(let i=0;i<70;i++){k=(k*16807)%2147483647;const v=Math.min(4,Math.floor((k/2147483647)*3+(i%14)/6));html+=`<i style="--c:${ramp[v]};--d:${(i%14)*40+Math.floor(i/14)*25}ms"></i>`}h.innerHTML=html})();
+/* Cards lean towards the mouse, like a 3D card (computers only) */
+(function(){if(!matchMedia('(hover:hover) and (pointer:fine)').matches||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  document.querySelectorAll('.card,.mini').forEach(el=>{el.style.transition='transform .3s cubic-bezier(.23,1,.32,1)';
+    el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;el.style.transform=`perspective(700px) rotateX(${(-y*7).toFixed(2)}deg) rotateY(${(x*9).toFixed(2)}deg) translateZ(0)`});
+    el.addEventListener('pointerleave',()=>{el.style.transform=''})})})();
 /* Creator quotes: add real ones here, with permission. The section stays hidden while the list is empty. */
 (function(){const QUOTES=[/* {text:'...', name:'...', who:'@handle'} */];const box=document.getElementById('quotes');if(!box||!QUOTES.length)return;
   box.innerHTML=QUOTES.map(q=>'<blockquote><p></p><cite></cite></blockquote>').join('');

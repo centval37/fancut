@@ -120,6 +120,7 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
     ['[data-lq]','live'],
     ['#fcCreate .tgrid2>.tpc:nth-child(n+5)','tpl'],
     ['#pnBody .rt[data-k^="g:"]','trans',el=>tab('animIn')&&!FREE_TR.has(el.dataset.k)],
+    ['#pnBody .rt[data-k="pixel"]','trans',el=>tab('animIn')],
     ['#pnBody .ft[data-k]','looks',el=>!FREE_LOOKS.has(el.dataset.k)],
     ['#pnBody .rt[data-k]','vq',el=>tab('vq')&&VQ_PRO.has(el.dataset.k)]];
   /* Edit first (Dec 20): a new person can use everything while they edit. At their first save they make a free account,
@@ -130,7 +131,7 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
     for(const [sel,f,ok] of LOCKS){const el=e.target.closest(sel);if(el&&(!ok||ok(el))){e.preventDefault();e.stopImmediatePropagation();paywall(f);return}}},true);
   // panels are drawn on the fly, so tag their Pro buttons as they appear
   function tagPanes(){if(!locked())return;const b=document.getElementById('pnBody');if(!b)return;
-    b.querySelectorAll('.rt[data-k],.ft[data-k]').forEach(el=>{const k=el.dataset.k,on=el.classList.contains('ft')?!FREE_LOOKS.has(k):(k.startsWith('g:')&&tab('animIn')&&!FREE_TR.has(k))||(tab('vq')&&VQ_PRO.has(k));el.classList.toggle('upk',on)})}
+    b.querySelectorAll('.rt[data-k],.ft[data-k]').forEach(el=>{const k=el.dataset.k,on=el.classList.contains('ft')?!FREE_LOOKS.has(k):((k.startsWith('g:')||k==='pixel')&&tab('animIn')&&!FREE_TR.has(k))||(tab('vq')&&VQ_PRO.has(k));el.classList.toggle('upk',on)})}
   new MutationObserver(()=>{if(!locked()||tagPanes.t)return;tagPanes.t=setTimeout(()=>{tagPanes.t=0;tagPanes()},60)}).observe(document.documentElement,{childList:true,subtree:true});
 
   function paint(){const h=document.documentElement;h.classList.toggle('upro-lock',locked());tagPanes();
