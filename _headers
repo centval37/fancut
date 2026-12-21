@@ -2,5 +2,8 @@
 /version.json
   Access-Control-Allow-Origin: *
   Cache-Control: no-cache
+/library/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=86400
 /*
   Strict-Transport-Security: max-age=63072000
