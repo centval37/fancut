@@ -2,7 +2,7 @@
    - Elements that sit behind you (Auto style): the person in the main video is drawn again on top of them.
    - Animation: Story maker's one-tap styles and highlights, next to the clip's In and Out animations.
    - Sound > Clean voice: removes fan, traffic and room noise from a clip's voice (RNNoise, runs on the phone).
-   - Text > 3D wall text and Smart writer; Sound > AI voiceover and Beat sync; Magic eraser and Auto reframe on a clip.
+   - Text > 3D wall text and Smart writer; Sound > Beat sync; Magic eraser and Auto reframe on a clip.
      The AI tools open inside the editor, start with your clip, and what they make lands back on your timeline. */
 (function(){
 const loadCore=()=>window.UAI?Promise.resolve(window.UAI):(loadCore.p||(loadCore.p=new Promise((res,rej)=>{const s=document.createElement('script');s.src='/ai-core.js';s.onload=()=>window.UAI?res(window.UAI):rej(new Error('load'));s.onerror=()=>{loadCore.p=null;rej(new Error('load'))};document.head.appendChild(s)})));
@@ -94,7 +94,7 @@ window.textToWall=async function(it){if(!mains().length){toast('Add a clip first
   toast('3D wall text added. Tap Edit to change the word, colour and 3D look.',3500)};
 
 /* ---------- the AI tools, opened inside the editor ---------- */
-const AI={writer:'Smart writer',voiceover:'AI voiceover',beatsync:'Beat sync',eraser:'Magic eraser',reframe:'Auto reframe'};
+const AI={writer:'Smart writer',beatsync:'Beat sync',eraser:'Magic eraser',reframe:'Auto reframe'};
 let aiFrom=null,aiK='';
 function aiTool(k,from){aiFrom=from||null;aiK=k;closeSheet();pause();let ov=$('aiOv');if(ov)ov.remove();
   ov=document.createElement('div');ov.id='aiOv';ov.style.cssText='position:fixed;inset:0;z-index:60;background:#0d0f0e;display:flex;flex-direction:column';
@@ -108,7 +108,7 @@ window.UEdAI={
   // what the tool made comes back to the timeline
   async result(blob,name){const k=aiK,it=aiFrom&&byId(aiFrom);aiFrom=null;
     const f=new File([blob],name||'umacut',{type:blob.type||''}),kind=kindOf(f);aiClose();
-    try{if(kind==='audio'){if(await addAudio(f,k==='voiceover'?'AI voiceover':'Sound',E.t))toast('Added to your timeline at the white line');return}
+    try{if(kind==='audio'){if(await addAudio(f,'Sound',E.t))toast('Added to your timeline at the white line');return}
       if(it&&(k==='eraser'||k==='reframe')){const m=await loadMedia(f,kind);pushHist();Object.assign(it,{kind,el:m.el,fk:storeFile(f),w:m.w,h:m.h,srcDur:m.dur,in:0});if(kind==='image')it.speed=1;else it.dur=Math.min(it.dur,m.dur/(it.speed||1));afterChange();toast(k==='eraser'?'Your clip is updated with the erased photo':'Your clip is now 9:16 with the face kept in frame',3500);return}
       await addMainFiles([f]);toast(k==='beatsync'?'Your beat-synced video is added at the end of the timeline':'Added to your timeline',3500)}catch(e){toast('That could not be added. Try again.')}
     return 'shared'},

@@ -2281,10 +2281,8 @@ function openAudioMenu(){
   <button id="amVoice"><b>Record a voiceover</b><span>Narrate while your video plays</span></button>
   <button id="amMus"><b>Music library</b><span>${UMusic.tracks.length} royalty-free tracks</span></button>
   <button id="amVc"><b>Voice changer</b><span>14 voices</span></button>
-  <button id="amSfx"><b>Sound effects</b><span>Suspense hits, whooshes, heartbeats and more</span></button>
-  <button id="amAiVo"><b>AI voiceover</b><span>Type a script and get a natural voice reading it</span></button></div>`;
-  sh.className='sheet';showSheet();$('shDone').onclick=closeSheet;$('amFile').onclick=()=>$('fAu').click();$('amVoice').onclick=openVoice;$('amMus').onclick=openMusic;$('amVc').onclick=()=>location.href='/voice.html';$('amSfx').onclick=openSfx;
-  $('amAiVo').onclick=()=>window.aiTool&&aiTool('voiceover')}
+  <button id="amSfx"><b>Sound effects</b><span>Suspense hits, whooshes, heartbeats and more</span></button></div>`;
+  sh.className='sheet';showSheet();$('shDone').onclick=closeSheet;$('amFile').onclick=()=>$('fAu').click();$('amVoice').onclick=openVoice;$('amMus').onclick=openMusic;$('amVc').onclick=()=>location.href='/voice.html';$('amSfx').onclick=openSfx;}
 /* ---------- Free music library ---------- */
 let musPrev=null,musPlaying=null,musCache={},musMood='All';
 function stopMusPrev(){if(musPrev){try{musPrev.stop()}catch(e){}musPrev=null}musPlaying=null;document.querySelectorAll('.mrow .pbtn').forEach(b=>b.innerHTML=svg(IC.playS||'<path d="M7 4l13 8-13 8z" fill="currentColor"/>',16))}
@@ -2319,11 +2317,8 @@ function openVoice(){
   const sh=$('sheet');sh.innerHTML=`<div class="hd"><b>Voiceover</b><button class="done" id="shDone">Close</button></div>
   <p class="hint">Recording starts from the white line and your video plays while you talk. Use earphones for clean sound.</p>
   ${vcRow(vcPick)}<p class="hint">Pick a voice before you record, or tap a voiceover on the timeline later and use Change voice.</p>
-  <div class="recbox"><button class="recbtn" id="vrBtn" aria-label="Start recording"><i></i></button><span id="recTime">0:00.0</span></div>
-  <span class="lbl">AI voiceover</span><p class="hint">Type your script and a natural voice reads it. It goes on the audio line at the white line.</p>
-  <div class="row2"><button id="aiVo" style="background:var(--e-acc);color:#03140a;border-color:var(--e-acc)">Type a script</button></div>`;
+  <div class="recbox"><button class="recbtn" id="vrBtn" aria-label="Start recording"><i></i></button><span id="recTime">0:00.0</span></div>`;
   sh.className='sheet';showSheet();$('shDone').onclick=closeSheet;$('vrBtn').onclick=()=>E.recording?stopVoice():startVoice();
-  $('aiVo').onclick=()=>{sh.innerHTML=`<div class="hd"><b>AI voiceover</b><button class="done" id="shDone">Close</button></div><iframe class="tplsh" style="height:min(62vh,560px)" src="/ai.html?embed=1#voiceover" title="AI voiceover"></iframe>`;$('shDone').onclick=closeSheet};
   $('vcRow').querySelectorAll('[data-vc]').forEach(b=>b.onclick=()=>{vcPick=b.dataset.vc;$('vcRow').querySelectorAll('[data-vc]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(vcPick!=='orig')vcEngine().catch(()=>{})})}
 async function startVoice(){
   try{vrStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}
@@ -2685,7 +2680,6 @@ document.addEventListener('click',e=>{if(PG.kind!=='tpl')return;const vb=e.targe
   const mm=/^\/motion\.html#([\w-]+)$/.exec(h);if(mm){e.preventDefault();e.stopPropagation();closePg();pgShow('motion',mm[1]==='hub'?'':mm[1]);return}
   if(/^\/(studio|canvas)\.html/.test(h)){e.preventDefault();e.stopPropagation();const lq=$('lqSheet');if(lq)lq.hidden=true;tplOpenPage(h)}},true);
 addEventListener('message',async e=>{const d=e.data;if(!d||typeof d!=='object'||!d.uma)return;
-  if(d.uma==='aiVoice'&&d.blob){const f=new File([d.blob],'AI voiceover.wav',{type:'audio/wav'});await addAudio(f,'AI voiceover',E.t);closeSheet();toast('AI voiceover added');return}
   if(PG.tse&&e.source===PG.tse.f.contentWindow){const t=byId(PG.tse.id);
     if(d.uma==='tplReady'&&t)try{PG.tse.f.contentWindow.postMessage({uma:'tplState',tst:t.tst},'*')}catch(_){}
     else if(d.uma==='tplUpd'&&d.blob&&t)await tplSwap(t,d);return}

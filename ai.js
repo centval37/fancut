@@ -1,6 +1,6 @@
 /* Umacut AI tools (ai.html). Every tool here is free to run:
    it uses Apple's own tools in the iPhone app, or free open models inside the browser (ai-core.js).
-   Tools: Clean voice, Cut out, Smart writer, Magic eraser, Auto reframe, AI voiceover, Beat sync, 3D wall text. */
+   Tools: Script to video, Clean voice, Cut out, Smart writer, Magic eraser, Auto reframe, Beat sync, 3D wall text. */
 (function(){
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -302,48 +302,6 @@ render(root){
 }};
 
 /* =====================================================================
-   6. AI VOICEOVER: Apple voices in the iPhone app, Kokoro (Apache-2.0) in the browser
-   ===================================================================== */
-const KOKORO_VOICES=[['af_heart','Heart (US, female)'],['af_bella','Bella (US, female)'],['am_michael','Michael (US, male)'],['am_fenrir','Fenrir (US, male)'],['bf_emma','Emma (UK, female)'],['bm_george','George (UK, male)']];
-let kokP=null;
-const kokoro=()=>kokP||(kokP=(async()=>{const m=await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js');
-  let gpu=false;try{gpu=!!(navigator.gpu&&await navigator.gpu.requestAdapter())}catch(_){}
-  const ID='onnx-community/Kokoro-82M-v1.0-ONNX';
-  if(gpu){try{return await m.KokoroTTS.from_pretrained(ID,{dtype:'fp32',device:'webgpu'})}catch(e){console.warn('Kokoro on WebGPU failed, using WebAssembly',e)}}
-  return m.KokoroTTS.from_pretrained(ID,{dtype:'q8',device:'wasm'})})().catch(e=>{kokP=null;console.warn('Kokoro load failed',e);const x=plain('The voice could not load. Check your internet and try again.');if(DEBUG)x.message+=' '+(e&&e.message);throw x}));
-const splitText=t=>{const s=t.replace(/\s+/g,' ').trim().match(/[^.!?]+[.!?]*\s*/g)||[t],out=[];let cur='';for(const x of s){if((cur+x).length>260&&cur){out.push(cur.trim());cur=''}cur+=x}if(cur.trim())out.push(cur.trim());return out};
-const voiceover={icon:'🗣️',name:'AI voiceover',blurb:'Type a script and get a natural voice reading it',
-render(root){
-  const q=ui(root,`<h1>AI voiceover</h1><p class="sub">Type or paste your script and get a voice reading it. Great for faceless videos.</p>
-  <div class="card"><textarea id="tx" placeholder="Type your script here"></textarea>
-    <select id="vc" aria-label="Voice"></select><label class="rng">Speed <input id="sp" type="range" min="70" max="130" value="100"></label>
-    <button class="btn main" id="go">Make voiceover</button><p class="note" id="eng"></p></div>
-  <div class="card" id="c2" hidden><audio id="au" controls></audio><button class="btn main" id="save">Save sound</button><div class="bar"><i id="pr"></i></div><p class="note" id="st"></p></div>`);
-  const P=progress(q('pr'),q('st'));let apple=false,blob=null;
-  (async()=>{const n=await UAI.native();
-    if(n&&n.voices){try{const vs=(await UAI.voices('en')).sort((a,b)=>({premium:0,enhanced:1,default:2}[a.quality]-{premium:0,enhanced:1,default:2}[b.quality]));
-      if(vs.length){apple=true;q('vc').innerHTML=vs.map(v=>`<option value="${esc(v.id)}">${esc(v.name)} (${esc(v.lang)}${v.quality!=='default'?', '+v.quality:''})</option>`).join('');
-        q('eng').textContent='Uses Apple voices on this iPhone. For more natural voices, download Enhanced or Premium voices in Settings, Accessibility, Spoken Content.';return}}catch(_){}}
-    q('vc').innerHTML=KOKORO_VOICES.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
-    q('eng').textContent='Runs in your browser with a free open voice model. The first time it downloads once (about 90 MB).';
-  })();
-  q('go').onclick=async()=>{const text=q('tx').value.trim();if(!text){toast('Type your script first');return}if(text.length>4000){toast('Please keep it under 4,000 characters');return}
-    if(!proOK('voiceover'))return;
-    q('go').disabled=true;q('c2').hidden=false;q('save').disabled=true;
-    try{let buf;const sp=+q('sp').value/100;
-      if(apple){P.set(.3,'Making your voiceover…');const ab=await UAI.speak(text,{voice:q('vc').value,rate:clamp(.5*sp,.1,1)});buf=await UAI.decode(ab,48000)}
-      else{P.set(.05,'Getting the voice ready (the first time takes a while)…');const tts=await kokoro();const parts=splitText(text),chunks=[];let sr=24000;
-        for(let i=0;i<parts.length;i++){P.set(.1+.85*i/parts.length,`Reading part ${i+1} of ${parts.length}…`);const a=await tts.generate(parts[i],{voice:q('vc').value,speed:sp});sr=a.sampling_rate;chunks.push(a.audio);chunks.push(new Float32Array(Math.round(sr*.18)))}
-        const len=chunks.reduce((s,c)=>s+c.length,0),all=new Float32Array(len);let o=0;for(const c of chunks){all.set(c,o);o+=c.length}
-        buf=new AudioBuffer({length:len,numberOfChannels:1,sampleRate:sr});buf.copyToChannel(all,0)}
-      blob=UAI.wav(buf);q('au').src=URL.createObjectURL(blob);q('save').disabled=false;P.ok(`Done, ${Math.round(buf.duration)} seconds. Press play to listen.`)}
-    catch(err){P.err(err)}finally{q('go').disabled=false}};
-  q('save').onclick=async()=>{if(blob)await saved(await UAI.save(blob,'umacut-voiceover.wav'),P)};
-  /* opened inside the editor: add the voice straight to the video */
-  if(/[?&]embed=1\b/.test(location.search)&&window.parent!==window){q('save').textContent='Add to my video';q('save').onclick=()=>{if(blob)window.parent.postMessage({uma:'aiVoice',blob},'*')}}
-}};
-
-/* =====================================================================
    7. BEAT SYNC: finds the beat of your song and cuts your clips on it
    ===================================================================== */
 function findBeats(buf){
@@ -487,7 +445,7 @@ render(root){
 /* ---------- the page: list of tools, one tool open at a time (#voice, #cutout, …) ---------- */
 /* =====================================================================
    9. SCRIPT TO VIDEO: paste a script (or a topic in the iPhone app), get scenes with free clips
-      and photos, a voice, captions, music and transitions, then open it all in the editor.
+      and photos, captions, music and transitions, then open it all in the editor (no AI voice).
       Free, open sources only, with no keys or accounts: Wikimedia Commons and Openverse (only
       public domain / CC0, so no credit is needed), NASA (public domain), the Internet Archive's
       Prelinger films (free to reuse) and Umacut's own library on umacut.online.
@@ -517,7 +475,7 @@ function keyOf(text){
 async function aiKeys(scenes){try{if(await UAI.writerState()!=='ready')return null;
   const r=await UAI.write(INSTR+' You pick stock footage for videos.','For each numbered line below, give a 1 to 3 word search phrase for a free stock photo or video clip that shows it. Use plain, concrete things a camera can film (for example: city at night, coins, ocean waves). Answer with the same numbers, one phrase per line, nothing else.\n\n'+scenes.map((s,i)=>(i+1)+'. '+s).join('\n'),.3);
   const out=[];String(r).split('\n').forEach(l=>{const m=/^\s*(\d+)\s*[.):-]\s*(.+?)\s*$/.exec(l);if(m)out[+m[1]-1]=m[2].replace(/["*]/g,'').toLowerCase().slice(0,40)});return out}catch(_){return null}}
-async function aiScript(topic,secs){return UAI.write(INSTR,`Write a voiceover script for a short faceless video about: ${topic}. About ${Math.round(secs*2.5)} words. Start with a strong hook sentence. Use short, simple sentences. No headings, no lists, no emojis, no stage directions. Do not invent quotes, numbers or facts about real people.`,.7)}
+async function aiScript(topic,secs){return UAI.write(INSTR,`Write a script for a short faceless video about: ${topic}. About ${Math.round(secs*2.5)} words. Start with a strong hook sentence. Use short, simple sentences. No headings, no lists, no emojis, no stage directions. Do not invent quotes, numbers or facts about real people.`,.7)}
 
 /* ---------- getting things from the free sources ---------- */
 const https=u=>String(u||'').replace(/^http:\/\//,'https://');
@@ -528,7 +486,7 @@ async function getJSON(u){try{const r=await tfetch(u);if(r.ok)return await r.jso
   const r=await tfetch(viaUma(u));if(!r.ok)throw new Error('source');return r.json()}
 const typeByName=u=>/\.(mp4|m4v)(\?|$)/i.test(u)?'video/mp4':/\.jpe?g(\?|$)/i.test(u)?'image/jpeg':/\.png(\?|$)/i.test(u)?'image/png':'';
 async function getMedia(u,maxMB){const lim=(maxMB||45)*1e6;
-  for(const x of [u,viaUma(u)]){try{const r=await tfetch(x,90000);if(!r.ok)continue;if((+r.headers.get('content-length')||0)>lim)return null;
+  for(const x of [u,viaUma(u)]){try{const r=await tfetch(x,30000);if(!r.ok)continue;if((+r.headers.get('content-length')||0)>lim)return null;
     let b=await r.blob();if(b.size>lim||b.size<3000)continue;if(!/^(image|video)\//.test(b.type)){const t=typeByName(u);if(!t)continue;b=new Blob([b],{type:t})}return b}catch(_){}}
   return null}
 const PD=/^(cc0|cc-zero|public domain|pd\b|pd-|pdm|no restrictions)/i;
@@ -589,20 +547,20 @@ function capsFor(text,t0,speak){const ws=String(text).split(/\s+/).filter(Boolea
 function toEditor(payload){return new Promise((res,rej)=>{const r=indexedDB.open('umacut-handoff',1);r.onupgradeneeded=()=>r.result.createObjectStore('q');r.onerror=()=>rej(r.error);
   r.onsuccess=()=>{const tx=r.result.transaction('q','readwrite');tx.objectStore('q').put(payload,'pending');tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)}})}
 
-const s2v={icon:'🎬',name:'Script to video',blurb:'Paste a script and get a full video with free clips, voice and captions',
+const s2v={icon:'🎬',name:'Script to video',blurb:'Paste a script and get a full video with free clips, captions and music',
 render(root){
-  const q=ui(root,`<h1>Script to video</h1><p class="sub">Paste your script. Umacut splits it into scenes, finds free clips and photos, adds a voice, captions and music, then opens it in the editor so you can change anything.</p>
+  const q=ui(root,`<h1>Script to video</h1><p class="sub">Paste your script. Umacut splits it into scenes, finds free clips and photos, adds captions and music, then opens it in the editor so you can change anything or record your own voice.</p>
   <div class="card"><div class="row" id="md" hidden><button class="chip" data-v="script">My script</button><button class="chip" data-v="topic">From a topic</button></div>
     <textarea id="tx" placeholder="Paste your script here" style="min-height:150px"></textarea>
     <div id="tp" hidden><input type="text" id="tq" placeholder="What is the video about?" maxlength="160"><p class="note" style="margin-top:8px">Length</p><div class="row" id="tl"><button class="chip" data-v="30">30 s</button><button class="chip" data-v="60">60 s</button><button class="chip" data-v="90">90 s</button></div><button class="btn" id="tw" style="margin-top:8px">Write the script</button></div>
     <p class="note">Look</p><div class="row" id="lk"><button class="chip" data-v="mix">Moving clips first</button><button class="chip" data-v="photos">Photos</button><button class="chip" data-v="vintage">Old films</button></div>
     <button class="btn main" id="find">Find scenes</button><div class="bar"><i id="pr"></i></div><p class="note" id="st"></p></div>
   <div class="card" id="bd" hidden><h2>Your scenes</h2><p class="note">Tap Swap for another clip, Search to look for something else, or Mine to use your own.</p><div id="sc" style="display:flex;flex-direction:column;gap:12px"></div></div>
-  <div class="card" id="mk" hidden><h2>Voice, music and captions</h2><select id="vc" aria-label="Voice"></select><select id="mu" aria-label="Music"></select>
-    <div class="row"><button class="chip" id="cp" aria-pressed="true">Captions</button></div><p class="note" id="eng"></p>
+  <div class="card" id="mk" hidden><h2>Music and captions</h2><select id="mu" aria-label="Music"></select>
+    <div class="row"><button class="chip" id="cp" aria-pressed="true">Captions</button></div>
     <button class="btn main" id="go">Make video</button><div class="bar"><i id="pr2"></i></div><p class="note" id="st2"></p>
     <p class="note">Clips and photos come from free public sources: Wikimedia Commons, Openverse, NASA, the Internet Archive and Umacut's own library. Umacut only picks ones that anyone may use for free, even in videos that make money.</p></div>`);
-  const P=progress(q('pr'),q('st')),P2=progress(q('pr2'),q('st2'));let mode='script',look='mix',secs=60,scenes=[],apple=false,busy=false;
+  const P=progress(q('pr'),q('st')),P2=progress(q('pr2'),q('st2'));let mode='script',look='mix',secs=60,scenes=[],busy=false;
   chips(q('lk'),look,v=>look=v);chips(q('tl'),secs,v=>secs=+v);
   chips(q('md'),mode,v=>{mode=v;q('tp').hidden=v!=='topic';q('tx').placeholder=v==='topic'?'Your script will appear here. You can change it.':'Paste your script here'});
   q('cp').onclick=()=>q('cp').setAttribute('aria-pressed',String(q('cp').getAttribute('aria-pressed')!=='true'));
@@ -610,12 +568,8 @@ render(root){
   UAI.writerState().then(s=>{if(s==='ready')q('md').hidden=false}).catch(()=>{});
   q('tw').onclick=async()=>{const t=q('tq').value.trim();if(!t){toast('Type what the video is about');return}q('tw').disabled=true;P.set(.3,'Writing your script…');
     try{const s=await aiScript(t,secs);if(!s)throw plain('The script could not be written. Try again.');q('tx').value=s;P.ok('Done. Change anything you like, then tap Find scenes.')}catch(err){P.err(err)}finally{q('tw').disabled=false}};
-  // voices and music
-  (async()=>{const n=await UAI.native();let opts='<option value="">No voice (captions only)</option>';
-    if(n&&n.voices){try{const vs=(await UAI.voices('en')).sort((a,b)=>({premium:0,enhanced:1,default:2}[a.quality]-{premium:0,enhanced:1,default:2}[b.quality]));
-      if(vs.length){apple=true;q('vc').innerHTML=vs.map(v=>`<option value="${esc(v.id)}">${esc(v.name)} (${esc(v.lang)}${v.quality!=='default'?', '+v.quality:''})</option>`).join('')+opts;q('eng').textContent='Uses Apple voices on this iPhone.';}}catch(_){}}
-    if(!apple){q('vc').innerHTML=KOKORO_VOICES.map(([k,nm])=>`<option value="${k}">${nm}</option>`).join('')+opts;q('eng').textContent='The voice runs on your device with a free open voice model. The first time it downloads once (about 90 MB).'}
-    const T=(window.UMusic&&UMusic.tracks)||[];q('mu').innerHTML='<option value="">No music</option>'+T.map(t=>`<option value="${esc(t.id)}">Music: ${esc(t.name)}</option>`).join('');if(T.length)q('mu').value=T[0].id})();
+  // music (made on the device by Umacut, no download)
+  (()=>{const T=(window.UMusic&&UMusic.tracks)||[];q('mu').innerHTML='<option value="">No music</option>'+T.map(t=>`<option value="${esc(t.id)}">Music: ${esc(t.name)}</option>`).join('');if(T.length)q('mu').value=T[0].id})();
 
   const thumbOf=(s,i)=>{const c=s.own?{kind:s.own.type.startsWith('image')?'image':'video',thumb:s.ownUrl}:s.cands[s.pick];
     if(!c)return `<img alt="" src="${bgCanvas(i,108,192).toDataURL('image/jpeg',.8)}">`;
@@ -648,52 +602,44 @@ render(root){
         if(s.cands.length<2&&topic&&!s.q.split(' ').includes(topic))s.cands=s.cands.concat(await findFor(topic,look));
         done++;P.set(.1+.85*done/scenes.length,`Finding free clips and photos… ${done} of ${scenes.length}`)};
       // a few scenes at a time, so the free sources aren't asked too much at once
-      let next=0;await Promise.all([0,1,2].map(async()=>{while(next<scenes.length)await work(next++)}));
+      let next=0;await Promise.all([0,1,2,3].map(async()=>{while(next<scenes.length)await work(next++)}));
       q('sc').innerHTML=scenes.map((_,i)=>`<div data-i="${i}" style="display:flex;gap:10px;align-items:flex-start"></div>`).join('');scenes.forEach((_,i)=>row(i));
       q('bd').hidden=false;q('mk').hidden=false;const miss=scenes.filter(s=>!s.cands.length).length;
       P.ok(miss?`${scenes.length} scenes ready. ${miss} had no free match, so they get a soft moving background. You can search for those.`:`${scenes.length} scenes ready. Check them, then tap Make video.`);q('bd').scrollIntoView({behavior:'smooth'})}
     catch(err){P.err(err)}finally{busy=false;q('find').disabled=false}};
 
   q('go').onclick=async()=>{if(busy||!scenes.length)return;if(!proOK('s2v'))return;busy=true;q('go').disabled=true;
-    try{const voice=q('vc').value,SR=apple?48000:24000;let tts=null;const pcm=[],durs=[],speaks=[],GAP=.3;
-      // 1. the voice, scene by scene, so each scene lasts as long as its words
-      for(let i=0;i<scenes.length;i++){const t=scenes[i].text.trim();
-        if(!voice||!t){const d=clamp(t.split(/\s+/).length/2.6,2,8);durs.push(d);speaks.push(d-.2);pcm.push(null);continue}
-        P2.set(.02+.33*i/scenes.length,i===0&&!apple?'Getting the voice ready (the first time takes a while)…':`Reading scene ${i+1} of ${scenes.length}…`);
-        let a;if(apple){const b=await UAI.decode(await UAI.speak(t,{voice,rate:.5}),SR);a=monoOf(b)}
-        else{tts=tts||await kokoro();const parts=splitText(t),ch=[];for(const p of parts){const r=await tts.generate(p,{voice});ch.push(r.audio)}
-          a=new Float32Array(ch.reduce((s,c)=>s+c.length,0));let o=0;for(const c of ch){a.set(c,o);o+=c.length}}
-        pcm.push(a);speaks.push(a.length/SR);durs.push(a.length/SR+GAP)}
-      const total=durs.reduce((s,d)=>s+d,0);let voiceBlob=null;
-      if(pcm.some(Boolean)){const all=new Float32Array(Math.ceil(total*SR)+SR);let t=0;pcm.forEach((a,i)=>{if(a)all.set(a,Math.round(t*SR));t+=durs[i]});
-        const buf=new AudioBuffer({length:all.length,numberOfChannels:1,sampleRate:SR});buf.copyToChannel(all,0);voiceBlob=UAI.wav(buf)}
+    try{// 1. each scene lasts as long as its words take to read at a calm pace
+      const durs=scenes.map(s=>clamp(s.text.trim().split(/\s+/).filter(Boolean).length/2.6+.4,2,9)),speaks=durs.map(d=>d-.35),total=durs.reduce((a,d)=>a+d,0);
       // 2. the clips and photos (if one can't be downloaded, the next match is tried)
-      const out=[],CAMS=['kb','in','pl','out','pr'],TRS=['zoom','slide','zblur'];let t0=0,fails=0;
-      for(let i=0;i<scenes.length;i++){const s=scenes[i],d=durs[i];P2.set(.35+.55*i/scenes.length,`Getting scene ${i+1} of ${scenes.length}…`);
+      const out=[],CAMS=['kb','in','pl','out','pr'],TRS=['zoom','slide','zblur'];let fails=0,got=0;
+      const one=async i=>{const s=scenes[i],d=durs[i];
         let blob=s.own||null,kind=blob?(blob.type.startsWith('image')?'image':'video'):null,inPt=0;
-        for(let k=0;!blob&&k<Math.min(4,s.cands.length);k++){const c=s.cands[(s.pick+k)%s.cands.length];
-          try{const u=await fileOf(c);if(!u)continue;let b=await getMedia(u,c.kind==='video'?45:15);if(!b&&c.alt)b=await getMedia(c.alt,15);if(!b)continue;
+        for(let k=0;!blob&&k<Math.min(3,s.cands.length);k++){const c=s.cands[(s.pick+k)%s.cands.length];
+          try{const u=await fileOf(c);if(!u)continue;let b=await getMedia(u,c.kind==='video'?20:8);if(!b&&c.alt)b=await getMedia(c.alt,8);if(!b)continue;
             if(b.type.startsWith('video')){const url=URL.createObjectURL(b);let inf=null;try{inf=await videoInfo(url)}catch(_){}URL.revokeObjectURL(url);
               if(!inf||!(inf.dur>d*.5))continue;
               // old films start with titles: begin somewhere in the middle part
               const room=Math.max(0,inf.dur-d-.2);inPt=c.ia?Math.min(room,inf.dur*.2+Math.random()*inf.dur*.5):Math.min(room,Math.random()*Math.min(room,4));kind='video'}else kind='image';
             blob=b}catch(_){}}
-        if(!blob){if(s.cands.length)fails++;blob=await new Promise(r=>bgCanvas(i,1080,1920).toBlob(r,'image/jpeg',.9));kind='image'}
-        out.push({blob,type:blob.type,name:'scene-'+(i+1),label:'Scene '+(i+1),dur:+d.toFixed(3),in:+inPt.toFixed(3),cam:kind==='image'?CAMS[i%CAMS.length]:'',tr:TRS[i%TRS.length]});
-        t0+=d}
+        if(!blob){if(s.cands.length&&!s.own)fails++;blob=await new Promise(r=>bgCanvas(i,1080,1920).toBlob(r,'image/jpeg',.9));kind='image'}
+        out[i]={blob,type:blob.type,name:'scene-'+(i+1),label:'Scene '+(i+1),dur:+d.toFixed(3),in:+inPt.toFixed(3),cam:kind==='image'?CAMS[i%CAMS.length]:'',tr:TRS[i%TRS.length]};
+        got++;P2.set(.05+.85*got/scenes.length,`Getting your scenes… ${got} of ${scenes.length}`)};
+      // four scenes at a time, so the whole video comes together quickly
+      P2.set(.04,'Getting your scenes…');let next=0;await Promise.all([0,1,2,3].map(async()=>{while(next<scenes.length)await one(next++)}));
       // 3. captions and music
       let caps=[];if(q('cp').getAttribute('aria-pressed')==='true'){let t=0;scenes.forEach((s,i)=>{caps=caps.concat(capsFor(s.text,t+.05,Math.max(.5,speaks[i]-.05)));t+=durs[i]})}
       let music=null;const mid=q('mu').value;if(mid&&window.UMusic){P2.set(.92,'Making the music…');try{music=UMusic.toWav(await UMusic.render(mid,total+.5))}catch(_){}}
       P2.set(.97,'Opening the editor…');
-      await toEditor({s2v:{scenes:out,voice:voiceBlob,music,caps}});
+      await toEditor({s2v:{scenes:out,music,caps}});
       if(fails)toast(`${fails} scene${fails>1?'s':''} could not be downloaded, so ${fails>1?'they get':'it gets'} a soft background.`,3000);
       setTimeout(()=>{location.href='/#handoff'},fails?1200:200)}
     catch(err){P2.err(err);busy=false;q('go').disabled=false}};
   return ()=>{scenes.forEach(s=>{if(s.ownUrl)URL.revokeObjectURL(s.ownUrl)})}
 }};
 
-const TOOLS={s2v,voice,cutout,writer,eraser,reframe,voiceover,beatsync,walltext};
-const NEW=new Set(['walltext','s2v']),PRO=new Set(['s2v','eraser','voiceover','beatsync','walltext']);
+const TOOLS={s2v,voice,cutout,writer,eraser,reframe,beatsync,walltext};
+const NEW=new Set(['walltext','s2v']),PRO=new Set(['s2v','eraser','beatsync','walltext']);
 let cleanup=null;
 $('hubList').innerHTML=Object.entries(TOOLS).map(([k,t])=>`<button class="tool" data-k="${k}"><i>${t.icon}</i><b>${esc(t.name)}</b><small>${esc(t.blurb)}</small>${PRO.has(k)?'<em class="pro">PRO</em>':NEW.has(k)?'<em>NEW</em>':''}</button>`).join('');
 $('hubList').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.k});

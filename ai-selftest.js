@@ -85,10 +85,6 @@
     q('cv').toBlob&&thumbCanvas(q('cv'),'wall preview');q('go').click();await waitFor(()=>lastSave||done(q)==='err',90000);if(!lastSave)throw new Error(statusOf(q));const i=await thumbVideo(lastSave.blob,'wall text');
     (i&&i.dur>4.5?ok:bad)('3D wall text',`${(lastSave.blob.size/1024|0)} KB ${i&&i.w}x${i&&i.h} ${i&&i.dur.toFixed(2)}s`)}catch(e){bad('3D wall text',e.message)}
 
-  /* ---- 8. AI voiceover (browser: Kokoro, big download) ---- */
-  if(!/novoice/.test(location.search))try{let q=await open('voiceover');await sleep(800);q('tx').value='Hello, this is a quick test of the Umacut voiceover. It runs for free.';const t0=performance.now();q('go').click();
-    const r=await waitFor(()=>done(q),300000,1000);if(r!=='ok')throw new Error(statusOf(q));ok('AI voiceover',statusOf(q)+` in ${((performance.now()-t0)/1000).toFixed(0)} s`)}catch(e){bad('AI voiceover',e.message)}
-
   location.hash='';
   log('---- SUMMARY ----');results.forEach(r=>log(r[1]+'  '+r[0],r[1]==='PASS'?'#0f0':'#f55'));
   document.title='SELFTEST DONE '+results.filter(r=>r[1]==='PASS').length+'/'+results.length;
