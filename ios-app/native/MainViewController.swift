@@ -14,17 +14,42 @@ class MainViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(SaveMediaPlugin())
         bridge?.registerPluginInstance(UmaAIPlugin())
-        // iPhone apps can't stop screenshots, but they can hide while the screen is being recorded or mirrored
+        // hides the app while the screen is recorded or mirrored, and blanks screenshots, unless the person has Umacut Pro
         NotificationCenter.default.addObserver(self, selector: #selector(captureChanged), name: UIScreen.capturedDidChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(captureChanged), name: Notification.Name("UmaScreenGuard"), object: nil)
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in self?.captureChanged() }
     }
 
     private var recCover: UIView?
+    private var shotShield: UITextField?
+
+    /// Screenshots: iPhones have no official switch, so this uses the known secure text field trick.
+    /// Without Pro, the app's window sits inside a password field's layer, so screenshots come out blank.
+    /// With Pro, the field stops being secure and screenshots work. Test on a real iPhone (TestFlight) before release.
+    private func shotGuard() {
+        guard let window = self.view.window else { return }
+        let allowed = UserDefaults.standard.bool(forKey: "umaRecOK")
+        if shotShield == nil {
+            if allowed { return }
+            guard let parent = window.layer.superlayer else { return }
+            let field = UITextField(frame: .zero)
+            field.isSecureTextEntry = true
+            field.isUserInteractionEnabled = false
+            window.addSubview(field)
+            parent.addSublayer(field.layer)
+            let holder: CALayer?
+            if #available(iOS 17.0, *) { holder = field.layer.sublayers?.last } else { holder = field.layer.sublayers?.first }
+            guard let h = holder else { field.removeFromSuperview(); parent.addSublayer(window.layer); return }
+            h.addSublayer(window.layer)
+            shotShield = field
+        }
+        shotShield?.isSecureTextEntry = !allowed
+    }
 
     @objc private func captureChanged() {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
+            self.shotGuard()
             let captured = self.view.window?.windowScene?.screen.isCaptured ?? false
             // the web side says when this person has Umacut Pro (UmaAI.screenGuard); kept between launches
             let allowed = UserDefaults.standard.bool(forKey: "umaRecOK")
