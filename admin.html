@@ -37,7 +37,7 @@ textarea{min-height:180px;resize:vertical}input:focus,textarea:focus{outline:non
   </div>
 
   <div id="app" hidden>
-    <nav><button data-t="home" aria-pressed="true" type="button">Overview</button><button data-t="help" type="button">Support <span id="newCount"></span></button><button data-t="news" type="button">News email</button></nav>
+    <nav><button data-t="home" aria-pressed="true" type="button">Overview</button><button data-t="help" type="button">Support <span id="newCount"></span></button><button data-t="news" type="button">News email</button><button data-t="pro" type="button">Give Pro</button></nav>
 
     <section data-s="home">
       <div class="nums" id="nums"></div>
@@ -62,6 +62,14 @@ textarea{min-height:180px;resize:vertical}input:focus,textarea:focus{outline:non
       </div>
       <div class="card"><b>Sent before</b><div id="sentList" class="sm">Nothing yet.</div></div>
     </section>
+    <section data-s="pro" hidden>
+      <div class="card">
+        <p class="sm" style="margin-top:0">Give Pro to someone with a Umacut account, or take back Pro you gave. It works on the website and in the iPhone app once they're signed in. It doesn't touch Pro they paid for in the App Store.</p>
+        <div class="row"><input id="proQ" placeholder="Search by email" style="flex:1;margin:0"><button class="btn" id="proFind" type="button">Search</button></div>
+        <div class="msg" id="proMsg"></div>
+      </div>
+      <div id="proList"></div>
+    </section>
   </div>
 </main>
 <script>
@@ -69,7 +77,7 @@ textarea{min-height:180px;resize:vertical}input:focus,textarea:focus{outline:non
 const API='/api/account', $=id=>document.getElementById(id);
 const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('uacct_'+k)||'null');if(v===null)localStorage.removeItem('uacct_'+k);else localStorage.setItem('uacct_'+k,JSON.stringify(v))}catch(e){return null}};
 let token=LS('token');
-const ERR={not_owner:'This page is only for the Umacut owner\u2019s Google account.',signed_out:'Please sign in again.',offline:'No internet connection. Please try again.',
+const ERR={bad_length:'Please pick how long.',short_search:'Type at least 2 letters of the email.',not_found:'That account wasn\u2019t found.',not_owner:'This page is only for the Umacut owner\u2019s Google account.',signed_out:'Please sign in again.',offline:'No internet connection. Please try again.',
   test_first:'Please send yourself a test of this exact email first.',no_mail:'Email isn\u2019t switched on (the Resend key is missing in Netlify).',mail_failed:'Resend didn\u2019t accept it.',
   no_list:'Couldn\u2019t find the \u201cUmacut news\u201d list in Resend.',bad_text:'Please add a subject and some words.',google_failed:'Google sign-in didn\u2019t work. Please try again.'};
 const errText=e=>{const k=e.message||'server';return (ERR[k]||'Something went wrong ('+k+'). Please try again.')+(e.detail?' '+e.detail:'')};
@@ -133,6 +141,30 @@ async function loadHelp(){
       send.disabled=true;msg.textContent='';try{await call('admin_reply',{id:m.id,text:ta.value});msg.className='msg ok';msg.textContent='Sent to '+m.email+'.';setTimeout(loadHelp,1200)}catch(e){msg.className='msg';msg.textContent=errText(e);send.disabled=false}};
     done.onclick=async()=>{done.disabled=true;try{await call('admin_close',{id:m.id,open:m.status==='closed'})}catch(e){}loadHelp()};
     card.append(ta,el('div',{className:'row',style:'margin-top:8px'},[send,done]),msg);box.append(card)})}
+
+/* ---------- give Pro ---------- */
+const LIFE=t=>t&&new Date(t).getFullYear()>=2999;
+const proText=u=>{const g=u.pro_grant&&new Date(u.pro_grant)>new Date(),p=u.pro_until&&new Date(u.pro_until)>new Date();
+  if(g)return LIFE(u.pro_grant)?'Pro for life (given by you)':'Pro until '+new Date(u.pro_grant).toLocaleDateString()+' (given by you)';
+  if(p)return LIFE(u.pro_until)?'Pro for life':'Pro until '+new Date(u.pro_until).toLocaleDateString()+' (paid)';return 'Basic'};
+async function findPro(){const m=$('proMsg'),box=$('proList');m.className='msg';m.textContent='';box.innerHTML='';
+  let j;try{j=await call('admin_find',{q:$('proQ').value})}catch(e){m.textContent=errText(e);return}
+  if(!j.users.length){m.textContent='No account with that email.';return}
+  j.users.forEach(u=>{
+    const st=el('div',{className:'sm',textContent:proText(u)});
+    const sel=el('select',{});[['month','1 month'],['3months','3 months'],['year','1 year'],['life','For life']].forEach(([v,t])=>sel.append(el('option',{value:v,textContent:t})));
+    sel.style.cssText='border:1.5px solid #cbd5e1;border-radius:12px;padding:10px;font:15px system-ui';
+    const msg=el('div',{className:'msg'});
+    const give=el('button',{className:'btn go',type:'button',textContent:'Give Pro'});
+    const take=el('button',{className:'btn alt',type:'button',textContent:'Take back given Pro'});
+    const go=async(len,btn)=>{btn.disabled=true;msg.className='msg';msg.textContent='';
+      try{const r=await call('admin_grant',{id:u.id,length:len});u.pro_grant=r.until;st.textContent=proText(u);msg.className='msg ok';
+        msg.textContent=(len==='off'?'Given Pro taken back.':'Done.')+(r.rc?' RevenueCat updated too.':' (RevenueCat didn\u2019t take it, but Umacut\u2019s own check has it.)')}
+      catch(e){msg.textContent=errText(e)}btn.disabled=false};
+    give.onclick=()=>go(sel.value,give);take.onclick=()=>{if(confirm('Take back the Pro you gave '+(u.email||'this person')+'?'))go('off',take)};
+    box.append(el('div',{className:'card'},[el('b',{textContent:u.email||'(no email)'}),el('div',{className:'sm',textContent:(u.name?u.name+' \u00b7 ':'')+(u.google?'Google':'Email')+' \u00b7 joined '+when(u.created_at)}),st,
+      el('div',{className:'row',style:'margin-top:8px'},[sel,give,take]),msg]))})}
+$('proFind').onclick=findPro;$('proQ').onkeydown=e=>{if(e.key==='Enter')findPro()};
 
 /* ---------- news email ---------- */
 let tested='';

@@ -45,6 +45,9 @@ function setup() {
       created_at timestamptz not null default now(),
       expires_at timestamptz not null)`);
     await q.query(`alter table profiles add column if not exists photo text`);
+    // Pro the owner gave from the owner page (until when; 2999 = for life). Kept apart from pro_until,
+    // which is RevenueCat's answer and is written over every time the server asks RevenueCat again.
+    await q.query(`alter table profiles add column if not exists pro_grant timestamptz`);
     // news emails: only true when the person ticked the box or turned the switch on (and when)
     await q.query(`alter table users add column if not exists news boolean not null default false`);
     await q.query(`alter table users add column if not exists news_at timestamptz`);
@@ -94,13 +97,13 @@ async function newSession(userId) {
 async function whoFromToken(req) {
   const m = /^Bearer\s+([A-Za-z0-9_-]{20,})$/.exec(req.headers.authorization || '');
   if (!m) return null;
-  const r = await db().query(`select u.id,u.email,u.pass_hash,u.google_sub,u.news,u.news_asked,u.news_synced,p.name,p.photo,p.pro_until,p.pro_checked
+  const r = await db().query(`select u.id,u.email,u.pass_hash,u.google_sub,u.news,u.news_asked,u.news_synced,p.name,p.photo,p.pro_until,p.pro_checked,p.pro_grant
     from sessions s join users u on u.id=s.user_id left join profiles p on p.user_id=u.id
     where s.token_hash=$1 and s.expires_at>now()`, [sha(m[1])]);
   return r[0] ? { row: r[0], tokenHash: sha(m[1]) } : null;
 }
 async function userRow(id) {
-  const r = await db().query(`select u.id,u.email,u.pass_hash,u.google_sub,u.news,u.news_asked,u.news_synced,p.name,p.photo,p.pro_until,p.pro_checked
+  const r = await db().query(`select u.id,u.email,u.pass_hash,u.google_sub,u.news,u.news_asked,u.news_synced,p.name,p.photo,p.pro_until,p.pro_checked,p.pro_grant
     from users u left join profiles p on p.user_id=u.id where u.id=$1`, [id]);
   return r[0];
 }
@@ -127,7 +130,7 @@ async function refreshPro(row) {
 }
 // The app owner has Pro for life. Only the email's fingerprint is stored here, and it only counts on an account that
 // signs in with Google (Google has checked the email) and has no password, so nobody else can claim it by signing up with it.
-const OWNERS = new Set(['a689881bbae7816e44a9caaa89dce3ac36f820cd58f1434526f39d7e44db6154']);
+const OWNERS = new Set(['a689881bbae7816e44a9caaa89dce3ac36f820cd58f1434526f39d7e44db6154', 'a392c0f116000b53de1297df9e5c1ef4e34b764f62882e5e3f2ae3ae5819feb5']); // frenzyval4, centval37 (the owner's choice, 22 Dec 2026)
 // Who can open the owner page (admin.html): same rule (Google sign-in, no password), its own list of email fingerprints.
 // The owner chose centval37's Gmail for this on 22 Dec 2026; Pro for life above stays on its own list.
 const ADMINS = new Set(['a392c0f116000b53de1297df9e5c1ef4e34b764f62882e5e3f2ae3ae5819feb5']);
@@ -136,7 +139,8 @@ const isAdmin = row => onList(row, ADMINS);
 const isOwner = row => !!(row && row.email && row.google_sub && !row.pass_hash && OWNERS.has(crypto.createHash('sha256').update(String(row.email).toLowerCase()).digest('hex')));
 function pub(row) {
   const owner = isOwner(row);
-  const until = owner ? new Date('2999-01-01T00:00:00Z') : row.pro_until ? new Date(row.pro_until) : null;
+  const dates = [row.pro_until, row.pro_grant].filter(Boolean).map(d => new Date(d));
+  const until = owner ? new Date('2999-01-01T00:00:00Z') : dates.length ? new Date(Math.max(...dates)) : null;
   return {
     id: row.id, email: row.email, name: row.name || '', photo: row.photo || null,
     pro: !!(until && until > new Date()), proUntil: until && until.getFullYear() < 2999 ? until.toISOString() : null,
@@ -334,14 +338,45 @@ module.exports = async (req, res) => {
         const n = await db().query(`select
           (select count(*) from users)::int users,
           (select count(*) from users where news and email is not null)::int news,
-          (select count(*) from profiles where pro_until>now())::int pro,
+          (select count(*) from profiles where pro_until>now() or pro_grant>now())::int pro,
           (select count(*) from users where created_at>now()-interval '1 day')::int today,
           (select count(*) from users where created_at>now()-interval '7 days')::int week7,
           (select count(*) from users where created_at>now()-interval '30 days')::int month30,
           (select count(*) from support where status='new')::int support_new`);
-        const recent = await db().query(`select u.email,u.created_at,(u.google_sub is not null) google,u.news,(p.pro_until>now()) pro,p.name
+        const recent = await db().query(`select u.email,u.created_at,(u.google_sub is not null) google,u.news,(p.pro_until>now() or p.pro_grant>now()) pro,p.name
           from users u left join profiles p on p.user_id=u.id order by u.created_at desc limit 30`);
         return send(200, { stats: n[0], recent, mail: !!RESEND_KEY });
+      }
+      if (act === 'admin_find') { // look people up by email (part of it is enough) to give or take away Pro
+        const q = String(b.q || '').trim().toLowerCase().slice(0, 100);
+        if (q.length < 2) return send(400, { error: 'short_search' });
+        const rows = await db().query(`select u.id,u.email,u.created_at,(u.google_sub is not null) google,p.name,p.pro_until,p.pro_grant
+          from users u left join profiles p on p.user_id=u.id where u.email like '%'||$1||'%' order by u.created_at desc limit 20`,
+          [q.replace(/[\\%_]/g, c => '\\' + c)]);
+        return send(200, { users: rows });
+      }
+      if (act === 'admin_grant') { // give Pro for a time, or take a given Pro away (length 'off')
+        const LEN = { month: 1, '3months': 3, year: 12, life: 0, off: -1 }, len = String(b.length || '');
+        if (!(len in LEN)) return send(400, { error: 'bad_length' });
+        const u = await db().query(`select id,email from users where id=$1`, [String(b.id || '')]).catch(() => []);
+        if (!u[0]) return send(404, { error: 'not_found' });
+        let until = null;
+        if (LEN[len] === 0) until = new Date('2999-01-01T00:00:00Z');
+        else if (LEN[len] > 0) { until = new Date(); until.setMonth(until.getMonth() + LEN[len]); }
+        await db().query(`insert into profiles(user_id,pro_grant,pro_checked) values($1,$2,null)
+          on conflict(user_id) do update set pro_grant=$2,pro_checked=null`, [u[0].id, until]);
+        // also tell RevenueCat, so it shows there and in the iPhone app's own Pro check (best effort)
+        let rc = false;
+        if (RC_KEY) {
+          const base = 'https://api.revenuecat.com/v1/subscribers/' + encodeURIComponent(u[0].id) + '/entitlements/' + encodeURIComponent('Umacut Pro');
+          try {
+            const r = until ? await fetch(base + '/promotional', { method: 'POST', headers: { Authorization: 'Bearer ' + RC_KEY, 'Content-Type': 'application/json' },
+                body: JSON.stringify(LEN[len] === 0 ? { duration: 'lifetime' } : { end_time_ms: until.getTime() }) })
+              : await fetch(base + '/revoke_promotionals', { method: 'POST', headers: { Authorization: 'Bearer ' + RC_KEY } });
+            rc = r.ok;
+          } catch (e) { rc = false; }
+        }
+        return send(200, { ok: true, until: until && until.toISOString(), rc });
       }
       if (act === 'admin_support') {
         const rows = await db().query(`select id,email,name,message,status,reply,replied_at,created_at from support order by (status='new') desc, created_at desc limit 200`);
