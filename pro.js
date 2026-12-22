@@ -241,6 +241,7 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
     const num=(p,k)=>p&&p.product&&typeof p.product.price==='number'?p.product.price:parseFloat(String(CFG.preview[k]).replace(/[^0-9.]/g,''));
     const yN=num(P.yearly,'yearly'),mN=num(P.monthly,'monthly'),save=yN&&mN?Math.floor((1-yN/(mN*12))*100):0;
     const perMonth=(()=>{const pr=P.yearly&&P.yearly.product;if(pr&&pr.pricePerMonthString)return pr.pricePerMonthString;
+      if(isWeb&&pr&&pr.currencyCode==='NGN')return '₦'+Math.floor(yN/12).toLocaleString('en-US');
       try{return new Intl.NumberFormat(undefined,{style:'currency',currency:(pr&&pr.currencyCode)||'USD'}).format(Math.floor(yN/12*100)/100)}catch(e){return ''}})();
     const tag=[yTrial?`${CFG.trialDays} DAYS FREE`:'',save>=5?`SAVE ${save}%`:''].filter(Boolean).join(' · ')||'BEST VALUE';
     const plans=[['yearly','Yearly',`${price(P.yearly,'yearly')} a year`,about('yearly')+(yTrial?`${CFG.trialDays} days free, then ${price(P.yearly,'yearly')} a year`:'Best value'),tag,perMonth?`${perMonth} a month`:''],
