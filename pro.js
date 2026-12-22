@@ -214,7 +214,7 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
   async function paywall(feature){
     if(document.getElementById('upB'))return;
     const b=document.createElement('div');b.className='upB';b.id='upB';
-    const why=feature&&FEAT[feature]?`<p class="upW"><b>${esc(FEAT[feature])}</b> ${feature==='auto'?'are':'is'} part of Umacut Pro.</p>`:`<p class="upW">Make videos that look pro, in half the time.</p>`;
+    const why=feature==='mark'?`<p class="upW"><b>Remove the watermark</b> from every video you save.</p>`:feature&&FEAT[feature]?`<p class="upW"><b>${esc(FEAT[feature])}</b> ${feature==='auto'?'are':'is'} part of Umacut Pro.</p>`:`<p class="upW">Make videos that look pro, in half the time.</p>`;
     b.innerHTML=`<div class="upS" role="dialog" aria-modal="true" aria-label="Umacut Pro"><button class="upX" aria-label="Close">✕</button>
       <div class="upT">Umacut <i>Pro</i></div>${why}
       <table class="upC"><thead><tr><th scope="col" aria-label="Feature"></th><th scope="col">BASIC</th><th scope="col" class="p">PRO</th></tr></thead><tbody>
