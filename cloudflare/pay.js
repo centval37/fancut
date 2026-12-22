@@ -136,6 +136,10 @@ async function paid(env, tx) {
   if (!tx || tx.status !== 'success') return { ok: false };
   const mode = modeOf(env), meta = (typeof tx.metadata === 'string' ? (() => { try { return JSON.parse(tx.metadata) } catch (e) { return {} } })() : tx.metadata) || {};
   const cust = tx.customer && tx.customer.customer_code;
+  // the same Paystack business also takes payments for other sites (Ekeoye): only Umacut's own payments count here
+  const planCodeOf = tx.plan && typeof tx.plan === 'object' ? tx.plan.plan_code : (typeof tx.plan === 'string' ? tx.plan : null);
+  const ours = meta.app === 'umacut' || (meta.uid && (meta.kind === 'trial' || meta.kind === 'plan')) || (planCodeOf && await planOfCode(env, planCodeOf));
+  if (!ours) return { ok: false, why: 'not_umacut' };
   let userId = meta.uid || await userOfCustomer(env, ...custOf(tx));
   if (!userId) return { ok: false, why: 'unknown_customer' };
   if (cust) await q(env, `insert into pay_customers(mode,customer_code,user_id) values($1,$2,$3) on conflict do nothing`, [mode, cust, userId]);
@@ -184,19 +188,38 @@ async function paid(env, tx) {
   }
 }
 
+const hmac512 = async (secret, text) => hex(await crypto.subtle.sign('HMAC', await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-512' }, false, ['sign']), new TextEncoder().encode(text)));
+const same = (a, b) => { if (!a || !b || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return !d };
+// Paystack signs each message two ways: X-Paystack-Signature with the secret key (older), and Paystack-Signature
+// (t=time,v1=keyid:signature) with a webhook signing secret (whsec_..., optional PAYSTACK_WEBHOOK_SECRET in Cloudflare).
+async function signedOK(env, request, raw) {
+  const neu = request.headers.get('paystack-signature'), sec = env.PAYSTACK_WEBHOOK_SECRET;
+  if (neu && sec) {
+    const parts = neu.split(','), t = ((parts.find(x => x.startsWith('t=')) || '').slice(2));
+    if (t && Math.abs(Date.now() / 1000 - Number(t)) <= 300) {
+      const want = await hmac512(sec, t + '.' + raw);
+      if (parts.filter(x => x.startsWith('v1=')).some(x => same(want, x.slice(3).split(':').pop().toLowerCase()))) return true;
+    }
+  }
+  const old = (request.headers.get('x-paystack-signature') || '').toLowerCase();
+  return !!old && same(await hmac512(env.PAYSTACK_SECRET_KEY, raw), old);
+}
+async function ourSub(env, d) {
+  const code = d.subscription_code || (d.subscription && d.subscription.subscription_code);
+  const plan = (d.plan && d.plan.plan_code) || (d.subscription && d.subscription.plan && d.subscription.plan.plan_code);
+  if (plan && await planOfCode(env, plan)) return true;
+  if (code) return !!(await q(env, `select 1 from pay_subs where mode=$1 and code=$2`, [modeOf(env), code]))[0];
+  return false;
+}
 async function webhook(env, request) {
   const raw = await request.text();
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.PAYSTACK_SECRET_KEY), { name: 'HMAC', hash: 'SHA-512' }, false, ['sign']);
-  const want = hex(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(raw)));
-  const got = (request.headers.get('x-paystack-signature') || '').toLowerCase();
-  if (!got || got.length !== want.length) return json(401, { error: 'bad_signature' });
-  let diff = 0; for (let i = 0; i < want.length; i++) diff |= want.charCodeAt(i) ^ got.charCodeAt(i);
-  if (diff) return json(401, { error: 'bad_signature' });
+  if (!(await signedOK(env, request, raw))) return json(401, { error: 'bad_signature' });
   let ev; try { ev = JSON.parse(raw) } catch (e) { return json(400, { error: 'bad_json' }) }
   await setup(env);
   const d = ev.data || {};
   try {
     if (ev.event === 'charge.success') await paid(env, d);
+    else if (/^(subscription|invoice)\./.test(ev.event) && !(await ourSub(env, d))) { /* another site's plan on the same Paystack: not ours */ }
     else if (/^subscription\./.test(ev.event)) {
       const userId = await userOfCustomer(env, ...custOf(d));
       await saveSub(env, ev.event === 'subscription.not_renew' ? { ...d, status: 'non-renewing' } : d, userId);
@@ -221,7 +244,7 @@ export async function pay(request, env) {
     return json(200, { paystack: env.PAYSTACK_SECRET_KEY ? modeOf(env) : 'missing', db: env.DATABASE_URL ? 'set' : 'missing' }, cors);
   }
   if (request.method !== 'POST') return json(405, { error: 'post_only' }, cors);
-  if (request.headers.get('x-paystack-signature')) { if (!set) return json(503, { error: 'not_set_up' }); return webhook(env, request) }
+  if (request.headers.get('x-paystack-signature') || request.headers.get('paystack-signature')) { if (!set) return json(503, { error: 'not_set_up' }); return webhook(env, request) }
   if (!set) return json(200, { ok: false, error: 'not_set_up' }, cors);
   let body = {}; try { body = await request.json() } catch (e) {}
   const act = String(body.action || '');
@@ -256,7 +279,7 @@ export async function pay(request, env) {
       const back = new URL(ORIGINS.test(origin) ? origin : 'https://umacut.online');
       const path = String(body.back || '/'); back.pathname = /^\/[a-z0-9\-]*(\.html)?$/i.test(path) ? path : '/'; back.search = '?upay=1';
       const trial = plan === 'yearly' && !(await trialUsed(env, me.id, null));
-      const meta = { uid: me.id, plan, region, kind: trial ? 'trial' : 'plan' };
+      const meta = { app: 'umacut', uid: me.id, plan, region, kind: trial ? 'trial' : 'plan' };
       const init = trial
         ? { email: me.email, amount: CARD_CHECK, currency: 'NGN', channels: ['card'], callback_url: back.toString(), metadata: meta }
         : { email: me.email, amount: PRICES[region][plan].amount, currency: PRICES[region][plan].currency, plan: await planCode(env, region, plan), callback_url: back.toString(), metadata: meta };
