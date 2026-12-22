@@ -10,7 +10,9 @@ const { neon } = require('@neondatabase/serverless');
 const { over, ipOf } = require('./_limit');
 
 const DB_URL = process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.DATABASE_URL_UNPOOLED || '';
-const GOOGLE_ID = process.env.GOOGLE_CLIENT_ID || '';
+// Google sign-in on the website: the Umacut website client in Google Cloud (project umacut). A client ID is public
+// (Google shows it in every sign-in page), so it can live here; GOOGLE_CLIENT_ID in Netlify overrides it.
+const GOOGLE_ID = process.env.GOOGLE_CLIENT_ID || '33402084766-urniqpkp3a9vpbpa4gdd1e411g20s0un.apps.googleusercontent.com';
 const RC_KEY = process.env.REVENUECAT_SECRET_KEY || '';
 // News emails: when RESEND_API_KEY (a "Full access" key) is saved in Netlify, people who tick "Email me Umacut news
 // and offers" are added to Resend, where the owner writes and sends news. Nobody is added without ticking it.
