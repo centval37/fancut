@@ -17,10 +17,11 @@ window.umaDeliver=async function(blobs,names,o){o=o||{};blobs=[].concat(blobs);n
   const media=blobs.every(b=>/^(image|video)\//.test(b.type||''));
   if(media&&window.toPhotosBlob&&(UMA_NATIVE||UMA_ANDROID)){let ok=true;for(const b of blobs)ok=(await toPhotosBlob(b))&&ok;if(ok)return 'photos'}
   const files=blobs.map((b,i)=>new File([b],names[i]||names[0]||('umacut-'+Date.now()),{type:b.type}));
-  const dl=()=>{files.forEach((f,i)=>setTimeout(()=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)},i*350));return 'downloaded'};
+  const dl=()=>{files.forEach((f,i)=>setTimeout(()=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000)},i*350));return 'downloaded'};
   const phone=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   let can=false;try{can=!!(navigator.canShare&&navigator.canShare({files}))}catch(_){}
-  if(!can||!phone||o.file)return dl();
+  /* Android website: save straight to the phone (Downloads, shows in the gallery) instead of opening the share sheet */
+  if(!can||!phone||o.file||(/Android/i.test(navigator.userAgent)&&!o.share))return dl();
   const share=async()=>{try{await navigator.share({files});return 'shared'}catch(e){return e&&e.name==='AbortError'?'cancelled':'blocked'}};
   if(navigator.userActivation&&navigator.userActivation.isActive){const r=await share();if(r!=='blocked')return r}
   return new Promise(res=>{const vid=blobs.some(b=>/^video/.test(b.type||'')),what=!media?(files.length>1?'files':'file'):files.length>1?(vid?'videos':'pictures'):(vid?'video':'picture');
@@ -42,7 +43,8 @@ window.umaDeliver=async function(blobs,names,o){o=o||{};blobs=[].concat(blobs);n
 
 /* ---------- App feel: smooth page changes, real back button, update notices ---------- */
 (function(){
-  const APP_VER='1.3';
+  /* the app's own version: the iPhone/Android build writes it in here from APP_VERSION in codemagic.yaml (build-www.js) */
+  const APP_VER='1.7';
   const st=document.createElement('style');
   st.textContent='@view-transition{navigation:auto}::view-transition-old(root){animation:.2s ease both umaOut}::view-transition-new(root){animation:.3s cubic-bezier(.2,.8,.3,1) both umaIn}'+
     '@keyframes umaOut{to{opacity:0}}@keyframes umaIn{from{opacity:0}}body{animation:umaEnter .24s ease-out backwards}@keyframes umaEnter{from{opacity:0}}html.umaLeave body{transition:transform .2s cubic-bezier(.4,0,1,1),opacity .2s ease-in;transform:translateX(34%);opacity:0}html.umaDrag body{transition:none;box-shadow:-20px 0 40px rgba(0,0,0,.18)}'+

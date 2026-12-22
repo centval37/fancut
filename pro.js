@@ -240,27 +240,30 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
       const g=b.querySelector('#upGo');g.textContent='Close';g.disabled=false;g.onclick=close;return}
     const isWeb=!!(o&&o.yearly&&o.yearly.web),about=k=>isWeb&&P[k]&&P[k].approx?`About ${P[k].approx}. `:'';
     const P=o||{},price=(p,k)=>p&&p.product?p.product.priceString:CFG.preview[k];
-    const hasTrial=p=>!!(p&&p.product&&p.product.introPrice&&p.product.introPrice.price===0);
-    const yTrial=o?hasTrial(P.yearly):true;
+    /* free trial days for a plan (App Store intro offer or the website's trial); 0 = no trial on that plan */
+    const tDays=k=>{const ip=P[k]&&P[k].product&&P[k].product.introPrice;if(!ip||ip.price!==0)return 0;
+      const n=+ip.periodNumberOfUnits||0,u=String(ip.periodUnit||'').toUpperCase(),d=u==='DAY'?n:u==='WEEK'?n*7:u==='MONTH'?n*30:u==='YEAR'?n*365:0;return d||CFG.trialDays};
+    const TD={yearly:o?tDays('yearly'):CFG.trialDays,monthly:o?tDays('monthly'):CFG.trialDays},yTrial=!!TD.yearly,mTrial=!!TD.monthly;
+    const dLabel=n=>n%7===0&&n>=14?(n/7)+' weeks':n===30?'1 month':n+(n===1?' day':' days');
     // how much the yearly plan saves against 12 months, and what it costs per month
     const num=(p,k)=>p&&p.product&&typeof p.product.price==='number'?p.product.price:parseFloat(String(CFG.preview[k]).replace(/[^0-9.]/g,''));
     const yN=num(P.yearly,'yearly'),mN=num(P.monthly,'monthly'),save=yN&&mN?Math.floor((1-yN/(mN*12))*100):0;
     const perMonth=(()=>{const pr=P.yearly&&P.yearly.product;if(pr&&pr.pricePerMonthString)return pr.pricePerMonthString;
       if(isWeb&&pr&&pr.currencyCode==='NGN')return '₦'+Math.floor(yN/12).toLocaleString('en-US');
       try{return new Intl.NumberFormat(undefined,{style:'currency',currency:(pr&&pr.currencyCode)||'USD'}).format(Math.floor(yN/12*100)/100)}catch(e){return ''}})();
-    const tag=[yTrial?`${CFG.trialDays} DAYS FREE`:'',save>=5?`SAVE ${save}%`:''].filter(Boolean).join(' · ')||'BEST VALUE';
-    const plans=[['yearly','Yearly',`${price(P.yearly,'yearly')} a year`,about('yearly')+(yTrial?`${CFG.trialDays} days free, then ${price(P.yearly,'yearly')} a year`:'Best value'),tag,perMonth?`${perMonth} a month`:''],
-      ['monthly','Monthly',`${price(P.monthly,'monthly')} a month`,about('monthly')+'Cancel any time','','']].filter(x=>test||P[x[0]]);
+    const tag=[yTrial?`${dLabel(TD.yearly).toUpperCase()} FREE`:'',save>=5?`SAVE ${save}%`:''].filter(Boolean).join(' · ')||'BEST VALUE';
+    const plans=[['yearly','Yearly',`${price(P.yearly,'yearly')} a year`,about('yearly')+(yTrial?`${dLabel(TD.yearly)} free, then ${price(P.yearly,'yearly')} a year`:'Best value'),tag,perMonth?`${perMonth} a month`:''],
+      ['monthly','Monthly',`${price(P.monthly,'monthly')} a month`,about('monthly')+(mTrial?`${dLabel(TD.monthly)} free, then ${price(P.monthly,'monthly')} a month`:'Cancel any time'),mTrial?`${dLabel(TD.monthly).toUpperCase()} FREE`:'','']].filter(x=>test||P[x[0]]);
     let cur=plans[0]&&plans[0][0];
     b.querySelector('#upP').innerHTML=plans.map(([k,n,pr,sub,tag,pm])=>`<button class="upO" data-k="${k}" aria-pressed="${k===cur}">${tag?`<em>${tag}</em>`:''}<span><b>${n}</b><small>${esc(sub)}</small></span><span><span class="pr">${esc(pr)}</span>${pm?`<span class="pm">${esc(pm)}</span>`:''}</span></button>`).join('');
     const go=b.querySelector('#upGo');
     const tl=b.querySelector('#upTl');
-    const label=()=>{go.textContent=cur==='yearly'&&yTrial?'Start free trial':'Continue';
-      const tri=cur==='yearly'&&yTrial;tl.hidden=!tri;if(tri){const end=new Date(Date.now()+CFG.trialDays*864e5).toLocaleDateString(undefined,{day:'numeric',month:'short'});
-        tl.innerHTML=`<li><b>Today</b>Every Pro feature unlocks.</li><li><b>${esc(end)}</b>Your trial ends and ${esc(price(P.yearly,'yearly'))} a year starts, unless you cancel ${isWeb?'before then':'at least 24 hours before'}.</li>`}
+    const label=()=>{const tri=!!TD[cur];go.textContent=tri?'Start free trial':'Continue';
       const pr=cur==='yearly'?price(P.yearly,'yearly')+' a year':price(P.monthly,'monthly')+' a month';
-      b.querySelector('#upF').innerHTML=(cur==='yearly'&&yTrial?`Free for ${CFG.trialDays} days, then ${esc(pr)}. `:`${esc(pr)}. `)+
-        (isWeb?`Paid by card through Paystack, in naira${about(cur)?', so your bank may show a converted amount':''}. `+(cur==='yearly'&&yTrial?`Today Paystack checks your card with ${esc(o.check||'₦50')} and we refund it. `:'')+
+      tl.hidden=!tri;if(tri){const end=new Date(Date.now()+TD[cur]*864e5).toLocaleDateString(undefined,{day:'numeric',month:'short'});
+        tl.innerHTML=`<li><b>Today</b>Every Pro feature unlocks.</li><li><b>${esc(end)}</b>Your trial ends and ${esc(pr)} starts, unless you cancel ${isWeb?'before then':'at least 24 hours before'}.</li>`}
+      b.querySelector('#upF').innerHTML=(tri?`Free for ${dLabel(TD[cur])}, then ${esc(pr)}. `:`${esc(pr)}. `)+
+        (isWeb?`Paid by card through Paystack, in naira${about(cur)?', so your bank may show a converted amount':''}. `+(tri?`Today Paystack checks your card with ${esc(o.check||'₦50')} and we refund it. `:'')+
           `It renews by itself until you cancel. Cancel any time from your profile on the website.<br>`+
           `<button id="upR">I already paid</button> · <a href="${CFG.privacy}" target="_blank" rel="noopener">Privacy</a>`
         :`Paid through your Apple ID. It renews by itself unless you cancel at least 24 hours before the period ends. Cancel any time in your iPhone Settings.<br>`+
