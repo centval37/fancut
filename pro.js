@@ -23,8 +23,8 @@
   // the old "act as Pro" test switch is gone: clear it from any device that still has it saved
   if(LS('test')==='pro')LS('test',null);
   const TEST=LS('test');
-  /* Website Pro locks: off until the owner says to turn them on (then set to true). */
-  const WEB_LOCKS=false;
+  /* Website Pro locks: on (the owner's word, 22 Dec 2026). */
+  const WEB_LOCKS=true;
   // the website in a normal browser; the iPhone app (Capacitor) never counts, so it never shows a card payment
   const WEB=()=>!window.Capacitor&&/^https:$/.test(location.protocol)&&/(^|\.)umacut\.online$/.test(location.hostname);
   const PAY='/api/pay';
