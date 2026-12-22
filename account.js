@@ -172,7 +172,7 @@
       <div class="uaRow"><span>Account ID</span><button type="button" class="lnk" data-a="cpid" style="font:inherit;border:0;background:none;color:#2563eb;font-weight:600;padding:0;cursor:pointer;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Copy</button></div>
       <div class="uaMsg" hidden></div>
       <button class="uaGo" data-a="save" type="button">Save</button>
-      ${u.password?'<button class="uaAlt" data-a="pw" type="button">Change password</button>':''}
+      ${u.password?'<button class="uaAlt" data-a="pw" type="button">Change password</button>':u.email?'<button class="uaAlt" data-a="pw" type="button">Set a password</button>':''}
       <button class="uaAlt" data-a="out" type="button">Sign out</button>
       <button class="uaAlt red" data-a="del" type="button">Delete my account</button>
       <p class="uaF">Deleting your account removes your name, email and sign-ins from Umacut. An Apple subscription keeps running until you cancel it in iPhone Settings.</p>`);
@@ -185,7 +185,7 @@
     b.querySelector('[data-a=save]').onclick=async e=>{const t=e.target;t.disabled=true;msg('');
       try{const j=await call('update',{name:b.querySelector('.uaPf').name.value,photo});setUser(j.user);toast('Saved');b.remove()}catch(err){msg(errText(err))}finally{t.disabled=false}};
     b.querySelector('.uaPf').onsubmit=e=>{e.preventDefault();b.querySelector('[data-a=save]').click()};
-    const pw=b.querySelector('[data-a=pw]');if(pw)pw.onclick=()=>changePw();
+    const pw=b.querySelector('[data-a=pw]');if(pw)pw.onclick=()=>changePw(!u.password,u.email);
     const nw=b.querySelector('[data-a=news]');if(nw)nw.onchange=async()=>{const on=nw.checked;nw.disabled=true;msg('');
       try{const j=await call('news',{on});setUser(j.user);toast(on?'You’ll get Umacut news by email':'News emails are off')}catch(err){nw.checked=!on;msg(errText(err))}finally{nw.disabled=false}};
     // shows only when this account has a plan bought on the website (Paystack)
@@ -196,15 +196,21 @@
       if(!del.dataset.sure){del.dataset.sure=1;del.textContent='Tap again to delete for good';return}
       del.disabled=true;msg('');try{if(window.UPro&&UPro.webCancel)await UPro.webCancel();await call('delete');setUser(null,null);b.remove();toast('Your account is deleted')}catch(err){msg(errText(err));del.disabled=false}}}
 
-  function changePw(){
-    const b=sheet(`<div class="uaT">Change password</div>
+  /* fresh: a Google account with no password yet sets one, so it can also sign in with email and password (the iPhone app) */
+  function changePw(fresh,email){
+    const b=sheet(fresh?`<div class="uaT">Set a password</div>
+      <p class="uaW">Then you can also sign in with <b>${esc(email||'')}</b> and this password, for example in the Umacut iPhone app. Google sign-in keeps working.</p>
+      <form novalidate><label>New password<input name="password" type="password" autocomplete="new-password" minlength="8"></label>
+      <button class="uaGo" type="submit">Set password</button><div class="uaMsg" hidden></div></form>
+      <p class="uaF">At least 8 characters. Your other devices will be signed out.</p>`
+      :`<div class="uaT">Change password</div>
       <form novalidate><label>Current password<input name="old" type="password" autocomplete="current-password"></label>
       <label>New password<input name="password" type="password" autocomplete="new-password" minlength="8"></label>
       <button class="uaGo" type="submit">Change password</button><div class="uaMsg" hidden></div></form>
       <p class="uaF">Your other devices will be signed out.</p>`);
     const msg=msgIn(b),f=b.querySelector('form'),go=f.querySelector('.uaGo');
     f.onsubmit=async e=>{e.preventDefault();go.disabled=true;msg('');
-      try{await call('password',{old:f.old.value,password:f.password.value});b.remove();toast('Password changed')}catch(err){msg(errText(err))}finally{go.disabled=false}}}
+      try{await call('password',{old:f.old?f.old.value:'',password:f.password.value});b.remove();if(fresh&&typeof refresh==='function')refresh();toast(fresh?'Password set. You can sign in with it on any device':'Password changed')}catch(err){msg(errText(err))}finally{go.disabled=false}}}
 
   function toast(t){if(window.UPro&&UPro.toast)return UPro.toast(t);const d=document.createElement('div');d.textContent=t;
     d.style.cssText='position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:310;background:#0f172a;color:#fff;font:600 14px system-ui;padding:10px 16px;border-radius:999px';
