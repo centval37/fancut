@@ -94,6 +94,8 @@
     const A=window.UAcct;
     if(A&&!A.signedIn){toast('Sign in first, so Pro stays with your account',3000);A.open('signup');await new Promise(r=>setTimeout(r,300));await gone('uaB');if(!A.signedIn)return false}
     const j=await payCall('start',{plan:pkg.k,back:location.pathname});
+    // the free trial needs no card: Pro is on straight away, a plan is chosen only after the trial
+    if(j.given){if(window.UAcct)await UAcct.refresh();webPlans();return bought(true)}
     try{await loadPop()}catch(e){location.href=j.url;return false}
     // Paystack's card window opens over the page, so the work on the page stays as it is
     return new Promise(res=>{let done=false,tries=0;const end=v=>{if(done)return;done=true;clearInterval(poll);res(v)};
@@ -261,10 +263,11 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
     const label=()=>{const tri=!!TD[cur];go.textContent=tri?'Start free trial':'Continue';
       const pr=cur==='yearly'?price(P.yearly,'yearly')+' a year':price(P.monthly,'monthly')+' a month';
       tl.hidden=!tri;if(tri){const end=new Date(Date.now()+TD[cur]*864e5).toLocaleDateString(undefined,{day:'numeric',month:'short'});
-        tl.innerHTML=`<li><b>Today</b>Every Pro feature unlocks.</li><li><b>${esc(end)}</b>Your trial ends and ${esc(pr)} starts, unless you cancel ${isWeb?'before then':'at least 24 hours before'}.</li>`}
-      b.querySelector('#upF').innerHTML=(tri?`Free for ${dLabel(TD[cur])}, then ${esc(pr)}. `:`${esc(pr)}. `)+
-        (isWeb?`Paid by card through Paystack, in naira${about(cur)?', so your bank may show a converted amount':''}. `+(tri?`Today Paystack checks your card with ${esc(o.check||'₦50')} and we refund it. `:'')+
-          `It renews by itself until you cancel. Cancel any time from your profile on the website.<br>`+
+        tl.innerHTML=isWeb?`<li><b>Today</b>Every Pro feature unlocks. No card needed.</li><li><b>${esc(end)}</b>Your trial ends. Pick a plan then if you want to keep Pro.</li>`
+          :`<li><b>Today</b>Every Pro feature unlocks.</li><li><b>${esc(end)}</b>Your trial ends and ${esc(pr)} starts, unless you cancel at least 24 hours before.</li>`}
+      b.querySelector('#upF').innerHTML=(tri?(isWeb?`${dLabel(TD[cur])} of Pro, no card needed. After that, ${esc(pr)} if you choose to keep it. `:`Free for ${dLabel(TD[cur])}, then ${esc(pr)}. `):`${esc(pr)}. `)+
+        (isWeb?(tri?'':`Paid by card through Paystack, in naira${about(cur)?', so your bank may show a converted amount':''}. `)+
+          (tri?`Nothing is charged and nothing renews by itself.<br>`:`It renews by itself until you cancel. Cancel any time from your profile on the website.<br>`)+
           `<button id="upR">I already paid</button> · <a href="${CFG.privacy}" target="_blank" rel="noopener">Privacy</a>`
         :`Paid through your Apple ID. It renews by itself unless you cancel at least 24 hours before the period ends. Cancel any time in your iPhone Settings.<br>`+
         `<button id="upR">Restore purchases</button> · <a href="${CFG.terms}" target="_blank" rel="noopener">Terms</a> · <a href="${CFG.privacy}" target="_blank" rel="noopener">Privacy</a>`);

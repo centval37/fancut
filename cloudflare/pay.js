@@ -18,7 +18,7 @@ const PRICES = {
   ng: { monthly: { amount: 2500 * 100, currency: 'NGN' }, yearly: { amount: 25000 * 100, currency: 'NGN' } },
   abroad: { monthly: { amount: 5600 * 100, currency: 'NGN', approx: '$3.99' }, yearly: { amount: 56000 * 100, currency: 'NGN', approx: '$39.99' } },
 };
-const TRIAL_DAYS = 7;          // both plans (monthly too since 22 Dec 2026, the owner's word), like the iPhone app
+const TRIAL_DAYS = 7;          // 7 days of Pro with NO card (the owner's word, 22 Dec 2026: no card before trying Pro); a plan is paid only after
 // Every new account made on the website gets this many days of Pro free, no card (the owner's ask, 22 Dec 2026).
 // Only accounts made from this moment on, and only within 2 days of being made. It counts as their free trial,
 // so a plan then starts without a second free week.
@@ -107,7 +107,7 @@ async function grant(env, userId, until) {
 }
 async function userExists(env, id) { return !!(await q(env, `select 1 from users where id=$1`, [id]))[0] }
 async function trialUsed(env, userId, card) {
-  const r = await q(env, `select 1 from pay_trials where user_id=$1 or ($2::text is not null and $2<>'welcome' and card=$2) limit 1`, [userId, card || null]);
+  const r = await q(env, `select 1 from pay_trials where user_id=$1 or ($2::text is not null and $2<>'welcome' and $2<>'nocard' and card=$2) limit 1`, [userId, card || null]);
   return !!r[0];
 }
 async function saveSub(env, s, userId) {
@@ -279,13 +279,16 @@ export async function pay(request, env) {
       if (live && live.status === 'active') return json(409, { error: 'already' }, cors);
       const back = new URL(ORIGINS.test(origin) ? origin : 'https://umacut.online');
       const path = String(body.back || '/'); back.pathname = /^\/[a-z0-9\-]*(\.html)?$/i.test(path) ? path : '/'; back.search = '?upay=1';
-      const trial = !(await trialUsed(env, me.id, null));
-      const meta = { app: 'umacut', uid: me.id, plan, region, kind: trial ? 'trial' : 'plan' };
-      const init = trial
-        ? { email: me.email, amount: CARD_CHECK, currency: 'NGN', channels: ['card'], callback_url: back.toString(), metadata: meta }
-        : { email: me.email, amount: PRICES[region][plan].amount, currency: PRICES[region][plan].currency, plan: await planCode(env, region, plan), callback_url: back.toString(), metadata: meta };
+      // the free trial: 7 days of Pro straight away, no card and no Paystack step. One per account
+      // (a new account's 2 weeks of welcome Pro already counts as it). Paying comes only when they pick a plan later.
+      if (!(await trialUsed(env, me.id, null))) {
+        const first = (await q(env, `insert into pay_trials(user_id,card) values($1,'nocard') on conflict do nothing returning user_id`, [me.id]))[0];
+        if (first) { const until = addDays(new Date(), TRIAL_DAYS); await grant(env, me.id, until); return json(200, { ok: true, trial: true, given: true, days: TRIAL_DAYS, until: until.toISOString() }, cors) }
+      }
+      const meta = { app: 'umacut', uid: me.id, plan, region, kind: 'plan' };
+      const init = { email: me.email, amount: PRICES[region][plan].amount, currency: PRICES[region][plan].currency, plan: await planCode(env, region, plan), callback_url: back.toString(), metadata: meta };
       const t = await ps(env, 'POST', '/transaction/initialize', init);
-      return json(200, { ok: true, url: t.authorization_url, access: t.access_code, reference: t.reference, trial }, cors);
+      return json(200, { ok: true, url: t.authorization_url, access: t.access_code, reference: t.reference, trial: false }, cors);
     }
     if (act === 'verify') {
       const ref = String(body.reference || '');
