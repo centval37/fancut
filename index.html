@@ -2728,19 +2728,28 @@ function openShare(src){const dl=()=>{const f=src.file;if(!f)return false;const 
   /* Android website: the video saves to the phone (Downloads, shows in the gallery) by itself, no share sheet. Share stays as a choice. */
   if(src.file&&!src.res&&!window.UMA_NATIVE&&!window.UMA_ANDROID&&/Android/i.test(navigator.userAgent)){const f=src.file;dl();toast('Video saved to your phone');
     const sh=$('sheet');sh.innerHTML=`<div class="hd"><b>Your video is ready</b><button class="done" id="shDone">Close</button></div>`+
-      `<button type="button" class="shsave" id="shSave" disabled>✓ Saved to your phone</button><p style="margin:6px 4px 2px;font-size:13px;opacity:.7">Find ${esc(f.name)} in Downloads or your Gallery.</p>`+
+      `<button type="button" class="shsave" id="shSave" disabled>✓ Saved</button><p style="margin:6px 4px 2px;font-size:13px;opacity:.7">Find ${esc(f.name)} in Downloads or your Gallery.</p>`+
       `<button type="button" class="shfile" id="shFile">Share</button><button type="button" class="shfile" id="shAgain">Save again</button>`;
     sh.className='sheet';showSheet();$('shDone').onclick=closeSheet;
     let can=false;try{can=!!(navigator.canShare&&navigator.canShare({files:[f]}))}catch(_){}
     if(!can)$('shFile').hidden=true;$('shFile').onclick=async()=>{try{await navigator.share({files:[f]})}catch(e){}};
     $('shAgain').onclick=()=>{if(dl())toast('Video saved to your phone')};return}
-  const sh=$('sheet'),saved=src.res==='photos'||!!(src.path&&window.UMA_NATIVE);
+  const phone=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  /* computer: the video downloads by itself the moment it is ready */
+  if(src.file&&!src.res&&!window.UMA_NATIVE&&!phone){const f=src.file;dl();toast('Video saved');
+    const sh=$('sheet');sh.innerHTML=`<div class="hd"><b>Your video is ready</b><button class="done" id="shDone">Close</button></div>`+
+      `<button type="button" class="shsave" id="shSave" disabled>✓ Saved</button><p style="margin:6px 4px 2px;font-size:13px;opacity:.7">${esc(f.name)} is in your Downloads folder.</p>`+
+      `<button type="button" class="shfile" id="shAgain">Save again</button>`;
+    sh.className='sheet';showSheet();$('shDone').onclick=closeSheet;$('shAgain').onclick=()=>{if(dl())toast('Video saved')};return}
+  /* iPhone app: already in Photos (saved before this sheet opens). iPhone Safari: Safari only lets a website put a video in Photos
+     after a tap on the share sheet, so that one tap stays there. */
+  const sh=$('sheet'),saved=src.res==='photos'||!!(src.path&&window.UMA_NATIVE),iosWeb=!window.UMA_NATIVE&&/iPhone|iPad|iPod/i.test(navigator.userAgent)||(!window.UMA_NATIVE&&navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   sh.innerHTML=`<div class="hd"><b>Your video is ready</b><button class="done" id="shDone">Close</button></div>`+
-    `<button type="button" class="shsave" id="shSave"${saved?' disabled':''}>${saved?'✓ Video saved':'Save video'}</button>`+
+    `<button type="button" class="shsave" id="shSave"${saved?' disabled':''}>${saved?'✓ Saved':'Save to Photos'}</button>`+
+    (saved?`<p style="margin:6px 4px 2px;font-size:13px;opacity:.7">It's in your Photos.</p>`:iosWeb?`<p style="margin:6px 4px 2px;font-size:13px;opacity:.7">Safari needs this one tap. In the Umacut iPhone app, videos save to Photos by themselves.</p>`:'')+
     `<button type="button" class="shfile" id="shFile">Save as file</button>`;
   sh.className='sheet';showSheet();$('shDone').onclick=closeSheet;
-  const ok=(t)=>{const b=$('shSave');if(b){b.textContent='✓ '+t;b.disabled=true}toast(t)};
-  const phone=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const ok=(t)=>{const b=$('shSave');if(b){b.textContent='✓ Saved';b.disabled=true}toast(t)};
   $('shSave').onclick=async()=>{const f=src.file;if(!f)return;
     if(window.toPhotosBlob&&await toPhotosBlob(f)){ok('Video saved');return}
     let can=false;try{can=phone&&!!(navigator.canShare&&navigator.canShare({files:[f]}))}catch(_){}
