@@ -16,6 +16,7 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(UmaAIPlugin())
         // iPhone apps can't stop screenshots, but they can hide while the screen is being recorded or mirrored
         NotificationCenter.default.addObserver(self, selector: #selector(captureChanged), name: UIScreen.capturedDidChangeNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(captureChanged), name: Notification.Name("UmaScreenGuard"), object: nil)
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in self?.captureChanged() }
     }
 
@@ -25,7 +26,9 @@ class MainViewController: CAPBridgeViewController {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
             let captured = self.view.window?.windowScene?.screen.isCaptured ?? false
-            if captured {
+            // the web side says when this person has Umacut Pro (UmaAI.screenGuard); kept between launches
+            let allowed = UserDefaults.standard.bool(forKey: "umaRecOK")
+            if captured && !allowed {
                 if self.recCover != nil { return }
                 let cover = UIView(frame: self.view.bounds)
                 cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]

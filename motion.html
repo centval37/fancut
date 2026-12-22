@@ -458,7 +458,7 @@ const CREATOR_TEMPLATES = [
     scenes: [
       scn('Glow window', 3.8, 'cut', 'media', 'in', 'none', [
         { kind: 'ui', text: 'welcome back', x: .5, y: .24, w: .76, size: 1, fill: '#2ef2c8', tilt: 0, at: .1, anim: 'zoom', loop: 'none', label: 'Glow window' },
-        tx('mono', 'for free', .5, .55, { size: 1, at: .6, anim: 'type', label: 'Typewriter words' })], { dim: .12 }),
+        tx('mono', 'in seconds', .5, .55, { size: 1, at: .6, anim: 'type', label: 'Typewriter words' })], { dim: .12 }),
       scn('Close up', 3.4, 'zoom', ['#021a1c', '#000000', 'none'], 'in', 'none', [
         { kind: 'ui', text: 'your new dashboard', x: .5, y: .38, w: .9, size: 1, fill: '#2ef2c8', tilt: 14, at: .1, anim: 'flip', loop: 'none', label: 'Glow window' },
         tx('mono', 'set up in 2 minutes', .5, .7, { size: .9, at: .5, anim: 'type', label: 'Typewriter words' })]),
@@ -1047,7 +1047,7 @@ const PRO2_TEMPLATES = [
       lines: ['small steps | BIG LIFE', 'start | TODAY', 'keep | CREATING', 'never | STOP'] }))] },
   { id: 'pro2-docu', name: 'Documentary Reveal', cat: 'Documentary', music: 'suspense',
     about: 'Film bars, a bank note that wipes away, a name that types in with a short bio, a glowing number that counts up and closing lines.',
-    scenes: [proScene('Story', 16.6, '#050505', proLayer('docu', { label: 'Documentary', note: '1000', name: 'Your Name', bio: 'Started with one phone and a free app. Now runs a full studio.',
+    scenes: [proScene('Story', 16.6, '#050505', proLayer('docu', { label: 'Documentary', note: '1000', name: 'Your Name', bio: 'Started with one phone and a simple app. Now runs a full studio.',
       prefix: '₦', amount: '25000000', lines: ['one phone | ONE IDEA', 'no team | NO STUDIO', 'only | CONSISTENCY', 'this is | THE STORY'] }))] },
   { id: 'pro2-retention', name: 'Clean Retention Edit', cat: 'Talking head', music: 'trap',
     about: 'Your video full screen with white and red captions, a message pop-up, a full red card, a question card and a giant red word.',
@@ -1113,7 +1113,7 @@ const PRO3_TEMPLATES = [
     scenes: [scn('Book', 10, 'cut', darkBg('#120c09'), 'none', 'none', [dwg({ wg: 'dbook', text: 'The Last Train', sub: 'a true story', label2: 'Chapter one', line: 'Nobody on the platform knew the train would never reach the city.', items: ['Night Roads', 'Small Town', 'The Letter', 'Old Money', 'Gold Coast', 'River Song', 'Lost Keys', 'Home'], size: 1.08, label: 'Story book' })])] },
   { id: 'pro3-cards', name: '3D Card Showcase', cat: 'Pro motion', music: 'house',
     about: 'Glass cards on a turning ring in 3D, each with a title and a tag, the front one stepping forward every beat.',
-    scenes: [scn('Cards', 9, 'cut', darkBg('#1b1238', '#070512'), 'none', 'none', [dwg({ wg: 'dcards', text: 'New this week', items: ['Auto captions | free', 'Motion videos | 60+', 'Teleprompter | built in', 'Voice changer | 12 voices', 'Colour grades | 34'], label: '3D cards' })])] }
+    scenes: [scn('Cards', 9, 'cut', darkBg('#1b1238', '#070512'), 'none', 'none', [dwg({ wg: 'dcards', text: 'New this week', items: ['Auto captions | instant', 'Motion videos | 60+', 'Teleprompter | built in', 'Voice changer | 12 voices', 'Colour grades | 34'], label: '3D cards' })])] }
 ];
 const TEMPLATES = [{
   id: 'xmas-gifts', name: 'Christmas Gift List', cat: 'Christmas', music: 'xmas',
@@ -3006,7 +3006,7 @@ function addLists() {
     ['Sticker text', () => ({ kind: 'text', st: 'sticker', text: 'POV: you found it', x: .5, y: .3, size: 1, color: '#111111', fill: '#ffffff', rot: -4, at: .1, anim: 'pop', loop: 'none', label: 'Sticker text' })],
     ['Marker highlight', () => ({ kind: 'text', st: 'marker', text: 'the important part', x: .5, y: .5, size: 1, color: '#111111', fill: '#ffd166', at: .1, anim: 'rise', loop: 'none', label: 'Marker text' })],
     ['Paper letters', () => ({ kind: 'text', st: 'ransom', text: 'PAPER CUT', x: .5, y: .15, size: 1, color: '#111111', at: .1, anim: 'fade', loop: 'none', label: 'Paper letters' })],
-    ['Typewriter words', () => ({ kind: 'text', st: 'mono', text: 'for free', x: .5, y: .5, size: 1, color: '#ffffff', at: .1, anim: 'type', loop: 'none', label: 'Typewriter words' })],
+    ['Typewriter words', () => ({ kind: 'text', st: 'mono', text: 'in seconds', x: .5, y: .5, size: 1, color: '#ffffff', at: .1, anim: 'type', loop: 'none', label: 'Typewriter words' })],
     ['Headline', () => ({ kind: 'text', st: 'head', text: 'How I edit my videos', x: .5, y: .12, size: 1, color: '#ffffff', at: .1, anim: 'rise', loop: 'none', label: 'Headline' })],
     ['Caption, words light up', () => ({ kind: 'text', st: 'pill', text: 'popping into place?', x: .5, y: .62, size: .85, color: '#ffffff', fill: 'rgba(18,18,22,.86)', at: .1, anim: 'reveal', gap: .26, loop: 'none', label: 'Caption' })],
     ['Outlined caption', () => ({ kind: 'text', st: 'cap', text: 'so here is the trick', x: .5, y: .76, size: .85, color: '#ffffff', fill: '#000000', at: .1, anim: 'reveal', gap: .22, loop: 'none', label: 'Caption' })],

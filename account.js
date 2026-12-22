@@ -139,7 +139,7 @@
 
   function profile(){
     const u=S.user||{};
-    const pro=u.pro?(u.proUntil?'Pro until '+new Date(u.proUntil).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'Pro'):((window.UPro&&UPro.pro)?'Pro (on this phone)':'Free');
+    const pro=u.pro?(u.proUntil?'Pro until '+new Date(u.proUntil).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'Pro'):((window.UPro&&UPro.pro)?'Pro (on this phone)':'Basic');
     let photo=u.photo||null;
     const b=sheet(`<div class="uaT">Your profile</div>
       <div class="uaPic"><div class="uaAv"></div><div class="bt"><button type="button" data-a="pic">${photo?'Change photo':'Add a photo'}</button>

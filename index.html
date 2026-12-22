@@ -1483,7 +1483,7 @@ function openCropper(it){pause();const [nw,nh]=natSize(it);let c=(it.cr||[0,0,0,
   const ov=document.createElement('div');ov.className='cropov';
   ov.innerHTML=`<div class="crh"><button type="button" data-x="cancel">Cancel</button><b>Crop</b><button type="button" data-x="done" class="ok">Done</button></div>
     <div class="crstage"><canvas></canvas></div>
-    <div class="crr">${[['Free',0],['1:1',1],['9:16',9/16],['16:9',16/9],['4:5',.8]].map(([n,v])=>`<button type="button" data-r="${v}"${v===0?' class="on"':''}>${n}</button>`).join('')}<button type="button" data-x="reset">Reset</button></div>`;
+    <div class="crr">${[['Any',0],['1:1',1],['9:16',9/16],['16:9',16/9],['4:5',.8]].map(([n,v])=>`<button type="button" data-r="${v}"${v===0?' class="on"':''}>${n}</button>`).join('')}<button type="button" data-x="reset">Reset</button></div>`;
   document.body.appendChild(ov);const C=ov.querySelector('canvas'),x=C.getContext('2d'),st=ov.querySelector('.crstage');
   const sz=()=>{const r=st.getBoundingClientRect(),k=Math.min(r.width/nw,r.height/nh);C.style.width=nw*k+'px';C.style.height=nh*k+'px';C.width=Math.round(nw*k*devicePixelRatio);C.height=Math.round(nh*k*devicePixelRatio)};
   const rect=()=>[c[0]*C.width,c[1]*C.height,(1-c[0]-c[2])*C.width,(1-c[1]-c[3])*C.height];
@@ -2279,7 +2279,7 @@ function openAudioMenu(){
   const sh=$('sheet');sh.innerHTML=`<div class="hd"><b>Add audio</b><button class="done" id="shDone">Close</button></div>
   <div class="big"><button id="amFile"><b>Music or sound from your phone</b><span>Any audio file, or the sound from a video</span></button>
   <button id="amVoice"><b>Record a voiceover</b><span>Narrate while your video plays</span></button>
-  <button id="amMus"><b>Music library</b><span>${UMusic.tracks.length} royalty-free tracks</span></button>
+  <button id="amMus"><b>Music library</b><span>${UMusic.tracks.length} tracks, cleared for your videos</span></button>
   <button id="amVc"><b>Voice changer</b><span>14 voices</span></button>
   <button id="amSfx"><b>Sound effects</b><span>Suspense hits, whooshes, heartbeats and more</span></button></div>`;
   sh.className='sheet';showSheet();$('shDone').onclick=closeSheet;$('amFile').onclick=()=>$('fAu').click();$('amVoice').onclick=openVoice;$('amMus').onclick=openMusic;$('amVc').onclick=()=>location.href='/voice.html';$('amSfx').onclick=openSfx;}
@@ -2288,7 +2288,7 @@ let musPrev=null,musPlaying=null,musCache={},musMood='All';
 function stopMusPrev(){if(musPrev){try{musPrev.stop()}catch(e){}musPrev=null}musPlaying=null;document.querySelectorAll('.mrow .pbtn').forEach(b=>b.innerHTML=svg(IC.playS||'<path d="M7 4l13 8-13 8z" fill="currentColor"/>',16))}
 function projEnd(){return E.items.reduce((m,i)=>Math.max(m,i.track==='text'?0:i.start+i.dur),0)}
 function openMusic(){const sh=$('sheet'),moods=['All',...new Set(UMusic.tracks.map(t=>t.mood))];const len=Math.max(15,Math.min(300,projEnd()||30));
-  sh.innerHTML=`<div class="hd"><b>Music</b><button class="done" id="shDone">Close</button></div><p class="hint">Royalty-free · ${Math.round(len)}s</p>
+  sh.innerHTML=`<div class="hd"><b>Music</b><button class="done" id="shDone">Close</button></div><p class="hint">Cleared for your videos · ${Math.round(len)}s</p>
   <div class="pills" id="musMood" style="flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;flex:none">`+moods.map(m=>`<button data-v="${m}" aria-pressed="${m===musMood}">${m}</button>`).join('')+`</div><div class="mlist">`+UMusic.tracks.filter(t=>musMood==='All'||t.mood===musMood).map(t=>`<div class="mrow"><span class="mart" style="background:linear-gradient(135deg,${t.col},#0d0c0b)">${svg('<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',18)}</span><div><b>${t.name}</b><span>${t.mood} · ${t.bpm} BPM</span></div><button class="pbtn" data-p="${t.id}" aria-label="Preview">${svg('<path d="M7 4l13 8-13 8z" fill="currentColor"/>',16)}</button><button class="addb" data-a="${t.id}">Add</button></div>`).join('')+`</div>`;
   sh.className='sheet';showSheet();$('shDone').onclick=()=>{stopMusPrev();closeSheet()};
   $('musMood').querySelectorAll('button').forEach(b=>b.onclick=()=>{musMood=b.dataset.v;stopMusPrev();openMusic()});

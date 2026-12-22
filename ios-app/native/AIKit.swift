@@ -23,9 +23,17 @@ public class UmaAIPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "write", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "voices", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "speak", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "shareData", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "shareData", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "screenGuard", returnType: CAPPluginReturnPromise)
     ]
     private var synth: AVSpeechSynthesizer?
+
+    // ---------- screen recording: allowed or covered (set from the Pro state on the web side) ----------
+    @objc func screenGuard(_ call: CAPPluginCall) {
+        UserDefaults.standard.set(call.getBool("allow") ?? false, forKey: "umaRecOK")
+        NotificationCenter.default.post(name: Notification.Name("UmaScreenGuard"), object: nil)
+        call.resolve()
+    }
 
     // ---------- what this phone can do ----------
     @objc func info(_ call: CAPPluginCall) {

@@ -22,7 +22,7 @@ function videoInfo(url){return new Promise((res,rej)=>{const v=document.createEl
   const t=setTimeout(()=>rej(plain('That video could not be opened.')),20000);
   v.onloadedmetadata=()=>{clearTimeout(t);res({dur:v.duration,w:v.videoWidth,h:v.videoHeight,el:v})};v.onerror=()=>{clearTimeout(t);rej(plain('That video could not be opened.'))};v.src=url})}
 const proOK=k=>!window.UPro||UPro.tryTool(k);
-const proTag=k=>window.UPro&&UPro.locked&&UPro.locked()?(UPro.toolTriesLeft(k)>0?`<p class="note">${UPro.toolTriesLeft(k)} free tries left, then Umacut Pro.</p>`:'<p class="note">Part of Umacut Pro.</p>'):'';
+const proTag=k=>window.UPro&&UPro.locked&&UPro.locked()?(UPro.toolTriesLeft(k)>0?`<p class="note">${UPro.toolTriesLeft(k)} tries left, then Umacut Pro.</p>`:'<p class="note">Part of Umacut Pro.</p>'):'';
 const even=n=>Math.max(2,Math.round(n/2)*2);
 async function saved(how,p){if(how==='photos')p.ok('Saved to your Photos.');else if(how==='shared')p.ok('Done.');else if(how==='download')p.ok('Saved to your downloads.')}
 
@@ -383,7 +383,7 @@ render(root){
     <label class="rng">Slant <input id="sk" type="range" min="-40" max="40" value="-12"></label>
     <label class="rng">Gets smaller along the word <input id="pe" type="range" min="0" max="50" value="22"></label>
     <label class="rng">3D depth <input id="dp" type="range" min="0" max="30" value="12"></label>
-    <div class="row"><button class="btn" id="play">▶ Preview</button><button class="btn main" id="go">Make video</button></div>
+    <div class="row"><button class="btn" id="play">▶ Preview</button><button class="btn main" id="go">Continue</button></div>
     <div class="bar"><i id="pr"></i></div><p class="note" id="st"></p></div>`);
   const P=progress(q('pr'),q('st'));let bg=null,url=null,info=null,font='anton',color='#e11d2e',pos={x:.5,y:.38},anim=0;
   chips(q('fn'),font,v=>{font=v;draw(9)});chips(q('col'),color,v=>{color=v;draw(9)});
@@ -633,19 +633,19 @@ function direct(scenes,durs,look){const n=scenes.length,all=scenes.map(s=>s.text
 function toEditor(payload){return new Promise((res,rej)=>{const r=indexedDB.open('umacut-handoff',1);r.onupgradeneeded=()=>r.result.createObjectStore('q');r.onerror=()=>rej(r.error);
   r.onsuccess=()=>{const tx=r.result.transaction('q','readwrite');tx.objectStore('q').put(payload,'pending');tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)}})}
 
-const s2v={icon:'🎬',name:'Script to video',blurb:'Paste a script and get a full video with free clips, captions and music',
+const s2v={icon:'🎬',name:'Script to video',blurb:'Turn a script into a finished video with clips, captions and music',
 render(root){
-  const q=ui(root,`<h1>Script to video</h1><p class="sub">Paste your script. Umacut splits it into scenes, finds free clips and photos, adds captions and music, then opens it in the editor so you can change anything or record your own voice.</p>
+  const q=ui(root,`<h1>Script to video</h1><p class="sub">Paste your script. Umacut builds the scenes, matches clips and photos, adds captions, music and effects, then opens it in the editor so you can fine-tune everything or record your voice.</p>
   <div class="card"><div class="row" id="md" hidden><button class="chip" data-v="script">My script</button><button class="chip" data-v="topic">From a topic</button></div>
     <textarea id="tx" placeholder="Paste your script here" style="min-height:150px"></textarea>
     <div id="tp" hidden><input type="text" id="tq" placeholder="What is the video about?" maxlength="160"><p class="note" style="margin-top:8px">Length</p><div class="row" id="tl"><button class="chip" data-v="30">30 s</button><button class="chip" data-v="60">60 s</button><button class="chip" data-v="90">90 s</button></div><button class="btn" id="tw" style="margin-top:8px">Write the script</button></div>
     <p class="note">Look</p><div class="row" id="lk"><button class="chip" data-v="mix">Moving clips first</button><button class="chip" data-v="photos">Photos</button><button class="chip" data-v="vintage">Old films</button></div>
-    <button class="btn main" id="find">Find scenes</button><div class="bar"><i id="pr"></i></div><p class="note" id="st"></p></div>
+    <button class="btn main" id="find">Make Video</button><div class="bar"><i id="pr"></i></div><p class="note" id="st"></p></div>
   <div class="card" id="bd" hidden><h2>Your scenes</h2><p class="note">Tap Swap for another clip, Search to look for something else, or Mine to use your own.</p><div id="sc" style="display:flex;flex-direction:column;gap:12px"></div></div>
   <div class="card" id="mk" hidden><h2>Music and captions</h2><select id="mu" aria-label="Music"></select>
-    <div class="row"><button class="chip" id="cp" aria-pressed="true">Captions</button><button class="chip" id="px" aria-pressed="true">Pro touches</button></div><p class="note">Pro touches add Umacut's own titles, animated icons, stickers, charts, light leaks, colour grade, camera moves, transitions and sound effects that fit each scene. You can change or delete any of them in the editor.</p>
-    <button class="btn main" id="go">Make video</button><div class="bar"><i id="pr2"></i></div><p class="note" id="st2"></p>
-    <p class="note">Clips and photos come from free public sources: Wikimedia Commons, Openverse, NASA, the Internet Archive and Umacut's own library. Umacut only picks ones that anyone may use for free, even in videos that make money.</p></div>`);
+    <div class="row"><button class="chip" id="cp" aria-pressed="true">Captions</button><button class="chip" id="px" aria-pressed="true">Pro touches</button></div><p class="note">Pro touches add titles, animated icons, stickers, charts, light leaks, a colour grade, camera moves, transitions and sound effects that fit each scene. You can change or remove any of them in the editor.</p>
+    <button class="btn main" id="go">Continue</button><div class="bar"><i id="pr2"></i></div><p class="note" id="st2"></p>
+    <p class="note">Clips and photos come from public libraries (Wikimedia Commons, Openverse, NASA and the Internet Archive) and Umacut's own library, and are cleared for use in your videos.</p></div>`);
   const P=progress(q('pr'),q('st')),P2=progress(q('pr2'),q('st2'));let mode='script',look='mix',secs=60,scenes=[],busy=false;
   chips(q('lk'),look,v=>look=v);chips(q('tl'),secs,v=>secs=+v);
   chips(q('md'),mode,v=>{mode=v;q('tp').hidden=v!=='topic';q('tx').placeholder=v==='topic'?'Your script will appear here. You can change it.':'Paste your script here'});
@@ -653,7 +653,7 @@ render(root){
   // writing from a topic needs Apple's on-device model (iPhone app, iPhone 15 Pro and newer)
   UAI.writerState().then(s=>{if(s==='ready')q('md').hidden=false}).catch(()=>{});
   q('tw').onclick=async()=>{const t=q('tq').value.trim();if(!t){toast('Type what the video is about');return}q('tw').disabled=true;P.set(.3,'Writing your script…');
-    try{const s=await aiScript(t,secs);if(!s)throw plain('The script could not be written. Try again.');q('tx').value=s;P.ok('Done. Change anything you like, then tap Find scenes.')}catch(err){P.err(err)}finally{q('tw').disabled=false}};
+    try{const s=await aiScript(t,secs);if(!s)throw plain('The script could not be written. Try again.');q('tx').value=s;P.ok('Done. Edit anything you like, then tap Make Video.')}catch(err){P.err(err)}finally{q('tw').disabled=false}};
   // music (made on the device by Umacut, no download)
   (()=>{const T=(window.UMusic&&UMusic.tracks)||[];q('mu').innerHTML='<option value="">No music</option>'+T.map(t=>`<option value="${esc(t.id)}">Music: ${esc(t.name)}</option>`).join('');if(T.length)q('mu').value=T[0].id})();
 
@@ -661,7 +661,7 @@ render(root){
     if(!c)return `<img alt="" src="${bgCanvas(i,108,192).toDataURL('image/jpeg',.8)}">`;
     return c.kind==='video'&&!/\.(jpe?g|png|webp)(\?|$)|services\/img/i.test(c.thumb)?`<video src="${esc(c.thumb)}#t=1" muted playsinline preload="metadata"></video>`:`<img alt="" loading="lazy" src="${esc(c.thumb)}">`};
   const durOf=()=>scenes.map(s=>clamp(s.text.trim().split(/\s+/).filter(Boolean).length/2.6+.4,2,9));let plan=[];
-  const label=s=>{if(s.own)return 'Your own '+(s.own.type.startsWith('image')?'photo':'clip');const c=s.cands[s.pick];return c?`${c.kind==='video'?'🎬':'🖼️'} ${esc(c.src)}${c.title?' · '+esc(String(c.title).slice(0,60)):''}`:'No match, a soft moving background is used'};
+  const label=s=>{if(s.own)return 'Your own '+(s.own.type.startsWith('image')?'photo':'clip');const c=s.cands[s.pick];return c?`${c.kind==='video'?'🎬':'🖼️'} ${esc(c.src)}${c.title?' · '+esc(String(c.title).slice(0,60)):''}`:'No match yet, a moving background is used'};
   function row(i){const s=scenes[i],el=q('sc').querySelector(`[data-i="${i}"]`);if(!el)return;
     el.innerHTML=`<div style="width:86px;height:153px;border-radius:10px;overflow:hidden;background:#000;flex:none" class="th">${thumbOf(s,i)}</div>
       <div style="flex:1;display:flex;flex-direction:column;gap:6px;min-width:0"><b style="font-size:13px">Scene ${i+1}</b><textarea class="stx" style="min-height:64px">${esc(s.text)}</textarea>
@@ -672,7 +672,7 @@ render(root){
     el.querySelector('.stx').oninput=e=>{s.text=e.target.value};
     el.querySelector('[data-a="swap"]').onclick=()=>{s.pick=(s.pick+1)%s.cands.length;row(i)};
     el.querySelector('[data-a="find"]').onclick=()=>{const r=el.querySelector('.sq');r.hidden=!r.hidden;if(!r.hidden)r.querySelector('input').focus()};
-    const go=async()=>{const v=el.querySelector('.sq input').value.trim();if(!v)return;s.q=v;s.own=null;s.busy=true;row(i);s.cands=await withTime(findFor(v,look),25000,[]);s.pick=0;s.busy=false;row(i);if(!s.cands.length)toast('Nothing free found for that. Try other words.')};
+    const go=async()=>{const v=el.querySelector('.sq input').value.trim();if(!v)return;s.q=v;s.own=null;s.busy=true;row(i);s.cands=await withTime(findFor(v,look),25000,[]);s.pick=0;s.busy=false;row(i);if(!s.cands.length)toast('No match found. Try other words.')};
     el.querySelector('[data-a="go"]').onclick=go;el.querySelector('.sq input').onkeydown=e=>{if(e.key==='Enter')go()};
     el.querySelector('input[type=file]').onchange=e=>{const f=e.target.files[0];if(!f)return;if(s.ownUrl)URL.revokeObjectURL(s.ownUrl);s.own=f;s.ownUrl=URL.createObjectURL(f);row(i)}}
 
@@ -687,13 +687,13 @@ render(root){
       const topic=topicOf(text);let done=0;const work=async i=>{const s=scenes[i],end=Date.now()+25000,left=()=>Math.max(1000,end-Date.now());s.cands=await withTime(findFor(s.q,look),left(),[]);
         if(!s.cands.length&&s.q.includes(' ')&&Date.now()<end)s.cands=await withTime(findFor(s.q.split(' ')[0],look),left(),[]);
         if(s.cands.length<2&&topic&&!s.q.split(' ').includes(topic)&&Date.now()<end)s.cands=s.cands.concat(await withTime(findFor(topic,look),left(),[]));
-        done++;P.set(.1+.85*done/scenes.length,`Finding free clips and photos… ${done} of ${scenes.length}`)};
+        done++;P.set(.1+.85*done/scenes.length,`Finding clips and photos… ${done} of ${scenes.length}`)};
       // a few scenes at a time, so the free sources aren't asked too much at once
       let next=0;await Promise.all([0,1,2,3].map(async()=>{while(next<scenes.length)await work(next++)}));
       try{plan=direct(scenes,durOf(),look).plan}catch(_){plan=[]}
       q('sc').innerHTML=scenes.map((_,i)=>`<div data-i="${i}" style="display:flex;gap:10px;align-items:flex-start"></div>`).join('');scenes.forEach((_,i)=>row(i));
       q('bd').hidden=false;q('mk').hidden=false;const miss=scenes.filter(s=>!s.cands.length).length;
-      P.ok(miss?`${scenes.length} scenes ready. ${miss} had no free match, so they get a soft moving background. You can search for those.`:`${scenes.length} scenes ready. Check them, then tap Make video.`);q('bd').scrollIntoView({behavior:'smooth'})}
+      P.ok(miss?`${scenes.length} scenes ready. ${miss} had no match and use a moving background. You can search for those.`:`${scenes.length} scenes ready. Check them, then tap Continue.`);q('bd').scrollIntoView({behavior:'smooth'})}
     catch(err){P.err(err)}finally{busy=false;q('find').disabled=false}};
 
   q('go').onclick=async()=>{if(busy||!scenes.length)return;if(!proOK('s2v'))return;busy=true;q('go').disabled=true;

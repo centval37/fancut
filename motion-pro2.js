@@ -304,7 +304,7 @@ function proTechDesk(L, t, src) {
   X.textBaseline = 'alphabetic';
   if (s === 0) {
     const q = PE.spring(pp(lt, .1, .9)); X.save(); X.translate(540, 420); X.scale(q, q); X.rotate(-.03);
-    const hook = String(L.hook || 'Free voice tool?'); pFont(84, PF.tight, 900); const hw = Math.min(940, pTW(hook) + 90);
+    const hook = String(L.hook || 'Best voice tool?'); pFont(84, PF.tight, 900); const hw = Math.min(940, pTW(hook) + 90);
     X.fillStyle = red; pShadow('rgba(255,61,90,.6)', 40); pRR(-hw / 2, -90, hw, 180, 30); X.fill(); pNoShadow();
     pFit(hook, 84, PF.tight, 900, hw - 70); X.fillStyle = '#fff'; X.textAlign = 'center'; X.textBaseline = 'middle'; X.fillText(hook, 0, 4); X.restore();
   } else if (s === 1) {

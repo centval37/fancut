@@ -29,7 +29,9 @@
   const S={ready:false,shop:false,offer:null,pro:false,until:null,rcPro:false,acPro:false,acUntil:null,acId:null};
   // the Umacut account (account.js) signed in on this device, if any
   const acct=()=>{try{return JSON.parse(localStorage.getItem('uacct_user')||'null')}catch(e){return null}};
-  const mix=()=>{S.pro=S.rcPro||S.acPro};
+  // tells the iPhone app whether screen recording may show the app (older builds simply ignore it)
+  let guardSent=null;const guard=()=>{const C=window.Capacitor;if(!C||!C.nativePromise||!(C.getPlatform&&C.getPlatform()==='ios')||guardSent===S.pro)return;guardSent=S.pro;try{const p=C.nativePromise('UmaAI','screenGuard',{allow:!!S.pro});if(p&&p.catch)p.catch(()=>{guardSent=null})}catch(e){guardSent=null}};
+  const mix=()=>{S.pro=S.rcPro||S.acPro;guard()};
   // last known state, so the app knows right away (also offline)
   const c0=LS('state');if(c0&&c0.pro&&(!c0.until||new Date(c0.until)>new Date()))S.rcPro=true;
   {const a=acct();if(a&&a.pro){S.acPro=true;S.acUntil=a.proUntil||null}}
@@ -145,11 +147,11 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
   function triesLeft(){return Math.max(0,CFG.tries-(LS('tries')||0))}
   function tryUse(){if(!locked())return true;const left=triesLeft();
     if(left<=0){paywall('auto');return false}
-    LS('tries',(LS('tries')||0)+1);toast(left-1>0?`Free try used. ${left-1} left before Pro`:'That was your last free try');return true}
+    LS('tries',(LS('tries')||0)+1);toast(left-1>0?`${left-1} ${left-1===1?'try':'tries'} left before Umacut Pro`:'That was your last try');return true}
   /* free tries for one AI tool (ai.html): its own counter, 3 each. Returns false and opens the Pro screen when used up. */
   function tryTool(k){if(!locked())return true;const key='tries_'+k,used=LS(key)||0,left=CFG.tries-used;
     if(left<=0){paywall('aitool');return false}
-    LS(key,used+1);toast(left-1>0?`Free try used. ${left-1} left before Pro`:'That was your last free try');return true}
+    LS(key,used+1);toast(left-1>0?`${left-1} ${left-1===1?'try':'tries'} left before Umacut Pro`:'That was your last try');return true}
   function toolTriesLeft(k){return locked()?Math.max(0,CFG.tries-(LS('tries_'+k)||0)):Infinity}
   // the Make button on Auto Style and Motion videos
   function hookMake(){const mk=document.getElementById('make');if(!mk||mk._up||!/\/(motion|autostyle)\.html$/.test(location.pathname))return;
@@ -171,7 +173,7 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
     const why=feature&&FEAT[feature]?`<p class="upW"><b>${esc(FEAT[feature])}</b> ${feature==='auto'?'are':'is'} part of Umacut Pro.</p>`:`<p class="upW">Make videos that look pro, in half the time.</p>`;
     b.innerHTML=`<div class="upS" role="dialog" aria-modal="true" aria-label="Umacut Pro"><button class="upX" aria-label="Close">✕</button>
       <div class="upT">Umacut <i>Pro</i></div>${why}
-      <table class="upC"><thead><tr><th scope="col" aria-label="Feature"></th><th scope="col">FREE</th><th scope="col" class="p">PRO</th></tr></thead><tbody>
+      <table class="upC"><thead><tr><th scope="col" aria-label="Feature"></th><th scope="col">BASIC</th><th scope="col" class="p">PRO</th></tr></thead><tbody>
         <tr><td>Teleprompter, editor, auto captions</td><td><span class="y">✓</span></td><td class="p"><span class="y">✓</span></td></tr>
         <tr><td>Templates in every group</td><td>4 each</td><td class="p">All</td></tr>
         <tr><td>Motion videos</td><td>${CFG.tries} saves</td><td class="p">No limit</td></tr>
@@ -230,8 +232,8 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
   let saving=null;
   async function beforeSave(){if(saving)return saving;saving=(async()=>{try{
     const A=window.UAcct;
-    if(A&&!A.signedIn){toast('Create a free account to save your work',3000);A.open('signup');await new Promise(r=>setTimeout(r,300));await gone('uaB');
-      if(!A.signedIn){toast('Saving needs a free Umacut account',3000);return false}}
+    if(A&&!A.signedIn){toast('Create an account to save your work',3000);A.open('signup');await new Promise(r=>setTimeout(r,300));await gone('uaB');
+      if(!A.signedIn){toast('Saving needs a Umacut account',3000);return false}}
     if(graceOn()){LS('graceDone',1);if(enforce()&&!S.pro){await paywall();await gone('upB')}paint()}
     return true}finally{saving=null}})();return saving}
   window.UPro={beforeSave,graceOn,account,toast,get pro(){return S.pro},get ready(){return S.ready},isPro:()=>S.pro,locked,enforce,paywall,tryUse,triesLeft,tryTool,toolTriesLeft,needMark,mark,markCanvas,restore,_s:S};

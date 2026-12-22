@@ -37,7 +37,7 @@ window.UMA_LIVEBOX=function(kind){const t=T,sp=SPEC[t.id]||(SPEC[t.id]={kind,aut
  let h=sp.noComp?'':'<div class="pills" id="lvC">'+comps.map(c=>'<button type="button" data-lvc="'+c+'" aria-pressed="'+(c===lv.comp)+'">'+lname(c)+'</button>').join('')+'</div>';
  h+='<div id="lvOpts">'+optsHTML(t,lv)+'</div>';
  (sp.opts||[]).forEach(([k,l,o])=>{h+='<div class="ctl"><span>'+l+'</span><div class="pills" data-lvo="'+k+'">'+Object.keys(o).map(v=>'<button type="button" data-v="'+v+'" aria-pressed="'+(String(lv.o[k])===v)+'">'+o[v]+'</button>').join('')+'</div></div>'});
- h+='<button type="button" class="btn pri" data-lvgo="1">⚡ Pull live data</button><p class="hint" style="display:block">Everything it fills in stays editable below. Free live scores can be a few minutes behind.</p>';
+ h+='<button type="button" class="btn pri" data-lvgo="1">⚡ Pull live data</button><p class="hint" style="display:block">Everything it fills in stays editable below. Live scores can be a few minutes behind.</p>';
  return '<section class="sec lvsec" data-t="⚡ Live data"><h3>⚡ Live data</h3><div class="secb">'+h+'</div></section>'};
 window.UMA_LIVEGO=async function(t,kind){const sp=SPEC[t.id]||(SPEC[t.id]={kind});if(!sp.go)sp.go=async(t2,lv)=>{const d=await get(sp.kind||kind,{comp:lv.comp});if(!d)return;if(t2.live)t2.live(d,sp.kind||kind);return true};const lv=lvOf(t);toast('Loading…');F.setComp(lv.comp==='TOP'?'PL':lv.comp);
  let ok=false;try{ok=await sp.go(t,lv)}catch(e){console.error(e);toast('Could not read that data');return}if(ok===false||ok==null)return;if(T!==t)return;mount();draw();toast('Updated. Tap any text below to change it.')};
@@ -79,7 +79,7 @@ spec('fx_squad',{need:'team',go:async(t,lv)=>{const r=await pickTeam(lv);if(!r)r
 spec('fx_lineup',{need:'team',go:async(t,lv)=>{const r=await pickTeam(lv);if(!r)return;const sq=r.d.squad;if(!sq.length){toast('No squad list for this team');return false}
   const f=String(t.s.form||'4-3-3').split('-').map(Number),nd=f[0],nf=f[f.length-1],nm=f.slice(1,-1).reduce((a,b)=>a+b,0);
   const take=(p,n)=>sq.filter(x=>x.pos===p).slice(0,n),pl=take('gk',1).concat(take('def',nd),take('mid',nm),take('fwd',nf));
-  t.s.players=pl.map(x=>(x.num||'')+' '+x.name).map(x=>x.trim()).join('\n');t.s.team=r.d.name;t.s.coach=r.d.coach||'';t.s.sub=r.d.name;t.s.rat=false;toast('Line-ups are not in the free feed, so this is filled from the squad. Swap any names.');return true}});
+  t.s.players=pl.map(x=>(x.num||'')+' '+x.name).map(x=>x.trim()).join('\n');t.s.team=r.d.name;t.s.coach=r.d.coach||'';t.s.sub=r.d.name;t.s.rat=false;toast('Line-ups are not in the live feed yet, so this is filled from the squad. Swap any names.');return true}});
 spec('fx_bracket',{kind:'bracket',comps:['CL','EC','WC'],comp:'CL',go:async(t,lv)=>{const d=await get('bracket',{comp:lv.comp});if(!d)return;if(!d.stages.length){toast('The knockout rounds have not started yet');return false}
   const st=d.stages.find(s=>s.stage==='LAST_16')||d.stages[0],pairs=[],seen=new Set();st.matches.forEach(m=>{const k=[m.h,m.a].sort().join('|');if(seen.has(k))return;seen.add(k);pairs.push(m)});
   const tm=pairs.flatMap(m=>[m.h,m.a]),N=tm.length>8?16:tm.length>4?8:4;const wins=d.stages.slice(d.stages.indexOf(st)).flatMap(s=>s.matches.filter(m=>m.win&&m.win!=='DRAW').map(m=>m.win==='HOME_TEAM'?m.h:m.a));

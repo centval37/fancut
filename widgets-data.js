@@ -17,7 +17,7 @@ const WG_DATA = [
   ['LED photo', () => ({ kind: 'wg', wg: 'dledpic', text: 'LIVE', color: '#ff4fd8', x: .5, y: .45, size: 1, at: .05, anim: 'none', loop: 'none', label: 'LED photo' })],
   ['Pixel build', () => ({ kind: 'wg', wg: 'dpixel', text: 'Loading the story', len: 2.4, fill: '#10131a', x: .5, y: .45, size: 1, at: .05, anim: 'none', loop: 'none', label: 'Pixel build' })],
   ['Story book', () => ({ kind: 'wg', wg: 'dbook', text: 'The Last Train', sub: 'a true story', label2: 'Chapter one', line: 'Nobody on the platform knew the train would never reach the city.', items: ['Night Roads', 'Small Town', 'The Letter', 'Old Money', 'Gold Coast', 'River Song', 'Lost Keys', 'Home'], x: .5, y: .5, size: 1, at: .05, anim: 'none', loop: 'none', label: 'Story book' })],
-  ['3D cards', () => ({ kind: 'wg', wg: 'dcards', text: 'New this week', items: ['Auto captions | free', 'Motion videos | 60+', 'Teleprompter | built in', 'Voice changer | 12 voices', 'Colour grades | 34'], x: .5, y: .5, size: 1, at: .05, anim: 'none', loop: 'none', label: '3D cards' })]
+  ['3D cards', () => ({ kind: 'wg', wg: 'dcards', text: 'New this week', items: ['Auto captions | instant', 'Motion videos | 60+', 'Teleprompter | built in', 'Voice changer | 12 voices', 'Colour grades | 34'], x: .5, y: .5, size: 1, at: .05, anim: 'none', loop: 'none', label: '3D cards' })]
 ];
 const DFIELD_LIST = ['items', 'Rows (label | number, one per line)', 'lines'];
 Object.assign(WG_FIELDS, {

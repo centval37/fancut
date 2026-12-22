@@ -173,7 +173,7 @@ async function readWords(file) {
   const r = await fetch('/api/transcribe', { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav });
   const j = await r.json().catch(() => ({}));
   if (r.status === 503 && j.error === 'no_key') {
-    $('speechStatus').textContent = 'Speech reading needs the free Groq key in Vercel, which isn\'t added yet.';
+    $('speechStatus').textContent = 'Speech reading is not available right now.';
     $('typeBox').hidden = false; return;
   }
   if (!r.ok) {
