@@ -2329,7 +2329,7 @@ function openTextSheet(it,tab){if(tab)ttab=tab;TK.loadFonts();const lk=TK.look(i
   if($('sCapAll'))$('sCapAll').onclick=()=>{once();E.items.filter(i=>i.track==='text'&&i.auto&&i!==it).forEach(o=>{['cap','kc','emo','roll'].forEach(k=>{if(it[k]===undefined)delete o[k];else o[k]=it[k]});if(it.cap&&it.cap!=='karaoke'&&o.anim==='pop')o.anim='none'});capPrefSave(it);upd();toast('Caption style used on all captions')};
   const rl=$('sRoll');if(rl)rl.querySelectorAll('button').forEach(b=>b.onclick=()=>{once();it.roll=b.dataset.v;if(it.roll==='none')delete it.roll;else if(!ROLL_LOOP[it.roll]&&it.dur<1.6)it.dur=Math.max(it.dur,1.6);rl.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));E.t=it.start;scrollToT(E.t);play();scheduleSave()});
   const an=$('sAnim');if(an)an.querySelectorAll('button').forEach(b=>b.onclick=()=>{once();it.anim=b.dataset.v;an.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));E.t=it.start;scrollToT(E.t);play();scheduleSave()});
-  const tb1=sh.querySelector('.tbody');if(same){if(tb1)tb1.scrollTop=keepY;sh.scrollTop=keepS}else{const sel=sh.querySelector('.tbody [aria-pressed="true"]');if(sel&&ttab!=='fmt'&&ttab!=='build')sel.scrollIntoView({block:'nearest'})}}
+  const tb1=sh.querySelector('.tbody');if(same){if(tb1)tb1.scrollTop=keepY;sh.scrollTop=keepS}else{/* a fresh open starts at the top, on the first row of styles (user's ask, Dec 22) */if(tb1)tb1.scrollTop=0;sh.scrollTop=0}}
 const LEGACYC={classic:1,box:1,yellow:1,red:1};
 
 /* ---------- Freeze frame + stickers ---------- */
