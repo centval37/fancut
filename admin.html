@@ -162,9 +162,14 @@ async function findPro(){const m=$('proMsg'),box=$('proList');m.className='msg';
       try{const r=await call('admin_grant',{id:u.id,length:len});u.pro_grant=r.until;st.textContent=proText(u);msg.className='msg ok';
         msg.textContent=(len==='off'?'Given Pro taken back.':'Done.')+(r.rc?' RevenueCat updated too.':' (RevenueCat didn\u2019t take it, but Umacut\u2019s own check has it.)')}
       catch(e){msg.textContent=errText(e)}btn.disabled=false};
+    const why=el('button',{className:'btn alt',type:'button',textContent:'Why Pro?'}),whyBox=el('div',{className:'sm'});
+    why.onclick=async()=>{why.disabled=true;whyBox.textContent='Checking...';
+      try{const w=(await call('admin_why',{id:u.id})).why;whyBox.innerHTML='';
+        [['Signing in with their password, they get',w.pro?'Pro':'Basic (GET PRO)'],['Pro for life list',w.ownerList],['Pro you gave',w.given],['RevenueCat says',w.revenuecat],['Has a password',w.password?'yes':'no'],['Linked to Google',w.google?'yes':'no']]
+          .forEach(([k,v])=>whyBox.append(el('div',{textContent:k+': '+v})))}catch(e){whyBox.textContent=errText(e)}why.disabled=false};
     give.onclick=()=>go(sel.value,give);take.onclick=()=>{if(confirm('Take back the Pro you gave '+(u.email||'this person')+'?'))go('off',take)};
     box.append(el('div',{className:'card'},[el('b',{textContent:u.email||'(no email)'}),el('div',{className:'sm',textContent:(u.name?u.name+' \u00b7 ':'')+(u.google?'Google':'Email')+' \u00b7 joined '+when(u.created_at)}),st,
-      el('div',{className:'row',style:'margin-top:8px'},[sel,give,take]),msg]))})}
+      el('div',{className:'row',style:'margin-top:8px'},[sel,give,take,why]),msg,whyBox]))})}
 $('proFind').onclick=findPro;$('proQ').onkeydown=e=>{if(e.key==='Enter')findPro()};
 
 /* ---------- news email ---------- */

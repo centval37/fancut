@@ -117,7 +117,7 @@ async function refreshPro(row) {
   if (fresh) return row;
   try {
     const r = await fetch('https://api.revenuecat.com/v1/subscribers/' + encodeURIComponent(row.id), { headers: { Authorization: 'Bearer ' + RC_KEY } });
-    if (!r.ok) return row;
+    if (!r.ok) return { ...row, _rc: 'error ' + r.status };
     const j = await r.json(), ents = (j.subscriber && j.subscriber.entitlements) || {};
     let until = null, life = false;
     for (const k in ents) {
@@ -127,8 +127,9 @@ async function refreshPro(row) {
     }
     if (life) until = new Date('2999-01-01T00:00:00Z');
     await db().query(`update profiles set pro_until=$2,pro_checked=now() where user_id=$1`, [row.id, until]);
-    return { ...row, pro_until: until, pro_checked: new Date() };
-  } catch (e) { return row; }
+    const seen = Object.keys(ents).map(k => k + ': ' + (ents[k].expires_date ? 'until ' + ents[k].expires_date : 'no end date') + (ents[k].product_identifier ? ' (' + ents[k].product_identifier + ')' : ''));
+    return { ...row, pro_until: until, pro_checked: new Date(), _rc: seen.length ? seen.join('; ') : 'no Pro in RevenueCat' };
+  } catch (e) { return { ...row, _rc: 'could not reach RevenueCat' }; }
 }
 // The app owner has Pro for life. Only the email's fingerprint is stored here, and it only counts on an account that
 // signs in with Google (Google has checked the email) and has no password, so nobody else can claim it by signing up with it.
@@ -368,7 +369,7 @@ module.exports = async (req, res) => {
         if (LEN[len] === 0) until = new Date('2999-01-01T00:00:00Z');
         else if (LEN[len] > 0) { until = new Date(); until.setMonth(until.getMonth() + LEN[len]); }
         await db().query(`insert into profiles(user_id,pro_grant,pro_checked) values($1,$2,null)
-          on conflict(user_id) do update set pro_grant=$2,pro_checked=null`, [u[0].id, until]);
+          on conflict(user_id) do update set pro_grant=$2,pro_checked=null${until ? '' : ',pro_until=null'}`, [u[0].id, until]);
         // also tell RevenueCat, so it shows there and in the iPhone app's own Pro check (best effort)
         let rc = false;
         if (RC_KEY) {
@@ -381,6 +382,19 @@ module.exports = async (req, res) => {
           } catch (e) { rc = false; }
         }
         return send(200, { ok: true, until: until && until.toISOString(), rc });
+      }
+      if (act === 'admin_why') { // where this account's Pro comes from (asks RevenueCat again now)
+        const row0 = await userRow(String(b.id || '')).catch(() => null);
+        if (!row0) return send(404, { error: 'not_found' });
+        const row = await refreshPro({ ...row0, pro_checked: null });
+        const listed = !!(row.email && OWNERS.has(sha(String(row.email).toLowerCase())));
+        const now = new Date();
+        return send(200, { why: {
+          ownerList: listed ? (row.pass_hash ? 'yes, but only when they sign in with Google' : 'yes') : 'no',
+          password: !!row.pass_hash, google: !!row.google_sub,
+          given: row.pro_grant && new Date(row.pro_grant) > now ? new Date(row.pro_grant).toISOString() : 'no',
+          revenuecat: row._rc || (RC_KEY ? 'not checked' : 'no RevenueCat key on the server'),
+          pro: pub(row).pro } });
       }
       if (act === 'admin_support') {
         const rows = await db().query(`select id,email,name,message,status,reply,replied_at,created_at from support order by (status='new') desc, created_at desc limit 200`);
