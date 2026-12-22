@@ -27,7 +27,19 @@
     if(window.UPro&&UPro.account)UPro.account(S.user);
     document.dispatchEvent(new CustomEvent('uacct',{detail:S.user}))}
   // check the saved sign-in is still good (and pick up Pro bought elsewhere)
-  async function refresh(){if(!S.token)return;try{const j=await call('me');setUser(j.user)}catch(e){}}
+  async function refresh(){if(!S.token)return;try{const j=await call('me');setUser(j.user);askNews()}catch(e){}}
+  // asks people who made their account before the news box existed, once, on the home page
+  function askNews(){const u=S.user;if(!u||!u.email||u.newsAsked||LS('newsq'))return;
+    setTimeout(()=>{const home=document.getElementById('home');
+      if(!S.user||S.user.newsAsked||LS('newsq')||document.getElementById('uaB')||!home||!home.offsetParent)return;
+      LS('newsq',1);
+      const b=sheet(`<div class="uaT">Umacut news by email?</div>
+        <p class="uaW">Hear about new features, tips and offers now and then. You can stop at any time from your profile or the link in any email.</p>
+        <button class="uaGo" data-a="yes" type="button">Yes, email me</button>
+        <button class="uaAlt" data-a="no" type="button">No thanks</button><div class="uaMsg" hidden></div>`);
+      const msg=msgIn(b);
+      const pick=async(on,t)=>{t.disabled=true;msg('');try{const j=await call('news',{on});setUser(j.user);b.remove();if(on)toast('You’ll get Umacut news by email')}catch(err){msg(errText(err));t.disabled=false}};
+      b.querySelector('[data-a=yes]').onclick=e=>pick(true,e.target);b.querySelector('[data-a=no]').onclick=e=>pick(false,e.target)},4000)}
   // after a purchase or restore on this phone, ask the server to check Pro again
   document.addEventListener('upro-bought',()=>{if(S.token)call('pro').then(j=>setUser(j.user)).catch(()=>{})});
 
@@ -67,13 +79,19 @@
 .uaPic button{border:1.5px solid #e2e8f0;border-radius:999px;padding:8px 14px;font:700 13px system-ui;color:#0f172a;background:#fff;cursor:pointer}
 .uaPic button.lnk{border:0;padding:2px 4px;color:#b91c1c;background:none;font-weight:600}
 .uaRow{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #f1f5f9;font-size:14px}.uaRow span{color:#64748b}.uaRow b{text-align:right;word-break:break-all}
+.uaS label.uaChk{display:flex;align-items:flex-start;gap:10px;font:500 13.5px/1.4 system-ui;color:#334155;margin:2px 0 14px;cursor:pointer}
+.uaS label.uaChk input{flex:none;display:inline-block;width:20px;height:20px;margin:0;padding:0;border:0;accent-color:#0f172a}
+.uaSw{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #f1f5f9;font-size:14px}.uaSw span{color:#64748b}.uaSw small{display:block;color:#94a3b8;font-size:12px}
+.uaSw input{flex:none;appearance:none;-webkit-appearance:none;width:46px;height:28px;margin:0;padding:0;border:0;border-radius:999px;background:#cbd5e1;position:relative;cursor:pointer;transition:background .2s}
+.uaSw input:before{content:'';position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.uaSw input:checked{background:#16a34a}.uaSw input:checked:before{transform:translateX(18px)}
 .uaF{color:#64748b;font-size:11.5px;line-height:1.45;margin:12px 0 0;text-align:center}.uaF a{color:#475569}
 @keyframes uaF{from{opacity:0}}@keyframes uaU{from{transform:translateY(40px);opacity:0}}`;
   (document.head||document.documentElement).appendChild(st);
   const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const ERR={bad_photo:'That picture couldn\u2019t be used. Try another one.',bad_email:'That email address doesn’t look right.',short_password:'Use at least 8 characters for the password.',email_taken:'That email already has an account. Try signing in.',
     wrong:'That email or password doesn’t match.',wait:'Too many tries. Please wait 15 minutes and try again.',too_many_signups:'Too many new accounts from this network. Please try again in an hour.',google_failed:'Google sign-in didn’t work. Please try again.',
-    offline:'You seem to be offline. Check your connection.',no_db:'Accounts aren’t open yet. Please try again soon.',signed_out:'Please sign in again.'};
+    no_email:'Add an email address to your account to get news emails.',offline:'You seem to be offline. Check your connection.',no_db:'Accounts aren’t open yet. Please try again soon.',signed_out:'Please sign in again.'};
   const errText=e=>ERR[e&&e.message]||'Something went wrong. Please try again.';
 
   /* ---------- the round button on the home page ---------- */
@@ -113,16 +131,17 @@
         <label class="uaName">Your name<input name="name" autocomplete="name" maxlength="60"></label>
         <label>Email<input name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" required></label>
         <label>Password<input name="password" type="password" minlength="8" required></label>
+        <label class="uaChk uaNews"><input type="checkbox" name="news"><span>Email me Umacut news and offers. You can stop at any time.</span></label>
         <button class="uaGo" type="submit"></button><div class="uaMsg" hidden></div>
       </form>
       <div class="uaGoogle" hidden><div class="uaOr">or</div><div class="uaG" id="uaG"></div></div>
       <p class="uaF">By creating an account you agree to how we look after your data in our <a href="https://umacut.online/privacy.html" target="_blank" rel="noopener">Privacy notice</a>.</p>`);
     const msg=msgIn(b),f=b.querySelector('form'),go=f.querySelector('.uaGo');
     const setMode=m=>{mode=m;b.querySelectorAll('.uaTabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m));
-      b.querySelector('.uaName').hidden=m!=='signup';f.password.autocomplete=m==='signup'?'new-password':'current-password';go.textContent=m==='signup'?'Create account':'Sign in';msg('')};
+      b.querySelector('.uaName').hidden=m!=='signup';b.querySelector('.uaNews').hidden=m!=='signup';f.password.autocomplete=m==='signup'?'new-password':'current-password';go.textContent=m==='signup'?'Create account':'Sign in';msg('')};
     b.querySelectorAll('.uaTabs button').forEach(x=>x.onclick=()=>setMode(x.dataset.m));setMode(mode);
     f.onsubmit=async e=>{e.preventDefault();go.disabled=true;msg('');
-      try{const j=await call(mode,{name:f.name.value,email:f.email.value,password:f.password.value});setUser(j.user,j.token);b.remove();
+      try{const j=await call(mode,{name:f.name.value,email:f.email.value,password:f.password.value,news:mode==='signup'&&f.news.checked});setUser(j.user,j.token);b.remove();
         toast(mode==='signup'?'Your account is ready':'You’re signed in')}
       catch(err){msg(errText(err))}finally{go.disabled=false}};
     // Google sign-in, on the website only (the iPhone app uses email for now)
@@ -148,6 +167,7 @@
       <form class="uaPf" novalidate><label>Your name<input name="name" autocomplete="name" maxlength="60" value="${esc(u.name)}"></label></form>
       <div class="uaRow"><span>Email</span><b>${esc(u.email||'Google account')}</b></div>
       <div class="uaRow"><span>Plan</span><b>${esc(pro)}</b></div>
+      ${u.email?`<label class="uaSw"><span>News emails<small>New features, tips and offers</small></span><input type="checkbox" data-a="news" role="switch"${u.news?' checked':''} aria-label="News emails"></label>`:''}
       <div class="uaRow"><span>Account ID</span><button type="button" class="lnk" data-a="cpid" style="font:inherit;border:0;background:none;color:#2563eb;font-weight:600;padding:0;cursor:pointer;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Copy</button></div>
       <div class="uaMsg" hidden></div>
       <button class="uaGo" data-a="save" type="button">Save</button>
@@ -165,6 +185,8 @@
       try{const j=await call('update',{name:b.querySelector('.uaPf').name.value,photo});setUser(j.user);toast('Saved');b.remove()}catch(err){msg(errText(err))}finally{t.disabled=false}};
     b.querySelector('.uaPf').onsubmit=e=>{e.preventDefault();b.querySelector('[data-a=save]').click()};
     const pw=b.querySelector('[data-a=pw]');if(pw)pw.onclick=()=>changePw();
+    const nw=b.querySelector('[data-a=news]');if(nw)nw.onchange=async()=>{const on=nw.checked;nw.disabled=true;msg('');
+      try{const j=await call('news',{on});setUser(j.user);toast(on?'You’ll get Umacut news by email':'News emails are off')}catch(err){nw.checked=!on;msg(errText(err))}finally{nw.disabled=false}};
     b.querySelector('[data-a=out]').onclick=async()=>{try{await call('logout')}catch(e){}setUser(null,null);b.remove();toast('You’re signed out')};
     const del=b.querySelector('[data-a=del]');del.onclick=async()=>{
       if(!del.dataset.sure){del.dataset.sure=1;del.textContent='Tap again to delete for good';return}
