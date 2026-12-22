@@ -19,6 +19,11 @@ const PRICES = {
   abroad: { monthly: { amount: 5600 * 100, currency: 'NGN', approx: '$3.99' }, yearly: { amount: 56000 * 100, currency: 'NGN', approx: '$39.99' } },
 };
 const TRIAL_DAYS = 7;          // yearly plan only, like the iPhone app
+// Every new account made on the website gets this many days of Pro free, no card (the owner's ask, 22 Dec 2026).
+// Only accounts made from this moment on, and only within 2 days of being made. It counts as their free trial,
+// so the yearly plan then starts without a second free week.
+const WELCOME_DAYS = 7;
+const WELCOME_FROM = '2026-12-22T16:00:00Z';
 const CARD_CHECK = 50 * 100;   // ₦50 to save the card for after the trial; refunded right away
 const GRACE_DAYS = 2;          // Pro stays on this long after a renewal date, while the bank answers
 const PERIOD = { monthly: 'monthly', yearly: 'annually' };
@@ -102,7 +107,7 @@ async function grant(env, userId, until) {
 }
 async function userExists(env, id) { return !!(await q(env, `select 1 from users where id=$1`, [id]))[0] }
 async function trialUsed(env, userId, card) {
-  const r = await q(env, `select 1 from pay_trials where user_id=$1 or ($2::text is not null and card=$2) limit 1`, [userId, card || null]);
+  const r = await q(env, `select 1 from pay_trials where user_id=$1 or ($2::text is not null and $2<>'welcome' and card=$2) limit 1`, [userId, card || null]);
   return !!r[0];
 }
 async function saveSub(env, s, userId) {
@@ -225,12 +230,24 @@ export async function pay(request, env) {
     const me = await who(env, request);
     const region = regionOf(request);
     if (act === 'plans') {
-      const tr = me ? !(await trialUsed(env, me.id, null)) : true;
+      // signed out: no free trial shown, because a new account gets its free week when it's made
+      const tr = me ? !(await trialUsed(env, me.id, null)) : false;
       const out = {};
       for (const k of ['monthly', 'yearly']) { const p = PRICES[region][k]; out[k] = { price: money(p.amount, p.currency), amount: p.amount / 100, currency: p.currency, approx: p.approx || null, trial: k === 'yearly' && tr } }
       return json(200, { ok: true, mode: modeOf(env), region, trialDays: TRIAL_DAYS, check: money(CARD_CHECK, 'NGN'), ...out }, cors);
     }
     if (!me) return json(401, { error: 'signed_out' }, cors);
+    if (act === 'welcome') { // the website asks once after sign-up: a new account's free week of Pro
+      if (!ORIGINS.test(origin)) return json(403, { error: 'website_only' }, cors);
+      const u = (await q(env, `select created_at from users where id=$1`, [me.id]))[0];
+      const fresh = u && new Date(u.created_at) >= new Date(WELCOME_FROM) && Date.now() - new Date(u.created_at).getTime() < 2 * 864e5;
+      if (!fresh) return json(200, { ok: true, given: false }, cors);
+      const first = (await q(env, `insert into pay_trials(user_id,card) values($1,'welcome') on conflict do nothing returning user_id`, [me.id]))[0];
+      if (!first) return json(200, { ok: true, given: false }, cors);
+      const until = addDays(new Date(), WELCOME_DAYS);
+      await grant(env, me.id, until);
+      return json(200, { ok: true, given: true, days: WELCOME_DAYS, until: until.toISOString() }, cors);
+    }
     if (act === 'start') {
       const plan = body.plan === 'yearly' ? 'yearly' : 'monthly';
       if (!me.email) return json(400, { error: 'no_email' }, cors);

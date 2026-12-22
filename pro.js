@@ -55,14 +55,19 @@
      other phones and the website. Signed out: back to an anonymous buyer on this phone. */
   async function rcWho(){if(!S.shop)return;const a=acct(),id=a&&a.id||null;if(id===S.acId)return;
     try{if(id){readInfo(await rc('logIn',{appUserID:id}))}else if(S.acId){readInfo(await rc('logOut'))}S.acId=id}catch(e){S.acId=id}}
-  function account(u){S.acPro=!!(u&&u.pro);S.acUntil=u&&u.proUntil||null;if(!S.rcPro)S.until=S.acUntil;mix();paint();rcWho()}
+  function account(u){S.acPro=!!(u&&u.pro);S.acUntil=u&&u.proUntil||null;if(!S.rcPro)S.until=S.acUntil;mix();paint();rcWho();welcome(u)}
+  /* Website only: a new account gets a free week of Pro (the server decides who is new; asked once per account on this device).
+     That week is their free trial, so the prices are fetched again after it (no second free week on the yearly plan). */
+  function welcome(u){if(!u||!u.id||!WEB()||!S.web||LS('wel_'+u.id))return;LS('wel_'+u.id,1);
+    S.welP=payCall('welcome').then(async j=>{if(j&&j.given){toast(`Welcome! You have ${j.days} days of Umacut Pro free`,4000);if(window.UAcct)await UAcct.refresh()}
+      await webPlans()}).catch(()=>{}).finally(()=>{S.welP=null})}
   async function start(){
     if(NATIVE()&&CFG.rcKey){try{
       let on=false;try{on=!!(await rc('isConfigured')).isConfigured}catch(e){}
       if(!on)await rc('configure',{apiKey:CFG.rcKey});
       S.shop=true;readInfo(await rc('getCustomerInfo'));await rcWho();
       const o=await offerings();if(!o||!(o.yearly||o.monthly)){S.offer=null;S.shop=false}}catch(e){S.shop=false}}
-    if(WEB()&&(WEB_LOCKS||TEST==='web'))await webPlans();
+    if(WEB()&&(WEB_LOCKS||TEST==='web')){await webPlans();welcome(acct())}
     /* Locks only switch on once Apple has products to sell, so nobody is locked out with no way to pay. */
     S.ready=true;paint();document.dispatchEvent(new CustomEvent('upro'));
     /* (Dec 20) the Pro screen no longer opens by itself when the app starts */}
@@ -293,6 +298,7 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
     const A=window.UAcct;
     if(A&&!A.signedIn){toast('Create an account to save your work',3000);A.open('signup');await new Promise(r=>setTimeout(r,300));await gone('uaB');
       if(!A.signedIn){toast('Saving needs a Umacut account',3000);return false}}
+    if(S.welP)await S.welP;
     if(graceOn()){LS('graceDone',1);if(enforce()&&!S.pro){await paywall();await gone('upB')}paint()}
     return true}finally{saving=null}})();return saving}
   window.UPro={webSub,webCancel,webManage,proInfo,beforeSave,graceOn,account,toast,get pro(){return S.pro},get ready(){return S.ready},isPro:()=>S.pro,locked,enforce,paywall,tryUse,triesLeft,tryTool,toolTriesLeft,needMark,mark,markCanvas,restore,_s:S};
