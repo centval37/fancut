@@ -1053,7 +1053,7 @@ function loadMedia(file,as,hint){return new Promise((res,rej)=>{
   if(as==='image'){const im=new Image();im.onload=()=>{im._thumb=thumbFrom(im,im.naturalWidth,im.naturalHeight);im._frames=[im._thumb];res({el:im,dur:Infinity,w:im.naturalWidth,h:im.naturalHeight})};im.onerror=rej;im.src=url;return}
   const el=document.createElement(as==='audio'?'audio':'video');el.preload='auto';el.playsInline=true;el.setAttribute('playsinline','');
   /* a recorded video can report a wrong length (Infinity, or only its first part): read the real end before using it */
-  const done=d=>{res({el,dur:d,w:el.videoWidth,h:el.videoHeight});if(as==='video')makeStrip(url,el)};
+  const done=d=>{res({el,dur:d,w:el.videoWidth,h:el.videoHeight});if(as==='video')makeStrip(url,el,d)};
   el.onloadedmetadata=()=>{el.onloadedmetadata=null;const d0=el.duration,bad=!isFinite(d0)||!(d0>0)||(hint>0&&Math.abs(d0-hint)>0.4);if(!bad||as!=='video'){done(d0);return}
     let fin=false;const end=()=>{if(fin)return;fin=true;el.removeEventListener('durationchange',chk);let d=el.duration;if(!isFinite(d)||!(d>0)||(hint>0&&Math.abs(d-hint)>0.4))d=hint>0?hint:(isFinite(d0)&&d0>0?d0:3);try{el.currentTime=0}catch(e){}done(d)};
     const chk=()=>{if(isFinite(el.duration)&&el.duration>0&&!(hint>0&&Math.abs(el.duration-hint)>0.4))end()};
@@ -1063,9 +1063,9 @@ function loadMedia(file,as,hint){return new Promise((res,rej)=>{
 function thumbFrom(src,w,h){try{const c=document.createElement('canvas');c.height=48;c.width=Math.max(24,Math.round(48*w/h));c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.6)}catch(e){return null}}
 /* Filmstrip: grab frames spread across the video for the timeline */
 let tlDirty=false;
-function makeStrip(url,owner){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';
+function makeStrip(url,owner,len){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';
   let done=false;const fin=()=>{if(done)return;done=true;v.removeAttribute('src');v.load()};
-  v.onloadeddata=async()=>{const d=v.duration||1,n=clamp(Math.round(d),6,30),fr=[];owner._frames=fr;
+  v.onloadeddata=async()=>{const d=isFinite(v.duration)&&v.duration>0?v.duration:(len>0&&isFinite(len)?len:1),n=clamp(Math.round(d),6,30),fr=[];owner._frames=fr;
     const c=document.createElement('canvas');c.height=96;c.width=Math.max(40,Math.round(96*(v.videoWidth||9)/(v.videoHeight||16)));const cx=c.getContext('2d');
     for(let i=0;i<n;i++){if(done)return;await new Promise(r=>{const tm=setTimeout(r,1500);v.onseeked=()=>{clearTimeout(tm);r()};try{v.currentTime=(i+.5)/n*d}catch(e){r()}});
       try{cx.drawImage(v,0,0,c.width,c.height);if(i===0)owner._thumb=c.toDataURL('image/jpeg',.55);
@@ -1142,7 +1142,7 @@ const noiseC=document.createElement('canvas');noiseC.width=noiseC.height=160;
 (()=>{const n=noiseC.getContext('2d'),d=n.createImageData(160,160);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255|0;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}n.putImageData(d,0,0)})();
 let noisePat=null;
 function rnd(seed){const x=Math.sin(seed*12.9898)*43758.5453;return x-Math.floor(x)}
-function fitCanvas(){const pv=$('pv'),aw=pv.clientWidth-24,ah=pv.clientHeight-8;if(aw<=0||ah<=0)return;const sc=Math.min(aw/cv.width,ah/cv.height);cv.style.width=Math.floor(cv.width*sc)+'px';cv.style.height=Math.floor(cv.height*sc)+'px'}
+function fitCanvas(){const pv=$('pv'),ps=getComputedStyle(pv),aw=pv.clientWidth-Math.max(24,parseFloat(ps.paddingLeft)+parseFloat(ps.paddingRight)||0),ah=pv.clientHeight-Math.max(8,parseFloat(ps.paddingTop)+parseFloat(ps.paddingBottom)||0);if(aw<=0||ah<=0)return;const sc=Math.min(aw/cv.width,ah/cv.height);cv.style.width=Math.floor(cv.width*sc)+'px';cv.style.height=Math.floor(cv.height*sc)+'px'}
 function filterFor(it,withLook=true){const l=LOOKS[it.look]||LOOKS.normal;let f=withLook?l.f:'';const A=it.adj||{},Q=it.vq||{};
   if(it.br!=null&&it.br!==100)f+=` brightness(${it.br}%)`;if(it.ct!=null&&it.ct!==100)f+=` contrast(${it.ct}%)`;if(it.sa!=null&&it.sa!==100)f+=` saturate(${it.sa}%)`;if(it.hu)f+=` hue-rotate(${it.hu}deg)`;if(it.bl2)f+=` blur(${it.bl2}px)`;
   if(A.br)f+=` brightness(${100+A.br*.8}%)`;if(A.ex)f+=` brightness(${100+A.ex*1.1}%) contrast(${100+A.ex*.25}%)`;if(A.ct)f+=` contrast(${100+A.ct}%)`;if(A.sa)f+=` saturate(${100+A.sa*2}%)`;if(A.tn)f+=` hue-rotate(${A.tn*.7}deg)`;

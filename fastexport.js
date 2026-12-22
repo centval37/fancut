@@ -15,7 +15,10 @@
     try{
       if(!window.VideoEncoder||!window.VideoFrame||!window.OfflineAudioContext)return null;
       const M=await timeout(MB(),20000,'load');
-      if(!(await M.canEncodeVideo('avc',{width:w,height:h,bitrate:rate(w)})))return null;
+      /* a computer whose video chip once made a blank video (seen on some Windows laptops) uses the software encoder from then on */
+      let hw=null;try{if(localStorage.getItem('uf-sw')==='1')hw='prefer-software'}catch(_){}
+      if(hw&&!(await M.canEncodeVideo('avc',{width:w,height:h,bitrate:rate(w),hardwareAcceleration:hw})))hw=null;
+      if(!hw&&!(await M.canEncodeVideo('avc',{width:w,height:h,bitrate:rate(w)})))return null;
       let aCodec=null;
       if(needAudio){
         if(await M.canEncodeAudio('aac',{numberOfChannels:2,sampleRate:48000,bitrate:128e3}))aCodec='aac';
@@ -25,7 +28,7 @@
         }
         if(!aCodec)return null;
       }
-      return {M,aCodec,inputs:new Map()};
+      return {M,aCodec,hw,inputs:new Map()};
     }catch(e){console.warn('Fast saving not available:',e&&e.message);return null}
   }
 
@@ -101,7 +104,9 @@
   async function encode(o){
     const K=o.kit,M=K.M,fps=o.fps||30,dt=1/fps,N=Math.max(1,Math.ceil(o.dur*fps-1e-6));
     const out=new M.Output({format:new M.Mp4OutputFormat({fastStart:'in-memory'}),target:new M.BufferTarget()});
-    const vs=new M.CanvasSource(o.canvas,{codec:'avc',bitrate:rate(o.w||o.canvas.width),keyFrameInterval:2,latencyMode:'quality'});
+    const vcfg={codec:'avc',bitrate:rate(o.w||o.canvas.width),keyFrameInterval:2,latencyMode:'quality'};if(K.hw)vcfg.hardwareAcceleration=K.hw;
+    const vs=new M.CanvasSource(o.canvas,vcfg);
+    const vi=Math.floor(N/2);let ref=null;
     out.addVideoTrack(vs,{frameRate:fps});
     let as=null;if(o.audio){as=new M.AudioBufferSource({codec:K.aCodec,bitrate:128e3});out.addAudioTrack(as)}
     const wd=watchdog(o.stallMs||15000);
@@ -111,6 +116,7 @@
         if(as){await as.add(o.audio);as.close();wd.tick()}
         for(let i=0;i<N;i++){
           const t=i*dt;await o.draw(Math.min(t,o.dur-.001),i);
+          if(i===vi)ref=tiny(o.canvas);
           await vs.add(t,dt);wd.tick();
           o.onProgress&&o.onProgress((i+1)/N*.97);
           if(i%5===4)await new Promise(r=>setTimeout(r,0));   // let the screen show the progress
@@ -122,7 +128,33 @@
     finally{wd.stop()}
     o.onProgress&&o.onProgress(1);
     const buf=out.target.buffer;if(!buf||!buf.byteLength)throw plain('The saved video came out empty.');
-    return new Blob([buf],{type:'video/mp4'});
+    const blob=new Blob([buf],{type:'video/mp4'});
+    if(ref&&await blankOut(M,blob,vi*dt+dt/2,ref)){
+      try{localStorage.setItem('uf-sw','1')}catch(_){}
+      throw Object.assign(plain('The video came out blank. Tap Try again.'),{badEnc:true});
+    }
+    return blob;
+  }
+
+  /* A 24x24 copy of a frame's pixels, to compare the picture we drew with what the video chip saved. */
+  function tiny(src){try{const c=document.createElement('canvas');c.width=c.height=24;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(src,0,0,24,24);return g.getImageData(0,0,24,24).data}catch(e){return null}}
+  function spread(d){let s=0,q=0,n=0;for(let i=0;i<d.length;i+=4){const v=(d[i]+d[i+1]+d[i+2])/3;s+=v;q+=v*v;n++}const m=s/n;return Math.sqrt(Math.max(0,q/n-m*m))}
+  /* true when the saved video shows a flat or very different picture where we drew a real one.
+     Some Windows video chips save blank frames from a canvas; then we use the software encoder instead. */
+  async function blankOut(M,blob,t,ref){
+    try{
+      if(spread(ref)<6)return false;   // the frame we drew is itself plain: nothing to compare
+      return await timeout((async()=>{
+        const inp=new M.Input({source:new M.BlobSource(blob),formats:M.ALL_FORMATS}),tr=await inp.getPrimaryVideoTrack();
+        if(!tr||!(await tr.canDecode()))return false;
+        const first=await tr.getFirstTimestamp(),sink=new M.CanvasSink(tr,{width:24,height:24,fit:'fill',poolSize:1});
+        const r=await sink.getCanvas(first+t);if(!r||!r.canvas)return false;
+        const got=tiny(r.canvas);if(!got)return false;
+        let diff=0;for(let i=0;i<got.length;i+=4)diff+=Math.abs(got[i]-ref[i])+Math.abs(got[i+1]-ref[i+1])+Math.abs(got[i+2]-ref[i+2]);
+        diff/=(got.length/4)*3;
+        return spread(got)<3||diff>70;
+      })(),8000,'check');
+    }catch(e){console.warn('Could not check the saved video',e&&e.message);return false}
   }
 
   window.UFast={kit,frames,mix,encode,watchdog,timeout,plain};

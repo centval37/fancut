@@ -3368,7 +3368,13 @@ $('make').onclick = async () => {
   try {
     let blob = null;
     if ((S.fastFails || 0) < 2) {
-      try { blob = await fastMake(T); } catch (e) { S.fastFails = (S.fastFails || 0) + 1; console.warn('Fast saving failed', e); throw e; }
+      try { blob = await fastMake(T); } catch (e) {
+        if (!(e && e.badEnc)) { S.fastFails = (S.fastFails || 0) + 1; console.warn('Fast saving failed', e); throw e; }
+        // the video chip saved a blank video: once more with the software encoder, then the old way
+        console.warn('Fast saving came out blank, trying the software encoder', e);
+        makingUI('run', 'Making your video…'); bar('prog', 0);
+        try { blob = await fastMake(T); } catch (e2) { if (!(e2 && e2.badEnc)) throw e2; blob = null; S.fastFails = 2; console.warn('Still blank, using the old way', e2); }
+      }
     }
     if (!blob) blob = await slowMake(T);
     S.fastFails = 0;
