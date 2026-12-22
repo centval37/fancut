@@ -72,7 +72,7 @@
     S.ready=true;paint();document.dispatchEvent(new CustomEvent('upro'));
     /* (Dec 20) the Pro screen no longer opens by itself when the app starts */}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.shop)rc('getCustomerInfo').then(readInfo).catch(()=>{})});
-  async function offerings(){if(S.web&&WEB())return S.webOffer;if(S.offer)return S.offer;if(!S.shop)return null;
+  async function offerings(){if(S.web&&WEB())return (await webPlans())||S.webOffer;if(S.offer)return S.offer;if(!S.shop)return null;
     try{const r=await rc('getOfferings'),o=(r&&(r.current||(r.offerings&&r.offerings.current)))||null,ps=(o&&o.availablePackages)||[];
       S.offer={yearly:ps.find(p=>p.packageType==='ANNUAL'||/annual|year/i.test(p.identifier||'')),monthly:ps.find(p=>p.packageType==='MONTHLY'||/month/i.test(p.identifier||''))};return S.offer}catch(e){return null}}
   const bought=ok=>{if(ok)document.dispatchEvent(new CustomEvent('upro-bought'));return ok};
@@ -86,13 +86,14 @@
     if(!r.ok){const e=new Error(j.error||'server');e.code=j.error;throw e}return j}
   // the prices for this visitor (naira; Nigeria and abroad differ), shaped like the App Store ones so the Pro screen reads them the same way
   async function webPlans(){try{const j=await payCall('plans');if(!j.ok)return null;
-      const pk=k=>({web:true,k,approx:j[k].approx,trial:!!j[k].trial,product:{priceString:j[k].price,price:j[k].amount,currencyCode:j[k].currency,introPrice:j[k].trial?{price:0}:null}});
-      S.webOffer={yearly:pk('yearly'),monthly:pk('monthly'),check:j.check,mode:j.mode};S.web=true;return S.webOffer}catch(e){return null}}
+      const pk=k=>({web:true,k,approx:j[k].approx,trial:!!j[k].trial,product:{priceString:j[k].price,price:j[k].amount,currencyCode:j[k].currency,introPrice:j[k].trial?{price:0,periodNumberOfUnits:j.trialDays||7,periodUnit:'DAY'}:null}});
+      S.webOffer={yearly:pk('yearly'),monthly:pk('monthly'),check:j.check,mode:j.mode,used:!!j.used};S.web=true;return S.webOffer}catch(e){return null}}
   const loadPop=()=>window.PaystackPop?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://js.paystack.co/v2/inline.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
   async function afterPay(ref){const j=await payCall('verify',{reference:ref});if(j.ok&&window.UAcct)await UAcct.refresh();return bought(!!j.ok&&S.pro)}
   async function webBuy(pkg){
     const A=window.UAcct;
-    if(A&&!A.signedIn){toast('Sign in first, so Pro stays with your account',3000);A.open('signup');await new Promise(r=>setTimeout(r,300));await gone('uaB');if(!A.signedIn)return false}
+    if(A&&!A.signedIn){toast('Sign in first, so Pro stays with your account',3000);A.open('signup');await new Promise(r=>setTimeout(r,300));await gone('uaB');if(!A.signedIn)return false
+      await new Promise(r=>setTimeout(r,600));if(S.welP)await S.welP;if(A.refresh)await A.refresh();if(S.pro)return bought(true)}
     const j=await payCall('start',{plan:pkg.k,back:location.pathname});
     // the free trial needs no card: Pro is on straight away, a plan is chosen only after the trial
     if(j.given){if(window.UAcct)await UAcct.refresh();webPlans();return bought(true)}
@@ -257,7 +258,8 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
     const plans=[['yearly','Yearly',`${price(P.yearly,'yearly')} a year`,about('yearly')+(yTrial?`${dLabel(TD.yearly)} free, then ${price(P.yearly,'yearly')} a year`:'Best value'),tag,perMonth?`${perMonth} a month`:''],
       ['monthly','Monthly',`${price(P.monthly,'monthly')} a month`,about('monthly')+(mTrial?`${dLabel(TD.monthly)} free, then ${price(P.monthly,'monthly')} a month`:'Cancel any time'),mTrial?`${dLabel(TD.monthly).toUpperCase()} FREE`:'','']].filter(x=>test||P[x[0]]);
     let cur=plans[0]&&plans[0][0];
-    b.querySelector('#upP').innerHTML=plans.map(([k,n,pr,sub,tag,pm])=>`<button class="upO" data-k="${k}" aria-pressed="${k===cur}">${tag?`<em>${tag}</em>`:''}<span><b>${n}</b><small>${esc(sub)}</small></span><span><span class="pr">${esc(pr)}</span>${pm?`<span class="pm">${esc(pm)}</span>`:''}</span></button>`).join('');
+    const usedNote=isWeb&&o.used?`<p class="upW" style="margin:6px 0 0;font-size:13px">This account has already had its free Pro trial, so plans start straight away.</p>`:'';
+    b.querySelector('#upP').innerHTML=usedNote+plans.map(([k,n,pr,sub,tag,pm])=>`<button class="upO" data-k="${k}" aria-pressed="${k===cur}">${tag?`<em>${tag}</em>`:''}<span><b>${n}</b><small>${esc(sub)}</small></span><span><span class="pr">${esc(pr)}</span>${pm?`<span class="pm">${esc(pm)}</span>`:''}</span></button>`).join('');
     const go=b.querySelector('#upGo');
     const tl=b.querySelector('#upTl');
     const label=()=>{const tri=!!TD[cur];go.textContent=tri?'Start free trial':'Continue';

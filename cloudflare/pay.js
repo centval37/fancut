@@ -254,11 +254,11 @@ export async function pay(request, env) {
     const me = await who(env, request);
     const region = regionOf(request);
     if (act === 'plans') {
-      // signed out: no free trial shown, because a new account gets its free week when it's made
-      const tr = me ? !(await trialUsed(env, me.id, null)) : false;
+      // signed out: the trial shows too; signing up gives a new account its 2 weeks of Pro (no card), which is its trial
+      const used = me ? await trialUsed(env, me.id, null) : false, tr = !used;
       const out = {};
       for (const k of ['monthly', 'yearly']) { const p = PRICES[region][k]; out[k] = { price: money(p.amount, p.currency), amount: p.amount / 100, currency: p.currency, approx: p.approx || null, trial: tr } }
-      return json(200, { ok: true, mode: modeOf(env), region, trialDays: TRIAL_DAYS, check: money(CARD_CHECK, 'NGN'), ...out }, cors);
+      return json(200, { ok: true, mode: modeOf(env), region, trialDays: me ? TRIAL_DAYS : WELCOME_DAYS, used, signedIn: !!me, check: money(CARD_CHECK, 'NGN'), ...out }, cors);
     }
     if (!me) return json(401, { error: 'signed_out' }, cors);
     if (act === 'welcome') { // the website asks once after sign-up: a new account's free week of Pro
