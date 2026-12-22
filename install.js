@@ -27,18 +27,24 @@
       '.umaInst .how{display:none}.umaInst.help .how{display:block}.umaInst.help .sub{display:none}'+
       '@keyframes umaInstUp{from{opacity:0;transform:translateY(30px)}}';document.head.appendChild(st)}
   function hide(){if(!bar)return;var b=bar;bar=null;b.style.transition='opacity .25s,transform .25s';b.style.opacity='0';b.style.transform='translateY(20px)';setTimeout(function(){b.remove()},260)}
-  function ready(){if(!bar)return;bar.classList.remove('help');bar.querySelector('.go').textContent='Install'}
+  // Chrome is ready: the banner turns into a one-tap Install (even if the steps were showing)
+  function ready(){if(!bar)return;bar.classList.remove('help');bar.querySelector('.go').textContent='Install';
+    bar.querySelector('.sub').textContent='Ready. Tap Install to add Umacut to your home screen.'}
   function show(){if(shown||!document.body)return;shown=true;css();
     bar=document.createElement('div');bar.className='umaInst';bar.setAttribute('role','dialog');bar.setAttribute('aria-label','Install Umacut');
     bar.innerHTML='<img src="/icons/icon-192.png" alt=""><div class="t"><b>Get the Umacut app</b>'+
       '<small class="sub">Opens full screen from your home screen, like any app.</small>'+
-      '<small class="how">Tap <b style="display:inline">⋮</b> at the top right of Chrome, then <b style="display:inline">Install app</b> or <b style="display:inline">Add to home screen</b>.</small></div>'+
+      '<small class="how">One moment, Chrome is getting it ready. Or tap <b style="display:inline">⋮</b> at the top right, then <b style="display:inline">Install app</b>.</small></div>'+
       '<button type="button" class="go">Install</button><button type="button" class="x" aria-label="Close">✕</button>';
     bar.querySelector('.x').onclick=function(){ls(KEY,String(Date.now()));hide()};
+    /* Install: Chrome's own install box when Chrome is ready. Chrome only gets ready after you have tapped around
+       the site for a little while (its own rule); until then the banner shows where Chrome's menu item is, and the
+       button switches back to one-tap Install by itself the moment Chrome is ready. */
     bar.querySelector('.go').onclick=function(){
       if(ev){var e=ev;ev=null;e.prompt();(e.userChoice||Promise.resolve({})).then(function(c){if(c&&c.outcome==='accepted'){ls('uma-installed','1');hide()}else{ls(KEY,String(Date.now()));hide()}})}
-      else{bar.classList.add('help');this.textContent='Got it';this.onclick=function(){ls(KEY,String(Date.now()));hide()}}};
-    document.body.appendChild(bar)}
+      else if(bar.classList.contains('help')){bar.classList.remove('help');this.textContent='Install'}
+      else{bar.classList.add('help');this.textContent='OK'}};
+    document.body.appendChild(bar);if(ev)ready()}
   // show it straight away (a moment after the page draws, so it does not cover the first look)
   function start(){setTimeout(show,900)}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
