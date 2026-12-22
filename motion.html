@@ -230,6 +230,7 @@ input[type=color]{width:32px;height:32px;border:0;padding:0;background:none;bord
 <script src="/listbox.js"></script>
 <script src="/motion-pro.js"></script>
 <script src="/motion-pro2.js"></script>
+<script src="/motion-pro4.js"></script>
 <script src="/motion-overlay.js"></script>
 <script src="/widgets.js"></script>
 <script src="/widgets-data.js"></script>
@@ -1115,6 +1116,39 @@ const PRO3_TEMPLATES = [
     about: 'Glass cards on a turning ring in 3D, each with a title and a tag, the front one stepping forward every beat.',
     scenes: [scn('Cards', 9, 'cut', darkBg('#1b1238', '#070512'), 'none', 'none', [dwg({ wg: 'dcards', text: 'New this week', items: ['Auto captions | instant', 'Motion videos | 60+', 'Teleprompter | built in', 'Voice changer | 12 voices', 'Colour grades | 34'], label: '3D cards' })])] }
 ];
+/* Eye-catchers (Dec 22, see motion-pro4.js): ten designs, each unlike anything else here */
+const PRO4_TEMPLATES = [
+  { id: 'pro4-chrome', name: 'Liquid Chrome', cat: 'Eye-catchers', music: 'trap',
+    about: 'Shiny metal words fall in letter by letter over melting liquid colour, with a light that slides across the metal.',
+    scenes: [proScene('Chrome', 9.2, '#05050a', proLayer('chrome', { label: 'Liquid chrome', lines: ['this is | NEXT LEVEL', 'made for | CREATORS', 'every frame | SHINES', 'start | TODAY'] }))] },
+  { id: 'pro4-aurora', name: 'Aurora Glass', cat: 'Eye-catchers', music: 'lofi',
+    about: 'Northern lights wave across a starry sky behind a frosted glass card with your video, a serif title and captions that drift in.',
+    scenes: [proScene('Aurora', 9.6, '#020617', proLayer('aurora', { label: 'Aurora glass', tag: 'New episode', title: 'Under the northern sky', lines: ['A night I will never forget', 'The sky started to glow', 'Then everything changed', 'Watch till the end'] }))] },
+  { id: 'pro4-warp', name: 'Hyperspace', cat: 'Eye-catchers', music: 'epic',
+    about: 'Stars stretch into lines, a flash, then each word flies out at you with a split-colour glow, ending on your big word.',
+    scenes: [proScene('Warp', 9, '#000003', proLayer('warp', { label: 'Hyperspace', lines: ['Faster', 'Bolder', 'Brighter'], end: 'Unstoppable', sub: 'the new season' }))] },
+  { id: 'pro4-kaleido', name: 'Kaleido Burst', cat: 'Eye-catchers', music: 'house',
+    about: 'A spinning kaleidoscope of colour shapes with a dark disc in the middle that pulses on the beat, one bold word at a time.',
+    scenes: [proScene('Kaleido', 8, '#0b0612', proLayer('kaleido', { label: 'Kaleido burst', top: 'Friday night', lines: ['MUSIC', 'LIGHTS', 'PEOPLE', 'MAGIC'] }))] },
+  { id: 'pro4-holo', name: 'Hologram', cat: 'Eye-catchers', music: 'suspense',
+    about: 'A glowing wireframe globe turns over a moving grid, a title types in with a flicker and data rows count in one by one.',
+    scenes: [proScene('Hologram', 9, '#010409', proLayer('holo', { label: 'Hologram', tag: 'Live report', title: 'World in numbers', lines: ['People online | 5.4B', 'Videos a minute | 500h', 'Languages | 7,000', 'Countries | 195'] }))] },
+  { id: 'pro4-laser', name: 'Laser Countdown', cat: 'Eye-catchers', music: 'afro',
+    about: 'Laser beams sweep a dark stage, 3, 2, 1 slam in with shock rings, then your title bursts out in a shower of sparks.',
+    scenes: [proScene('Countdown', 7, '#030208', proLayer('laser', { label: 'Laser countdown', from: 3, title: 'It is live', sub: 'link in my bio' }))] },
+  { id: 'pro4-slices', name: 'Slice Reveal', cat: 'Eye-catchers', music: 'hiphop',
+    about: 'Your video slides in as strips from above and below, a bright bar sweeps across and huge stacked words rise up.',
+    scenes: [proScene('Slices', 10.4, '#0a0a0a', proLayer('slices', { label: 'Slice reveal', lines: ['chapter one | THE START', 'chapter two | THE GRIND', 'chapter three | THE WIN', 'what is next | YOUR TURN'] }))] },
+  { id: 'pro4-ink', name: 'Ink Bloom', cat: 'Eye-catchers', music: 'lofi',
+    about: 'Ink spreads through warm paper and your words appear inside it in an elegant italic, like a page from a journal.',
+    scenes: [proScene('Ink', 11.2, '#f4efe6', proLayer('ink', { label: 'Ink bloom', lines: ['Slow down', 'Breathe / then begin', 'Small steps / every day', 'You are closer / than you think'], sign: 'your name' }))] },
+  { id: 'pro4-synth', name: 'Synthwave Sunset', cat: 'Eye-catchers', music: 'trap',
+    about: 'A striped sun sets behind mountains over a glowing grid that rushes towards you, with a chrome title and a neon line.',
+    scenes: [proScene('Sunset', 9.6, '#120327', proLayer('synth', { label: 'Synthwave sunset', title: 'Night Drive', sub: 'volume one', lines: ['Windows down', 'City lights', 'No way back'] }))] },
+  { id: 'pro4-particles', name: 'Particle Words', cat: 'Eye-catchers', music: 'epic',
+    about: 'Hundreds of lights swirl together into each word, hold, then burst apart and gather into the next one.',
+    scenes: [proScene('Particles', 10.4, '#04030a', proLayer('particles', { label: 'Particle words', top: 'three words', lines: ['DREAM', 'BUILD', 'SHINE', 'REPEAT'] }))] }
+];
 const TEMPLATES = [{
   id: 'xmas-gifts', name: 'Christmas Gift List', cat: 'Christmas', music: 'xmas',
   about: 'A hook, a checklist, three gift reveals and a Merry Christmas ending.',
@@ -1188,7 +1222,7 @@ const TEMPLATES = [{
       { kind: 'text', st: 'marker', text: 'Follow for more', x: .5, y: .67, size: 1, color: '#111111', fill: '#ffd166', at: .6, anim: 'rise', loop: 'none', label: 'Marker text' },
       { kind: 'follow', text: 'Follow', done: 'Following', x: .5, y: .82, size: 1, fill: '#fe2c55', at: 1, anim: 'pop', loop: 'none', label: 'Follow button' }] }
   ]
-}, ...PRO_TEMPLATES, ...PRO2_TEMPLATES, ...PRO3_TEMPLATES, ...TOPIC_TEMPLATES, ...CREATOR_TEMPLATES, ...VIRAL_TEMPLATES];
+}, ...PRO4_TEMPLATES, ...PRO_TEMPLATES, ...PRO2_TEMPLATES, ...PRO3_TEMPLATES, ...TOPIC_TEMPLATES, ...CREATOR_TEMPLATES, ...VIRAL_TEMPLATES];
 
 const ANIMS = [['pop', 'Pop'], ['rise', 'Rise'], ['drop', 'Drop'], ['slideL', 'From left'], ['slideR', 'From right'], ['slideU', 'From below'], ['zoom', 'Zoom'], ['stamp', 'Stamp'], ['flip', 'Flip'], ['spinIn', 'Spin in'], ['glitch', 'Glitch'], ['fade', 'Fade'], ['spring', 'Spring'], ['elastic', 'Elastic up'], ['swoop', 'Swoop'], ['unfold', 'Unfold'], ['tiltIn', 'Tilt in'], ['shrink', 'Shrink in'], ['type', 'Type'], ['words', 'Word by word'], ['karaoke', 'Word highlight'], ['reveal', 'Words light up']];
 const TEXT_ONLY = ['type', 'words', 'karaoke', 'reveal'];
@@ -3496,7 +3530,7 @@ $('saveV').onclick = () => { if (S.busy) return; S.autoSave = true; S.split = fa
 
 
 /* ================= Motion videos home screen ================= */
-const HUB_LINE = ['pro-cine', 'pro-widgets', 'pro-card', 'pro-neon', 'pro-editorial', 'pro-voxel', 'cs-papercut', 'cs-glow', 'vir-hooks', 'cs-rawedit', 'cs-code', 'cs-cards', 'fb-top3', 'cs-tilt', 'xmas-countdown', 'vir-react', 'cs-checklist', 'tech-review', 'social-pov', 'money-then-now', 'cs-collage'];
+const HUB_LINE = ['pro4-chrome', 'pro4-particles', 'pro4-warp', 'pro4-synth', 'pro-cine', 'pro-widgets', 'pro-card', 'pro-neon', 'pro-editorial', 'pro-voxel', 'cs-papercut', 'cs-glow', 'vir-hooks', 'cs-rawedit', 'cs-code', 'cs-cards', 'fb-top3', 'cs-tilt', 'xmas-countdown', 'vir-react', 'cs-checklist', 'tech-review', 'social-pov', 'money-then-now', 'cs-collage'];
 const HUB = { on: false, raf: 0, cells: [], io: null, last: 0 };
 function hubPick(T) {
   closeHub(); history.replaceState(null, '', '#' + T.id);
@@ -3551,7 +3585,7 @@ function renderHub() {
   // then the categories, each with its own templates
   const img = id => { const i = new Image(); i.loading = 'lazy'; i.decoding = 'async'; i.alt = ''; thumbFallback(i, id); i.src = '/motion-thumbs/' + id + '.jpg'; return i; };
   const cats = [...new Set(TEMPLATES.map(T => T.cat))];
-  const TOP = ['Pro motion', 'Charts and data', 'Story intros', 'Creator styles', 'Talking head', 'Business', 'Tech', 'Documentary', 'Explainer', 'Transitions', 'Animation styles', 'Viral elements'].filter(c => cats.includes(c));
+  const TOP = ['Eye-catchers', 'Pro motion', 'Charts and data', 'Story intros', 'Creator styles', 'Talking head', 'Business', 'Tech', 'Documentary', 'Explainer', 'Transitions', 'Animation styles', 'Viral elements'].filter(c => cats.includes(c));
   const order = [...TOP, ...cats.filter(c => !TOP.includes(c) && c !== 'All effects'), 'All effects'];
   const autoSec = () => { const auto = sec('Auto Style', 'Moves with your own video'); auto.parentNode.classList.add('hb-auto');
     AUTO_STYLES.forEach(A => auto.appendChild(hubCard(A.name, null, img('as-' + A.id), () => { location.href = '/autostyle.html#style=' + A.id; }))); };

@@ -166,7 +166,7 @@ window.openCaptions=function(){pause();const sh=$('sheet');const has=()=>caps().
     if($('cpOff'))$('cpOff').onclick=()=>{pushHist();if(E.read){if(!OVK.includes(E.read.kind))try{URead.fit(E.read,false)}catch(e){}E.read=null}E.items=E.items.filter(i=>!(i.track==='text'&&i.auto));afterChange();render();toast('Captions removed')};
     $('cpGo').onclick=async()=>{const pasted=$('cpT').value.trim();if(isPro(pick)&&proLock()){UPro.paywall('read');return}closeSheet();
       if(!pasted&&!E.items.some(i=>i.fk&&(i.kind==='video'||i.track==='audio'))){toast('Add a video or voiceover first');return}
-      const n=await autoCaptions({soft:!!pasted});
+      const n=await autoCaptions({soft:!!pasted});if(n<0)return;
       if(pasted){if(!n)pushHist();const S=n?heard():[];const m=buildCaps(timePasted(pasted,S));if(!m){toast('Paste some words first');return}
         if(!n)toast('I could not hear the words, so your text is spread over the video. You can move captions on the timeline.',4500)}
       else if(!n)return;
