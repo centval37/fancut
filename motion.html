@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>if(/[?&]errlog=1/.test(location.search)){const L=[];const show=()=>{let d=document.getElementById('errlog');if(!d){d=document.createElement('pre');d.id='errlog';d.style.cssText='position:fixed;left:0;right:0;bottom:0;max-height:30vh;overflow:auto;z-index:99999;margin:0;background:rgba(120,0,0,.9);color:#fff;font:11px monospace;padding:6px;white-space:pre-wrap';document.body.appendChild(d)}d.textContent=L.join('\n')};addEventListener('error',e=>{L.push('ERR '+e.message+' @'+(e.filename||'').split('/').pop()+':'+e.lineno);if(document.body)show()});addEventListener('unhandledrejection',e=>{L.push('REJ '+(e.reason&&(e.reason.stack||e.reason.message)||e.reason));if(document.body)show()})}</script>
 <script>/* ?dbg shows errors on screen, for testing only */
 if (/[?&]dbg\b/.test(location.search)) (function () {
   var box, add = function (k, a) { try { if (!box) { box = document.createElement('pre'); box.id = 'dbgLog'; box.style.cssText = 'position:fixed;left:0;right:0;top:0;max-height:40vh;overflow:auto;z-index:99999;margin:0;padding:6px;font:11px monospace;background:#300;color:#fdd;white-space:pre-wrap'; document.documentElement.appendChild(box); } box.textContent += k + ': ' + Array.prototype.map.call(a, function (x) { return x && x.stack ? x.stack.split('\n').slice(0, 3).join(' | ') : String(x); }).join(' ') + '\n'; } catch (e) {} };

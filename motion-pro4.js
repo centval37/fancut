@@ -45,15 +45,13 @@ function proChrome(L, t) {
     const a = PE.spring(pp(lt, k * .05, k * .05 + .5)), dy = (1 - a) * -420 - out * 260, sy = 1 + out * .6, al = Math.min(1, pp(lt, k * .05, k * .05 + .12)) * (1 - out);
     X.save(); X.globalAlpha = al; X.translate(x + ws[k] / 2, y0 + dy); X.scale(1 / Math.sqrt(sy), sy);
     const [g] = metal(0); X.fillStyle = g; pShadow('rgba(0,0,0,.6)', 30, 18); X.fillText(c, 0, 0); pNoShadow();
+    { const lx = -300 + ((t * .55) % 1.4) * 1700 - (x + ws[k] / 2), sg = X.createLinearGradient(lx - 140, 0, lx + 140, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(.5, 'rgba(255,255,255,.75)'); sg.addColorStop(1, 'rgba(255,255,255,0)');
+      X.save(); X.globalCompositeOperation = 'lighter'; X.fillStyle = sg; X.fillText(c, 0, 0); X.restore(); }
     X.lineWidth = 3; X.strokeStyle = 'rgba(255,255,255,.55)'; X.strokeText(c, 0, 0);
     // reflection under the word
     X.save(); X.scale(1, -.45); X.globalAlpha = al * .22; X.fillStyle = g; X.fillText(c, 0, -size * .12); X.restore();
     X.restore(); x += ws[k];
   });
-  // a light that slides across the metal
-  X.save(); X.globalCompositeOperation = 'lighter'; const sx = -300 + ((t * .55) % 1.4) * 1700;
-  const sg = X.createLinearGradient(sx - 120, 0, sx + 120, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(.5, 'rgba(255,255,255,.35)'); sg.addColorStop(1, 'rgba(255,255,255,0)');
-  X.fillStyle = sg; X.fillRect(sx - 120, y0 - size, 240, size * 1.1); X.restore();
   if (small) { X.globalAlpha = pp(lt, .15, .5) * (1 - out); pFont(46, PF.sans, 500); pTrack(14); X.fillStyle = 'rgba(255,255,255,.85)'; X.fillText(small.toUpperCase(), 540, y0 - size - 60); pTrack(0); X.globalAlpha = 1; }
   pGrain(.05); pVignette(.5);
 }
@@ -65,16 +63,16 @@ function proAurora(L, t, src) {
   X.fillStyle = sky; X.fillRect(0, 0, 1080, 1920);
   for (let i = 0; i < 90; i++) { const tw = .4 + .6 * Math.abs(Math.sin(t * 1.5 + i)); X.fillStyle = `rgba(255,255,255,${.5 * tw})`; X.fillRect(rnd(i) * 1080, rnd(i + 40) * 1100, 2.4, 2.4); }
   // ribbons of light that wave slowly
-  X.save(); X.globalCompositeOperation = 'lighter';
-  const rib = [[acc, 380, 0], ['#7c3aed', 560, 1.7], ['#22d3ee', 760, 3.1]];
-  rib.forEach(([c, yb, ph]) => {
-    for (let x = 0; x <= 1080; x += 12) {
-      const w = Math.sin(x * .006 + t * .7 + ph) * 90 + Math.sin(x * .013 - t * .4 + ph) * 40, y = yb + w, h = 260 + Math.sin(x * .01 + t + ph) * 80;
-      const g = X.createLinearGradient(0, y - h, 0, y); g.addColorStop(0, q4Hex(c, 0)); g.addColorStop(.85, q4Hex(c, .16)); g.addColorStop(1, q4Hex(c, 0));
-      X.fillStyle = g; X.fillRect(x, y - h, 13, h);
-    }
-  });
-  X.restore();
+  { const off = pOff('q4aur', 180, 320), ox = off.getContext('2d'); ox.globalCompositeOperation = 'source-over'; ox.clearRect(0, 0, 180, 320); ox.globalCompositeOperation = 'lighter';
+    const rib = [[acc, 380, 0], ['#7c3aed', 560, 1.7], ['#22d3ee', 760, 3.1]];
+    rib.forEach(([c, yb, ph]) => {
+      for (let x = 0; x <= 1080; x += 6) {
+        const w = Math.sin(x * .006 + t * .7 + ph) * 90 + Math.sin(x * .013 - t * .4 + ph) * 40, y = yb + w, h = 300 + Math.sin(x * .01 + t + ph) * 90, sh = .75 + .25 * Math.sin(x * .05 + t * 2 + ph);
+        const g = ox.createLinearGradient(0, (y - h) / 6, 0, y / 6); g.addColorStop(0, q4Hex(c, 0)); g.addColorStop(.8, q4Hex(c, .55 * sh)); g.addColorStop(1, q4Hex(c, 0));
+        ox.fillStyle = g; ox.fillRect(x / 6, (y - h) / 6, 1.4, h / 6);
+      }
+    });
+    X.save(); X.globalCompositeOperation = 'lighter'; X.imageSmoothingEnabled = true; X.drawImage(off, 0, 0, 1080, 1920); X.restore(); }
   // the glass card with your video in it
   const a = PE.out(pp(t, .2, 1.2)), cw = 760, ch = 940, cx = 540 - cw / 2, cy = 520 + (1 - a) * 160;
   X.save(); X.globalAlpha = a;
@@ -130,11 +128,12 @@ function proKaleido(L, t) {
   const acc = L.accent || '#ff3d6e';
   X.fillStyle = '#0b0612'; X.fillRect(0, 0, 1080, 1920);
   const cx = 540, cy = 960, N = 12, R = 1150, hue = t * 40;
+  { const gl = X.createRadialGradient(cx, cy, 0, cx, cy, 900); gl.addColorStop(0, q4Hsl(hue + 180, 80, 30, .9)); gl.addColorStop(1, 'rgba(11,6,18,0)'); X.fillStyle = gl; X.fillRect(0, 0, 1080, 1920); }
   for (let s = 0; s < N; s++) {
     X.save(); X.translate(cx, cy); X.rotate(s * Math.PI * 2 / N + t * .18); if (s % 2) X.scale(1, -1);
     X.beginPath(); X.moveTo(0, 0); X.arc(0, 0, R, -Math.PI / N, Math.PI / N); X.closePath(); X.clip();
-    for (let i = 0; i < 9; i++) {
-      const d = ((i * 140 + t * 160) % 1260), a = Math.sin(t * 1.3 + i) * .25, sz = 40 + (i % 3) * 30 + d * .06;
+    for (let i = 0; i < 14; i++) {
+      const d = ((i * 92 + t * 160) % 1290), a = Math.sin(t * 1.3 + i) * .25, sz = 40 + (i % 3) * 30 + d * .06;
       X.save(); X.translate(d, Math.sin(t + i) * d * .12); X.rotate(a + t * (i % 2 ? 1 : -1));
       X.fillStyle = q4Hsl(hue + i * 37, 85, 58, .85);
       if (i % 3 === 0) { X.beginPath(); X.arc(0, 0, sz, 0, Math.PI * 2); X.fill(); }
@@ -176,7 +175,7 @@ function proHolo(L, t) {
   const oa = t * 1.4; X.fillStyle = '#fff'; X.beginPath(); X.arc(cx + Math.cos(oa) * R * 1.45 * Math.cos(-.3) - Math.sin(oa) * R * .38 * Math.sin(-.3), cy + Math.cos(oa) * R * 1.45 * Math.sin(-.3) + Math.sin(oa) * R * .38 * Math.cos(-.3), 9, 0, Math.PI * 2); X.fill();
   X.restore();
   // corner brackets
-  X.strokeStyle = q4Hex(acc, .8); X.lineWidth = 5; [[70, 180, 1, 1], [1010, 180, -1, 1], [70, 1420, 1, -1], [1010, 1420, -1, -1]].forEach(([x, y, sx, sy]) => { X.beginPath(); X.moveTo(x, y + sy * 70); X.lineTo(x, y); X.lineTo(x + sx * 70, y); X.stroke(); });
+  X.strokeStyle = q4Hex(acc, .8); X.lineWidth = 5; [[70, 180, 1, 1], [1010, 180, -1, 1], [70, 1800, 1, -1], [1010, 1800, -1, -1]].forEach(([x, y, sx, sy]) => { X.beginPath(); X.moveTo(x, y + sy * 70); X.lineTo(x, y); X.lineTo(x + sx * 70, y); X.stroke(); });
   // title typed in, with a split-colour flicker
   const title = String(L.title || '').toUpperCase(), n = Math.floor(pp(t, .6, 1.8) * title.length);
   X.textAlign = 'center'; X.textBaseline = 'middle'; pFit(title, 110, PF.mono, 700, 960); q4Split(title.slice(0, n) + (n < title.length && Math.floor(t * 6) % 2 ? '_' : ''), 540, 1270, 4 + (Math.sin(t * 23) > .9 ? 14 : 0), '#e8fdff');
@@ -242,15 +241,15 @@ function proSlices(L, t, src) {
   }
   // a bright bar sweeps in, then the stacked words
   const [small, big] = pairs[k.i] || ['', ''], bar = PE.expo(pp(lt, .35, .8)), gone = pp(lt, per - .4, per - .1);
-  X.save(); X.fillStyle = acc; X.fillRect(0, 1180, 1080 * bar * (1 - gone), 18); X.restore();
+  X.save(); X.fillStyle = acc; X.fillRect(0, 1125, 1080 * bar * (1 - gone), 18); X.restore();
   const word = String(big || '').toUpperCase(), parts = word.split(/\s+/).slice(0, 3);
   X.textAlign = 'left'; X.textBaseline = 'alphabetic';
   parts.forEach((p, j) => {
-    const e = PE.expo(pp(lt, .45 + j * .1, .95 + j * .1)), size = pFit(p, 230, PF.tight, 900, 960, true), y = 1420 + j * size * .92;
+    const e = PE.expo(pp(lt, .45 + j * .1, .95 + j * .1)), size = pFit(p, 230, PF.tight, 900, 960, true), y = 1360 + j * size * .92;
     X.save(); X.beginPath(); X.rect(0, y - size * .95, 1080, size * 1.05); X.clip(); const yy = y + (1 - e) * size + gone * -size;
     X.lineWidth = 4; X.strokeStyle = acc; X.strokeText(p, 66 + 10, yy + 10); X.fillStyle = '#fff'; pShadow('rgba(0,0,0,.5)', 30, 10); X.fillText(p, 60, yy); pNoShadow(); X.restore();
   });
-  if (small) { const a = pp(lt, .4, .7) * (1 - gone); X.globalAlpha = a; p2Pill(small.toUpperCase(), 60, 1110, 40, acc, '#111', { align: 'left', wt: 800 }); X.globalAlpha = 1; }
+  if (small) { const a = pp(lt, .4, .7) * (1 - gone); X.globalAlpha = a; p2Pill(small.toUpperCase(), 60, 1060, 40, acc, '#111', { align: 'left', wt: 800 }); X.globalAlpha = 1; }
   pGrain(.06);
 }
 
@@ -260,16 +259,22 @@ function proInk(L, t) {
   X.fillStyle = '#f4efe6'; X.fillRect(0, 0, 1080, 1920);
   const words = pLines(L), per = 2.8, k = q4At(words, t, per), lt = k.lt;
   // the ink: overlapping soft circles that grow with a wobbly edge
-  const bloom = (cx, cy, r, seed, col, a) => {
-    X.save(); X.fillStyle = col;
-    for (let i = 0; i < 26; i++) { const ang = rnd(seed + i) * Math.PI * 2, d = r * .55 * rnd(seed + i + 50), rr = r * (.35 + rnd(seed + i + 90) * .45);
-      X.globalAlpha = a * .22; X.beginPath(); X.arc(cx + Math.cos(ang) * d, cy + Math.sin(ang) * d, rr, 0, Math.PI * 2); X.fill(); }
-    X.restore(); };
+  const off = pOff('q4ink', 135, 240), ox = off.getContext('2d'); ox.clearRect(0, 0, 135, 240);
+  const bloom = (cx, cy, r, seed, col, a) => { if (r <= 1 || a <= 0) return;
+    ox.save(); ox.fillStyle = col;
+    for (let i = 0; i < 40; i++) { const ang = rnd(seed + i) * Math.PI * 2, d = r * .7 * Math.sqrt(rnd(seed + i + 50)), rr = r * (.18 + rnd(seed + i + 90) * .38);
+      ox.globalAlpha = a * .3; ox.beginPath(); ox.arc((cx + Math.cos(ang) * d) / 8, (cy + Math.sin(ang) * d) / 8, rr / 8, 0, Math.PI * 2); ox.fill(); }
+    // thin tendrils that reach out from the edge
+    ox.globalAlpha = a * .5; ox.strokeStyle = col; ox.lineWidth = .6;
+    for (let i = 0; i < 10; i++) { const ang = rnd(seed + i + 300) * Math.PI * 2, r0 = r * .6, r1 = r * (.95 + rnd(seed + i + 330) * .35); ox.beginPath(); ox.moveTo((cx + Math.cos(ang) * r0) / 8, (cy + Math.sin(ang) * r0) / 8);
+      ox.quadraticCurveTo((cx + Math.cos(ang + .25) * r1 * .9) / 8, (cy + Math.sin(ang + .25) * r1 * .9) / 8, (cx + Math.cos(ang + .1) * r1) / 8, (cy + Math.sin(ang + .1) * r1) / 8); ox.stroke(); }
+    ox.restore(); };
   const grow = PE.out(pp(lt, 0, 1.6)), fade = pp(lt, per - .5, per);
   const sd = k.raw * 131 + 7, cx = 540 + (rnd(sd) - .5) * 160, cy = 940 + (rnd(sd + 3) - .5) * 200;
   bloom(cx, cy, 640 * grow, sd, acc, 1 - fade);
   bloom(cx + 180, cy - 240, 260 * PE.out(pp(lt, .3, 1.4)), sd + 200, q4Hex(acc, 1), .8 * (1 - fade));
   bloom(cx - 220, cy + 260, 200 * PE.out(pp(lt, .5, 1.6)), sd + 400, '#c2410c', .55 * (1 - fade));
+  X.save(); X.imageSmoothingEnabled = true; X.globalCompositeOperation = 'multiply'; X.drawImage(off, 0, 0, 1080, 1920); X.restore();
   // the words, light on the ink
   const w = String(words[k.i] || ''), a = pp(lt, .5, 1.2) * (1 - fade);
   X.save(); X.globalAlpha = a; X.textAlign = 'center'; X.textBaseline = 'middle';
@@ -317,14 +322,16 @@ function proSynth(L, t) {
 const Q4PTS = new Map();
 function q4Points(word) {
   if (Q4PTS.has(word)) return Q4PTS.get(word);
+  let ready = true; try { ready = document.fonts.check('900 100px "Inter Tight"'); if (!ready) document.fonts.load('900 100px "Inter Tight"'); } catch (e) { }
   const c = pOff('q4pts', 540, 960), x = c.getContext('2d', { willReadFrequently: true }); x.clearRect(0, 0, 540, 960);
   x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  const lines = String(word).toUpperCase().split(/\s+/).slice(0, 3); let fs = 170; x.font = `900 ${fs}px "Inter Tight"`;
-  const mw = Math.max(...lines.map(l => x.measureText(l).width)); if (mw > 500) { fs *= 500 / mw; x.font = `900 ${fs}px "Inter Tight"`; }
+  const lines = String(word).toUpperCase().split(/\s+/).slice(0, 3); let fs = 210; x.font = `900 ${fs}px "Inter Tight"`;
+  const mw = Math.max(...lines.map(l => x.measureText(l).width)); if (mw > 510) { fs *= 510 / mw; x.font = `900 ${fs}px "Inter Tight"`; }
   lines.forEach((l, j) => x.fillText(l, 270, 480 + (j - (lines.length - 1) / 2) * fs * 1.05));
   const d = x.getImageData(0, 0, 540, 960).data, pts = [];
-  for (let y = 0; y < 960; y += 4) for (let xx = 0; xx < 540; xx += 4) if (d[(y * 540 + xx) * 4 + 3] > 128) pts.push([xx * 2, y * 2]);
+  for (let y = 0; y < 960; y += 3) for (let xx = 0; xx < 540; xx += 3) if (d[(y * 540 + xx) * 4 + 3] > 128) pts.push([xx * 2, y * 2]);
   if (!pts.length) pts.push([540, 960]);
+  if (!ready) return pts;
   if (Q4PTS.size > 30) Q4PTS.delete(Q4PTS.keys().next().value);
   Q4PTS.set(word, pts); return pts;
 }
@@ -332,17 +339,17 @@ function proParticles(L, t) {
   const acc = L.accent || '#8b5cf6';
   X.fillStyle = '#04030a'; X.fillRect(0, 0, 1080, 1920);
   const words = pLines(L), per = 2.6, k = q4At(words, t, per), lt = k.lt, pts = q4Points(String(words[k.i] || ' '));
-  const N = 1400, gather = PE.out(pp(lt, 0, 1.0)), burst = PE.inn(pp(lt, per - .55, per));
+  const N = 2200, gather = PE.out(pp(lt, 0, 1.0)), burst = PE.inn(pp(lt, per - .55, per));
   X.save(); X.globalCompositeOperation = 'lighter';
   for (let j = 0; j < N; j++) {
-    const p = pts[(j * 7) % pts.length], sd = k.raw * 977 + j;
+    const p = pts[Math.floor(j * pts.length / N) % pts.length], sd = k.raw * 977 + j;
     const sx = rnd(sd) * 1080, sy = rnd(sd + 1) * 1920, sw = (1 - gather) * Math.PI * (rnd(j) > .5 ? 1 : -1);
     const dx = p[0] - 540, dy = p[1] - 960, rx = 540 + dx * Math.cos(sw) - dy * Math.sin(sw), ry = 960 + dx * Math.sin(sw) + dy * Math.cos(sw);
     let x = sx + (rx - sx) * gather, y = sy + (ry - sy) * gather;
     const jit = 2 + Math.sin(t * 6 + j) * 2; x += Math.cos(j + t * 3) * jit; y += Math.sin(j * 1.3 + t * 3) * jit;
     if (burst > 0) { const a = rnd(j + 5) * Math.PI * 2, d = burst * (400 + rnd(j + 2) * 900); x += Math.cos(a) * d; y += Math.sin(a) * d; }
-    const hue = 250 + (x / 1080) * 120 + t * 20, s = 2.2 + rnd(j + 4) * 2.4;
-    X.fillStyle = q4Hsl(hue, 90, 65, .85 * (1 - burst * .6)); X.fillRect(x - s / 2, y - s / 2, s, s);
+    const hue = 250 + (x / 1080) * 120 + t * 20, s = 3 + rnd(j + 4) * 3.2;
+    X.fillStyle = q4Hsl(hue, 95, 68, .95 * (1 - burst * .6)); X.fillRect(x - s / 2, y - s / 2, s, s);
   }
   X.restore();
   const glow = X.createRadialGradient(540, 960, 0, 540, 960, 700); glow.addColorStop(0, q4Hex(acc, .18 * gather)); glow.addColorStop(1, q4Hex(acc, 0)); X.fillStyle = glow; X.fillRect(0, 0, 1080, 1920);

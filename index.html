@@ -15,6 +15,7 @@
 <link rel="icon" type="image/png" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <title>Umacut</title>
+<script>if(/[?&]errlog=1/.test(location.search)){const L=[];const show=()=>{let d=document.getElementById('errlog');if(!d){d=document.createElement('pre');d.id='errlog';d.style.cssText='position:fixed;left:0;right:0;bottom:0;max-height:30vh;overflow:auto;z-index:99999;margin:0;background:rgba(120,0,0,.9);color:#fff;font:11px monospace;padding:6px;white-space:pre-wrap';document.body.appendChild(d)}d.textContent=L.join('\n')};addEventListener('error',e=>{L.push('ERR '+e.message+' @'+(e.filename||'').split('/').pop()+':'+e.lineno);if(document.body)show()});addEventListener('unhandledrejection',e=>{L.push('REJ '+(e.reason&&(e.reason.stack||e.reason.message)||e.reason));if(document.body)show()})}</script>
 <script>
 /* First visit from a browser: show the welcome page. Never in the iPhone/Android app, an installed app icon,
    or for anyone who has used Umacut on this device before. "?app=1" (the welcome page's buttons) opens the app. */
@@ -1242,7 +1243,7 @@ function draw(){
   const ovc=E.read&&window.UCapX&&UCapX.over(E.read.kind);
   /* text behind the person (Dec 22): the words go on, then the person in the picture is drawn again on top of them */
   const bt=m&&window.UBehind?E.items.filter(it=>it.track==='text'&&it.behind&&activeAt(it,t)&&!(ovc&&it.auto)):[];let btOn=false;
-  if(bt.length){if(!UBehind.st)UBehind.prep();if(UBehind.st===2){btOn=true;UBehind.grab(cv);for(const it of bt)drawText(it,W,H,t);try{UBehind.top(g,W,H)}catch(e){}}}
+  if(bt.length){if(!UBehind.st)UBehind.prep();if(UBehind.st===3&&!draw.bt3&&!E.exporting){draw.bt3=1;toast('Text behind the person needs the people finder, which could not start here. The text stays in front.',4500)}if(UBehind.st===2){btOn=true;UBehind.grab(cv);for(const it of bt)drawText(it,W,H,t);try{UBehind.top(g,W,H)}catch(e){}}}
   for(const it of E.items){if(it.track!=='text'||!activeAt(it,t)||(ovc&&it.auto)||(btOn&&it.behind))continue;drawText(it,W,H,t)}
   if(ovc)try{UCapX.top(g,W,H,t)}catch(e){}
   if(E.exporting&&window.UPro)UPro.mark(g,W,H);
@@ -2529,11 +2530,11 @@ async function capPieces(it,ranges,SR,CH,put,job){const src=it.el&&(it.el.curren
   catch(e){if(e&&e.message==='no_audio')throw e;viaMB=null}
   for(const [a,b] of ranges){
     const cuts=[];for(let c0=a;c0<b-.1;){let len=Math.min(CH,b-c0);if(b-(c0+len)<8)len=b-c0;cuts.push([c0,len]);c0+=len}
-    if(!viaMB){const buf=await clipAudio(it);for(const [c0,len] of cuts){if(job.stop)return;const l2=Math.min(len,buf.duration-c0);if(l2<=.1)continue;
+    if(!viaMB){const buf=await clipAudio(it);for(const [c0,len] of cuts){if(job.stop||job.halt)return;const l2=Math.min(len,buf.duration-c0);if(l2<=.1)continue;
         const oc=new OfflineAudioContext(1,Math.ceil(l2*SR),SR),sn=oc.createBufferSource();sn.buffer=buf;sn.connect(oc.destination);sn.start(0,c0,l2);put(c0,l2,(await oc.startRendering()).getChannelData(0))}continue}
     let ci=0,out=new Float32Array(Math.ceil(cuts[0][1]*SR)+SR);
     const flush=()=>{const [c0,len]=cuts[ci];put(c0,len,out.subarray(0,Math.ceil(len*SR)));ci++;if(ci<cuts.length)out=new Float32Array(Math.ceil(cuts[ci][1]*SR)+SR)};
-    for await(const wb of viaMB.sink.buffers(viaMB.first+a,viaMB.first+b)){if(job.stop)return;const bf=wb.buffer,sr=bf.sampleRate,nc=bf.numberOfChannels,chs=[];for(let c=0;c<nc;c++)chs.push(bf.getChannelData(c));
+    for await(const wb of viaMB.sink.buffers(viaMB.first+a,viaMB.first+b)){if(job.stop||job.halt)return;const bf=wb.buffer,sr=bf.sampleRate,nc=bf.numberOfChannels,chs=[];for(let c=0;c<nc;c++)chs.push(bf.getChannelData(c));
       const ts=wb.timestamp-viaMB.first,r=sr/SR,n=bf.length;
       for(let k=Math.max(0,Math.ceil((Math.max(ts,a))*SR)),kEnd=Math.floor(Math.min(ts+n/sr,b)*SR);k<kEnd;k++){
         const tt=k/SR;while(ci<cuts.length&&tt>=cuts[ci][0]+cuts[ci][1])flush();if(ci>=cuts.length)break;
@@ -2550,14 +2551,14 @@ async function webWordsAll(srcs,busy,job){job=job||{stop:false,ac:new AbortContr
     const mg=[];for(const r of rs){const l=mg[mg.length-1];if(l&&r[0]<=l[1]+1)l[1]=Math.max(l[1],r[1]);else mg.push(r.slice())}
     ranges.push([k,g0,mg]);for(const [a,b] of mg)expect+=Math.max(1,Math.ceil((b-a)/CH))}
   const producer=(async()=>{try{for(const [k,g0,mg] of ranges){if(job.stop)return;
-      await capPieces(g0.its[0],mg,SR,CH,(c0,len,pcm)=>{let pk=0;for(let i=0;i<pcm.length;i+=31){const v=Math.abs(pcm[i]);if(v>pk)pk=v}
+      await capPieces(g0.its[0],mg,SR,CH,(c0,len,pcm)=>{if(noKey)return;let pk=0;for(let i=0;i<pcm.length;i+=31){const v=Math.abs(pcm[i]);if(v>pk)pk=v}
         if(pk>.012){q.push({k,g0,c0,len,pcm});produced++;ping()}else{expect=Math.max(done+q.length,expect-1);prog()}},job)}}
     finally{ended=true;ping()}})();
   const next=async()=>{for(;;){if(job.stop||noKey)return null;if(q.length)return q.shift();if(ended)return null;await new Promise(r=>{wake=r;setTimeout(r,400)})}};
   const work=async()=>{for(;;){const jb=await next();if(!jb)return;const key=jb.k+':'+jb.c0.toFixed(2)+':'+jb.len.toFixed(2);let ws=TCACHE.get(key);
     if(!ws){try{let r,j;
       for(let t=0;t<4;t++){r=await fetch(CAPAPI(),{method:'POST',headers:{'Content-Type':'audio/wav'},body:wavOf(jb.pcm,SR),signal:job.ac.signal});j=await r.json().catch(()=>({}));if(r.status!==429&&r.status<500||r.status===503)break;await new Promise(q2=>setTimeout(q2,1500*(t+1)))}
-      if(r.status===503){noKey=true;return}if(!r.ok){fails++;done++;prog();continue}
+      if(r.status===503){noKey=true;job.halt=true;return}if(!r.ok){fails++;done++;prog();continue}
       ws=(j.words||[]).filter(w=>/[\p{L}\p{N}]/u.test(w.w||'')).map(w=>({s:w.w,t:jb.c0+w.s,d:Math.max(.05,w.e-w.s)}));TCACHE.set(key,ws)}catch(e){if(job.stop)return;fails++;done++;prog();continue}}
     jb.pcm=null;jb.g0.words.push(...ws);done++;prog()}};
   let perr=null;producer.catch(e=>{perr=e});
