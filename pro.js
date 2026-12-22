@@ -3,7 +3,9 @@
    RevenueCat remembers Pro by the person's Apple ID, and by their Umacut account once they sign in (account.js).
    Locks only switch on where Pro can be bought (the iPhone app, once RevenueCat is set up),
    so nobody is blocked from a feature they have no way to pay for.
-   Testing on any device: open a page with ?upro=test (locks on, pretend shop, nothing can be bought or unlocked), ?upro=off. */
+   On the website (never inside the iPhone app), Pro is bought by card through Paystack (/api/pay, cloudflare/pay.js).
+   Testing on any device: open a page with ?upro=test (locks on, pretend shop, nothing can be bought or unlocked), ?upro=off.
+   ?upro=web: website only, locks on with the real Paystack shop (in Paystack test mode while testing). */
 (function(){
   if(window.UPro)return;
   const CFG={
@@ -17,16 +19,21 @@
   };
   const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('upro_'+k)||'null');if(v===null)localStorage.removeItem('upro_'+k);else localStorage.setItem('upro_'+k,JSON.stringify(v))}catch(e){return null}};
   // test switch from the address bar, remembered on this device
-  const q=(location.search.match(/[?&]upro=(test|off)\b/)||[])[1];if(q)LS('test',q==='off'?null:q);
+  const q=(location.search.match(/[?&]upro=(test|off|web)\b/)||[])[1];if(q)LS('test',q==='off'?null:q);
   // the old "act as Pro" test switch is gone: clear it from any device that still has it saved
   if(LS('test')==='pro')LS('test',null);
   const TEST=LS('test');
+  /* Website Pro locks: off until the owner says to turn them on (then set to true). */
+  const WEB_LOCKS=false;
+  // the website in a normal browser; the iPhone app (Capacitor) never counts, so it never shows a card payment
+  const WEB=()=>!window.Capacitor&&/^https:$/.test(location.protocol)&&/(^|\.)umacut\.online$/.test(location.hostname);
+  const PAY='/api/pay';
   const NATIVE=()=>!!(window.Capacitor&&Capacitor.nativePromise&&Capacitor.getPlatform&&Capacitor.getPlatform()==='ios'&&(!Capacitor.isNativePlatform||Capacitor.isNativePlatform()));
   const rc=(m,o)=>{const C=window.Capacitor,P=C&&C.Plugins&&C.Plugins.Purchases;o=o||{};
     if(P&&typeof P[m]==='function'){const r=P[m](o);return r&&r.then?r:Promise.resolve(r)}
     if(m==='configure'&&C.nativeCallback){return new Promise(res=>{try{C.nativeCallback('Purchases','configure',o)}catch(e){}setTimeout(res,600)})}
     return C.nativePromise('Purchases',m,o)};
-  const S={ready:false,shop:false,offer:null,pro:false,until:null,rcPro:false,acPro:false,acUntil:null,acId:null};
+  const S={ready:false,shop:false,offer:null,web:false,webOffer:null,pro:false,until:null,rcPro:false,acPro:false,acUntil:null,acId:null};
   // the Umacut account (account.js) signed in on this device, if any
   const acct=()=>{try{return JSON.parse(localStorage.getItem('uacct_user')||'null')}catch(e){return null}};
   // tells the iPhone app whether screen recording may show the app (older builds simply ignore it)
@@ -36,7 +43,7 @@
   const c0=LS('state');if(c0&&c0.pro&&(!c0.until||new Date(c0.until)>new Date()))S.rcPro=true;
   {const a=acct();if(a&&a.pro){S.acPro=true;S.acUntil=a.proUntil||null}}
   mix();
-  const enforce=()=>TEST==='test'||(S.shop&&NATIVE());
+  const enforce=()=>TEST==='test'||(S.shop&&NATIVE())||(S.web&&WEB()&&(WEB_LOCKS||TEST==='web'));
   const FEAT={auto:'Motion videos',acut:'Auto cut',scut:'Cut silence',trans:'This transition',looks:'This look',vq:'Glow, halation and face smoothing',
     tpl:'This template',aitool:'This AI tool',live:'Live football tables and fixtures',autoq:'Auto enhance, HD quality, noise reduction and stabilize',football:'Pro football analysis designs',textpro:'Pro text styles',max:'Best quality export',mark:'Exports without the Umacut mark',
     brand:'Brand kit',stick:'This sticker',cutout:'Background removal',bgpro:'This background',fx:'This effect',elem:'This element',read:'Read-along captions',collage:'Advanced collages',bigtext:'Big 3D neon text',k4:'4K export',roomfx:'Room and studio filters',capadv:'Pro caption styles'};
@@ -55,16 +62,48 @@
       if(!on)await rc('configure',{apiKey:CFG.rcKey});
       S.shop=true;readInfo(await rc('getCustomerInfo'));await rcWho();
       const o=await offerings();if(!o||!(o.yearly||o.monthly)){S.offer=null;S.shop=false}}catch(e){S.shop=false}}
+    if(WEB()&&(WEB_LOCKS||TEST==='web'))await webPlans();
     /* Locks only switch on once Apple has products to sell, so nobody is locked out with no way to pay. */
     S.ready=true;paint();document.dispatchEvent(new CustomEvent('upro'));
     /* (Dec 20) the Pro screen no longer opens by itself when the app starts */}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.shop)rc('getCustomerInfo').then(readInfo).catch(()=>{})});
-  async function offerings(){if(S.offer)return S.offer;if(!S.shop)return null;
+  async function offerings(){if(S.web&&WEB())return S.webOffer;if(S.offer)return S.offer;if(!S.shop)return null;
     try{const r=await rc('getOfferings'),o=(r&&(r.current||(r.offerings&&r.offerings.current)))||null,ps=(o&&o.availablePackages)||[];
       S.offer={yearly:ps.find(p=>p.packageType==='ANNUAL'||/annual|year/i.test(p.identifier||'')),monthly:ps.find(p=>p.packageType==='MONTHLY'||/month/i.test(p.identifier||''))};return S.offer}catch(e){return null}}
   const bought=ok=>{if(ok)document.dispatchEvent(new CustomEvent('upro-bought'));return ok};
-  async function buy(pkg){if(!pkg)throw new Error('none');const r=await rc('purchasePackage',{aPackage:pkg});return bought(readInfo(r))}
-  async function restore(){const r=await rc('restorePurchases');return bought(readInfo(r))}
+  async function buy(pkg){if(!pkg)throw new Error('none');if(pkg.web)return webBuy(pkg);const r=await rc('purchasePackage',{aPackage:pkg});return bought(readInfo(r))}
+  async function restore(){if(S.web&&WEB())return webCheck();const r=await rc('restorePurchases');return bought(readInfo(r))}
+
+  /* ---------- the website: Paystack ---------- */
+  const tok=()=>(window.UAcct&&UAcct._s&&UAcct._s.token)||null;
+  async function payCall(action,data){const h={'Content-Type':'application/json'},t=tok();if(t)h.Authorization='Bearer '+t;
+    const r=await fetch(PAY,{method:'POST',headers:h,body:JSON.stringify(Object.assign({action},data||{}))});const j=await r.json().catch(()=>({}));
+    if(!r.ok){const e=new Error(j.error||'server');e.code=j.error;throw e}return j}
+  // the prices for this visitor (naira; Nigeria and abroad differ), shaped like the App Store ones so the Pro screen reads them the same way
+  async function webPlans(){try{const j=await payCall('plans');if(!j.ok)return null;
+      const pk=k=>({web:true,k,approx:j[k].approx,trial:!!j[k].trial,product:{priceString:j[k].price,price:j[k].amount,currencyCode:j[k].currency,introPrice:j[k].trial?{price:0}:null}});
+      S.webOffer={yearly:pk('yearly'),monthly:pk('monthly'),check:j.check,mode:j.mode};S.web=true;return S.webOffer}catch(e){return null}}
+  const loadPop=()=>window.PaystackPop?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://js.paystack.co/v2/inline.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+  async function afterPay(ref){const j=await payCall('verify',{reference:ref});if(j.ok&&window.UAcct)await UAcct.refresh();return bought(!!j.ok&&S.pro)}
+  async function webBuy(pkg){
+    const A=window.UAcct;
+    if(A&&!A.signedIn){toast('Sign in first, so Pro stays with your account',3000);A.open('signup');await new Promise(r=>setTimeout(r,300));await gone('uaB');if(!A.signedIn)return false}
+    const j=await payCall('start',{plan:pkg.k,back:location.pathname});
+    try{await loadPop()}catch(e){location.href=j.url;return false}
+    // Paystack's card window opens over the page, so the work on the page stays as it is
+    return new Promise(res=>{let done=false,tries=0;const end=v=>{if(done)return;done=true;clearInterval(poll);res(v)};
+      const check=()=>afterPay(j.reference).then(ok=>{if(ok)end(true)}).catch(()=>{});
+      const poll=setInterval(()=>{if(++tries>120)return end(false);check()},5000);
+      try{new PaystackPop().resumeTransaction(j.access,{onSuccess:t=>{afterPay((t&&t.reference)||j.reference).then(end,()=>end(false))},onCancel:()=>{afterPay(j.reference).then(end,()=>end(false))},onError:()=>end(false)})}
+      catch(e){clearInterval(poll);location.href=j.url}})}
+  async function webCheck(){if(window.UAcct)await UAcct.refresh();return bought(S.pro)}
+  // back from Paystack's own page (only used if its card window could not open): count the payment now
+  if(WEB()&&/[?&]upay=1\b/.test(location.search)){const ref=(location.search.match(/[?&](?:reference|trxref)=([A-Za-z0-9._=-]+)/)||[])[1];
+    try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
+    if(ref)addEventListener('load',()=>setTimeout(()=>afterPay(ref).then(ok=>toast(ok?'Welcome to Umacut Pro!':'We are still waiting for Paystack. Pro turns on as soon as the payment is confirmed.',4000)).catch(()=>{}),800))}
+  // Pro bought on the website: Paystack's page to change the card or cancel
+  async function webManage(){const w=window.open('about:blank','_blank');try{const j=await payCall('manage');if(w)w.location=j.url;else location.href=j.url}
+    catch(e){if(w)w.close();toast(e.code==='no_plan'?'Your Pro was not bought on this website':'Could not open the payment page. Try again.',3500)}}
 
   /* ---------- look ---------- */
   const st=document.createElement('style');
@@ -194,6 +233,7 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
     const o=await offerings(),test=!o&&TEST==='test';
     if(!o&&!test){b.querySelector('#upP').innerHTML=`<p class="upW">${NATIVE()?'The Pro shop is not open yet. Please try again soon.':'Pro is coming first to the Umacut iPhone app.'}</p>`;
       const g=b.querySelector('#upGo');g.textContent='Close';g.disabled=false;g.onclick=close;return}
+    const isWeb=!!(o&&o.yearly&&o.yearly.web),about=k=>isWeb&&P[k]&&P[k].approx?`About ${P[k].approx}. `:'';
     const P=o||{},price=(p,k)=>p&&p.product?p.product.priceString:CFG.preview[k];
     const hasTrial=p=>!!(p&&p.product&&p.product.introPrice&&p.product.introPrice.price===0);
     const yTrial=o?hasTrial(P.yearly):true;
@@ -203,30 +243,48 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
     const perMonth=(()=>{const pr=P.yearly&&P.yearly.product;if(pr&&pr.pricePerMonthString)return pr.pricePerMonthString;
       try{return new Intl.NumberFormat(undefined,{style:'currency',currency:(pr&&pr.currencyCode)||'USD'}).format(Math.floor(yN/12*100)/100)}catch(e){return ''}})();
     const tag=[yTrial?`${CFG.trialDays} DAYS FREE`:'',save>=5?`SAVE ${save}%`:''].filter(Boolean).join(' · ')||'BEST VALUE';
-    const plans=[['yearly','Yearly',`${price(P.yearly,'yearly')} a year`,yTrial?`${CFG.trialDays} days free, then ${price(P.yearly,'yearly')} a year`:'Best value',tag,perMonth?`${perMonth} a month`:''],
-      ['monthly','Monthly',`${price(P.monthly,'monthly')} a month`,'Cancel any time','','']].filter(x=>test||P[x[0]]);
+    const plans=[['yearly','Yearly',`${price(P.yearly,'yearly')} a year`,about('yearly')+(yTrial?`${CFG.trialDays} days free, then ${price(P.yearly,'yearly')} a year`:'Best value'),tag,perMonth?`${perMonth} a month`:''],
+      ['monthly','Monthly',`${price(P.monthly,'monthly')} a month`,about('monthly')+'Cancel any time','','']].filter(x=>test||P[x[0]]);
     let cur=plans[0]&&plans[0][0];
     b.querySelector('#upP').innerHTML=plans.map(([k,n,pr,sub,tag,pm])=>`<button class="upO" data-k="${k}" aria-pressed="${k===cur}">${tag?`<em>${tag}</em>`:''}<span><b>${n}</b><small>${esc(sub)}</small></span><span><span class="pr">${esc(pr)}</span>${pm?`<span class="pm">${esc(pm)}</span>`:''}</span></button>`).join('');
     const go=b.querySelector('#upGo');
     const tl=b.querySelector('#upTl');
     const label=()=>{go.textContent=cur==='yearly'&&yTrial?'Start free trial':'Continue';
       const tri=cur==='yearly'&&yTrial;tl.hidden=!tri;if(tri){const end=new Date(Date.now()+CFG.trialDays*864e5).toLocaleDateString(undefined,{day:'numeric',month:'short'});
-        tl.innerHTML=`<li><b>Today</b>Every Pro feature unlocks.</li><li><b>${esc(end)}</b>Your trial ends and ${esc(price(P.yearly,'yearly'))} a year starts, unless you cancel at least 24 hours before.</li>`}
+        tl.innerHTML=`<li><b>Today</b>Every Pro feature unlocks.</li><li><b>${esc(end)}</b>Your trial ends and ${esc(price(P.yearly,'yearly'))} a year starts, unless you cancel ${isWeb?'before then':'at least 24 hours before'}.</li>`}
       const pr=cur==='yearly'?price(P.yearly,'yearly')+' a year':price(P.monthly,'monthly')+' a month';
       b.querySelector('#upF').innerHTML=(cur==='yearly'&&yTrial?`Free for ${CFG.trialDays} days, then ${esc(pr)}. `:`${esc(pr)}. `)+
-        `Paid through your Apple ID. It renews by itself unless you cancel at least 24 hours before the period ends. Cancel any time in your iPhone Settings.<br>`+
-        `<button id="upR">Restore purchases</button> · <a href="${CFG.terms}" target="_blank" rel="noopener">Terms</a> · <a href="${CFG.privacy}" target="_blank" rel="noopener">Privacy</a>`;
-      b.querySelector('#upR').onclick=async()=>{if(test){toast('Test mode: nothing to restore');return}msg('Checking your Apple ID…');
-        try{const ok=await restore();msg('');if(ok){toast('Pro is back. Welcome back!');close()}else msg('No Pro found on this Apple ID.')}catch(e){msg('Could not reach the App Store. Try again.')}}};
+        (isWeb?`Paid by card through Paystack, in naira${about(cur)?', so your bank may show a converted amount':''}. `+(cur==='yearly'&&yTrial?`Today Paystack checks your card with ${esc(o.check||'₦50')} and we refund it. `:'')+
+          `It renews by itself until you cancel. Cancel any time from your profile on the website.<br>`+
+          `<button id="upR">I already paid</button> · <a href="${CFG.privacy}" target="_blank" rel="noopener">Privacy</a>`
+        :`Paid through your Apple ID. It renews by itself unless you cancel at least 24 hours before the period ends. Cancel any time in your iPhone Settings.<br>`+
+        `<button id="upR">Restore purchases</button> · <a href="${CFG.terms}" target="_blank" rel="noopener">Terms</a> · <a href="${CFG.privacy}" target="_blank" rel="noopener">Privacy</a>`);
+      b.querySelector('#upR').onclick=async()=>{if(test){toast('Test mode: nothing to restore');return}msg(isWeb?'Checking your account…':'Checking your Apple ID…');
+        try{const ok=await restore();msg('');if(ok){toast('Pro is back. Welcome back!');close()}else msg(isWeb?'No Pro found on this account yet. A payment can take a minute to show.':'No Pro found on this Apple ID.')}catch(e){msg(isWeb?'Could not check your account. Try again.':'Could not reach the App Store. Try again.')}}};
     b.querySelectorAll('.upO').forEach(x=>x.onclick=()=>{cur=x.dataset.k;b.querySelectorAll('.upO').forEach(y=>y.setAttribute('aria-pressed',y===x));label()});
     label();go.disabled=false;
     go.onclick=async()=>{if(test){toast('Test mode: no payment taken');return}
       go.disabled=true;msg('');try{const ok=await buy(P[cur]);if(ok){close();toast('Welcome to Umacut Pro!',3000)}else msg('The purchase did not finish.')}
-      catch(e){const m=String(e&&(e.code||e.message)||e);if(!(e&&e.userCancelled)&&String(e&&e.code)!=='1'&&!/cancel/i.test(m))msg('The purchase did not go through. Nothing was charged.')}
+      catch(e){const m=String(e&&(e.code||e.message)||e);
+        if(isWeb&&m==='already'){msg('This account already has a Pro plan.');return}if(isWeb&&m==='no_email'){msg('Your account needs an email address for card payments.');return}
+        if(isWeb&&m==='signed_out'){msg('Please sign in again, then try once more.');return}
+        if(!(e&&e.userCancelled)&&String(e&&e.code)!=='1'&&!/cancel/i.test(m))msg('The purchase did not go through. Nothing was charged.')}
       finally{go.disabled=false}}}
-  function proInfo(){const until=S.until?new Date(S.until).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'';
+  function proInfo(){if(S.web&&WEB())return webInfo();const until=S.until?new Date(S.until).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'';
     toast(S.until?`You have Pro until ${until}. Manage it in iPhone Settings, then Apple ID, then Subscriptions.`:'You have Umacut Pro',4500)}
 
+  // website Pro: when it runs to, and a button for Paystack's page to change the card or cancel
+  function webInfo(){if(document.getElementById('upB'))return;const until=S.until?new Date(S.until).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'';
+    const b=document.createElement('div');b.className='upB';b.id='upB';
+    b.innerHTML=`<div class="upS" role="dialog" aria-modal="true" aria-label="Umacut Pro"><button class="upX" aria-label="Close">✕</button><div class="upT">Umacut <i>Pro</i></div>
+      <p class="upW">${until?`You have Pro until <b>${esc(until)}</b>. If your plan renews, this date moves on by itself.`:'You have Umacut Pro.'}</p>
+      <button class="upGo" id="upM" type="button">Change card or cancel</button><p class="upF">Opens Paystack's page for your plan. If you bought Pro in the iPhone app, manage it in iPhone Settings instead.</p></div>`;
+    document.body.appendChild(b);const close=()=>b.remove();b.querySelector('.upX').onclick=close;b.onclick=e=>{if(e.target===b)close()};
+    b.querySelector('#upM').onclick=()=>{close();webManage()}}
+  // used by account.js before an account is deleted: stops any website plan from renewing
+  // the website plan on this account, if any (for the profile's Manage button)
+  async function webSub(){if(!WEB()||!tok())return null;try{const j=await payCall('status');return j.ok?j.sub:null}catch(e){return null}}
+  async function webCancel(){if(!WEB()||!tok())return;try{await payCall('cancel')}catch(e){}}
   const gone=id=>new Promise(r=>{const t=setInterval(()=>{if(!document.getElementById(id)){clearInterval(t);r()}},250)});
   /* Call before saving a video or design. Returns false if the save should wait (no account yet). */
   let saving=null;
@@ -236,7 +294,7 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
       if(!A.signedIn){toast('Saving needs a Umacut account',3000);return false}}
     if(graceOn()){LS('graceDone',1);if(enforce()&&!S.pro){await paywall();await gone('upB')}paint()}
     return true}finally{saving=null}})();return saving}
-  window.UPro={beforeSave,graceOn,account,toast,get pro(){return S.pro},get ready(){return S.ready},isPro:()=>S.pro,locked,enforce,paywall,tryUse,triesLeft,tryTool,toolTriesLeft,needMark,mark,markCanvas,restore,_s:S};
+  window.UPro={webSub,webCancel,webManage,proInfo,beforeSave,graceOn,account,toast,get pro(){return S.pro},get ready(){return S.ready},isPro:()=>S.pro,locked,enforce,paywall,tryUse,triesLeft,tryTool,toolTriesLeft,needMark,mark,markCanvas,restore,_s:S};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{paint();start()});else{paint();start()}
   // checking the Pro screen's look: ?upro=test&paywall=1 opens it (test mode only, nothing can be bought)
   if(TEST==='test'&&/[?&]paywall=1\b/.test(location.search))setTimeout(()=>paywall(),900);

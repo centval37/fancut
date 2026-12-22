@@ -167,6 +167,7 @@
       <form class="uaPf" novalidate><label>Your name<input name="name" autocomplete="name" maxlength="60" value="${esc(u.name)}"></label></form>
       <div class="uaRow"><span>Email</span><b>${esc(u.email||'Google account')}</b></div>
       <div class="uaRow"><span>Plan</span><b>${esc(pro)}</b></div>
+      <button class="uaAlt" data-a="paym" type="button" hidden>Manage website payment</button>
       ${u.email?`<label class="uaSw"><span>News emails<small>New features, tips and offers</small></span><input type="checkbox" data-a="news" role="switch"${u.news?' checked':''} aria-label="News emails"></label>`:''}
       <div class="uaRow"><span>Account ID</span><button type="button" class="lnk" data-a="cpid" style="font:inherit;border:0;background:none;color:#2563eb;font-weight:600;padding:0;cursor:pointer;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Copy</button></div>
       <div class="uaMsg" hidden></div>
@@ -187,10 +188,13 @@
     const pw=b.querySelector('[data-a=pw]');if(pw)pw.onclick=()=>changePw();
     const nw=b.querySelector('[data-a=news]');if(nw)nw.onchange=async()=>{const on=nw.checked;nw.disabled=true;msg('');
       try{const j=await call('news',{on});setUser(j.user);toast(on?'You’ll get Umacut news by email':'News emails are off')}catch(err){nw.checked=!on;msg(errText(err))}finally{nw.disabled=false}};
+    // shows only when this account has a plan bought on the website (Paystack)
+    {const pm=b.querySelector('[data-a=paym]');pm.onclick=()=>{b.remove();UPro.webManage()};
+      if(!window.Capacitor&&window.UPro&&UPro.webSub)UPro.webSub().then(x=>{if(x)pm.hidden=false})}
     b.querySelector('[data-a=out]').onclick=async()=>{try{await call('logout')}catch(e){}setUser(null,null);b.remove();toast('You’re signed out')};
     const del=b.querySelector('[data-a=del]');del.onclick=async()=>{
       if(!del.dataset.sure){del.dataset.sure=1;del.textContent='Tap again to delete for good';return}
-      del.disabled=true;msg('');try{await call('delete');setUser(null,null);b.remove();toast('Your account is deleted')}catch(err){msg(errText(err));del.disabled=false}}}
+      del.disabled=true;msg('');try{if(window.UPro&&UPro.webCancel)await UPro.webCancel();await call('delete');setUser(null,null);b.remove();toast('Your account is deleted')}catch(err){msg(errText(err));del.disabled=false}}}
 
   function changePw(){
     const b=sheet(`<div class="uaT">Change password</div>

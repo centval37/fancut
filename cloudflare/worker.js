@@ -9,6 +9,7 @@ import football from '../api/football.js';
 import sfx from '../api/sfx.js';
 import brand from '../api/brand.js';
 import { neon } from '@neondatabase/serverless';
+import { pay } from './pay.js';
 
 const API = { transcribe, football, sfx, brand };
 const json = (code, o) => new Response(JSON.stringify(o), { status: code, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
@@ -82,6 +83,7 @@ export default {
       if (m[1] === 'account') return account(request, env, ip);
       if (m[1] === 'health') return health(env);
       if (m[1] === 'media') return media(request);
+      if (m[1] === 'pay') return pay(request, env); // website Pro by card (Paystack), see cloudflare/pay.js
       const h = API[m[1]];
       if (!h) return json(404, { error: 'not_found' });
       // football answers are shared for 5 minutes (like Vercel's edge cache), so the football
