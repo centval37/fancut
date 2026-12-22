@@ -1,7 +1,8 @@
-/* Android: invite people to install Umacut as an app as soon as they open the website.
-   Chrome's own install offer only comes after a while, so Umacut shows its own banner right away.
-   When Chrome is ready (beforeinstallprompt), "Install" opens Chrome's install box in one tap;
-   before that, it shows where Chrome's own Install button is. Closed = not shown again for 3 days. */
+/* Android: invite people to install Umacut as an app.
+   Chrome (and Samsung Internet) decide when a site may be installed; the moment they say so (beforeinstallprompt),
+   Umacut shows its banner with a one-tap Install that opens the browser's install box. No menu steps there.
+   Browsers that never offer it (Firefox and others) get the banner with the menu steps instead.
+   Closed = not shown again for 3 days, and then the browser's own install bar is left to show as usual. */
 (function(){
   var TEST=/[?&]inst=1/.test(location.search);                    // test switch: shows the banner on any browser
   try{
@@ -14,8 +15,10 @@
   var KEY='uma-inst-x',WAIT=3*864e5,ev=null,bar=null,shown=false;
   function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
   if(!TEST&&ls('uma-installed')==='1')return;
+  // closed lately: leave the browser's own install bar alone (do not hold it back)
   var last=+ls(KEY)||0;if(!TEST&&Date.now()-last<WAIT)return;
-  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;if(bar)ready()});
+  var canPrompt='onbeforeinstallprompt' in window;
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;if(bar)ready();else show()});
   window.addEventListener('appinstalled',function(){ls('uma-installed','1');hide()});
   function css(){if(document.getElementById('umaInstCss'))return;var st=document.createElement('style');st.id='umaInstCss';
     st.textContent='.umaInst{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:2147482000;max-width:480px;margin:0 auto;'+
@@ -34,7 +37,7 @@
     bar=document.createElement('div');bar.className='umaInst';bar.setAttribute('role','dialog');bar.setAttribute('aria-label','Install Umacut');
     bar.innerHTML='<img src="/icons/icon-192.png" alt=""><div class="t"><b>Get the Umacut app</b>'+
       '<small class="sub">Opens full screen from your home screen, like any app.</small>'+
-      '<small class="how">One moment, Chrome is getting it ready. Or tap <b style="display:inline">⋮</b> at the top right, then <b style="display:inline">Install app</b>.</small></div>'+
+      '<small class="how">'+(canPrompt?'One moment, Chrome is getting it ready. Or tap <b style="display:inline">⋮</b> at the top right, then <b style="display:inline">Install app</b>.':'Open your browser menu (<b style="display:inline">⋮</b> or <b style="display:inline">☰</b>), then <b style="display:inline">Install</b> or <b style="display:inline">Add to home screen</b>.')+'</small></div>'+
       '<button type="button" class="go">Install</button><button type="button" class="x" aria-label="Close">✕</button>';
     bar.querySelector('.x').onclick=function(){ls(KEY,String(Date.now()));hide()};
     /* Install: Chrome's own install box when Chrome is ready. Chrome only gets ready after you have tapped around
@@ -42,10 +45,12 @@
        button switches back to one-tap Install by itself the moment Chrome is ready. */
     bar.querySelector('.go').onclick=function(){
       if(ev){var e=ev;ev=null;e.prompt();(e.userChoice||Promise.resolve({})).then(function(c){if(c&&c.outcome==='accepted'){ls('uma-installed','1');hide()}else{ls(KEY,String(Date.now()));hide()}})}
-      else if(bar.classList.contains('help')){bar.classList.remove('help');this.textContent='Install'}
+      else if(bar.classList.contains('help')){if(!canPrompt){ls(KEY,String(Date.now()));hide()}else{bar.classList.remove('help');this.textContent='Install'}}
       else{bar.classList.add('help');this.textContent='OK'}};
     document.body.appendChild(bar);if(ev)ready()}
   // show it straight away (a moment after the page draws, so it does not cover the first look)
-  function start(){setTimeout(show,900)}
+  // Chrome / Samsung Internet: the banner waits for the browser's go-ahead (above), so Install is always one tap.
+  // Other browsers never send it: show the banner with the menu steps.
+  function start(){if(TEST||!canPrompt)setTimeout(function(){show();if(!ev&&!TEST&&bar){bar.classList.add('help');bar.querySelector('.go').textContent='OK'}},900)}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
