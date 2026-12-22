@@ -12,6 +12,10 @@ const { over, ipOf } = require('./_limit');
 const DB_URL = process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.DATABASE_URL_UNPOOLED || '';
 const GOOGLE_ID = process.env.GOOGLE_CLIENT_ID || '';
 const RC_KEY = process.env.REVENUECAT_SECRET_KEY || '';
+// News emails: when RESEND_API_KEY (a "Full access" key) is saved in Netlify, people who tick "Email me Umacut news
+// and offers" are added to Resend, where the owner writes and sends news. Nobody is added without ticking it.
+const RESEND_KEY = process.env.RESEND_API_KEY || '';
+const RESEND_SEGMENT = process.env.RESEND_SEGMENT_ID || ''; // optional: if empty, a segment called "Umacut news" is found or made
 const DAYS = 90; // how long a sign-in lasts on one device
 let sql = null, ready = null;
 
@@ -39,6 +43,11 @@ function setup() {
       created_at timestamptz not null default now(),
       expires_at timestamptz not null)`);
     await q.query(`alter table profiles add column if not exists photo text`);
+    // news emails: only true when the person ticked the box or turned the switch on (and when)
+    await q.query(`alter table users add column if not exists news boolean not null default false`);
+    await q.query(`alter table users add column if not exists news_at timestamptz`);
+    await q.query(`alter table users add column if not exists news_asked boolean not null default false`);
+    await q.query(`alter table users add column if not exists news_synced boolean not null default false`);
     await q.query(`create index if not exists sessions_user on sessions(user_id)`);
     await q.query(`create table if not exists sign_in_fails(
       key text primary key, n int not null default 0, until timestamptz)`);
@@ -72,13 +81,13 @@ async function newSession(userId) {
 async function whoFromToken(req) {
   const m = /^Bearer\s+([A-Za-z0-9_-]{20,})$/.exec(req.headers.authorization || '');
   if (!m) return null;
-  const r = await db().query(`select u.id,u.email,u.pass_hash,u.google_sub,p.name,p.photo,p.pro_until,p.pro_checked
+  const r = await db().query(`select u.id,u.email,u.pass_hash,u.google_sub,u.news,u.news_asked,u.news_synced,p.name,p.photo,p.pro_until,p.pro_checked
     from sessions s join users u on u.id=s.user_id left join profiles p on p.user_id=u.id
     where s.token_hash=$1 and s.expires_at>now()`, [sha(m[1])]);
   return r[0] ? { row: r[0], tokenHash: sha(m[1]) } : null;
 }
 async function userRow(id) {
-  const r = await db().query(`select u.id,u.email,u.pass_hash,u.google_sub,p.name,p.photo,p.pro_until,p.pro_checked
+  const r = await db().query(`select u.id,u.email,u.pass_hash,u.google_sub,u.news,u.news_asked,u.news_synced,p.name,p.photo,p.pro_until,p.pro_checked
     from users u left join profiles p on p.user_id=u.id where u.id=$1`, [id]);
   return r[0];
 }
@@ -113,9 +122,51 @@ function pub(row) {
   return {
     id: row.id, email: row.email, name: row.name || '', photo: row.photo || null,
     pro: !!(until && until > new Date()), proUntil: until && until.getFullYear() < 2999 ? until.toISOString() : null,
-    google: !!row.google_sub, password: !!row.pass_hash
+    google: !!row.google_sub, password: !!row.pass_hash,
+    news: !!row.news, newsAsked: !!row.news_asked
   };
 }
+
+/* ---------- news emails (Resend) ---------- */
+// Every call has a time limit and never stops a sign-in or a save if Resend is slow or down.
+async function resend(method, path, body) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 4000);
+  try {
+    const r = await fetch('https://api.resend.com' + path, { method, signal: ctl.signal,
+      headers: { Authorization: 'Bearer ' + RESEND_KEY, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => ({}));
+    return { ok: r.ok, status: r.status, j };
+  } catch (e) { return { ok: false, status: 0, j: {} }; } finally { clearTimeout(t); }
+}
+let segmentId = RESEND_SEGMENT;
+async function newsSegment() {
+  if (segmentId) return segmentId;
+  const l = await resend('GET', '/segments');
+  const have = l.ok && Array.isArray(l.j.data) && l.j.data.find(x => x && x.name === 'Umacut news');
+  if (have) return (segmentId = have.id);
+  const c = await resend('POST', '/segments', { name: 'Umacut news' });
+  return c.ok && c.j.id ? (segmentId = c.j.id) : '';
+}
+// Puts Resend in step with what the person chose. Returns true when Resend has it.
+async function syncNews(row) {
+  if (!RESEND_KEY || !row || !row.email) return false;
+  const email = encodeURIComponent(row.email);
+  if (row.news) {
+    const up = await resend('PATCH', '/contacts/' + email, { unsubscribed: false });
+    if (!up.ok) {
+      const seg = await newsSegment();
+      const add = await resend('POST', '/contacts', { email: row.email, first_name: row.name || undefined, unsubscribed: false, segments: seg ? [{ id: seg }] : undefined });
+      if (!add.ok) return false;
+    }
+  } else {
+    const off = await resend('PATCH', '/contacts/' + email, { unsubscribed: true });
+    if (!off.ok && off.status !== 404) return false;
+  }
+  await db().query(`update users set news_synced=true where id=$1`, [row.id]).catch(() => {});
+  return true;
+}
+// Someone who said yes before the Resend key was saved is added the next time the app checks in.
+const catchUpNews = async row => { if (RESEND_KEY && row && row.news && !row.news_synced) await syncNews(row).catch(() => {}); };
 
 // Slows down guessing: after too many wrong tries, that email (or device) waits 15 minutes.
 async function blocked(key) {
@@ -164,9 +215,9 @@ module.exports = async (req, res) => {
 
   // GET ?check=1 says whether accounts are switched on (it never shows any key or address)
   if (req.method === 'GET') {
-    if (!DB_URL) return send(200, { db: 'missing', google: GOOGLE_ID || null, pro: !!RC_KEY });
-    try { await setup(); return send(200, { db: 'works', google: GOOGLE_ID || null, pro: !!RC_KEY }); }
-    catch (e) { return send(200, { db: 'error', google: GOOGLE_ID || null, pro: !!RC_KEY }); }
+    if (!DB_URL) return send(200, { db: 'missing', google: GOOGLE_ID || null, pro: !!RC_KEY, news: !!RESEND_KEY });
+    try { await setup(); return send(200, { db: 'works', google: GOOGLE_ID || null, pro: !!RC_KEY, news: !!RESEND_KEY }); }
+    catch (e) { return send(200, { db: 'error', google: GOOGLE_ID || null, pro: !!RC_KEY, news: !!RESEND_KEY }); }
   }
   if (req.method !== 'POST') return send(405, { error: 'post_only' });
   if (!DB_URL) return send(503, { error: 'no_db' });
@@ -185,10 +236,13 @@ module.exports = async (req, res) => {
       if (await over('signup:' + ip, 20, 60)) return send(429, { error: 'too_many_signups' });
       const have = await db().query(`select id from users where email=$1`, [email]);
       if (have[0]) { await failed('ip:' + ip, 30); return send(409, { error: 'email_taken' }); }
-      const u = await db().query(`insert into users(email,pass_hash) values($1,$2) returning id`, [email, await hashPw(pw)]);
+      const news = b.news === true; // the tick box starts empty; only a tick counts as a yes
+      const u = await db().query(`insert into users(email,pass_hash,news,news_at,news_asked) values($1,$2,$3,case when $3 then now() end,true) returning id`, [email, await hashPw(pw), news]);
       await db().query(`insert into profiles(user_id,name) values($1,$2)`, [u[0].id, name || null]);
       const token = await newSession(u[0].id);
-      return send(200, { token, user: pub(await userRow(u[0].id)) });
+      const row = await userRow(u[0].id);
+      if (news) await syncNews(row);
+      return send(200, { token, user: pub(row) });
     }
 
     if (act === 'login') {
@@ -227,7 +281,16 @@ module.exports = async (req, res) => {
     if (!who) return send(401, { error: 'signed_out' });
     const me = who.row;
 
-    if (act === 'me') return send(200, { user: pub(await refreshPro(me)) });
+    if (act === 'me') { await catchUpNews(me); return send(200, { user: pub(await refreshPro(me)) }); }
+
+    if (act === 'news') { // the profile switch, or the one-time question: yes or no to news emails
+      if (!me.email) return send(400, { error: 'no_email' });
+      const on = b.on === true;
+      await db().query(`update users set news=$2,news_at=now(),news_asked=true,news_synced=false where id=$1`, [me.id, on]);
+      const row = await userRow(me.id);
+      await syncNews(row);
+      return send(200, { user: pub(row) });
+    }
 
     if (act === 'update') {
       const name = b.name === undefined ? me.name : cleanName(b.name);
@@ -266,6 +329,8 @@ module.exports = async (req, res) => {
 
     if (act === 'delete') {
       // removes the account, the profile and every sign-in. Apple subscriptions are cancelled in iPhone Settings.
+      // also takes the email off the news list in Resend
+      if (RESEND_KEY && me.email) await resend('DELETE', '/contacts/' + encodeURIComponent(me.email));
       await db().query(`delete from users where id=$1`, [me.id]);
       return send(200, { ok: true });
     }
