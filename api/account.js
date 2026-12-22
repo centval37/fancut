@@ -128,6 +128,11 @@ async function refreshPro(row) {
 // The app owner has Pro for life. Only the email's fingerprint is stored here, and it only counts on an account that
 // signs in with Google (Google has checked the email) and has no password, so nobody else can claim it by signing up with it.
 const OWNERS = new Set(['a689881bbae7816e44a9caaa89dce3ac36f820cd58f1434526f39d7e44db6154']);
+// Who can open the owner page (admin.html): same rule (Google sign-in, no password), its own list of email fingerprints.
+// The owner chose centval37's Gmail for this on 22 Dec 2026; Pro for life above stays on its own list.
+const ADMINS = new Set(['a392c0f116000b53de1297df9e5c1ef4e34b764f62882e5e3f2ae3ae5819feb5']);
+const onList = (row, list) => !!(row && row.email && row.google_sub && !row.pass_hash && list.has(crypto.createHash('sha256').update(String(row.email).toLowerCase()).digest('hex')));
+const isAdmin = row => onList(row, ADMINS);
 const isOwner = row => !!(row && row.email && row.google_sub && !row.pass_hash && OWNERS.has(crypto.createHash('sha256').update(String(row.email).toLowerCase()).digest('hex')));
 function pub(row) {
   const owner = isOwner(row);
@@ -324,7 +329,7 @@ module.exports = async (req, res) => {
 
     // ----- owner page (admin.html). The server checks every time that this is the owner's account. -----
     if (act.startsWith('admin_')) {
-      if (!isOwner(me)) return send(403, { error: 'not_owner' });
+      if (!isAdmin(me)) return send(403, { error: 'not_owner' });
       if (act === 'admin_stats') {
         const n = await db().query(`select
           (select count(*) from users)::int users,
