@@ -54,6 +54,8 @@ function setup() {
     await q.query(`alter table users add column if not exists news_asked boolean not null default false`);
     await q.query(`alter table users add column if not exists news_synced boolean not null default false`);
     await q.query(`create index if not exists sessions_user on sessions(user_id)`);
+    // how this sign-in was made ('google' or 'password'), so the owner checks can trust a Google sign-in
+    await q.query(`alter table sessions add column if not exists via text`);
     // support messages from the Contact support form, and the owner's replies (read only on the owner page)
     await q.query(`create table if not exists support(
       id uuid primary key default gen_random_uuid(),
@@ -87,9 +89,9 @@ const cleanEmail = e => String(e || '').trim().toLowerCase();
 const okEmail = e => e.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 const cleanName = n => String(n || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 60);
 
-async function newSession(userId) {
+async function newSession(userId, via) {
   const token = crypto.randomBytes(32).toString('base64url');
-  await db().query(`insert into sessions(token_hash,user_id,expires_at) values($1,$2,now()+($3||' days')::interval)`, [sha(token), userId, String(DAYS)]);
+  await db().query(`insert into sessions(token_hash,user_id,expires_at,via) values($1,$2,now()+($3||' days')::interval,$4)`, [sha(token), userId, String(DAYS), via || null]);
   // tidy old sign-ins now and then
   if (Math.random() < 0.05) db().query(`delete from sessions where expires_at<now()`).catch(() => {});
   return token;
@@ -97,7 +99,7 @@ async function newSession(userId) {
 async function whoFromToken(req) {
   const m = /^Bearer\s+([A-Za-z0-9_-]{20,})$/.exec(req.headers.authorization || '');
   if (!m) return null;
-  const r = await db().query(`select u.id,u.email,u.pass_hash,u.google_sub,u.news,u.news_asked,u.news_synced,p.name,p.photo,p.pro_until,p.pro_checked,p.pro_grant
+  const r = await db().query(`select u.id,u.email,u.pass_hash,u.google_sub,u.news,u.news_asked,u.news_synced,p.name,p.photo,p.pro_until,p.pro_checked,p.pro_grant,s.via
     from sessions s join users u on u.id=s.user_id left join profiles p on p.user_id=u.id
     where s.token_hash=$1 and s.expires_at>now()`, [sha(m[1])]);
   return r[0] ? { row: r[0], tokenHash: sha(m[1]) } : null;
@@ -134,9 +136,11 @@ const OWNERS = new Set(['a689881bbae7816e44a9caaa89dce3ac36f820cd58f1434526f39d7
 // Who can open the owner page (admin.html): same rule (Google sign-in, no password), its own list of email fingerprints.
 // The owner chose centval37's Gmail for this on 22 Dec 2026; Pro for life above stays on its own list.
 const ADMINS = new Set(['a392c0f116000b53de1297df9e5c1ef4e34b764f62882e5e3f2ae3ae5819feb5']);
-const onList = (row, list) => !!(row && row.email && row.google_sub && !row.pass_hash && list.has(crypto.createHash('sha256').update(String(row.email).toLowerCase()).digest('hex')));
+// Counts only for a Google sign-in: either this sign-in was made with Google, or the account has no password at all.
+// (Someone who made a password account with the owner's email first can only sign in with that password, so it never counts.)
+const onList = (row, list) => !!(row && row.email && row.google_sub && (row.via === 'google' || !row.pass_hash) && list.has(crypto.createHash('sha256').update(String(row.email).toLowerCase()).digest('hex')));
 const isAdmin = row => onList(row, ADMINS);
-const isOwner = row => !!(row && row.email && row.google_sub && !row.pass_hash && OWNERS.has(crypto.createHash('sha256').update(String(row.email).toLowerCase()).digest('hex')));
+const isOwner = row => onList(row, OWNERS);
 function pub(row) {
   const owner = isOwner(row);
   const dates = [row.pro_until, row.pro_grant].filter(Boolean).map(d => new Date(d));
@@ -276,7 +280,7 @@ module.exports = async (req, res) => {
       const news = b.news === true; // the tick box starts empty; only a tick counts as a yes
       const u = await db().query(`insert into users(email,pass_hash,news,news_at,news_asked) values($1,$2,$3,case when $3 then now() end,true) returning id`, [email, await hashPw(pw), news]);
       await db().query(`insert into profiles(user_id,name) values($1,$2)`, [u[0].id, name || null]);
-      const token = await newSession(u[0].id);
+      const token = await newSession(u[0].id, 'password');
       const row = await userRow(u[0].id);
       if (news) await syncNews(row);
       return send(200, { token, user: pub(row) });
@@ -290,7 +294,7 @@ module.exports = async (req, res) => {
       const ok = r[0] && await checkPw(pw, r[0].pass_hash);
       if (!ok) { await failed('e:' + email, 8); await failed('ip:' + ip, 30); return send(401, { error: 'wrong' }); }
       await cleared('e:' + email);
-      const token = await newSession(r[0].id);
+      const token = await newSession(r[0].id, 'password');
       return send(200, { token, user: pub(await refreshPro(await userRow(r[0].id))) });
     }
 
@@ -309,8 +313,8 @@ module.exports = async (req, res) => {
         id = r[0].id;
         await db().query(`insert into profiles(user_id,name) values($1,$2)`, [id, g.name || null]);
       }
-      const token = await newSession(id);
-      return send(200, { token, user: pub(await refreshPro(await userRow(id))) });
+      const token = await newSession(id, 'google');
+      return send(200, { token, user: pub({ ...(await refreshPro(await userRow(id))), via: 'google' }) });
     }
 
     if (act === 'support') { // Contact support form: anyone can send one, signed in or not
@@ -435,7 +439,7 @@ module.exports = async (req, res) => {
       if (!me.email) return send(400, { error: 'no_email' });
       const on = b.on === true;
       await db().query(`update users set news=$2,news_at=now(),news_asked=true,news_synced=false where id=$1`, [me.id, on]);
-      const row = await userRow(me.id);
+      const row = { ...(await userRow(me.id)), via: me.via };
       await syncNews(row);
       return send(200, { user: pub(row) });
     }
@@ -453,7 +457,7 @@ module.exports = async (req, res) => {
       }
       await db().query(`insert into profiles(user_id,name,photo,updated_at) values($1,$2,$3,now())
         on conflict(user_id) do update set name=$2,photo=$3,updated_at=now()`, [me.id, name || null, photo]);
-      return send(200, { user: pub(await userRow(me.id)) });
+      return send(200, { user: pub({ ...(await userRow(me.id)), via: me.via }) });
     }
 
     if (act === 'password') {

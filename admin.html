@@ -112,7 +112,8 @@ async function start(){
   if(!token)return gate();
   let j;try{j=await call('admin_stats')}catch(e){
     if(e.message==='signed_out'){token=null;LS('token',null);return gate()}
-    return gate(e.message==='not_owner'?'You\u2019re signed in, but not with the owner\u2019s Google account. Sign out and sign in with the Google account you use for Umacut.':'',e.message==='not_owner'?'':errText(e))}
+    if(e.message==='not_owner'){const u=LS('user');return gate('You\u2019re signed in'+(u&&u.email?' as '+u.email:'')+', which isn\u2019t the owner account. Press Continue with Google below and pick the owner\u2019s Google account.')}
+    return gate('',errText(e))}
   $('gate').hidden=true;$('app').hidden=false;$('out').hidden=false;
   const s=j.stats,box=$('nums');box.innerHTML='';
   [[s.users,'accounts'],[s.today,'new today'],[s.week7,'new this week'],[s.month30,'new in 30 days'],[s.news,'said yes to news'],[s.pro,'Pro (paid)'],[s.support_new,'new support messages']]
