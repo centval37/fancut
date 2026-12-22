@@ -18,10 +18,10 @@ const PRICES = {
   ng: { monthly: { amount: 2500 * 100, currency: 'NGN' }, yearly: { amount: 25000 * 100, currency: 'NGN' } },
   abroad: { monthly: { amount: 5600 * 100, currency: 'NGN', approx: '$3.99' }, yearly: { amount: 56000 * 100, currency: 'NGN', approx: '$39.99' } },
 };
-const TRIAL_DAYS = 7;          // yearly plan only, like the iPhone app
+const TRIAL_DAYS = 7;          // both plans (monthly too since 22 Dec 2026, the owner's word), like the iPhone app
 // Every new account made on the website gets this many days of Pro free, no card (the owner's ask, 22 Dec 2026).
 // Only accounts made from this moment on, and only within 2 days of being made. It counts as their free trial,
-// so the yearly plan then starts without a second free week.
+// so a plan then starts without a second free week.
 const WELCOME_DAYS = 14; // two weeks (the owner's word, 22 Dec 2026)
 const WELCOME_FROM = '2026-12-22T16:00:00Z';
 const CARD_CHECK = 50 * 100;   // ₦50 to save the card for after the trial; refunded right away
@@ -155,19 +155,20 @@ async function paid(env, tx) {
       return { ok: false, why: 'no_account' };
     }
     if (meta.kind === 'trial') {
-      // the ₦50 card check for the yearly trial: start the yearly plan in 7 days, give Pro now, give the ₦50 back
+      // the ₦50 card check for a trial: start the chosen plan in 7 days, give Pro now, give the ₦50 back
       if (tx.amount !== CARD_CHECK) throw new Error('trial amount');
       const auth = tx.authorization || {};
+      const tplan = meta.plan === 'monthly' ? 'monthly' : 'yearly';
       const region = meta.region === 'ng' ? 'ng' : 'abroad';
       const end = addDays(new Date(), TRIAL_DAYS);
       if (await trialUsed(env, userId, auth.signature)) {
-        // already had a trial (another account on the same card): no free week, the year starts now
-        const sub = await ps(env, 'POST', '/subscription', { customer: cust, plan: await planCode(env, region, 'yearly'), authorization: auth.authorization_code });
+        // already had a trial (another account on the same card): no free week, the plan starts now
+        const sub = await ps(env, 'POST', '/subscription', { customer: cust, plan: await planCode(env, region, tplan), authorization: auth.authorization_code });
         await saveSub(env, sub, userId);
       } else {
         if (!auth.reusable) throw new Error('card not reusable');
         await q(env, `insert into pay_trials(user_id,card) values($1,$2) on conflict do nothing`, [userId, auth.signature || null]);
-        const sub = await ps(env, 'POST', '/subscription', { customer: cust, plan: await planCode(env, region, 'yearly'), authorization: auth.authorization_code, start_date: end.toISOString() });
+        const sub = await ps(env, 'POST', '/subscription', { customer: cust, plan: await planCode(env, region, tplan), authorization: auth.authorization_code, start_date: end.toISOString() });
         await saveSub(env, { ...sub, next_payment_date: sub.next_payment_date || end.toISOString(), status: sub.status || 'active' }, userId);
         await grant(env, userId, addDays(end, GRACE_DAYS));
       }
@@ -256,7 +257,7 @@ export async function pay(request, env) {
       // signed out: no free trial shown, because a new account gets its free week when it's made
       const tr = me ? !(await trialUsed(env, me.id, null)) : false;
       const out = {};
-      for (const k of ['monthly', 'yearly']) { const p = PRICES[region][k]; out[k] = { price: money(p.amount, p.currency), amount: p.amount / 100, currency: p.currency, approx: p.approx || null, trial: k === 'yearly' && tr } }
+      for (const k of ['monthly', 'yearly']) { const p = PRICES[region][k]; out[k] = { price: money(p.amount, p.currency), amount: p.amount / 100, currency: p.currency, approx: p.approx || null, trial: tr } }
       return json(200, { ok: true, mode: modeOf(env), region, trialDays: TRIAL_DAYS, check: money(CARD_CHECK, 'NGN'), ...out }, cors);
     }
     if (!me) return json(401, { error: 'signed_out' }, cors);
@@ -278,7 +279,7 @@ export async function pay(request, env) {
       if (live && live.status === 'active') return json(409, { error: 'already' }, cors);
       const back = new URL(ORIGINS.test(origin) ? origin : 'https://umacut.online');
       const path = String(body.back || '/'); back.pathname = /^\/[a-z0-9\-]*(\.html)?$/i.test(path) ? path : '/'; back.search = '?upay=1';
-      const trial = plan === 'yearly' && !(await trialUsed(env, me.id, null));
+      const trial = !(await trialUsed(env, me.id, null));
       const meta = { app: 'umacut', uid: me.id, plan, region, kind: trial ? 'trial' : 'plan' };
       const init = trial
         ? { email: me.email, amount: CARD_CHECK, currency: 'NGN', channels: ['card'], callback_url: back.toString(), metadata: meta }
