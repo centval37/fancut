@@ -22,7 +22,7 @@ const TRIAL_DAYS = 7;          // yearly plan only, like the iPhone app
 // Every new account made on the website gets this many days of Pro free, no card (the owner's ask, 22 Dec 2026).
 // Only accounts made from this moment on, and only within 2 days of being made. It counts as their free trial,
 // so the yearly plan then starts without a second free week.
-const WELCOME_DAYS = 7;
+const WELCOME_DAYS = 14; // two weeks (the owner's word, 22 Dec 2026)
 const WELCOME_FROM = '2026-12-22T16:00:00Z';
 const CARD_CHECK = 50 * 100;   // ₦50 to save the card for after the trial; refunded right away
 const GRACE_DAYS = 2;          // Pro stays on this long after a renewal date, while the bank answers
@@ -244,7 +244,7 @@ export async function pay(request, env) {
       if (!fresh) return json(200, { ok: true, given: false }, cors);
       const first = (await q(env, `insert into pay_trials(user_id,card) values($1,'welcome') on conflict do nothing returning user_id`, [me.id]))[0];
       if (!first) return json(200, { ok: true, given: false }, cors);
-      const until = addDays(new Date(), WELCOME_DAYS);
+      const until = addDays(new Date(u.created_at), WELCOME_DAYS); // counted from when the account was made
       await grant(env, me.id, until);
       return json(200, { ok: true, given: true, days: WELCOME_DAYS, until: until.toISOString() }, cors);
     }
