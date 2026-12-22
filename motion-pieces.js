@@ -27,7 +27,10 @@ function drawPiece(it,W,H,t,still){const U=ENG.get();if(!U||!it.ly)return null;
   let box=null;
   let L0=it._pm&&Object.keys(it._pm).length?Object.assign({},it.ly,it._pm):it.ly;if(it._pass)L0=Object.assign({},L0,{_pass:it._pass});
   try{box=U.draw({L:L0,lt,k:it.k||1,W,H,rect:pieceRect(it,W,H),cx:q.x*W+(o?o.dx:0),cy:q.y*H+(o?o.dy:0),rot:(it.rot||0)*Math.PI/180+(o?o.r:0),sc:(it.scale||1)*(o?o.s*o.sx:1)})}catch(e){return null}
-  g.save();g.globalAlpha=clamp((it.op==null?1:it.op)*fadeAmt(it,t)*(o?o.a:1),0,1);g.drawImage(U.canvas,0,0);g.restore();
+  g.save();g.globalAlpha=clamp((it.op==null?1:it.op)*fadeAmt(it,t)*(o?o.a:1),0,1);
+  /* free shape (Dec 22): Height and the side handles stretch the piece along its own up-down line */
+  const hk=it.hk||1;if(box&&Math.abs(hk-1)>.005){const cx=box[0]+box[2]/2,cy=box[1]+box[3]/2,a=(it.rot||0)*Math.PI/180;g.translate(cx,cy);g.rotate(a);g.scale(1,hk);g.rotate(-a);g.translate(-cx,-cy);box=[box[0],cy-box[3]*hk/2,box[2],box[3]*hk]}
+  g.drawImage(U.canvas,0,0);g.restore();
   return box}
 function pieceTh(it){if(it._th)return it._th;const U=ENG.get();if(!U)return '';try{it._th=U.thumb(it.ly,it.k||1,72)}catch(e){it._th=''}return it._th}
 
