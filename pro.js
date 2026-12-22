@@ -120,22 +120,24 @@
 .upPill.on{background:#0f172a}
 #home>h1.upH{display:flex;align-items:center;gap:8px}
 .upB{position:fixed;inset:0;z-index:300;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center;animation:upF .2s ease both}
-.upS{position:relative;width:100%;max-width:520px;max-height:94vh;overflow:auto;background:#fff;color:#0f172a;border-radius:26px 26px 0 0;padding:26px 20px calc(18px + env(safe-area-inset-bottom,0px));font:15px/1.4 system-ui,-apple-system,sans-serif;animation:upU .35s cubic-bezier(.2,.9,.3,1) both}
+.upS{position:relative;width:100%;max-width:520px;max-height:94vh;overflow:auto;background:#fff;color:#0f172a;border-radius:26px 26px 0 0;padding:20px 18px calc(14px + env(safe-area-inset-bottom,0px));font:15px/1.4 system-ui,-apple-system,sans-serif;animation:upU .35s cubic-bezier(.2,.9,.3,1) both}
 @media (min-width:600px){.upB{align-items:center}.upS{border-radius:26px}}
 .upX{position:absolute;right:14px;top:14px;width:34px;height:34px;border:0;border-radius:50%;background:#f1f5f9;color:#475569;font:600 18px system-ui;cursor:pointer}
-.upT{font:900 30px/1.05 system-ui,-apple-system,sans-serif;letter-spacing:-.02em;margin:4px 0 6px}
+.upT{font:900 26px/1.05 system-ui,-apple-system,sans-serif;letter-spacing:-.02em;margin:0 0 4px}
 .upT i{font-style:normal;background:linear-gradient(135deg,#f59e0b,#ef4444 55%,#8b5cf6);-webkit-background-clip:text;background-clip:text;color:transparent}
-.upW{color:#475569;margin:0 0 14px}.upW b{color:#0f172a}
+.upW{color:#475569;margin:0 0 10px;font-size:14px}.upW b{color:#0f172a}
 .upL{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:9px}.upL li{display:flex;gap:10px;align-items:flex-start}
 .upL li:before{content:'✓';flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#dcfce7;color:#16a34a;font:900 12px system-ui}
-.upP{display:grid;gap:10px;margin-bottom:14px}
-.upO{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;border:2px solid #e2e8f0;background:#fff;border-radius:16px;padding:14px;font:inherit;color:inherit;cursor:pointer}
+.upP{display:grid;gap:12px;margin:14px 0 12px}
+.upO{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;border:2px solid #e2e8f0;background:#fff;border-radius:16px;padding:11px 14px;font:inherit;color:inherit;cursor:pointer}
 .upO[aria-pressed=true]{border-color:#ef4444;background:#fff7f5}.upO b{display:block;font-size:16px}.upO small{color:#64748b}.upO .pr{font:800 16px system-ui;white-space:nowrap}
 .upO em{position:absolute;top:-10px;left:14px;font:800 10px system-ui;letter-spacing:.06em;font-style:normal;color:#fff;background:#ef4444;border-radius:999px;padding:3px 8px}
-.upGo{display:block;width:100%;border:0;border-radius:16px;padding:16px;font:800 17px system-ui;color:#fff;cursor:pointer;background:linear-gradient(135deg,#f59e0b,#ef4444 55%,#8b5cf6)}
+.upGo{display:block;width:100%;border:0;border-radius:16px;padding:14px;font:800 17px system-ui;color:#fff;cursor:pointer;background:linear-gradient(135deg,#f59e0b,#ef4444 55%,#8b5cf6)}
 .upGo[disabled]{opacity:.6}
-.upF{color:#64748b;font-size:11.5px;line-height:1.45;margin:12px 0 0;text-align:center}.upF a,.upF button{color:#475569;border:0;background:none;font:600 12px system-ui;text-decoration:underline;cursor:pointer;padding:4px}
-.upC{width:100%;border-collapse:collapse;margin:2px 0 16px;font-size:14px}
+.upF{color:#64748b;font-size:11px;line-height:1.4;margin:8px 0 0;text-align:center}.upF a,.upF button{color:#475569;border:0;background:none;font:600 12px system-ui;text-decoration:underline;cursor:pointer;padding:4px}
+.upC{width:100%;border-collapse:collapse;margin:8px 0 4px;font-size:13px}
+.upK{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-size:14px;color:#0f172a}.upK li{position:relative;padding-left:24px}.upK li:before{content:'✓';position:absolute;left:0;top:1px;width:17px;height:17px;border-radius:50%;background:#dcfce7;color:#16a34a;font:900 10px/17px system-ui;text-align:center}
+.upD{margin:8px 0 0}.upD summary{cursor:pointer;font:700 13px system-ui;color:#ef4444;list-style:none}.upD summary::-webkit-details-marker{display:none}.upD summary:after{content:' ▾'}.upD[open] summary:after{content:' ▴'}
 .upC th{font:800 11px system-ui;letter-spacing:.06em;color:#64748b;text-align:center;padding:0 4px 8px;width:22%}.upC th:first-child{text-align:left;width:auto}
 .upC th.p{color:#ef4444}
 .upC td{padding:9px 4px;border-top:1px solid #f1f5f9;text-align:center;color:#475569}.upC td:first-child{text-align:left;color:#0f172a;font-weight:600}
@@ -220,7 +222,7 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
     const why=feature==='mark'?`<p class="upW"><b>Remove the watermark</b> from every video you save.</p>`:feature&&FEAT[feature]?`<p class="upW"><b>${esc(FEAT[feature])}</b> ${feature==='auto'?'are':'is'} part of Umacut Pro.</p>`:`<p class="upW">Make videos that look pro, in half the time.</p>`;
     b.innerHTML=`<div class="upS" role="dialog" aria-modal="true" aria-label="Umacut Pro"><button class="upX" aria-label="Close">✕</button>
       <div class="upT">Umacut <i>Pro</i></div>${why}
-      <table class="upC"><thead><tr><th scope="col" aria-label="Feature"></th><th scope="col">BASIC</th><th scope="col" class="p">PRO</th></tr></thead><tbody>
+      <ul class="upK"><li>No Umacut mark, 4K and 60 fps</li><li>Every template, transition and look</li><li>No limit on motion videos and AI tools</li><li>Background removal, auto cut, brand kit</li></ul><details class="upD"><summary>Compare plans</summary><table class="upC"><thead><tr><th scope="col" aria-label="Feature"></th><th scope="col">BASIC</th><th scope="col" class="p">PRO</th></tr></thead><tbody>
         <tr><td>Teleprompter, editor, auto captions</td><td><span class="y">✓</span></td><td class="p"><span class="y">✓</span></td></tr>
         <tr><td>Templates in every group</td><td>4 each</td><td class="p">All</td></tr>
         <tr><td>Motion videos</td><td>${CFG.tries} saves</td><td class="p">No limit</td></tr>
@@ -231,7 +233,7 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
         <tr><td>Big 3D neon text, stickers, frames, kinetic titles</td><td><span class="n">–</span></td><td class="p"><span class="y">✓</span></td></tr>
         <tr><td>Brand kit, read-along captions</td><td><span class="n">–</span></td><td class="p"><span class="y">✓</span></td></tr>
         <tr><td>Saved videos</td><td>Small mark, up to 1080p</td><td class="p">No mark, 4K and 60 fps</td></tr>
-      </tbody></table>
+      </tbody></table></details>
       <div class="upP" id="upP"><div class="upW">Loading prices…</div></div><ol class="upTl" id="upTl" hidden></ol>
       <button class="upGo" id="upGo" disabled>Continue</button><div class="upMsg" id="upMsg" hidden></div>
       <p class="upF" id="upF"></p></div>`;
@@ -255,8 +257,8 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
       if(isWeb&&pr&&pr.currencyCode==='NGN')return '₦'+Math.floor(yN/12).toLocaleString('en-US');
       try{return new Intl.NumberFormat(undefined,{style:'currency',currency:(pr&&pr.currencyCode)||'USD'}).format(Math.floor(yN/12*100)/100)}catch(e){return ''}})();
     const tag=[yTrial?`${dLabel(TD.yearly).toUpperCase()} FREE`:'',save>=5?`SAVE ${save}%`:''].filter(Boolean).join(' · ')||'BEST VALUE';
-    const plans=[['yearly','Yearly',`${price(P.yearly,'yearly')} a year`,about('yearly')+(yTrial?`${dLabel(TD.yearly)} free, then ${price(P.yearly,'yearly')} a year`:'Best value'),tag,perMonth?`${perMonth} a month`:''],
-      ['monthly','Monthly',`${price(P.monthly,'monthly')} a month`,about('monthly')+(mTrial?`${dLabel(TD.monthly)} free, then ${price(P.monthly,'monthly')} a month`:'Cancel any time'),mTrial?`${dLabel(TD.monthly).toUpperCase()} FREE`:'','']].filter(x=>test||P[x[0]]);
+    const plans=[['yearly','Yearly',`${price(P.yearly,'yearly')} a year`,about('yearly')+(yTrial?`${dLabel(TD.yearly)} free, then ${price(P.yearly,'yearly')}`:'Best value'),tag,perMonth?`${perMonth} a month`:''],
+      ['monthly','Monthly',`${price(P.monthly,'monthly')} a month`,about('monthly')+(mTrial?`${dLabel(TD.monthly)} free, then ${price(P.monthly,'monthly')}`:'Cancel any time'),mTrial?`${dLabel(TD.monthly).toUpperCase()} FREE`:'','']].filter(x=>test||P[x[0]]);
     let cur=plans[0]&&plans[0][0];
     const usedNote=isWeb&&o.used?`<p class="upW" style="margin:6px 0 0;font-size:13px">This account has already had its free Pro trial, so plans start straight away.</p>`:'';
     b.querySelector('#upP').innerHTML=usedNote+plans.map(([k,n,pr,sub,tag,pm])=>`<button class="upO" data-k="${k}" aria-pressed="${k===cur}">${tag?`<em>${tag}</em>`:''}<span><b>${n}</b><small>${esc(sub)}</small></span><span><span class="pr">${esc(pr)}</span>${pm?`<span class="pm">${esc(pm)}</span>`:''}</span></button>`).join('');
@@ -264,12 +266,12 @@ html.upro-lock #pnBody :is(.rt,.ft).upk{position:relative}
     const tl=b.querySelector('#upTl');
     const label=()=>{const tri=!!TD[cur];go.textContent=tri?'Start free trial':'Continue';
       const pr=cur==='yearly'?price(P.yearly,'yearly')+' a year':price(P.monthly,'monthly')+' a month';
-      tl.hidden=!tri;if(tri){const end=new Date(Date.now()+TD[cur]*864e5).toLocaleDateString(undefined,{day:'numeric',month:'short'});
+      tl.hidden=true;if(false){const end=new Date(Date.now()+TD[cur]*864e5).toLocaleDateString(undefined,{day:'numeric',month:'short'});
         tl.innerHTML=isWeb?`<li><b>Today</b>Every Pro feature unlocks. No card needed.</li><li><b>${esc(end)}</b>Your trial ends. Pick a plan then if you want to keep Pro.</li>`
           :`<li><b>Today</b>Every Pro feature unlocks.</li><li><b>${esc(end)}</b>Your trial ends and ${esc(pr)} starts, unless you cancel at least 24 hours before.</li>`}
-      b.querySelector('#upF').innerHTML=(tri?(isWeb?`${dLabel(TD[cur])} of Pro, no card needed. After that, ${esc(pr)} if you choose to keep it. `:`Free for ${dLabel(TD[cur])}, then ${esc(pr)}. `):`${esc(pr)}. `)+
+      b.querySelector('#upF').innerHTML=(tri?(isWeb?`No card needed. After ${dLabel(TD[cur])}, pay ${esc(pr)} only if you want to keep Pro. `:`Free for ${dLabel(TD[cur])}, then ${esc(pr)}. `):`${esc(pr)}. `)+
         (isWeb?(tri?'':`Paid by card through Paystack, in naira${about(cur)?', so your bank may show a converted amount':''}. `)+
-          (tri?`Nothing is charged and nothing renews by itself.<br>`:`It renews by itself until you cancel. Cancel any time from your profile on the website.<br>`)+
+          (tri?`<br>`:`It renews by itself until you cancel. Cancel any time from your profile on the website.<br>`)+
           `<button id="upR">I already paid</button> · <a href="${CFG.privacy}" target="_blank" rel="noopener">Privacy</a>`
         :`Paid through your Apple ID. It renews by itself unless you cancel at least 24 hours before the period ends. Cancel any time in your iPhone Settings.<br>`+
         `<button id="upR">Restore purchases</button> · <a href="${CFG.terms}" target="_blank" rel="noopener">Terms</a> · <a href="${CFG.privacy}" target="_blank" rel="noopener">Privacy</a>`);
