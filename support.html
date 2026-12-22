@@ -3,6 +3,29 @@
 <h1>Umacut Support</h1>
 <p>Umacut is a creator kit for short videos: a camera with a built-in script, a video editor, viral templates and a blank canvas.</p>
 <div class="box"><b>Need help?</b><br>Email <a href="mailto:centval37@gmail.com?subject=Umacut%20support">centval37@gmail.com</a>. We usually reply within 2 working days. Please say which iPhone you use and what happened.</div>
+<div class="box" id="cform"><b>Send us a message</b>
+<form id="cf" novalidate>
+<label>Your email<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+<label>Your name (optional)<input name="name" autocomplete="name" maxlength="60"></label>
+<label>Message<textarea name="message" required maxlength="4000" rows="5" placeholder="What happened, and which phone or computer you use"></textarea></label>
+<input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+<button type="submit">Send message</button><div id="cmsg" role="status"></div>
+</form></div>
+<style>#cf label{display:block;font-size:14px;margin:10px 0}#cf input,#cf textarea{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border-radius:10px;border:1px solid #3a3631;background:#131110;color:#f2eee8;font:15px/1.5 system-ui}#cf button{margin-top:6px;border:0;border-radius:10px;padding:11px 18px;font:700 15px system-ui;background:#34d27b;color:#0b1a10;cursor:pointer}#cf button[disabled]{opacity:.6}#cmsg{margin-top:8px;font-size:14px}</style>
+<script>(function(){
+// The form is for the website. Inside the iPhone app this page keeps only the email link for now.
+if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()){document.getElementById('cform').remove();return}
+var f=document.getElementById('cf'),m=document.getElementById('cmsg');
+try{var u=JSON.parse(localStorage.getItem('uacct_user')||'null');if(u&&u.email)f.email.value=u.email;if(u&&u.name)f.name.value=u.name}catch(e){}
+var E={bad_email:'Please check your email address.',bad_message:'Please write a little more (at least a few words).',too_many:'Too many messages from this network. Please try again in an hour.'};
+f.onsubmit=function(e){e.preventDefault();m.textContent='';var b=f.querySelector('button');b.disabled=true;
+var h={'Content-Type':'application/json'};try{var t=JSON.parse(localStorage.getItem('uacct_token')||'null');if(t)h.Authorization='Bearer '+t}catch(e){}
+fetch('/api/account',{method:'POST',headers:h,body:JSON.stringify({action:'support',email:f.email.value,name:f.name.value,message:f.message.value,website:f.website.value})})
+.then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})}).then(function(x){
+if(x.ok){f.innerHTML='<p>Thanks, we got your message. We\u2019ll reply to your email, usually within 2 working days.</p>';return}
+m.textContent=E[x.j.error]||'That didn\u2019t send. Please try again, or use the email address above.';b.disabled=false})
+.catch(function(){m.textContent='No internet connection. Please try again.';b.disabled=false})};
+})();</script>
 <h2>Common questions</h2>
 <p><b>The camera or microphone does not work.</b><br>Open the iPhone Settings app, find Umacut, and turn on Camera and Microphone. Then open Umacut again.</p>
 <p><b>How do I record with a script?</b><br>Open Camera and choose Script at the bottom. Type or paste your script, then tap the red button. The words scroll while you record. Tap the words to pause them.</p>

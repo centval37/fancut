@@ -1,0 +1,161 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Umacut owner page</title>
+<!-- The Umacut owner page: news emails, support messages and user numbers.
+     Only the owner's Google sign-in can use it: the server (api/account.js, admin_ actions) checks the account
+     on every request, so this page shows nothing to anyone else even if they open it. Not part of the iPhone app. -->
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f7;color:#0f172a;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:#0f172a;color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px}
+header b{font:900 19px/1 system-ui}header span{opacity:.7;font-size:13px}header button{margin-left:auto}
+main{max-width:860px;margin:0 auto;padding:18px}
+nav{display:flex;gap:6px;margin:0 0 16px;flex-wrap:wrap}
+nav button{border:0;border-radius:999px;padding:9px 16px;font:700 14px system-ui;background:#e2e8f0;color:#334155;cursor:pointer}
+nav button[aria-pressed=true]{background:#0f172a;color:#fff}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px 18px;margin:0 0 14px}
+.nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:0 0 14px}
+.num{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:12px 14px}.num b{display:block;font:900 26px/1.1 system-ui}.num span{color:#64748b;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:7px 6px;border-bottom:1px solid #f1f5f9}th{color:#64748b;font-weight:600;font-size:12px}
+label{display:block;font:600 13px system-ui;color:#334155;margin:0 0 10px}
+input,textarea{display:block;width:100%;margin-top:5px;border:1.5px solid #cbd5e1;border-radius:12px;padding:11px;font:15px/1.5 system-ui;color:#0f172a;background:#fff}
+textarea{min-height:180px;resize:vertical}input:focus,textarea:focus{outline:none;border-color:#6366f1}
+.btn{border:0;border-radius:12px;padding:11px 16px;font:800 14px system-ui;cursor:pointer;background:#0f172a;color:#fff}
+.btn.alt{background:#fff;color:#0f172a;border:1.5px solid #cbd5e1}.btn.go{background:#16a34a}.btn[disabled]{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.msg{margin:10px 0 0;font:600 14px system-ui;color:#b45309}.ok{color:#15803d}
+.tag{display:inline-block;border-radius:999px;padding:1px 9px;font:700 12px system-ui;background:#f1f5f9;color:#475569}.tag.new{background:#fef3c7;color:#92400e}.tag.replied{background:#dcfce7;color:#166534}
+.sm{color:#64748b;font-size:13px}.ticket .body{white-space:pre-wrap;margin:8px 0;padding:10px 12px;background:#f8fafc;border-radius:10px}
+.preview{border:1px solid #e2e8f0;border-radius:12px;padding:0;overflow:hidden;background:#fff}.preview iframe{width:100%;height:360px;border:0}
+#gate{max-width:420px;margin:60px auto;text-align:center}#gbtn{display:flex;justify-content:center;margin:16px 0}
+[hidden]{display:none!important}
+</style></head><body>
+<header><b>Umacut</b><span>Owner page</span><button class="btn alt" id="out" hidden type="button">Sign out</button></header>
+<main>
+  <div id="gate" class="card">
+    <h2 style="margin:4px 0">Owner page</h2>
+    <p class="sm" id="gateText">Sign in with the Google account you use for Umacut.</p>
+    <div id="gbtn"></div><div class="msg" id="gateMsg"></div>
+  </div>
+
+  <div id="app" hidden>
+    <nav><button data-t="home" aria-pressed="true" type="button">Overview</button><button data-t="help" type="button">Support <span id="newCount"></span></button><button data-t="news" type="button">News email</button></nav>
+
+    <section data-s="home">
+      <div class="nums" id="nums"></div>
+      <div class="card"><b>Newest accounts</b><div style="overflow:auto"><table><thead><tr><th>Email</th><th>Joined</th><th>Sign-in</th><th>News</th><th>Pro</th></tr></thead><tbody id="recent"></tbody></table></div></div>
+      <p class="sm">Pro shows people whose Pro the server has seen recently, so it can be a little behind RevenueCat. Your own Pro for life isn't counted.</p>
+    </section>
+
+    <section data-s="help" hidden>
+      <p class="sm">Messages from the Contact support form on umacut.online/support.html. Your reply goes by email from support@umacut.online, and if they answer it, their answer comes to your own email.</p>
+      <div id="tickets"></div>
+    </section>
+
+    <section data-s="news" hidden>
+      <div class="card">
+        <p class="sm" style="margin-top:0">This goes only to people who said yes to Umacut news (<b id="newsN">0</b> now). Write plain text: leave an empty line for a new paragraph, and https:// addresses become links. An unsubscribe link is added at the bottom for you.</p>
+        <label>Subject<input id="subj" maxlength="150" placeholder="What's new in Umacut"></label>
+        <label>Email<textarea id="body" placeholder="Hi,&#10;&#10;Here's what's new in Umacut this week..."></textarea></label>
+        <div class="preview"><iframe id="pv" title="Preview" sandbox=""></iframe></div>
+        <div class="row" style="margin-top:12px"><button class="btn alt" id="test" type="button">Send a test to me</button><button class="btn go" id="sendAll" type="button" disabled>Send to everyone</button></div>
+        <div class="msg" id="newsMsg"></div>
+        <p class="sm">Step 1: send a test and check it in your inbox. Step 2: Send to everyone. If you change the words after the test, send a new test first.</p>
+      </div>
+      <div class="card"><b>Sent before</b><div id="sentList" class="sm">Nothing yet.</div></div>
+    </section>
+  </div>
+</main>
+<script>
+(function(){
+const API='/api/account', $=id=>document.getElementById(id);
+const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('uacct_'+k)||'null');if(v===null)localStorage.removeItem('uacct_'+k);else localStorage.setItem('uacct_'+k,JSON.stringify(v))}catch(e){return null}};
+let token=LS('token');
+const ERR={not_owner:'This page is only for the Umacut owner\u2019s Google account.',signed_out:'Please sign in again.',offline:'No internet connection. Please try again.',
+  test_first:'Please send yourself a test of this exact email first.',no_mail:'Email isn\u2019t switched on (the Resend key is missing in Netlify).',mail_failed:'Resend didn\u2019t accept it.',
+  no_list:'Couldn\u2019t find the \u201cUmacut news\u201d list in Resend.',bad_text:'Please add a subject and some words.',google_failed:'Google sign-in didn\u2019t work. Please try again.'};
+const errText=e=>{const k=e.message||'server';return (ERR[k]||'Something went wrong ('+k+'). Please try again.')+(e.detail?' '+e.detail:'')};
+async function call(action,data){
+  const h={'Content-Type':'application/json'};if(token)h.Authorization='Bearer '+token;
+  let r;try{r=await fetch(API,{method:'POST',headers:h,body:JSON.stringify(Object.assign({action},data||{}))})}catch(e){throw new Error('offline')}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error(j.error||'server');e.detail=j.detail||'';throw e}return j}
+const el=(tag,props,kids)=>{const n=document.createElement(tag);Object.assign(n,props||{});(kids||[]).forEach(k=>n.append(k));return n};
+const when=t=>t?new Date(t).toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+
+/* ---------- sign-in ---------- */
+function gate(text,msg){$('app').hidden=true;$('gate').hidden=false;$('out').hidden=!token;$('gateText').textContent=text||'Sign in with the Google account you use for Umacut.';$('gateMsg').textContent=msg||'';drawGoogle()}
+async function drawGoogle(){
+  let cfg={};try{cfg=await (await fetch(API+'?check=1')).json()}catch(e){}
+  if(!cfg.google){$('gateMsg').textContent='Google sign-in isn\u2019t available right now.';return}
+  const draw=()=>{google.accounts.id.initialize({client_id:cfg.google,callback:async r=>{$('gateMsg').textContent='';
+    try{const j=await call('google',{credential:r.credential});token=j.token;LS('token',token);LS('user',j.user);start()}catch(e){$('gateMsg').textContent=errText(e)}}});
+    $('gbtn').innerHTML='';google.accounts.id.renderButton($('gbtn'),{theme:'outline',size:'large',shape:'pill',text:'continue_with',width:300})};
+  if(window.google&&google.accounts)return draw();
+  const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=draw;document.head.append(s)}
+$('out').onclick=async()=>{try{await call('logout')}catch(e){}token=null;LS('token',null);LS('user',null);gate()};
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  document.querySelectorAll('section[data-s]').forEach(s=>s.hidden=s.dataset.s!==b.dataset.t);
+  if(b.dataset.t==='help')loadHelp();if(b.dataset.t==='news')loadSent()});
+
+/* ---------- overview ---------- */
+async function start(){
+  if(!token)return gate();
+  let j;try{j=await call('admin_stats')}catch(e){
+    if(e.message==='signed_out'){token=null;LS('token',null);return gate()}
+    return gate(e.message==='not_owner'?'You\u2019re signed in, but not with the owner\u2019s Google account. Sign out and sign in with the Google account you use for Umacut.':'',e.message==='not_owner'?'':errText(e))}
+  $('gate').hidden=true;$('app').hidden=false;$('out').hidden=false;
+  const s=j.stats,box=$('nums');box.innerHTML='';
+  [[s.users,'accounts'],[s.today,'new today'],[s.week7,'new this week'],[s.month30,'new in 30 days'],[s.news,'said yes to news'],[s.pro,'Pro (paid)'],[s.support_new,'new support messages']]
+    .forEach(([n,t])=>box.append(el('div',{className:'num'},[el('b',{textContent:String(n)}),el('span',{textContent:t})])));
+  $('newsN').textContent=s.news;$('newCount').textContent=s.support_new?'('+s.support_new+')':'';
+  const tb=$('recent');tb.innerHTML='';
+  j.recent.forEach(u=>tb.append(el('tr',{},[el('td',{textContent:u.email||'(no email)'}),el('td',{textContent:when(u.created_at)}),
+    el('td',{textContent:u.google?'Google':'Email'}),el('td',{textContent:u.news?'Yes':'No'}),el('td',{textContent:u.pro?'Pro':''})])));
+  if(!j.mail)$('newsMsg').textContent=ERR.no_mail}
+
+/* ---------- support ---------- */
+async function loadHelp(){
+  const box=$('tickets');box.textContent='Loading...';
+  let j;try{j=await call('admin_support')}catch(e){box.textContent=errText(e);return}
+  box.innerHTML='';if(!j.messages.length){box.append(el('div',{className:'card sm',textContent:'No support messages yet.'}));return}
+  j.messages.forEach(m=>{
+    const tag=el('span',{className:'tag '+m.status,textContent:m.status==='new'?'New':m.status==='replied'?'Replied':'Done'});
+    const head=el('div',{className:'row'},[el('b',{textContent:(m.name?m.name+' \u00b7 ':'')+m.email}),tag,el('span',{className:'sm',textContent:when(m.created_at)})]);
+    const card=el('div',{className:'card ticket'},[head,el('div',{className:'body',textContent:m.message})]);
+    if(m.reply)card.append(el('div',{className:'sm',textContent:'Your reply ('+when(m.replied_at)+'):'}),el('div',{className:'body',textContent:m.reply}));
+    const ta=el('textarea',{placeholder:'Write your reply to '+m.email+'...'});ta.style.minHeight='100px';
+    const msg=el('div',{className:'msg'});
+    const send=el('button',{className:'btn',type:'button',textContent:m.reply?'Send another reply':'Send reply'});
+    const done=el('button',{className:'btn alt',type:'button',textContent:m.status==='closed'?'Open again':'Mark done'});
+    send.onclick=async()=>{if(!ta.value.trim()){msg.textContent='Please write a reply first.';return}
+      send.disabled=true;msg.textContent='';try{await call('admin_reply',{id:m.id,text:ta.value});msg.className='msg ok';msg.textContent='Sent to '+m.email+'.';setTimeout(loadHelp,1200)}catch(e){msg.className='msg';msg.textContent=errText(e);send.disabled=false}};
+    done.onclick=async()=>{done.disabled=true;try{await call('admin_close',{id:m.id,open:m.status==='closed'})}catch(e){}loadHelp()};
+    card.append(ta,el('div',{className:'row',style:'margin-top:8px'},[send,done]),msg);box.append(card)})}
+
+/* ---------- news email ---------- */
+let tested='';
+const key=()=>$('subj').value.trim()+'\n'+$('body').value.trim();
+const esc=t=>t.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+function preview(){
+  const paras=$('body').value.trim().split(/\n\s*\n/).filter(Boolean).map(p=>'<p style="margin:0 0 16px">'+esc(p).replace(/\n/g,'<br>').replace(/https:\/\/[^\s<]+[^\s<.,;:!?)]/g,u=>'<a href="#" style="color:#4f46e5">'+u+'</a>')+'</p>').join('');
+  $('pv').srcdoc='<div style="font:16px/1.6 system-ui,sans-serif;color:#0f172a;padding:20px"><div style="font:900 22px/1 sans-serif;margin:0 0 20px">Umacut</div>'+(paras||'<p style="color:#94a3b8">Your email shows here.</p>')+
+    '<div style="margin-top:28px;padding-top:14px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b">You get this because you chose Umacut news emails. <u>Unsubscribe</u> or turn off News emails in your Umacut profile.</div></div>';
+  $('sendAll').disabled=!tested||tested!==key()}
+$('subj').oninput=$('body').oninput=preview;preview();
+$('test').onclick=async()=>{const b=$('test'),m=$('newsMsg');b.disabled=true;m.className='msg';m.textContent='';
+  try{const j=await call('admin_news_test',{subject:$('subj').value,body:$('body').value});tested=key();m.className='msg ok';m.textContent='Test sent to '+j.to+'. Check your inbox (and spam), then press Send to everyone.'}
+  catch(e){m.textContent=errText(e)}b.disabled=false;preview()};
+$('sendAll').onclick=async()=>{const n=$('newsN').textContent;
+  if(!confirm('Send \u201c'+$('subj').value.trim()+'\u201d to everyone on the news list ('+n+' people now)? This can\u2019t be undone.'))return;
+  const b=$('sendAll'),m=$('newsMsg');b.disabled=true;m.className='msg';m.textContent='Sending...';
+  try{await call('admin_news_send',{subject:$('subj').value,body:$('body').value});tested='';m.className='msg ok';m.textContent='Sent. Resend is delivering it now.';$('subj').value='';$('body').value='';preview();loadSent()}
+  catch(e){m.textContent=errText(e);b.disabled=false}};
+async function loadSent(){try{const j=await call('admin_news_list');const box=$('sentList');box.innerHTML='';
+  if(!j.sent.length){box.textContent='Nothing yet.';return}
+  j.sent.forEach(x=>box.append(el('div',{textContent:when(x.sent_at)+' \u00b7 '+x.subject})))}catch(e){}}
+
+start();
+})();
+</script></body></html>

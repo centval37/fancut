@@ -51,11 +51,22 @@ function setup() {
     await q.query(`alter table users add column if not exists news_asked boolean not null default false`);
     await q.query(`alter table users add column if not exists news_synced boolean not null default false`);
     await q.query(`create index if not exists sessions_user on sessions(user_id)`);
+    // support messages from the Contact support form, and the owner's replies (read only on the owner page)
+    await q.query(`create table if not exists support(
+      id uuid primary key default gen_random_uuid(),
+      user_id uuid references users(id) on delete set null,
+      email text not null, name text, message text not null,
+      status text not null default 'new', reply text, replied_at timestamptz,
+      created_at timestamptz not null default now())`);
+    // news emails the owner sent from the owner page (subject and when, for the history list)
+    await q.query(`create table if not exists news_log(
+      id uuid primary key default gen_random_uuid(), subject text not null, body text not null,
+      broadcast_id text, tested_hash text, sent_at timestamptz, created_at timestamptz not null default now())`);
     await q.query(`create table if not exists sign_in_fails(
       key text primary key, n int not null default 0, until timestamptz)`);
     // Lock every table: with row-level security on and no rules, only Umacut's own server (the tables' owner)
     // can read or change them. Neon's built-in web access (Data API) and any other database user get nothing.
-    for (const t of ['users', 'profiles', 'sessions', 'sign_in_fails']) await q.query(`alter table ${t} enable row level security`);
+    for (const t of ['users', 'profiles', 'sessions', 'sign_in_fails', 'support', 'news_log']) await q.query(`alter table ${t} enable row level security`);
   })().catch(e => { ready = null; throw e; });
   return ready;
 }
@@ -170,6 +181,21 @@ async function syncNews(row) {
 // Someone who said yes before the Resend key was saved is added the next time the app checks in.
 const catchUpNews = async row => { if (RESEND_KEY && row && row.news && !row.news_synced) await syncNews(row).catch(() => {}); };
 
+/* ---------- owner page: news emails, support replies ---------- */
+const NEWS_FROM = 'Umacut <news@umacut.online>', HELP_FROM = 'Umacut Support <support@umacut.online>';
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// The owner writes plain text: blank lines start a new paragraph, and https:// addresses become links.
+function mailHtml(body, footer) {
+  const paras = String(body).trim().split(/\n\s*\n/).map(p => '<p style="margin:0 0 16px">' +
+    esc(p).replace(/\n/g, '<br>').replace(/https:\/\/[^\s<]+[^\s<.,;:!?)]/g, u => `<a href="${u}" style="color:#4f46e5">${u}</a>`) + '</p>').join('');
+  return `<div style="font:16px/1.6 -apple-system,Segoe UI,Roboto,sans-serif;color:#0f172a;max-width:560px;margin:0 auto;padding:24px">` +
+    `<div style="font:900 22px/1 sans-serif;margin:0 0 20px">Umacut</div>${paras}` +
+    `<div style="margin-top:28px;padding-top:14px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b">${footer}</div></div>`;
+}
+const newsFooter = unsub => `You get this because you chose Umacut news emails. <a href="${unsub}" style="color:#64748b">Unsubscribe</a> or turn off News emails in your Umacut profile.`;
+const sendMail = msg => resend('POST', '/emails', msg);
+const newsHash = (subject, body) => sha(String(subject).trim() + '\n' + String(body).trim());
+
 // Slows down guessing: after too many wrong tries, that email (or device) waits 15 minutes.
 async function blocked(key) {
   const r = await db().query(`select until from sign_in_fails where key=$1`, [key]);
@@ -278,12 +304,92 @@ module.exports = async (req, res) => {
       return send(200, { token, user: pub(await refreshPro(await userRow(id))) });
     }
 
+    if (act === 'support') { // Contact support form: anyone can send one, signed in or not
+      if (String(b.website || '')) return send(200, { ok: true }); // a hidden box only robots fill in
+      const email = cleanEmail(b.email), name = cleanName(b.name), message = String(b.message || '').replace(/\u0000/g, '').trim();
+      if (!okEmail(email)) return send(400, { error: 'bad_email' });
+      if (message.length < 5 || message.length > 4000) return send(400, { error: 'bad_message' });
+      if (await over('support:' + ip, 5, 60)) return send(429, { error: 'too_many' });
+      const w = await whoFromToken(req).catch(() => null);
+      await db().query(`insert into support(user_id,email,name,message) values($1,$2,$3,$4)`, [w ? w.row.id : null, email, name || null, message]);
+      return send(200, { ok: true });
+    }
+
     // everything below needs a signed-in person
     const who = await whoFromToken(req);
     if (!who) return send(401, { error: 'signed_out' });
     const me = who.row;
 
     if (act === 'me') { await catchUpNews(me); return send(200, { user: pub(await refreshPro(me)) }); }
+
+    // ----- owner page (admin.html). The server checks every time that this is the owner's account. -----
+    if (act.startsWith('admin_')) {
+      if (!isOwner(me)) return send(403, { error: 'not_owner' });
+      if (act === 'admin_stats') {
+        const n = await db().query(`select
+          (select count(*) from users)::int users,
+          (select count(*) from users where news and email is not null)::int news,
+          (select count(*) from profiles where pro_until>now())::int pro,
+          (select count(*) from users where created_at>now()-interval '1 day')::int today,
+          (select count(*) from users where created_at>now()-interval '7 days')::int week7,
+          (select count(*) from users where created_at>now()-interval '30 days')::int month30,
+          (select count(*) from support where status='new')::int support_new`);
+        const recent = await db().query(`select u.email,u.created_at,(u.google_sub is not null) google,u.news,(p.pro_until>now()) pro,p.name
+          from users u left join profiles p on p.user_id=u.id order by u.created_at desc limit 30`);
+        return send(200, { stats: n[0], recent, mail: !!RESEND_KEY });
+      }
+      if (act === 'admin_support') {
+        const rows = await db().query(`select id,email,name,message,status,reply,replied_at,created_at from support order by (status='new') desc, created_at desc limit 200`);
+        return send(200, { messages: rows });
+      }
+      if (act === 'admin_reply') { // sends the owner's answer to the person who wrote in
+        const text = String(b.text || '').trim();
+        if (!text || text.length > 8000) return send(400, { error: 'bad_text' });
+        const r = await db().query(`select id,email,name,message from support where id=$1`, [String(b.id || '')]).catch(() => []);
+        if (!r[0]) return send(404, { error: 'not_found' });
+        if (!RESEND_KEY) return send(503, { error: 'no_mail' });
+        const m = r[0], quote = m.message.split('\n').map(l => '> ' + l).join('\n');
+        const out = await sendMail({ from: HELP_FROM, to: [m.email], reply_to: me.email, subject: 'Re: your Umacut support message',
+          text: text + '\n\n--\nUmacut Support\n\nYou wrote:\n' + quote,
+          html: mailHtml(text + '\n\nUmacut Support', 'You wrote:<br>' + esc(m.message).replace(/\n/g, '<br>')) });
+        if (!out.ok) return send(502, { error: 'mail_failed', detail: (out.j && out.j.message) || '' });
+        await db().query(`update support set status='replied',reply=$2,replied_at=now() where id=$1`, [m.id, text]);
+        return send(200, { ok: true });
+      }
+      if (act === 'admin_close') { // mark a message done without replying (or open it again)
+        await db().query(`update support set status=$2 where id=$1`, [String(b.id || ''), b.open ? 'new' : 'closed']).catch(() => {});
+        return send(200, { ok: true });
+      }
+      const subject = String(b.subject || '').trim(), body = String(b.body || '').trim();
+      if (act === 'admin_news_test' || act === 'admin_news_send') {
+        if (!subject || subject.length > 150 || body.length < 2 || body.length > 50000) return send(400, { error: 'bad_text' });
+        if (!RESEND_KEY) return send(503, { error: 'no_mail' });
+      }
+      if (act === 'admin_news_test') { // a copy to the owner's own email only
+        const out = await sendMail({ from: NEWS_FROM, to: [me.email], reply_to: me.email, subject: '[Test] ' + subject,
+          html: mailHtml(body, newsFooter('#') + '<br>(Test copy: only you got this. The unsubscribe link works in the real email.)') });
+        if (!out.ok) return send(502, { error: 'mail_failed', detail: (out.j && out.j.message) || '' });
+        await db().query(`insert into news_log(subject,body,tested_hash) values($1,$2,$3)`, [subject, body, newsHash(subject, body)]);
+        return send(200, { ok: true, to: me.email });
+      }
+      if (act === 'admin_news_send') { // to everyone in "Umacut news" (only people who said yes), after a test of the same email
+        const h = newsHash(subject, body);
+        const t = await db().query(`select id from news_log where tested_hash=$1 and sent_at is null and created_at>now()-interval '2 days' order by created_at desc limit 1`, [h]);
+        if (!t[0]) return send(409, { error: 'test_first' });
+        const seg = await newsSegment();
+        if (!seg) return send(502, { error: 'no_list' });
+        const out = await resend('POST', '/broadcasts', { segment_id: seg, from: NEWS_FROM, reply_to: me.email, subject,
+          name: 'Owner page: ' + subject.slice(0, 60), html: mailHtml(body, newsFooter('{{{RESEND_UNSUBSCRIBE_URL}}}')), send: true });
+        if (!out.ok) return send(502, { error: 'mail_failed', detail: (out.j && out.j.message) || '' });
+        await db().query(`update news_log set sent_at=now(),broadcast_id=$2 where id=$1`, [t[0].id, out.j.id || null]);
+        return send(200, { ok: true });
+      }
+      if (act === 'admin_news_list') {
+        const rows = await db().query(`select subject,sent_at from news_log where sent_at is not null order by sent_at desc limit 30`);
+        return send(200, { sent: rows });
+      }
+      return send(400, { error: 'unknown_action' });
+    }
 
     if (act === 'news') { // the profile switch, or the one-time question: yes or no to news emails
       if (!me.email) return send(400, { error: 'no_email' });
