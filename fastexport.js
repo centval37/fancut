@@ -66,6 +66,11 @@
     if(fo>0){g.gain.setValueAtTime(gain,at+len-fo);g.gain.linearRampToValueAtTime(0,at+len)}
     const {blob,inp}=await input(K,url);
     const tr=await inp.getPrimaryAudioTrack();if(!tr)return;   // the clip has no sound
+    /* sped-up or slowed-down clip: read its sound, change its speed without changing the voice's pitch, then place it */
+    const sp=o.speed>0?o.speed:1;
+    if(Math.abs(sp-1)>1e-3){const src=await readSpan(K,ctx,tr,blob,from,len*sp);if(!src)return;
+      const st=stretch(src.ch,src.sr,sp);if(!st[0].length)return;const b=ctx.createBuffer(st.length,st[0].length,src.sr);st.forEach((a,i)=>b.copyToChannel(a,i));
+      const s1=ctx.createBufferSource();s1.buffer=b;s1.connect(g);s1.start(at);s1.stop(at+len);return}
     if(await tr.canDecode()){
       const first=await tr.getFirstTimestamp(),sink=new K.M.AudioBufferSink(tr);
       for await(const wb of sink.buffers(first+from,first+from+len)){
@@ -79,6 +84,37 @@
     const ab=await blob.arrayBuffer();
     const dec=await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)});
     const src=ctx.createBufferSource();src.buffer=dec;src.connect(g);src.start(at,from,len);
+  }
+
+  /* The clip's sound from 'from' for 'span' seconds, as plain sample arrays (up to 2 channels). */
+  async function readSpan(K,ctx,tr,blob,from,span){
+    let sr=0,nch=0,parts=[];
+    if(await tr.canDecode()){const first=await tr.getFirstTimestamp(),sink=new K.M.AudioBufferSink(tr);
+      for await(const wb of sink.buffers(first+from,first+from+span)){const b=wb.buffer;sr=sr||b.sampleRate;nch=Math.max(nch,Math.min(2,b.numberOfChannels));parts.push({rel:wb.timestamp-first-from,b})}}
+    else{const ab=await blob.arrayBuffer();const dec=await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)});
+      sr=dec.sampleRate;nch=Math.min(2,dec.numberOfChannels);parts=[{rel:-from,b:dec}]}
+    if(!sr||!nch)return null;
+    const n=Math.max(1,Math.round(span*sr)),ch=Array.from({length:nch},()=>new Float32Array(n));
+    for(const {rel,b} of parts){const o0=Math.round(rel*sr);for(let c=0;c<nch;c++){const d=b.getChannelData(Math.min(c,b.numberOfChannels-1));
+      const s0=Math.max(0,-o0),e0=Math.min(d.length,n-o0);for(let i=s0;i<e0;i++)ch[c][o0+i]=d[i]}}
+    return {ch,sr};
+  }
+  /* Change speed and keep the pitch (WSOLA: short overlapping pieces, each lined up with the last so the voice stays smooth).
+     Same idea as the browser's own pitch-kept playback, done ahead of time so saving needs no real-time playing. */
+  function stretch(ch,sr,speed){
+    const nIn=ch[0].length,W=Math.max(256,Math.round(sr*.03)&~1),Hs=W>>1,Ha=Hs*speed,tol=Math.round(sr*.012),nOut=Math.max(0,Math.floor(nIn/speed));
+    const out=ch.map(()=>new Float32Array(nOut+W)),win=new Float32Array(W);for(let i=0;i<W;i++)win[i]=.5-.5*Math.cos(2*Math.PI*i/W);
+    const mono=ch[0];/* the first channel lines the pieces up (saves memory on long videos) */
+    let prev=0;
+    for(let k=0;k*Hs<nOut;k++){const nom=Math.round(k*Ha);let best=nom;
+      if(k>0){const tgt=prev+Hs;let bv=-Infinity;
+        /* coarse search (every 2nd shift, every 4th sample), then fine around the best */
+        const score=(p,step)=>{let s=0;const j0=Math.max(0,-p,-tgt),j1=Math.min(W,nIn-p,nIn-tgt);for(let j=j0;j<j1;j+=step)s+=mono[tgt+j]*mono[p+j];return s};
+        for(let d=-tol;d<=tol;d+=2){const v=score(nom+d,4);if(v>bv){bv=v;best=nom+d}}
+        const c0=best;bv=-Infinity;for(let d=-2;d<=2;d++){const v=score(c0+d,2);if(v>bv){bv=v;best=c0+d}}}
+      best=Math.max(0,Math.min(best,Math.max(0,nIn-1)));prev=best;const o0=k*Hs;
+      for(let c=0;c<ch.length;c++){const src=ch[c],dst=out[c];for(let j=0;j<W;j++){const si=best+j;if(si>=nIn)break;dst[o0+j]+=src[si]*win[j]}}}
+    return out.map(a=>a.subarray(0,nOut));
   }
 
   /* Mix: [{url, at, from, len, gain}] plus an optional ready AudioBuffer (music). */

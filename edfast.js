@@ -6,7 +6,7 @@
 async function edFast(xq){
   if(!window.UFast||!window.VideoEncoder||!mains().length)return 'fallback';
   const its=E.items,aud=its.filter(i=>i.el&&i.kind!=='image'&&!(E.muteMain&&i.track==='main')&&(i.vol==null?1:i.vol)>0);
-  if(aud.some(i=>(i.speed||1)!==1))return 'fallback';          // sped-up sound: the real-time way keeps its pitch right
+  /* sped-up or slowed sound is now changed ahead of time with its pitch kept (fastexport.js), so it no longer needs the real-time way */
   if(hasPieces()&&!(await ENG.load()))return 'fallback';
   pause();closeSheet();const keepSel=E.sel,keepT=E.t;E.sel=null;E.xq=xq;E.exporting=true;setCanvasSize();cv.width-=cv.width%2;cv.height-=cv.height%2;
   $('expBox').hidden=false;$('expBar').style.width='0';$('expMsg').textContent='Getting things ready…';
@@ -19,7 +19,7 @@ async function edFast(xq){
       const T=total(),fps=xq.fps||30,N=Math.max(1,Math.ceil(T*fps-1e-6)),times=Array.from({length:N},(_,i)=>Math.min(i/fps,T-.001));
       let audio=null;
       if(aud.length){$('expMsg').textContent='Getting the sound ready…';
-        audio=await UFast.timeout(UFast.mix(K,T,aud.map(i=>({url:i.el.src,at:i.start,from:i.in||0,len:Math.max(0,Math.min(i.dur,T-i.start)),gain:i.vol==null?1:i.vol,fi:i.fi||0,fo:i.fo||0})),null,1),120000,'Getting the sound ready took too long.')}
+        audio=await UFast.timeout(UFast.mix(K,T,aud.map(i=>({url:i.el.src,at:i.start,from:i.in||0,len:Math.max(0,Math.min(i.dur,T-i.start)),gain:i.vol==null?1:i.vol,fi:i.fi||0,fo:i.fo||0,speed:i.speed||1})),null,1),120000,'Getting the sound ready took too long.')}
       const ms=mains(),last=ms[ms.length-1];
       $('expMsg').textContent='Getting your videos ready…';
       for(const it of its){if(it.kind!=='video'||!it.el||(it.track!=='main'&&it.track!=='overlay'))continue;
