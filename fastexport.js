@@ -46,9 +46,10 @@
     const first=await tr.getFirstTimestamp(),w=tr.displayWidth,h=tr.displayHeight,s=Math.min(1,(maxSide||1920)/Math.max(w,h,1));
     const sink=new K.M.CanvasSink(tr,{width:Math.max(2,Math.round(w*s)),height:Math.max(2,Math.round(h*s)),fit:'fill',poolSize:3});
     const it=sink.canvasesAtTimestamps(times.map(t=>Math.max(0,t)+first))[Symbol.asyncIterator]();
-    let last=null;
+    /* the next frame is already being read while the current one is drawn and saved (the pool keeps 3, we hold 2) */
+    const pre=()=>{const p=it.next();p.catch(()=>{});return p};let last=null,ahead=pre();
     return {
-      async next(t){const r=await it.next();if(!r.done&&r.value)last=r.value.canvas;
+      async next(t){const r=await ahead;ahead=r.done?ahead:pre();if(!r.done&&r.value)last=r.value.canvas;
         if(last){last.readyState=4;last.currentTime=t;last.videoWidth=last.width;last.videoHeight=last.height}return last},
       close(){try{it.return()}catch(_){}}
     };
@@ -150,13 +151,18 @@
       await wd.race((async()=>{
         await out.start();wd.tick();
         if(as){await as.add(o.audio);as.close();wd.tick()}
+        /* the picture is copied the moment it is handed over, so the next frame can be drawn while the video chip
+           is still saving the last one (only one waits at a time) */
+        let inFlight=null;
         for(let i=0;i<N;i++){
           const t=i*dt;await o.draw(Math.min(t,o.dur-.001),i);
           if(i===vi)ref=tiny(o.canvas);
-          await vs.add(t,dt);wd.tick();
+          if(inFlight)await inFlight;
+          inFlight=vs.add(t,dt);inFlight.catch(()=>{});wd.tick();
           o.onProgress&&o.onProgress((i+1)/N*.97);
           if(i%5===4)await new Promise(r=>setTimeout(r,0));   // let the screen show the progress
         }
+        if(inFlight)await inFlight;
         vs.close();
         await out.finalize();
       })());

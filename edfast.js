@@ -34,8 +34,11 @@ async function edFast(xq){
           if(!ts.length)continue;
           const f=await UFast.timeout(UFast.frames(K,el.src,ts,Math.max(cv.width,cv.height)),30000,'One of your videos took too long to open.');feeds.push(f);
           swaps.push({it,el,f,idx,ts,set:c=>{it._pm=Object.assign({},it._pm,{[k]:c})},put:()=>{it._pm=Object.assign({},it._pm,{[k]:el})}})}}
-      $('expMsg').textContent='Saving. This only takes a moment.';
-      blob=await UFast.encode({kit:K,canvas:cv,w:cv.width,fps,dur:T,audio,onProgress:p=>{$('expBar').style.width=(p*100).toFixed(1)+'%'},
+      $('expMsg').textContent='Saving…';edFast.t0=0;edFast.tm=0;
+      blob=await UFast.encode({kit:K,canvas:cv,w:cv.width,fps,dur:T,audio,onProgress:p=>{$('expBar').style.width=(p*100).toFixed(1)+'%';
+          /* say how far along it is and roughly how long is left, so a long video never looks stuck */
+          const now=performance.now();if(!edFast.t0)edFast.t0=now;const el=(now-edFast.t0)/1000;if(now-(edFast.tm||0)>700){edFast.tm=now;const left=p>.03?Math.max(1,Math.round(el*(1-p)/p)):0;
+            $('expMsg').textContent='Saving '+Math.round(p*100)+'%'+(left?' · about '+(left>=90?Math.round(left/60)+' min':left+' s')+' left':'')}},
         draw:async(t,i)=>{if(cancelled)throw Object.assign(new Error('cancelled'),{cancel:true});
           for(const s of swaps){const j=s.idx.get(i);if(j!=null){const c=await s.f.next(s.ts[j]);if(c){if(s.set)s.set(c);else s.it.el=c}}}
           E.t=t;draw()}})}
