@@ -182,9 +182,11 @@ function handlePos(o,w){const K=k();if(w==='e')return toWorld(o,o.flip?-o.iw/2:o
 const byId=id=>O.find(o=>o.id===id);
 
 /* ---------- pointer interaction ---------- */
-const P=new Map();let G=null;
+const P=new Map();let G=null,lastSel=null;
 function pos(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*D.w/r.width,(e.clientY-r.top)*D.h/r.height]}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);const p=pos(e);P.set(e.pointerId,p);
+  /* two fingers resize the picked item even when the first finger landed beside it */
+  if(P.size===2&&!byId(sel)&&byId(lastSel)){sel=lastSel;sheetRefresh()}
   if(P.size===2&&byId(sel)){const o=byId(sel),a=[...P.values()];G={m:'pinch',o:o,s0:o.s,r0:o.rot,d0:Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),a0:Math.atan2(a[1][1]-a[0][1],a[1][0]-a[0][0]),pushed:false};return}
   if(P.size>1)return;
   if(tool==='draw'){live={pts:[p],c:brush.c,w:brush.w*(D.w/1080),k:brush.k};G={m:'draw'};render();return}
@@ -193,7 +195,7 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.setPointerCapture(e.
     G={m:w,o:so,s0:so.s,r0:so.rot,d0:Math.hypot(p[0]-so.x,p[1]-so.y),a0:Math.atan2(p[1]-so.y,p[0]-so.x),pushed:false};return}}
     if(SIDES(so))for(const w of['e','w','n','s']){const h=handlePos(so,w);if(Math.hypot(h[0]-p[0],h[1]-p[1])<28*K){G={m:'side',w:w,o:so,st:{x:so.x,y:so.y,rot:so.rot,s:so.s,flip:so.flip,iw:so.iw,ih:so.ih},pushed:false};return}}}
   let h=null;for(let i=O.length-1;i>=0;i--){if(!O[i].hide&&O[i].lock!==1&&hit(O[i],p[0],p[1],12*K)){h=O[i];break}}
-  if(h){if(sel!==h.id){sel=h.id;sheetRefresh()}G={m:'move',o:h,dx:h.x-p[0],dy:h.y-p[1],pushed:false,moved:false}}else{if(sel){sel=null;sheetRefresh()}G=null}
+  lastSel=sel;if(h){if(sel!==h.id){sel=h.id;sheetRefresh()}G={m:'move',o:h,dx:h.x-p[0],dy:h.y-p[1],pushed:false,moved:false}}else{if(sel){sel=null;sheetRefresh()}G=null}
   render()});
 cv.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;const p=pos(e);P.set(e.pointerId,p);if(!G)return;
   if(G.m==='draw'){live.pts.push(p);render();return}
@@ -206,8 +208,9 @@ cv.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;const p=pos(
   else if(G.m==='rot'){once();o.rot=G.r0+(Math.atan2(p[1]-o.y,p[0]-o.x)-G.a0)}
   else if(G.m==='pinch'&&P.size>=2){once();const a=[...P.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);o.s=clamp(G.s0*d/G.d0,.05,20);o.rot=G.r0+(Math.atan2(a[1][1]-a[0][1],a[1][0]-a[0][0])-G.a0)}
   render()});
-const pend=e=>{P.delete(e.pointerId);if(G&&G.m==='draw'&&live){finishStroke()}if(!P.size)G=null;else if(G&&G.m==='pinch')G=null};
+const pend=e=>{P.delete(e.pointerId);if(G&&G.m==='draw'&&live){finishStroke()}if(!P.size){G=null;lastSel=null}else if(G&&G.m==='pinch')G=null};
 cv.addEventListener('pointerup',pend);cv.addEventListener('pointercancel',pend);
+['gesturestart','gesturechange'].forEach(t=>cv.addEventListener(t,e=>e.preventDefault()));cv.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
 function finishStroke(){const pts=live.pts;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;pts.forEach(p=>{x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1])});
   const cxm=(x0+x1)/2,cym=(y0+y1)/2,pad=live.w;push();
   O.push({id:uid++,type:'draw',x:cxm,y:cym,rot:0,s:1,iw:x1-x0+pad,ih:y1-y0+pad,pts:pts.map(p=>[p[0]-cxm,p[1]-cym]),c:live.c,w:live.w,k:live.k,op:1});live=null;render()}
