@@ -1766,7 +1766,9 @@ function row(track,lane,h,isMain){
   return s+'</div>'}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-function snapTo(v,ex){const tol=10/E.pxs;let best=v,bd=tol;const ts=[0,E.t];for(const i of E.items){if(i===ex)continue;ts.push(i.start,i.start+i.dur)}
+/* ph: where the white line counts as being. While you drag a clip's edge the preview follows the edge, so the edge must not
+   snap to that moving time (it used to: slow drags stuck in place or crept shorter). Trims pass the time from before the drag. */
+function snapTo(v,ex,ph){const tol=10/E.pxs;let best=v,bd=tol;const ts=[0,ph==null?E.t:ph];for(const i of E.items){if(i===ex)continue;ts.push(i.start,i.start+i.dur)}
   for(const x of ts){const d=Math.abs(x-v);if(d<bd){bd=d;best=x}}return best}
 /* ---------- Moving clips on the timeline (CapCut style) ----------
    Main line: clips always sit end to end. Hold a clip and drag it to a new place: the others make room.
@@ -1808,7 +1810,7 @@ function bindClip(el){
   const it=byId(+el.dataset.id);let down=null,drag=null,hold=0;
   const clipEl=id=>tlin.querySelector(`.clip[data-id="${id}"]`);
   const begin=(e,mode)=>{pause();pushHist();const ov=new Map();E.items.forEach(o=>{if(o.track==='overlay')ov.set(o,o.start)});
-    drag={mode,x:e.clientX,y:e.clientY,sx0:tl.scrollLeft,last:{clientX:e.clientX,clientY:e.clientY},o:{start:it.start,dur:it.dur,in:it.in},ov,track:it.track,ln:it.ln,tgt:null};edgeRun();
+    drag={mode,t0:E.t,x:e.clientX,y:e.clientY,sx0:tl.scrollLeft,last:{clientX:e.clientX,clientY:e.clientY},o:{start:it.start,dur:it.dur,in:it.in},ov,track:it.track,ln:it.ln,tgt:null};edgeRun();
     try{el.setPointerCapture(e.pointerId)}catch(_){}if(mode==='move'){el.classList.add('drag');tlin.querySelectorAll('.trj,.addend').forEach(b=>b.style.visibility='hidden')}
     /* hold a clip on the main line with other clips around it: every clip shrinks to a small square so they are easy to reorder (like CapCut) */
     if(mode==='move'&&it.track==='main'&&mains().length>1){const ms=mains(),TW=58,G=6,r=tl.getBoundingClientRect(),i0=ms.indexOf(it);
@@ -1854,8 +1856,8 @@ function bindClip(el){
         drag.s=s;el.style.left=(padPx+s*E.pxs)+'px'}
       drag.ov.forEach((st,ob)=>{if(ob===it)return;const ce=clipEl(ob.id);if(ce)ce.style.left=(padPx+ob.start*E.pxs)+'px'});
       draw();return}
-    if(drag.mode==='r'){const max=media?(it.srcDur-o.in)/sp:600;let end=o.start+o.dur+dx;if(free)end=snapTo(end,it);it.dur=clamp(end-o.start,0.2,max)}
-    else{let ns=o.start+dx;if(free)ns=snapTo(ns,it);let d=clamp(ns-o.start,-Infinity,o.dur-0.2);if(media)d=Math.max(d,-o.in/sp);if(free)d=Math.max(d,-o.start);
+    if(drag.mode==='r'){const max=media?(it.srcDur-o.in)/sp:600;let end=o.start+o.dur+dx;if(free)end=snapTo(end,it,drag.t0);it.dur=clamp(end-o.start,0.2,max)}
+    else{let ns=o.start+dx;if(free)ns=snapTo(ns,it,drag.t0);let d=clamp(ns-o.start,-Infinity,o.dur-0.2);if(media)d=Math.max(d,-o.in/sp);if(free)d=Math.max(d,-o.start);
       it.in=o.in+(media?d*sp:0);it.dur=o.dur-d;if(free)it.start=o.start+d}
     el.style.left=(padPx+it.start*E.pxs)+'px';el.style.width=Math.max(6,it.dur*E.pxs)+'px';
     if(it.track==='main')layoutMain();E.t=drag.mode==='r'?it.start+it.dur-0.01:it.start+0.001;
@@ -1873,7 +1875,7 @@ function bindClip(el){
         E.t=clamp(it.start+0.001,0,total());afterChange();if(msg)toast(msg);return}
       const moved=d.o.start!==it.start||d.o.dur!==it.dur;
       if(it.track==='overlay'&&moved)ovPush(it);if(it.track==='text'&&moved)textPlace(it,it.start,it.ln==null?0:it.ln);
-      if(!moved){E.undo.pop();updBtns()}afterChange();return}
+      E.t=clamp(d.t0,0,total());syncMedia(false);if(!moved){E.undo.pop();updBtns()}afterChange();return}
     if(down&&e.type==='pointerup'&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<8){E.sel=it.id;closeSheet();renderTimeline();renderTools();draw()}
     down=null};
   el.addEventListener('pointerup',end);el.addEventListener('pointercancel',()=>{clearTimeout(hold);down=null;if(drag)end({type:'cancel'})});
@@ -2330,7 +2332,7 @@ function openTextSheet(it,tab){if(tab)ttab=tab;TK.loadFonts();const lk=TK.look(i
   if(ttab==='fmt')h+=`<div class="seg"><button data-al="left" aria-pressed="${lk.align==='left'}">Left</button><button data-al="center" aria-pressed="${lk.align==='center'}">Centre</button><button data-al="right" aria-pressed="${lk.align==='right'}">Right</button></div>
     <div class="pills"><button data-tg="wt" aria-pressed="${lk.wt>=800}">Heavy</button><button data-tg="thin" aria-pressed="${lk.wt&&lk.wt<500}">Light</button><button data-tg="ital" aria-pressed="${lk.ital}">Italic</button><button data-tg="caps" aria-pressed="${lk.caps}">ALL CAPS</button></div>`+
     rng('sSize','Size',3,30,it.size)+rng('sRot','Turn',-180,180,it.rot||0,(it.rot||0)+'°')+rng('sOw','Outline thickness',0,40,lk.ow)+rng('sLs','Letter spacing',-10,60,lk.ls)+rng('sLh','Line height',80,200,lk.lh)+rng('sBw','Text box width',30,96,it.bw||84,(it.bw||84)+'%')+rng('sOp2','Opacity',10,100,lk.op,lk.op+'%');
-  if(ttab==='motion')h+=`<span class="lbl">Way in</span>`+pillsHtml('sAnim',TANIMS,it.anim||'none')+`<span class="lbl">Rolling letters</span>`+pillsHtml('sRoll',ROLLS,it.roll||'none')+`<span class="lbl">Caption style</span>`+pillsHtml('sCap',CAPST,it.cap||'none')+(it.cap==='karaoke'||it.cap==='key'?`<span class="sub">Word colour</span><div class="pills" id="sKc">`+['#ffd23f','#ff3df0','#2bd96b','#00e5ff','#ff8a00','#e0301e','#ffffff'].map(c=>`<button data-v="${c}" aria-label="${c}" aria-pressed="${(it.kc||(it.cap==='key'?'#ff3df0':'#ffd23f'))===c}" style="background:${c};min-width:34px;height:30px"></button>`).join('')+'</div>':'')+`<div class="pills"><button id="sEmo" aria-pressed="${!!it.emo}">Emoji pop on matching words</button>`+(E.items.filter(i=>i.track==='text'&&i.auto).length>1?`<button id="sCapAll">Use on all captions</button>`:'')+`</div>`+`<span class="lbl">Loop</span>`+pillsHtml('sLoop',MLOOPS,it.loop||'none')+rng('sDur','Show for',5,150,Math.round(it.dur*10),secs(it.dur*10));
+  if(ttab==='motion')h+=`<span class="lbl">Way in</span>`+pillsHtml('sAnim',TANIMS,it.anim||'none')+`<span class="lbl">Rolling letters</span>`+pillsHtml('sRoll',ROLLS,it.roll||'none')+`<span class="lbl">Caption style</span>`+pillsHtml('sCap',CAPST,it.cap||'none')+(it.cap==='karaoke'||it.cap==='key'?`<span class="sub">Word colour</span><div class="pills" id="sKc">`+['#ffd23f','#ff3df0','#2bd96b','#00e5ff','#ff8a00','#e0301e','#ffffff'].map(c=>`<button data-v="${c}" aria-label="${c}" aria-pressed="${(it.kc||(it.cap==='key'?'#ff3df0':'#ffd23f'))===c}" style="background:${c};min-width:34px;height:30px"></button>`).join('')+'</div>':'')+`<div class="pills"><button id="sEmo" aria-pressed="${!!it.emo}">Emoji pop on matching words</button>`+(E.items.filter(i=>i.track==='text'&&i.auto).length>1?`<button id="sCapAll">Use on all captions</button>`:'')+`</div>`+`<span class="lbl">Loop</span>`+pillsHtml('sLoop',MLOOPS,it.loop||'none')+rng('sDur','Show for',5,Math.max(150,Math.ceil(it.dur*10)),Math.round(it.dur*10),secs(it.dur*10));
   h+='</div>';sh.innerHTML=h;showSheet();$('shDone').onclick=closeSheet;
   if(ttab==='style'&&!openTextSheet._fw){openTextSheet._fw=1;setTimeout(()=>{try{document.fonts.ready.then(()=>{if(openTextSheet._t==='style'&&openTextSheet._it===it&&!$('sheet').hidden)openTextSheet(it)})}catch(e){}},400)}
   let pushed=false;const once=()=>{if(!pushed){pushHist();pushed=true}if(it.mt&&ttab!=='edit'&&ttab!=='motion'){delete it.mt;it._box=null}},upd=()=>{draw();scheduleSave()},re=()=>openTextSheet(it);
@@ -2358,6 +2360,8 @@ function openTextSheet(it,tab){if(tab)ttab=tab;TK.loadFonts();const lk=TK.look(i
   const bind=(id,fn,f)=>{const el=$(id);if(!el)return;el.addEventListener('input',()=>{once();fn(+el.value);const v=$(id+'V');if(v)v.textContent=f?f(+el.value):el.value;draw()});el.addEventListener('change',scheduleSave)};
   bind('sSize',v=>it.size=v);bind('sRot',v=>{if(Math.abs(v)<4)v=0;it.rot=v},v=>v+'°');bind('sOw',v=>it.ow=v);bind('sLs',v=>it.ls=v);bind('sLh',v=>it.lh=v);bind('sBw',v=>it.bw=v,v=>v+'%');bind('sOp2',v=>it.op2=v,v=>v+'%');
   bind('sDur',v=>it.dur=v/10,secs);
+  /* Show for: the text's bar on the timeline and the video's length follow the new time (they used to stay as they were) */
+  if($('sDur'))$('sDur').addEventListener('change',()=>{textPlace(it,it.start,it.ln==null?0:it.ln);renderTimeline();updBtns()});
   const lpE=$('sLoop');if(lpE)lpE.querySelectorAll('button').forEach(b=>b.onclick=()=>{once();it.loop=b.dataset.v;if(it.loop==='none')delete it.loop;lpE.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));E.t=it.start;scrollToT(E.t);play();scheduleSave()});
   const replay=()=>{E.t=it.start;scrollToT(E.t);play();scheduleSave()};
   const cpE=$('sCap');if(cpE)cpE.querySelectorAll('button').forEach(b=>b.onclick=()=>{once();it.cap=b.dataset.v;if(it.cap==='none')delete it.cap;else if(it.cap!=='karaoke'&&it.anim==='pop')it.anim='none';if(it.auto)capPrefSave(it);re();replay()});
