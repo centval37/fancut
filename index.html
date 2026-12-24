@@ -200,6 +200,9 @@ input[type=range]{width:100%;accent-color:var(--tally)}
 .sheet{position:absolute;left:0;right:0;bottom:0;z-index:20;background:var(--e-panel);border-top:1px solid var(--e-line);border-radius:18px 18px 0 0;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px;max-height:62%;overflow-y:auto}
 .ed.sheeton .tlwrap,.ed.sheeton .tools{display:none}
 .ed.sheeton .sheet{position:relative;flex:none;max-height:52%;border-radius:0}.ed.sheeton .sheet.tall{max-height:70%}
+/* phone keyboard open: the editor fits the space above it, so the video stays in view while you type */
+.ed.kb{bottom:auto;padding-bottom:0}.ed.kb.sheeton .sheet,.ed.kb.sheeton .sheet.tall{max-height:58%;padding-bottom:8px}.ed.kb .tsheet{height:auto;gap:8px}
+.ed.kb .sheet .hint{display:none}.ed.kb .tbody textarea{height:auto;min-height:0;max-height:84px}.ed.kb .ttabs button{padding:3px 4px}
 .ed.full .ed-top,.ed.full .tlwrap,.ed.full .tools,.ed.full .sheet{display:none}
 .pgp{position:relative;flex:none;height:min(440px,58%);display:flex;flex-direction:column;background:#161513;border-top:1px solid var(--e-line);z-index:20}
 .pgp[hidden]{display:none}
@@ -1155,7 +1158,10 @@ async function autoCaptions(o){o=o||{};const T=m=>{if(!o.soft)toast(m)};primeAud
     if(cp.cap&&cp.cap!=='none'){ci.cap=cp.cap;if(cp.cap!=='karaoke')ci.anim='none'}if(cp.kc)ci.kc=cp.kc;if(cp.emo)ci.emo=1;E.items.push(ci)});
   renderTimeline();renderTools();draw();scheduleSave();T(made.length+' captions added');return made.length}
 function addText(){pushHist();E.items.push({...base(),id:uid++,track:'text',kind:'text',text:'Your text here',style:'outline',anim:'pop',size:7,x:.5,y:.78,start:E.t,dur:3,srcDur:Infinity});if(window.UBrand)try{UBrand.style(E.items[E.items.length-1])}catch(e){}
-  E.sel=E.items[E.items.length-1].id;afterChange();openTextSheet(E.items[E.items.length-1],'edit');setTimeout(()=>{const t=$('sTxt');if(t){t.focus();t.select()}},80)}
+  E.sel=E.items[E.items.length-1].id;afterChange();openTextSheet(E.items[E.items.length-1],'edit');focusTxt(true);setTimeout(()=>focusTxt(true),80)}
+/* Put the cursor in the text box. Done inside the tap itself, because the iPhone only opens its keyboard then.
+   all=true selects the words, so typing replaces them (no deleting 'Your text here' letter by letter). */
+function focusTxt(all){const t=$('sTxt');if(!t)return;if(document.activeElement!==t){try{t.focus({preventScroll:true})}catch(e){t.focus()}}if(all)try{t.setSelectionRange(0,t.value.length)}catch(e){}}
 
 $('fMain').onchange=e=>{addMainFiles(e.target.files);e.target.value=''};
 natPickOr('fMain','any',0,fs=>addMainFiles(fs));
@@ -1547,8 +1553,19 @@ const pvEnd=e=>{pvPts.delete(e.pointerId);if(!pvDrag)return;if(pvDrag.hold){clea
   /* one tap on an element on the video opens its settings right away, no Edit button needed */
   if(tapped&&tapped.kind==='piece'&&tapped.ly&&tapped.ly.kind==='wg'&&E.sel===tapped.id&&typeof openPieceSheet==='function')openPieceSheet(tapped);
   /* two quick taps on text open the text editor with the words ready to change */
-  if(tapped&&tapped.track==='text'){const now=Date.now(),L=pvEnd.last;if(L&&L.id===tapped.id&&now-L.t<450){pvEnd.last=null;openTextSheet(tapped,'edit');setTimeout(()=>{const t=$('sTxt');if(t){t.focus();try{t.select()}catch(e){}}},80)}else pvEnd.last={id:tapped.id,t:now}}else pvEnd.last=null};
+  if(tapped&&tapped.track==='text'){const now=Date.now(),L=pvEnd.last;if(L&&L.id===tapped.id&&now-L.t<450){pvEnd.last=null;openTextSheet(tapped,'edit');focusTxt(true);setTimeout(()=>focusTxt(true),80)}else pvEnd.last={id:tapped.id,t:now}}else pvEnd.last=null};
 cv.addEventListener('pointerup',pvEnd);cv.addEventListener('pointercancel',pvEnd);
+/* Phone keyboard (Dec 24): while you type in a box in the editor, the editor shrinks to the space above the keyboard,
+   so the video and your words stay in view and nothing is pushed off the screen. When the keyboard closes, it all goes back
+   and the page is put back at the top, so taps land where the buttons are. */
+(()=>{const vv=window.visualViewport,ed=$('edit');if(!vv||!ed)return;let on=false,raf=0;
+  const typing=()=>{const a=document.activeElement;return !!a&&ed.contains(a)&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&/^(text|search|url|email|number|tel|)$/.test(a.type||'')))};
+  const off=()=>{on=false;ed.classList.remove('kb');ed.style.top=ed.style.height='';if(scrollX||scrollY)scrollTo(0,0);requestAnimationFrame(()=>{fitCanvas();draw()})};
+  const apply=()=>{raf=0;const full=document.documentElement.clientHeight||innerHeight;
+    if(ed.hidden||DESK()||!typing()||full-vv.height<120){if(on)off();return}
+    on=true;ed.classList.add('kb');ed.style.top=Math.max(0,vv.offsetTop)+'px';ed.style.height=Math.round(vv.height)+'px';fitCanvas();draw()};
+  const q=()=>{if(!raf)raf=requestAnimationFrame(apply)};
+  vv.addEventListener('resize',q);vv.addEventListener('scroll',q);ed.addEventListener('focusin',()=>setTimeout(q,60));ed.addEventListener('focusout',()=>setTimeout(q,120))})();
 /* laptop: scroll (or pinch on the trackpad) over the video to resize the picked overlay, text or main clip, keeping its shape */
 cv.addEventListener('wheel',e=>{const it=byId(E.sel);if(!it||!activeAt(it,E.t)||E.exporting)return;e.preventDefault();if(E.playing)pause();
   const k=Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015));if(!cv._wh){pushHist();cv._wh=1}clearTimeout(cv._whT);cv._whT=setTimeout(()=>{cv._wh=0;scheduleSave()},400);
@@ -2318,7 +2335,8 @@ function openTextSheet(it,tab){if(tab)ttab=tab;TK.loadFonts();const lk=TK.look(i
   if(ttab==='style'&&!openTextSheet._fw){openTextSheet._fw=1;setTimeout(()=>{try{document.fonts.ready.then(()=>{if(openTextSheet._t==='style'&&openTextSheet._it===it&&!$('sheet').hidden)openTextSheet(it)})}catch(e){}},400)}
   let pushed=false;const once=()=>{if(!pushed){pushHist();pushed=true}if(it.mt&&ttab!=='edit'&&ttab!=='motion'){delete it.mt;it._box=null}},upd=()=>{draw();scheduleSave()},re=()=>openTextSheet(it);
   sh.querySelectorAll('.ttabs button').forEach(b=>b.onclick=()=>{ttab=b.dataset.t;re()});
-  if($('sTxt')){const t=$('sTxt');t.addEventListener('input',()=>{once();it.text=t.value;draw()});t.addEventListener('change',scheduleSave)}
+  if($('sTxt')){const t=$('sTxt');t.addEventListener('input',()=>{once();it.text=t.value;draw();scheduleSave()});t.addEventListener('change',scheduleSave);
+    t.addEventListener('focus',()=>{if(/^(Your text here|Tap to edit)$/.test(t.value))setTimeout(()=>{if(document.activeElement===t)try{t.setSelectionRange(0,t.value.length)}catch(e){}},60)})}
   if($('tWall'))$('tWall').onclick=()=>{if(window.textToWall)textToWall(it)};
   sh.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{if(TK.BIG&&TK.BIG.has(b.dataset.st)&&window.UPro&&UPro.locked&&UPro.locked()){UPro.paywall('bigtext');return}once();it.style=b.dataset.st;if(TK.BIG&&TK.BIG.has(it.style))it.size=Math.max(it.size||7,22);delete it.col;delete it.col2;delete it.cs;const pf=TK.PREMFONT&&TK.PREMFONT[it.style];if(pf){it.font=pf.font;it.ital=!!pf.ital;it.caps=!!pf.caps}upd();re()});
   sh.querySelectorAll('[data-my]').forEach(b=>b.onclick=e=>{const d=e.target.closest('[data-mydel]');const L=myStyles();if(d){L.splice(+d.dataset.mydel,1);saveMyStyles(L);re();return}

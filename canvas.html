@@ -16,6 +16,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:15px sy
 [hidden]{display:none!important}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 #app{position:fixed;inset:0;display:flex;flex-direction:column}
+/* phone keyboard open: the page fits the space above it, so the picture stays in view while you type */
+#app.kb{bottom:auto}#app.kb .sheet{max-height:58%;padding-bottom:8px}
 .top{display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;border-bottom:1px solid var(--ln)}
 .top .sp{flex:1}
 .tb{height:40px;min-width:40px;padding:0 12px;border-radius:12px;background:var(--pn);border:1px solid var(--ln);font-weight:600;font-size:14px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--fg)}
@@ -234,13 +236,22 @@ function sheetRefresh(){const s=document.querySelector('.sheet');if(!s)return;if
 $('dock').onclick=e=>{const b=e.target.closest('.dk');if(!b)return;const t=b.dataset.t;
   if(t==='photo'){$('fImg').click();return}
   tool=t;dockMark();
-  if(t==='text'){addText();tool='props';openProps();return}
+  if(t==='text'){addText();tool='props';openProps();ptxFocus(true);return}
   if(t==='draw'){sel=null;render();openDraw();return}
   if(t==='shape')openShapes();if(t==='sticker')openStickers();if(t==='bg')openBg();if(t==='layers')openLayers();if(t==='tpl')openTpls()};
 /* Templates (Dec 20): ready designs that take your photo. Opens the design; add your photo there with Photos. */
 const PTPL=[['headline','Viral Maker'],['c_post','Photo caption post'],['m_pov','POV'],['m_starter','Starter pack'],['split','Then vs now'],['p_vs','Ours vs others'],['sticker','Sticker'],['billboard','Billboard'],['p_sale','Sale poster'],['p_launch','New arrival'],['p_review','Customer review'],['p_beforeafter','Before and after'],['fx_goalposter','Goal poster'],['fx_motm','Man of the match']];
 function openTpls(){const s=sheet(HDR('Templates')+'<p class="hint" style="margin:0 0 10px;opacity:.75">Pick a design. Add your photo in it with Photos, then save.</p><div class="ptpl">'+PTPL.map(([k,n])=>'<a href="/studio.html#'+k+'"><img src="/thumbs/'+k+'.jpg" alt="" loading="lazy"><span>'+n+'</span></a>').join('')+'</div>');const x=s.querySelector('#shX');if(x)x.onclick=()=>{tool='';dockMark();closeSheet()}}
-cv.addEventListener('dblclick',()=>{const o=byId(sel);if(o&&o.type==='text'){tool='props';openProps();setTimeout(()=>{const t=$('ptx');t&&t.focus()},50)}});
+cv.addEventListener('dblclick',()=>{const o=byId(sel);if(o&&o.type==='text'){tool='props';openProps();ptxFocus(false);setTimeout(()=>ptxFocus(false),50)}});
+function ptxFocus(all){const t=$('ptx');if(!t)return;if(document.activeElement!==t){try{t.focus({preventScroll:true})}catch(e){t.focus()}}if(all)try{t.setSelectionRange(0,t.value.length)}catch(e){}}
+/* Phone keyboard (Dec 24): while you type, the page shrinks to the space above the keyboard; when it closes, everything goes back */
+(()=>{const vv=window.visualViewport,app=$('app');if(!vv||!app)return;let on=false,raf=0;
+  const typing=()=>{const a=document.activeElement;return !!a&&app.contains(a)&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&/^(text|search|url|email|number|tel|)$/.test(a.type||'')))};
+  const apply=()=>{raf=0;const full=document.documentElement.clientHeight||innerHeight;
+    if(!typing()||full-vv.height<120){if(on){on=false;app.classList.remove('kb');app.style.top=app.style.height='';if(scrollX||scrollY)scrollTo(0,0)}return}
+    on=true;app.classList.add('kb');app.style.top=Math.max(0,vv.offsetTop)+'px';app.style.height=Math.round(vv.height)+'px'};
+  const q=()=>{if(!raf)raf=requestAnimationFrame(apply)};
+  vv.addEventListener('resize',q);vv.addEventListener('scroll',q);app.addEventListener('focusin',()=>setTimeout(q,60));app.addEventListener('focusout',()=>setTimeout(q,120))})();
 cv.addEventListener('pointerup',()=>{const o=byId(sel);if(o&&tool===''&&!document.querySelector('.sheet')){tool='props';openProps()}});
 
 function openDraw(){const s=sheet(HDR('Draw')+pills('bk',{pen:'Pen',mk:'Marker',hl:'Highlighter',neon:'Neon'},brush.k)+colRow('bc',brush.c)+rng('bw','Brush size',3,80,brush.w)+'<p class="hint">Draw on the picture with your finger. Each stroke becomes a layer you can move or delete.</p>');
@@ -272,7 +283,8 @@ function openProps(){const o=byId(sel);if(!o){closeSheet();return}tool='props';
   h+=rng('pop','See-through',5,100,Math.round((o.op==null?1:o.op)*100),'%')+'<div class="opts"><button class="pill" id="psh" aria-pressed="'+!!o.sh+'">Shadow</button><button class="pill" id="pfl">Flip</button></div><div class="opts"><button class="btn" id="pdu">Copy</button><button class="btn" id="pfr">Bring front</button><button class="btn" id="pbk">Send back</button><button class="btn bad" id="pde">Delete</button></div>';
   const s=sheet(h);
   const T=(id,fn)=>{const e=$(id);if(e)e.onclick=fn};
-  if($('ptx')){let p=false;$('ptx').oninput=e=>{if(!p){push();p=true}o.text=e.target.value||' ';measure(o);render()};$('ptx').onchange=()=>p=false}
+  if($('ptx')){let p=false;$('ptx').oninput=e=>{if(!p){push();p=true}o.text=e.target.value||' ';measure(o);render()};$('ptx').onchange=()=>p=false;
+    $('ptx').onfocus=e=>{const t=e.target;if(t.value==='Tap to edit')setTimeout(()=>{if(document.activeElement===t)try{t.setSelectionRange(0,t.value.length)}catch(_){}},60)}}
   bindP('pf',v=>{push();o.font=v;measure(o);render()});T('pb',e=>{push();o.bold=o.bold?0:1;e.target.setAttribute('aria-pressed',!!o.bold);measure(o);render()});T('pi',e=>{push();o.it=o.it?0:1;e.target.setAttribute('aria-pressed',!!o.it);measure(o);render()});
   bindCols('pc',v=>{push();if(o.type==='draw')o.c=v;else o.fill=v;render()});bindCols('pst',v=>{push();o.stroke=v;if(o.type==='shape'&&!o.sw)o.sw=12;render()});bindCols('pbg',v=>{push();o.bgc=v==='none'?'':v;measure(o);render()});bindCols('pbc',v=>{push();o.bc=v;if(!o.bw2)o.bw2=14;render()});
   bindR('pfs',v=>{o.fs=v;measure(o)});bindR('psw',v=>o.sw=v);bindR('pbr',v=>o.br=v,'%');bindR('pct',v=>o.ct=v,'%');bindR('psa',v=>o.sa=v,'%');bindR('pbl',v=>o.bl=v);bindR('prd',v=>o.rad=v,'%');bindR('pbw2',v=>o.bw2=v);bindR('pop',v=>o.op=v/100,'%');
