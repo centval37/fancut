@@ -1540,7 +1540,7 @@ cv.addEventListener('pointermove',e=>{if(!pvDrag||!pvPts.has(e.pointerId))return
     else{const sg=d.w==='s'?1:-1,nh=Math.max(H*.05,h+sg*dy);let q=d.qy*nh/h;if(Math.abs(q-1)<.03)q=1;const rh=h*q/d.qy;it.sy=Math.round(q*1000)/1000;it.py=Math.round((d.opy+sg*(rh-h)/2/H*100)*10)/10}
     d.moved=true;pvDraw();return}
   if(d.mode==='path'){d.fx=clamp(px/cv.width,-.35,1.35);d.fy=clamp(py/cv.height,-.35,1.35);return}
-  if(Math.hypot(px-d.sx,py-d.sy)<3*pvK()&&!d.moved)return;
+  if(Math.hypot(px-d.sx,py-d.sy)<6*pvK()&&!d.moved)return;
   if(d.hold){clearTimeout(d.hold);d.hold=0}
   if(d.mode==='main'){let nx=d.opx+(px-d.sx)/cv.width*100,ny=d.opy+(py-d.sy)/cv.height*100;if(Math.abs(nx)<1.5)nx=0;if(Math.abs(ny)<1.5)ny=0;it.px=Math.round(clamp(nx,-150,150)*10)/10;it.py=Math.round(clamp(ny,-150,150)*10)/10}
   else{let nx=clamp(d.ox+(px-d.sx)/cv.width,-.35,1.35),ny=clamp(d.oy+(py-d.sy)/cv.height,-.35,1.35);if(Math.abs(nx-.5)<.02)nx=.5;if(Math.abs(ny-.5)<.015)ny=.5;it.x=nx;it.y=ny}
@@ -1669,7 +1669,8 @@ let stepAt=0;setInterval(()=>{if(E.playing&&!document.hidden&&performance.now()-
 $('edPlay').onclick=()=>E.playing?pause():play();
 
 /* ---------- Timeline ---------- */
-let padPx=180,progScroll=false;
+let padPx=180,progScroll=false,clipDrag=false;
+addEventListener('pointerup',()=>setTimeout(()=>{clipDrag=false},0),true);addEventListener('pointercancel',()=>setTimeout(()=>{clipDrag=false},0),true);/* clipDrag: a clip or its edge is being dragged; the timeline's own scrolling must not move the white line then */
 /* The white line (the playhead) stays still in the middle and the video tracks move under it, like CapCut.
    Swiping the tracks moves through the video; while playing, the tracks slide along under the line. */
 function fitTimeline(){padPx=Math.max(74,Math.round(tl.clientWidth/2))}
@@ -1700,7 +1701,7 @@ tl.addEventListener('touchmove',e=>{if(!vlk||e.touches.length!==1||tlin.querySel
   if(vlk.ax!=='y')return;e.preventDefault();const vmax=Math.max(0,tlin.offsetHeight-tl.clientHeight);tl.scrollTop=clamp(vlk.top-dy,0,vmax)},{passive:false});
 tl.addEventListener('touchend',()=>{vlk=null},{passive:true});tl.addEventListener('touchcancel',()=>{vlk=null},{passive:true});
 tl.addEventListener('wheel',e=>{tlWheelT=performance.now();if(e.ctrlKey||Math.abs(e.deltaY)<=Math.abs(e.deltaX))return;const vmax=Math.max(0,tlin.offsetHeight-tl.clientHeight);if(!vmax)return;e.preventDefault();tl.scrollTop=clamp(tl.scrollTop+e.deltaY,0,vmax)},{passive:false});
-tl.addEventListener('scroll',()=>{/* swiping the tracks moves the video under the still white line */if(phDrag||progScroll||E.exporting||E.recording||!tl.clientWidth||($('edit').classList.contains('sheeton')&&!DESK())||Math.abs(tl.scrollLeft+tl.clientWidth/2-phX())<1.5)return;
+tl.addEventListener('scroll',()=>{/* swiping the tracks moves the video under the still white line */if(clipDrag||phDrag||progScroll||E.exporting||E.recording||!tl.clientWidth||($('edit').classList.contains('sheeton')&&!DESK())||Math.abs(tl.scrollLeft+tl.clientWidth/2-phX())<1.5)return;
   /* while playing, the app moves the timeline itself; only a finger or a wheel counts as the user scrubbing (a late scroll event used to pause and jump it back) */
   if(E.playing&&!tlTouch&&performance.now()-tlWheelT>300)return;
   if(E.playing){pause();tlResume=true}if(tlResume)tlSettle();E.t=clamp((tl.scrollLeft+tl.clientWidth/2-padPx)/E.pxs,0,total());const p2=$('ph2');if(p2)p2.style.left=phX()+'px';
@@ -1810,7 +1811,7 @@ function bindClip(el){
   const it=byId(+el.dataset.id);let down=null,drag=null,hold=0;
   const clipEl=id=>tlin.querySelector(`.clip[data-id="${id}"]`);
   const begin=(e,mode)=>{pause();pushHist();const ov=new Map();E.items.forEach(o=>{if(o.track==='overlay')ov.set(o,o.start)});
-    drag={mode,t0:E.t,x:e.clientX,y:e.clientY,sx0:tl.scrollLeft,last:{clientX:e.clientX,clientY:e.clientY},o:{start:it.start,dur:it.dur,in:it.in},ov,track:it.track,ln:it.ln,tgt:null};edgeRun();
+    clipDrag=true;drag={mode,t0:E.t,x:e.clientX,y:e.clientY,sx0:tl.scrollLeft,last:{clientX:e.clientX,clientY:e.clientY},o:{start:it.start,dur:it.dur,in:it.in},ov,track:it.track,ln:it.ln,tgt:null};edgeRun();
     try{el.setPointerCapture(e.pointerId)}catch(_){}if(mode==='move'){el.classList.add('drag');tlin.querySelectorAll('.trj,.addend').forEach(b=>b.style.visibility='hidden')}
     /* hold a clip on the main line with other clips around it: every clip shrinks to a small square so they are easy to reorder (like CapCut) */
     if(mode==='move'&&it.track==='main'&&mains().length>1){const ms=mains(),TW=58,G=6,r=tl.getBoundingClientRect(),i0=ms.indexOf(it);
@@ -1826,13 +1827,16 @@ function bindClip(el){
     e.preventDefault();e.stopPropagation();begin(e,mode)});
   el.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});
   /* near the left or right edge the timeline keeps scrolling while you hold, and the clip goes with it */
-  const edgeRun=()=>{const d=drag;if(!d)return;const step=()=>{if(drag!==d)return;const r=tl.getBoundingClientRect(),x=d.last.clientX,E1=48,lft=r.left+padPx+E1;let v=0;
+  const edgeRun=()=>{const d=drag;if(!d)return;const step=()=>{if(drag!==d)return;const r=tl.getBoundingClientRect(),x=d.last.clientX,E1=48,lft=r.left+66+E1;/* was r.left+padPx: once the white line moved to the middle, half the screen counted as the left edge and the timeline ran away under your finger */let v=0;
       if(x>r.right-E1)v=4+14*clamp((x-(r.right-E1))/E1,0,1.5);else if(x<lft&&tl.scrollLeft>0)v=-(4+14*clamp((lft-x)/E1,0,1.5));
       if(v){if(v>0&&tl.scrollLeft+tl.clientWidth>=tlin.offsetWidth-6)tlin.style.width=(tlin.offsetWidth+Math.ceil(v)+4)+'px';tl.scrollLeft=Math.max(0,tl.scrollLeft+v);mv(d.last)}requestAnimationFrame(step)};requestAnimationFrame(step)};
   el.addEventListener('pointermove',e=>{if(drag)drag.last={clientX:e.clientX,clientY:e.clientY};mv(e)});
   const mv=e=>{
     if(down&&!drag){if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>8){clearTimeout(hold);down=null}return}
-    if(!drag)return;const dx=(e.clientX-drag.x+tl.scrollLeft-drag.sx0)/E.pxs,o=drag.o,media=isMedia(it),sp=it.speed||1,free=it.track!=='main';
+    if(!drag)return;
+    /* a finger never stays perfectly still: nothing moves until it has really moved, so touching a clip or its edge doesn't make it shake */
+    if(!drag.go&&!drag.mini){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6&&tl.scrollLeft===drag.sx0)return;drag.go=1}
+    const dx=(e.clientX-drag.x+tl.scrollLeft-drag.sx0)/E.pxs,o=drag.o,media=isMedia(it),sp=it.speed||1,free=it.track!=='main';
     if(drag.mode==='move'&&drag.mini){const M=drag.mini,r=tl.getBoundingClientRect(),x=e.clientX-r.left+tl.scrollLeft,n=mains().length,
         k=clamp(Math.round((x-TW2(M)-M.base)/(M.TW+M.G)),0,n-1);if(k!==M.k){M.k=k;moveInMain(it,k);layoutMain();M.moved=true}
       mains().forEach((m,i)=>{if(m===it)return;const ce=clipEl(m.id);if(ce)ce.style.left=(M.base+i*(M.TW+M.G))+'px'});
@@ -1862,8 +1866,9 @@ function bindClip(el){
     el.style.left=(padPx+it.start*E.pxs)+'px';el.style.width=Math.max(6,it.dur*E.pxs)+'px';
     if(it.track==='main')layoutMain();E.t=drag.mode==='r'?it.start+it.dur-0.01:it.start+0.001;
     syncMedia(false);draw()};
-  const end=e=>{clearTimeout(hold);
+  const end=e=>{clearTimeout(hold);clipDrag=false;
     if(drag){const d=drag;drag=null;el.classList.remove('drag');el.style.transform='';el.style.zIndex='';
+      if(!d.go&&!d.mini){E.undo.pop();updBtns();renderTimeline();draw();return}
       if(d.mini){tlin.classList.remove('mini');layoutMain();E.t=clamp(it.start+0.001,0,total());afterChange();if(d.mini.moved)toast('Clip moved');else{E.undo.pop();updBtns()}return}
       if(d.mode==='move'){const tg=d.tgt,s=d.s!=null?d.s:it.start;d.ov.forEach((st,ob)=>{if(ob!==it)ob.start=st});let msg='';
         if(d.track==='text'){textPlace(it,s,tg&&tg.tlane!=null?tg.tlane:(d.ln==null?0:d.ln))}
@@ -1872,7 +1877,7 @@ function bindClip(el){
         else{const ln=tg.lane;if(d.track==='main'){toOverlay(it,s,ln);msg='Moved to an overlay line'}
           else{const n=lanes('overlay');it.ln=d.ln;ovPlace(it,s,ln==='new'?n:ln)}}
         layoutMain();
-        E.t=clamp(it.start+0.001,0,total());afterChange();if(msg)toast(msg);return}
+        E.t=clamp(d.t0,0,total());syncMedia(false);afterChange();if(msg)toast(msg);return}
       const moved=d.o.start!==it.start||d.o.dur!==it.dur;
       if(it.track==='overlay'&&moved)ovPush(it);if(it.track==='text'&&moved)textPlace(it,it.start,it.ln==null?0:it.ln);
       E.t=clamp(d.t0,0,total());syncMedia(false);if(!moved){E.undo.pop();updBtns()}afterChange();return}
